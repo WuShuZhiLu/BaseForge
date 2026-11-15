@@ -277,6 +277,7 @@ jobs:
 
           pushed_list=""
           failed_list=""
+          local_tags=""
           logged_hosts=""
           index=0
 
@@ -379,6 +380,7 @@ jobs:
                 failed_list="${failed_list} ${repo}"
                 continue
               fi
+              local_tags="${local_tags} ${latest_ref}"
               if push_with_retry "$latest_ref"; then
                 verify_pushed "$latest_ref" "$scheme"
                 pushed_list="${pushed_list} ${repo}"
@@ -392,6 +394,7 @@ jobs:
                 failed_list="${failed_list} ${repo}"
                 continue
               fi
+              local_tags="${local_tags} ${ref} ${latest_ref}"
               # 先推版本 tag，成功后才移动 latest：latest 绝不能指向一个没推上去的版本
               echo "推送 ${ref}"
               if ! push_with_retry "$ref"; then
@@ -417,6 +420,15 @@ jobs:
           for host in $logged_hosts; do
             docker logout "$host" >/dev/null 2>&1 || true
           done
+
+          # runner 与 NAS 共用 daemon：上面 docker tag 产生的本地标签会留在宿主镜像列表里，
+          # 连同构建中间 tag 一起清掉；用户自己 pull 的镜像不受影响。
+          for t in $local_tags; do
+            docker rmi "$t" >/dev/null 2>&1 || true
+          done
+          if [ -n "$BUILD_REF" ]; then
+            docker rmi "$BUILD_REF" >/dev/null 2>&1 || true
+          fi
 
           if [ -n "$failed_list" ]; then
             if [ "${IMAGE_PUSH_REQUIRE_ALL:-true}" = "true" ]; then
