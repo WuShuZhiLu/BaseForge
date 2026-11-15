@@ -1,13 +1,18 @@
-# 三平台构建 + SignPath Windows 签名工作流。
+# 三平台构建 + 可选的 SignPath Windows 签名工作流。
 #
 # 发布职责约束：
-#   - push tag v*.*.* 构建全部平台；Windows Full/Lite 必须经 SignPath release-signing 后才能成为正式 artifact；
+#   - push tag v*.*.* 构建全部平台；仓库变量 SIGNING_ENABLED=true 时 Windows Full/Lite 经 SignPath release-signing
+#     签名后才成为正式 artifact，未开启时未签名产物直接组装发布（更新器元数据照常生成）；
 #   - workflow_dispatch 只做编译验证、不会创建 Release；勾选 signpath_test 才额外跑 Windows 测试签名；
 #   - GitHub 是权威发布点：先建 draft Release → 构建并上传资产 → 校验齐全 → 转正式；
 #   - GitHub 转正式后 dispatch Gitea 的 Sync Release Assets（同步 → Gitea 转正式 → Gitee）；
 #   - electron-builder 始终关闭内置发布能力（--publish 统一为 never），避免多发布者并发写 Release。
 
 name: Build & Release
+
+env:
+  # Windows 签名总开关：仅当仓库变量 SIGNING_ENABLED=true 时走 SignPath 签名链路，默认未签名直发。
+  SIGNING_ENABLED: ${{ vars.SIGNING_ENABLED == 'true' }}
 
 on:
   push:
@@ -146,7 +151,7 @@ jobs:
         run: node -e "console.log('version=' + require('./package.json').version)" >> "$GITHUB_OUTPUT"
 
       - name: Check SignPath production configuration
-        if: matrix.os == 'windows-latest' && github.event_name == 'push'
+        if: matrix.os == 'windows-latest' && github.event_name == 'push' && env.SIGNING_ENABLED == 'true'
         env:
           SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
           SIGNPATH_ORGANIZATION_ID: ${{ vars.SIGNPATH_ORGANIZATION_ID || '28532382-1644-48e0-8e0b-3d0177d0104e' }}
@@ -229,7 +234,7 @@ jobs:
       # 手动测试签名同样依赖 SignPath 配置；缺失时在上传任何产物前给出明确报错，
       # 而不是等 submit action 内部抛 "Input required and not supplied: api-token"。
       - name: Check SignPath test configuration
-        if: matrix.os == 'windows-latest' && github.event_name == 'workflow_dispatch' && inputs.signpath_test
+        if: matrix.os == 'windows-latest' && github.event_name == 'workflow_dispatch' && inputs.signpath_test && env.SIGNING_ENABLED == 'true'
         env:
           SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
           SIGNPATH_ORGANIZATION_ID: ${{ vars.SIGNPATH_ORGANIZATION_ID || '28532382-1644-48e0-8e0b-3d0177d0104e' }}
@@ -243,7 +248,7 @@ jobs:
 
       # ========= 手动 test-signing：只验证 Full，不参与正式发布 =========
       - name: Stage Windows EXEs for SignPath test
-        if: matrix.os == 'windows-latest' && github.event_name == 'workflow_dispatch' && inputs.signpath_test
+        if: matrix.os == 'windows-latest' && github.event_name == 'workflow_dispatch' && inputs.signpath_test && env.SIGNING_ENABLED == 'true'
         shell: pwsh
         run: |
           $target = Join-Path $PWD "signpath-input"
@@ -257,7 +262,7 @@ jobs:
 
       - name: Upload unsigned Windows EXEs for SignPath test
         id: upload_signpath_test
-        if: matrix.os == 'windows-latest' && github.event_name == 'workflow_dispatch' && inputs.signpath_test
+        if: matrix.os == 'windows-latest' && github.event_name == 'workflow_dispatch' && inputs.signpath_test && env.SIGNING_ENABLED == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: baseforge-win-signpath-input-${{ github.run_id }}
@@ -266,7 +271,7 @@ jobs:
           retention-days: 1
 
       - name: Submit SignPath test signing request
-        if: matrix.os == 'windows-latest' && github.event_name == 'workflow_dispatch' && inputs.signpath_test
+        if: matrix.os == 'windows-latest' && github.event_name == 'workflow_dispatch' && inputs.signpath_test && env.SIGNING_ENABLED == 'true'
         uses: signpath/github-action-submit-signing-request@v3
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
@@ -280,7 +285,7 @@ jobs:
           output-artifact-directory: signpath-test-signed
 
       - name: Verify SignPath test result exists
-        if: matrix.os == 'windows-latest' && github.event_name == 'workflow_dispatch' && inputs.signpath_test
+        if: matrix.os == 'windows-latest' && github.event_name == 'workflow_dispatch' && inputs.signpath_test && env.SIGNING_ENABLED == 'true'
         shell: pwsh
         run: |
           $signed = @(Get-ChildItem -Path "signpath-test-signed" -Recurse -File -Filter "*.exe")
@@ -294,7 +299,7 @@ jobs:
           }
 
       - name: Upload SignPath test signed Windows EXEs
-        if: matrix.os == 'windows-latest' && github.event_name == 'workflow_dispatch' && inputs.signpath_test
+        if: matrix.os == 'windows-latest' && github.event_name == 'workflow_dispatch' && inputs.signpath_test && env.SIGNING_ENABLED == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: baseforge-win-signpath-test
@@ -312,7 +317,7 @@ jobs:
 
       - name: Upload unsigned Full Windows artifact for SignPath
         id: upload_full_unsigned
-        if: matrix.os == 'windows-latest' && github.event_name == 'push'
+        if: matrix.os == 'windows-latest' && github.event_name == 'push' && env.SIGNING_ENABLED == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: baseforge-win-full-unsigned-signpath
@@ -326,7 +331,7 @@ jobs:
       # SignPath 的 artifact configuration 仍按 `BaseForge-Lite-<版本>-*` 匹配，
       # 这里只在上传前临时改名；构建产物与最终发布名保持 `BaseForge-<版本>-lite-*`。
       - name: Stage Lite EXEs with SignPath configuration names
-        if: matrix.os == 'windows-latest' && github.event_name == 'push'
+        if: matrix.os == 'windows-latest' && github.event_name == 'push' && env.SIGNING_ENABLED == 'true'
         shell: pwsh
         run: |
           $version = node -p "require('./package.json').version"
@@ -343,7 +348,7 @@ jobs:
 
       - name: Upload unsigned Lite Windows artifact for SignPath
         id: upload_lite_unsigned
-        if: matrix.os == 'windows-latest' && github.event_name == 'push'
+        if: matrix.os == 'windows-latest' && github.event_name == 'push' && env.SIGNING_ENABLED == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: baseforge-win-lite-unsigned-signpath
@@ -352,7 +357,7 @@ jobs:
           retention-days: 14
 
       - name: Submit Full Windows artifact to SignPath release-signing
-        if: matrix.os == 'windows-latest' && github.event_name == 'push'
+        if: matrix.os == 'windows-latest' && github.event_name == 'push' && env.SIGNING_ENABLED == 'true'
         uses: signpath/github-action-submit-signing-request@v3
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
@@ -366,7 +371,7 @@ jobs:
           output-artifact-directory: signed-windows/full
 
       - name: Submit Lite Windows artifact to SignPath release-signing
-        if: matrix.os == 'windows-latest' && github.event_name == 'push'
+        if: matrix.os == 'windows-latest' && github.event_name == 'push' && env.SIGNING_ENABLED == 'true'
         uses: signpath/github-action-submit-signing-request@v3
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
@@ -382,7 +387,7 @@ jobs:
       # SignPath 回传的文件名仍是上传时的临时名，这里改回发布命名，
       # 并把 electron-builder 生成的 Lite 更新元数据放回目录，供后面重算哈希与 blockmap。
       - name: Restore Lite artifact filenames after signing
-        if: matrix.os == 'windows-latest' && github.event_name == 'push'
+        if: matrix.os == 'windows-latest' && github.event_name == 'push' && env.SIGNING_ENABLED == 'true'
         shell: pwsh
         run: |
           $version = node -p "require('./package.json').version"
@@ -399,14 +404,23 @@ jobs:
           Copy-Item "dist-electron-lite/latest-lite.yml" $dir -Force
 
       - name: Export signed Windows Authenticode records
-        if: matrix.os == 'windows-latest' && github.event_name == 'push'
+        if: matrix.os == 'windows-latest' && github.event_name == 'push' && env.SIGNING_ENABLED == 'true'
         shell: pwsh
         run: ./scripts/export-windows-signatures.ps1 -Root signed-windows -Output signed-windows/signatures.json
 
       - name: Verify signed Windows publisher and required channels
-        if: matrix.os == 'windows-latest' && github.event_name == 'push'
+        if: matrix.os == 'windows-latest' && github.event_name == 'push' && env.SIGNING_ENABLED == 'true'
         run: node scripts/verify-windows-signatures.mjs --report signed-windows/signatures.json --publisher "${{ vars.BASEFORGE_WINDOWS_PUBLISHER_NAME }}" --require full,lite
         shell: bash
+
+      # 签名关闭时：未签名产物直接按发布命名组装进同一目录，后续更新器元数据步骤共用。
+      - name: Assemble unsigned Windows release artifacts
+        if: matrix.os == 'windows-latest' && github.event_name == 'push' && env.SIGNING_ENABLED != 'true'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path signed-windows/full, signed-windows/lite -Force | Out-Null
+          Copy-Item dist-electron/* signed-windows/full/ -Force
+          Copy-Item dist-electron-lite/* signed-windows/lite/ -Force
 
       - name: Refresh signed Windows blockmaps and updater metadata
         if: matrix.os == 'windows-latest' && github.event_name == 'push'
@@ -427,11 +441,11 @@ jobs:
           $version = node -p "require('./package.json').version"
           node scripts/verify-release-update-assets.mjs local --dir signed-windows/release --version $version
 
-      - name: Upload formal signed Windows artifact
+      - name: Upload formal Windows release artifact (signed or unsigned per SIGNING_ENABLED)
         if: matrix.os == 'windows-latest' && github.event_name == 'push'
         uses: actions/upload-artifact@v4
         with:
-          name: baseforge-win-signed
+          name: baseforge-win-release
           path: signed-windows/release/*
           if-no-files-found: error
           retention-days: 14
@@ -528,7 +542,8 @@ jobs:
           retention-days: 14
 
   # 资产齐全并校验通过后，把 draft 转正式（GitHub 是权威发布点 / 自动更新源）。
-  # 只汇总「已签名 Windows + macOS + Linux」：baseforge-win 是签名前的候选，不能进 Release。
+  # 只汇总「正式 Windows（SIGNING_ENABLED=true 时为 SignPath 签名版，否则为未签名版）+ macOS + Linux」：
+  # baseforge-win 是构建候选，不能进 Release。
   publish:
     needs: [version-guard, prepare-release, build, build-mcp]
     if: startsWith(github.ref, 'refs/tags/v')
@@ -553,10 +568,10 @@ jobs:
           name: baseforge-linux
           path: release-assets
 
-      - name: Download SignPath-signed Windows artifacts
+      - name: Download Windows release artifacts (signed or unsigned per SIGNING_ENABLED)
         uses: actions/download-artifact@v4
         with:
-          name: baseforge-win-signed
+          name: baseforge-win-release
           path: release-assets
 
       - name: Download macOS Lite artifacts
