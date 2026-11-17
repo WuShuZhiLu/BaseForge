@@ -143,7 +143,7 @@ export function setTrashSetting(key: "notifyExpiry" | "weeklySummary", value: bo
   window.dispatchEvent(new CustomEvent("baseforge:trash-settings"));
 }
 
-/** 排序（对齐文件管理的排序 chips；TrashItem 无 size 字段，先只做时间/名称两维） */
+/** 排序（对齐文件的排序 chips；TrashItem 无 size 字段，先只做时间/名称两维） */
 export type TrashSortFilter = "deletedDesc" | "deletedAsc" | "nameAsc" | "nameDesc" | "sizeDesc" | "sizeAsc";
 export const TRASH_SORT_META: Array<{ key: TrashSortFilter; label: string }> = [
   { key: "deletedDesc", label: "最近删除" },

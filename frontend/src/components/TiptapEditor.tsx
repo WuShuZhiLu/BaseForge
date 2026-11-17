@@ -645,7 +645,7 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
   const [aiPosition, setAiPosition] = useState<{ top: number; left: number } | undefined>();
   // 附件详情：内联可预览附件进入右侧抽屉；桌面本地办公附件优先交给系统程序打开。
   // 采用 attachmentId 走 api.files.get 拿完整详情（包含外链分享 / 重命名 / 引用列表），
-  // 与文件管理抽屉体验一致。
+  // 与文件抽屉体验一致。
   const [attachmentPreview, setAttachmentPreview] = useState<
     { id: string; isDocx: boolean } | null
   >(null);
@@ -5506,7 +5506,7 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
           - 类型分流：
               .docx → 通过 renderPreview 走 DocxAttachmentPreview（保留"上传新版本"能力）
               其他  → 组件内置 AttachmentPreview（图片 / 视频 / 音频 / 文本 / 代码 / SVG）
-          - 与文件管理中心同款抽屉：含外链分享 / 重命名 / 元信息 / 反向引用 / 下载。
+          - 与文件中心同款抽屉：含外链分享 / 重命名 / 元信息 / 反向引用 / 下载。
           - 不开启 showDelete：编辑器场景里附件可能就是当前笔记自己引用的，删了会破图。 */}
       {attachmentPreview && (
         <AttachmentDetailDrawer

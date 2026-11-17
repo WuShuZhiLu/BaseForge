@@ -525,7 +525,7 @@ export default function AndroidShareImportCenter() {
             <h3 className="text-xs font-medium text-tx-secondary mb-2">保存方式</h3>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               {([
-                ["files", FolderOpen, "保存到文件管理", "稍后再插入笔记"],
+                ["files", FolderOpen, "保存到文件", "稍后再插入笔记"],
                 ["existing", BookOpen, "插入已有笔记", "追加到正文末尾"],
                 ["new", Plus, "新建笔记并插入", "自动生成标题"],
               ] as const).map(([value, Icon, title, detail]) => (
@@ -604,7 +604,7 @@ export default function AndroidShareImportCenter() {
           {destination === "files" && hasSharedText(current) && (
             <p className="text-xs text-amber-500 flex items-start gap-1.5">
               <AlertTriangle size={14} className="mt-0.5 shrink-0" />
-              文件管理只保存二进制文件；分享文字会继续保留，之后仍可选择“新建笔记并插入”。
+              文件只保存二进制文件；分享文字会继续保留，之后仍可选择“新建笔记并插入”。
             </p>
           )}
         </div>

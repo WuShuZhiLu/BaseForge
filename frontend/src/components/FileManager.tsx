@@ -1,5 +1,5 @@
 /**
- * 文件管理中心（ViewMode=files）
+ * 文件中心（ViewMode=files）
  * ---------------------------------------------------------------------------
  * 定位：
  *   跨笔记的"相册 + 文件柜"。本页面**不新增存储**——直接消费后端
@@ -159,7 +159,7 @@ function formatLocalTime(s: string): string {
 /**
  * UI 侧的范围筛选（与类型维度正交）：
  *   - "all"          全部文件
- *   - "myUploads"    我的上传（用户从文件管理页直接上传的附件，
+ *   - "myUploads"    我的上传（用户从「文件」直接上传的附件，
  *                    实现上 = attachments.uploadSource = 'file_manager'）
  *   - "referenced"   文档引用（正文里引用过的附件，走 filter=referenced）
  *   - "unreferenced" 未引用视图（走 filter=unreferenced；与上一项严格互补，相加=全部）
@@ -179,7 +179,7 @@ type MyUploadsRefFilter = "all" | "referenced" | "unreferenced";
 // ---------------------------------------------------------------------------
 // - 默认 10：与笔记列表 / 任务列表的视觉密度对齐，首屏更轻；
 // - 提供 10 / 20 / 50 / 100 四档，覆盖"日常翻阅"到"批量整理"的全频谱；
-// - 用户选择会持久化到 localStorage（per-device），避免每次进文件管理都要重选；
+// - 用户选择会持久化到 localStorage（per-device），避免每次进文件都要重选；
 // - 切档时回到第 1 页（避免在第 5 页/小档切到大档后落到一个空页）。
 const PAGE_SIZE_OPTIONS = [10, 20, 50, 100] as const;
 const DEFAULT_PAGE_SIZE = 10;
@@ -1123,7 +1123,7 @@ export default function FileManager() {
   // ---- 下载 ----
   //
   // 下载策略：同源走原生 <a download>（同步、零手势丢失），跨源回退 fetch+blob。
-  // 由 downloadAttachment 统一实现，避免编辑器 / 文件管理 / 详情抽屉三处各写一份。
+  // 由 downloadAttachment 统一实现，避免编辑器 / 文件 / 详情抽屉三处各写一份。
   // 详见 frontend/src/lib/downloadFile.ts。
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   // 用 ref 同步 downloadingId 的最新值，避免 downloadItem useCallback 依赖

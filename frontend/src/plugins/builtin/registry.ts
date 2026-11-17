@@ -10,7 +10,7 @@
  * contributions 消费链路（registry → host → 面板），未来可平移为独立插件包。
  *
  * 注意：远程文件（WebDAV / SMB / 百度网盘）是内核能力，不从属于本注册表——
- * 它是文件管理里的一个来源，没有启停开关，也不在插件工作区里出现。
+ * 它是文件里的一个来源，没有启停开关，也不在插件工作区里出现。
  */
 export type BuiltinPluginId = "tasks" | "pm";
 

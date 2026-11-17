@@ -203,7 +203,7 @@ export default function ShareManagementPage() {
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<Map<string, ShareCenterItem>>(new Map());
-  /** 批量选择态：默认不显示勾选列，未进入时不占宽度（与文件管理右上角的「选择」同一交互） */
+  /** 批量选择态：默认不显示勾选列，未进入时不占宽度（与文件右上角的「选择」同一交互） */
   const [selectionMode, setSelectionMode] = useState(false);
   const [detail, setDetail] = useState<ShareCenterItem | null>(null);
   const [editingNoteShare, setEditingNoteShare] = useState<ShareCenterItem | null>(null);

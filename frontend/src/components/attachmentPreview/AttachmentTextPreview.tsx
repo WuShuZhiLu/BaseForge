@@ -7,7 +7,7 @@ import { copyText } from "@/lib/clipboard";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 
-// 不增加文件管理首页的 ReactMarkdown/KaTeX 初始体积：只在打开 Markdown 的视图时加载。
+// 不增加文件首页的 ReactMarkdown/KaTeX 初始体积：只在打开 Markdown 的视图时加载。
 const MarkdownPreview = lazy(() => import("@/components/MarkdownPreview").then((mod) => ({ default: mod.MarkdownPreview })));
 const lowlight = createLowlight(common);
 

@@ -397,7 +397,7 @@ export const EditorFormatToolbar = React.memo(function EditorFormatToolbar({
         </ToolbarButton>
         <ToolbarButton
           onClick={openAttachmentLibrary}
-          title={t("tiptap.insertExistingAttachment", { defaultValue: "从文件管理插入" })}
+          title={t("tiptap.insertExistingAttachment", { defaultValue: "从文件插入" })}
         >
           <FolderSearch size={iconSize} />
         </ToolbarButton>

@@ -161,7 +161,7 @@ export default function AttachmentLibraryPicker({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label={t("tiptap.attachmentLibraryTitle", { defaultValue: "从文件管理插入" })}
+        aria-label={t("tiptap.attachmentLibraryTitle", { defaultValue: "从文件插入" })}
         className="flex max-h-[82vh] w-full flex-col overflow-hidden rounded-t-2xl border border-app-border bg-app-elevated shadow-2xl sm:max-w-xl sm:rounded-2xl"
       >
         <div className="flex items-center gap-3 border-b border-app-border px-4 py-3.5 sm:px-5">
@@ -170,7 +170,7 @@ export default function AttachmentLibraryPicker({
           </div>
           <div className="min-w-0 flex-1">
             <h2 className="text-sm font-semibold text-tx-primary">
-              {t("tiptap.attachmentLibraryTitle", { defaultValue: "从文件管理插入" })}
+              {t("tiptap.attachmentLibraryTitle", { defaultValue: "从文件插入" })}
             </h2>
             <p className="truncate text-[11px] text-tx-tertiary">
               {t("tiptap.attachmentLibrarySubtitle", {

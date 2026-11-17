@@ -1,11 +1,11 @@
 /**
- * 文件管理共享 UI 状态：来源、类型筛选、排序、视图、分组。
+ * 「文件」视图共享 UI 状态：来源、类型筛选、排序、视图、分组。
  *
  * 侧栏面板与主区 FileManager 共用：任何一端修改都持久化到 localStorage，并通过
  * subscribeFilesUi + useSyncExternalStore 通知 React 重渲染（版本号快照保证
  * 状态变化必然生效，不依赖 DOM 事件监听的生命周期时机）。
  *
- * 统一文件池（v1.0 文件管理重设计）：
+ * 统一文件池（v1.0 文件重设计）：
  *   - 来源从三来源（附件 / 图床 / 远程）收敛为「文件 + 远程」两个；
  *   - 文件类型（图片 / 视频 / 音频 / 文档 / 其他）从"分隔容器"降级为"筛选维度"，
  *     单一选中（不像旧版那样每个来源各维护一套 chips 状态）。
@@ -14,7 +14,7 @@ import type { FileShareStatus, FileSortKey, MimeCategory } from "@/types";
 
 export type FilesViewMode = "grid" | "list";
 /**
- * 文件管理视图来源：
+ * 文件视图来源：
  *   - "all"    ：统一文件池（本地附件与原图床文件混排，不再按上传方式分隔）
  *   - "remote" ：插件远程文件（WebDAV / 百度网盘 / SMB），认证模型不同，保持独立入口
  */

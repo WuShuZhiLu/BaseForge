@@ -404,7 +404,7 @@ interface RowMenuState {
 }
 
 /** 面板内分区标题：统一的小圆点装饰 + 12px/600 标签（所有分区同一个符号，不做区分）。 */
-/** 回收站侧栏类型行的线性图标（与文件管理/插件行同一套 14px 线性图标语言）。 */
+/** 回收站侧栏类型行的线性图标（与文件/插件行同一套 14px 线性图标语言）。 */
 function trashTypeIcon(key: string) {
   switch (key) {
     case "all": return <Layers size={14} className="shrink-0" />;
@@ -522,7 +522,7 @@ export default function SidebarDesktop() {
   }, [collapsedSections]);
   // 模块侧栏面板折叠状态（projects/files/shares 等单块面板，同样持久化）
   const SIDEBAR_PANEL_COLLAPSED_KEY = "baseforge-next-sidebar-panel-collapsed";
-  // 文件管理面板的来源/筛选状态（filesUi）：订阅保证侧栏 chips 即时反映选择
+  // 文件面板的来源/筛选状态（filesUi）：订阅保证侧栏 chips 即时反映选择
   const filesUiVersion = useSyncExternalStore(subscribeFilesUi, getFilesUiVersion);
   void filesUiVersion;
   const [panelCollapsed, setPanelCollapsed] = useState<Record<string, boolean>>(() => {
@@ -610,7 +610,7 @@ export default function SidebarDesktop() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.viewMode]);
 
-  // 收藏 / 回收站 / 文件管理数据
+  // 收藏 / 回收站 / 文件数据
   const [starDocs, setStarDocs] = useState<NoteListItem[]>([]);
   const [trashItems, setTrashItems] = useState<import("@/features/trash/trashTypes").TrashItem[]>([]);
   // 侧栏回收站类型筛选（与主区 TrashPage 同语义：按 resourceType）
@@ -633,7 +633,7 @@ export default function SidebarDesktop() {
       window.removeEventListener("baseforge:notes-changed", reload);
     };
   }, [sidebarView]);
-  // 文件管理视图激活时：上传/删除/清理后即时刷新计数（stats + 文件列表）
+  // 文件视图激活时：上传/删除/清理后即时刷新计数（stats + 文件列表）
   useEffect(() => {
     if (sidebarView !== "files") return;
     const reload = () => {
@@ -726,7 +726,7 @@ export default function SidebarDesktop() {
       setSidebarView("kb");
       return;
     }
-    // 切到其他视图（回收站/文件管理/插件/知识库等）时关闭插件迷你面板
+    // 切到其他视图（回收站/文件/插件/知识库等）时关闭插件迷你面板
     setOpenPluginPanel(null);
     if (!["kb", "trash", "files", "projects", "shares", "plugins"].includes(view)) return;
     setSidebarView(view as SidebarView);
@@ -742,7 +742,7 @@ export default function SidebarDesktop() {
     }
   }, []);
 
-  // 进入「文件管理」视图时加载侧栏「存储」列表（初始挂载与切视图都覆盖）
+  // 进入「文件」视图时加载侧栏「存储」列表（初始挂载与切视图都覆盖）
   useEffect(() => {
     if (sidebarView === "files") loadRemoteSources();
   }, [sidebarView, loadRemoteSources]);
@@ -3187,7 +3187,7 @@ export default function SidebarDesktop() {
       )}
 
       {/* 内置插件的侧栏面板：模块切换归导航栏（Rail）管，侧栏不放"返回知识库"这类跨模块入口。
-          待办/日记/AI 界面独立：顶块 = 插件模块顶块（与文件管理/回收站同规格），KB 树不渲染。 */}
+          待办/日记/AI 界面独立：顶块 = 插件模块顶块（与文件/回收站同规格），KB 树不渲染。 */}
         {openPluginPanel && (
           <div className="shrink-0">
             {(() => {
@@ -3253,7 +3253,7 @@ export default function SidebarDesktop() {
               <span className="flex h-4 w-4 shrink-0 items-center justify-center text-tx-tertiary"><Trash2 size={13} /></span>
               <span className="min-w-0 truncate text-[12px] font-medium text-tx-primary">回收站</span>
             </div>
-            {/* 类型多选：与回收站/文件管理共用 TypeFilterPopover（触发行 + 两列勾选弹层） */}
+            {/* 类型多选：与回收站/文件共用 TypeFilterPopover（触发行 + 两列勾选弹层） */}
             <TypeFilterPopover
               label="类型"
               items={(["all", ...TRASH_TYPE_META.map((meta) => meta.key)] as TrashTypeFilterKey[]).map((key) => ({
@@ -3353,13 +3353,13 @@ export default function SidebarDesktop() {
           </div>
         )}
 
-        {/* ===== 文件管理视图 =====
+        {/* ===== 文件视图 =====
              侧栏 = 来源选择 + 该来源的筛选/设置；列表与批量在主区。 */}
         {sidebarView === "files" && (
           <div className="sbx-view">
             <div className="flex h-12 shrink-0 items-center gap-1.5 border-b border-app-border pl-[13px] pr-2 text-xs">
               <Inbox size={14} className="mx-[1px] shrink-0 text-tx-tertiary" />
-              <span className="min-w-0 truncate text-[12px] font-medium text-tx-primary">文件管理</span>
+              <span className="min-w-0 truncate text-[12px] font-medium text-tx-primary">文件</span>
             </div>
             {/* 来源：统一文件池（本地附件 + 原图床文件）+ 远程文件（认证模型不同，保持独立入口） */}
             <PanelSection label="来源">
@@ -3577,7 +3577,7 @@ export default function SidebarDesktop() {
               <span className="min-w-0 truncate text-[12px] font-medium text-tx-primary">插件</span>
             </div>
             {/* 侧栏只做入口：插件启用后在导航栏徽章里直接打开，这里只负责"去哪找"。
-                结构与文件管理/回收站同源：PanelSection（12px/600 标签 + 底边线）+ 每行独立描边条。 */}
+                结构与文件/回收站同源：PanelSection（12px/600 标签 + 底边线）+ 每行独立描边条。 */}
             {([
               { group: "浏览", key: "catalog" as const, icon: Store, label: "市场", hint: pluginCounts?.catalog ? String(pluginCounts.catalog) : "" },
               { group: "已安装", key: "installed" as const, icon: LayoutGrid, label: "管理", hint: String(BUILTIN_PLUGINS.length + plugins.length) },

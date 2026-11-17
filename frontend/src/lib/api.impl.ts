@@ -3180,9 +3180,9 @@ export const api = {
   moveMindMap: (id: string, folderId: string | null) =>
     request<MindMap>(`/mindmaps/${id}/move`, { method: "PATCH", body: JSON.stringify({ folderId }) }),
 
-  // ========== Files（文件管理模块：统一查看/上传/删除附件资源）==========
+  // ========== Files（文件模块：统一查看/上传/删除附件资源）==========
   //
-  // attachments 表承载编辑器里每一份二进制字节。文件管理模块是它的
+  // attachments 表承载编辑器里每一份二进制字节。文件模块是它的
   // "聚合视图"——给用户一个图片/文件混排的浏览入口，并支持反向引用跳回
   // 对应的笔记。为避免新增表/新增文件夹，后端直接从 attachments 聚合 +
   // 扫描 notes.content 做反查；前端只要走下面这几个接口即可。
@@ -3205,7 +3205,7 @@ export const api = {
      *  filter=unreferenced / referenced：scope 内"没被任何笔记正文引用"
      *    / "被至少一篇笔记正文引用"两个互补分类（相加就是全部，不看时间宽限期）；
      *    与 mimeCategory 正交——可同时传 mimeCategory=image 得到"未引用的图片"。
-     *  filter=myUploads：仅返回"用户从文件管理页直接上传"的附件（noteId 指向 holder note）；
+     *  filter=myUploads：仅返回"用户从「文件」直接上传"的附件（noteId 指向 holder note）；
      *    可叠加 myUploadsRef=referenced/unreferenced 进一步拆分"已被笔记引用 / 还没引用"。
      *  shareStatus=shared / unshared：按是否存在生效中的只读分享链接筛选。
      */
@@ -3323,7 +3323,7 @@ export const api = {
       ),
 
     /**
-     * 上传一份文件到文件管理（无笔记归属时后端落到 holder note）。
+     * 往「文件」上传一份文件（无笔记归属时后端落到 holder note）。
      * 用 FormData；不要手动设 Content-Type，交给浏览器注入 multipart boundary。
      * Y4: 自动把 workspaceId 作为 query 传给后端；后端会把 holder note 与
      *     attachments.workspaceId 一起落到对应 scope。
@@ -4128,7 +4128,7 @@ export const api = {
      * 清理孤儿附件：
      *   - DB 孤儿：attachments 行对应 note 不存在
      *   - 内容孤儿：note 还在，但 notes.content 里不再引用该附件（解决"清理
-     *     完文件管理里还能看到孤立图片"的问题）。有 24h 宽限期避免误杀新上传。
+     *     传完后文件里还能看到孤立图片"的问题）。有 24h 宽限期避免误杀新上传。
      *   - 磁盘孤儿：磁盘上有文件但 DB 无登记（仅管理员）
      *
      * @param dryRun 仅返回"将要清理"的统计，不真动磁盘/DB。

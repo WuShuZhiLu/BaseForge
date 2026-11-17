@@ -2137,7 +2137,7 @@ export default forwardRef<NoteEditorHandle, MarkdownEditorProps>(function Markdo
           </ToolbarButton>
           <ToolbarButton
             onClick={openAttachmentLibrary}
-            title={tr("tiptap.insertExistingAttachment", { defaultValue: "从文件管理插入" })}
+            title={tr("tiptap.insertExistingAttachment", { defaultValue: "从文件插入" })}
           >
             <FolderSearch size={iconSize} />
           </ToolbarButton>

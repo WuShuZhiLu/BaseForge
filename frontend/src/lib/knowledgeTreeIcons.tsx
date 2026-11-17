@@ -6,7 +6,7 @@ import type { KnowledgeTreeNode } from "@/lib/knowledgeTreeApi";
 /**
  * 知识树 / 知识库总览的图标映射（原 emoji 版）。
  *
- * 统一改成 lucide 线性图标并着色：形状与「回收站 / 文件管理」的类型筛选一致，
+ * 统一改成 lucide 线性图标并着色：形状与「回收站 / 文件」的类型筛选一致，
  * 颜色按类型区分（文件夹琥珀、表格绿、脑图紫、画板粉、PDF 红…）。
  * 知识库封面用 BookMarked + 5 种色调，新值存 `cover:<key>`，历史 emoji 读取时自动映射。
  */

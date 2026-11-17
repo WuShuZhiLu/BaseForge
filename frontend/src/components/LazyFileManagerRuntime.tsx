@@ -5,7 +5,7 @@ const LazyFileManager = React.lazy(() => import("./FileManager"));
 
 export default function LazyFileManagerRuntime() {
   return (
-    <Suspense fallback={<LazyWorkspaceFallback label="正在加载文件管理…" />}>
+    <Suspense fallback={<LazyWorkspaceFallback label="正在加载文件…" />}>
       <LazyFileManager />
     </Suspense>
   );

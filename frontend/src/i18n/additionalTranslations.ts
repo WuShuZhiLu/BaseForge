@@ -104,7 +104,7 @@ export const zhCNAdditionalTranslations = {
       diaries: { label: "说说", description: "时间线式短内容" },
       tasks: { label: "待办", description: "任务清单与看板" },
       mindmaps: { label: "思维导图", description: "节点式思维导图" },
-      files: { label: "文件", description: "独立文件管理" },
+      files: { label: "文件", description: "独立文件存储" },
       favorites: { label: "收藏", description: "快速收藏的笔记集合" },
     },
   },

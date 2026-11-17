@@ -1,5 +1,5 @@
 /**
- * 远程文件 —— 文件管理里的「远程」来源视图（内核能力，非插件）。
+ * 远程文件 —— 文件里的「远程」来源视图（内核能力，非插件）。
  *
  * 布局：顶栏 / 工具条 / 面包屑 / 文件列表 / 右侧文本编辑器，全部与本地「文件」视图同一套
  * 节奏（h-12 顶栏带 32px 图标方块与状态徽章、h-10 工具条：搜索 + 分割线 + 统计 + 排序、
@@ -1227,16 +1227,16 @@ export default function RemoteFilesPanel() {
       : "没有需要处理的文件");
   }, [activeId, flash, linkTargets, links, loadLinks]);
 
-  /** 远程文件 → 本地附件（走文件管理存储管线：holder note + hash 去重） */
+  /** 远程文件 → 本地附件（走文件存储管线：holder note + hash 去重） */
   const saveToLocal = useCallback(async (entry: RemoteFileEntry) => {
     if (!activeId) return;
     try {
       const res = await api.uploadRemoteFileToLocal(activeId, entry.path, entry.name);
       flash(res.deduplicated
-        ? `文件管理已存在相同内容：「${res.filename}」`
-        : `已存入文件管理「${res.filename}」`);
+        ? `文件里已存在相同内容：「${res.filename}」`
+        : `已保存到文件：「${res.filename}」`);
     } catch (err: any) {
-      flash(err?.message || "存入文件管理失败");
+      flash(err?.message || "保存到文件失败");
     }
   }, [activeId, flash]);
 
@@ -1619,7 +1619,7 @@ export default function RemoteFilesPanel() {
     }
     setBatchBusy(false);
     setSelected(new Set());
-    flash(`已存入文件管理 ${ok} 个文件`);
+    flash(`已保存 ${ok} 个文件`);
   }, [activeId, selectedEntries, flash]);
 
   const handleBatchDelete = useCallback(async () => {
@@ -2014,7 +2014,7 @@ export default function RemoteFilesPanel() {
                           {!entry.isFolder ? (
                             <button
                               type="button"
-                              title="存到文件管理"
+                              title="保存到文件"
                               className="rounded p-1 text-tx-tertiary hover:text-accent-primary"
                               onClick={() => void saveToLocal(entry)}
                             >

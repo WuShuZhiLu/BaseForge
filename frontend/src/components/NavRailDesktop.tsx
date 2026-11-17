@@ -4,7 +4,7 @@
  * 视觉与交互事实源：docs/product/base-notes-current.backup-20261017-r15.html
  *
  * 与原型对齐：48px 纯图标 / 64px 图标+文字两档；顶 Logo（48px 头部带对齐）；
- * 核心组（知识库/收藏/回收站/文件管理）→ 插件组 → 底部头像 + 设置沉底；
+ * 核心组（知识库/收藏/回收站/文件）→ 插件组 → 底部头像 + 设置沉底；
  * 头像浮窗（260px）：账号区（通知/当前账号/切换/登出）+ 外观区（主题 / 导航栏样式）。
  *
  * 复用既有机制：ViewMode 路由（favorites/trash/files）、useRailMode（icon/label/hidden，
@@ -69,7 +69,7 @@ const CORE_ITEMS: NavItem[] = [
   {
     mode: "files",
     titleKey: "sidebarNext.nav.files",
-    titleDefault: "文件管理",
+    titleDefault: "文件",
     icon: (sz: number) => <FolderOpen size={sz} strokeWidth={2} />,
   },
 ];
@@ -94,7 +94,7 @@ const PLUGIN_NAV_ITEMS: Array<NavItem & { pluginId: BuiltinPluginId; workspaceFe
   },
 ];
 
-/** 分享中心：固定导航项（非插件），跟随文件管理 */
+/** 分享中心：固定导航项（非插件），跟随文件 */
 const SHARES_NAV_ITEM: NavItem = {
   mode: "shares",
   titleKey: "sidebarNext.nav.shares",
@@ -117,7 +117,7 @@ const PLUGIN_ITEMS: NavItem[] = [
  * - pluginGroupCollapsed：插件组折叠（折叠时点「插件」徽章弹出插件菜单）；
  * - coreOrder / pluginOrder：分割线上下两组各自内部的显示顺序
  *   （拖拽排序持久化，仅限组内；缺失的 mode 按默认顺序追加在末尾）。
- *   分割线位置固定：核心徽章（知识库/收藏/回收站/文件管理/分享中心）在上，
+ *   分割线位置固定：核心徽章（知识库/收藏/回收站/文件/分享中心）在上，
  *   插件徽章（固定不可动）与各插件徽章在下，禁止跨组拖拽。
  */
 type RailCustomization = { hiddenModes: string[]; pluginGroupCollapsed: boolean; coreOrder?: string[]; pluginOrder?: string[] };

@@ -66,7 +66,7 @@ function TrashCenter({ workspaceId, refreshToken }: { workspaceId: string; refre
   const [sortFilter, setSortFilter] = useState<TrashSortFilter>(() => getTrashSortFilter());
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
-  // 选择模式：进入后显示行首勾选框，退出时清空选择（对齐文件管理右上角「选择」控件）
+  // 选择模式：进入后显示行首勾选框，退出时清空选择（对齐文件右上角「选择」控件）
   const [selectionMode, setSelectionMode] = useState(false);
   const toggleSelectionMode = () => setSelectionMode((mode) => {
     const next = !mode;
