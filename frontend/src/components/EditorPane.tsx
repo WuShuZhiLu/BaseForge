@@ -14,7 +14,7 @@ import { EditorToolbarPortal, useEditorChromeSlot } from "@/components/Collapsib
 import TiptapEditor from "@/components/TiptapEditor";
 import EncryptedConversionEditorGuard from "@/components/EncryptedConversionEditorGuard";
 import EncryptedNotePane from "@/components/EncryptedNotePane";
-import { isEncryptedNoteFormat } from "@/lib/encryptedNotes/noteDocument";
+import { containsEncryptedBlockMarker, isEncryptedNoteFormat } from "@/lib/encryptedNotes/noteDocument";
 import { PhaseAPerfProfiler } from "@/components/PhaseAPerfProfiler";
 import type { NoteEditorHeading, NoteEditorUpdatePayload } from "@/components/editors/types";
 import MarkdownEditor from "@/components/MarkdownEditor";
@@ -1461,7 +1461,7 @@ function EditorPaneCore({
    * ����������־û��������������Զ��ϲ���
    */
   const collabReady = !!(activeNote && !activeNote.isLocked && selfUser && editorMode === "md"
-    && !/nowen-encrypted/i.test(activeNote.content || ""));
+    && !containsEncryptedBlockMarker(activeNote.content));
   const { doc: collabYDoc, provider: collabProvider, synced: collabSynced } = useYDoc({
     noteId: collabReady ? (activeNote?.id ?? null) : null,
     user: selfUser,

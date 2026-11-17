@@ -1,4 +1,5 @@
 import { assertEncryptedBlockCollaborationAllowed } from "../lib/encryptedBlockWrites.js";
+import { containsEncryptedBlockMarker } from "../lib/encryptedNotes.js";
 import { createHash } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 import * as Y from "yjs";
@@ -40,7 +41,7 @@ export function rebuildYjsSubdocumentsIfEnabled(
   contentFormat: string,
 ): boolean {
   if (!isYjsSubdocumentsEnabled() || contentFormat !== "tiptap-json") return false;
-  if (/nowen-encrypted/i.test(content)) return false;
+  if (containsEncryptedBlockMarker(content)) return false;
   rebuildYjsSubdocuments(db, noteId, content);
   return true;
 }
@@ -287,7 +288,7 @@ export function rebuildYjsSubdocuments(
   maxBlocks = 250,
 ): { rootGuid: string; sections: YjsSubdocumentSection[]; generation: number; structureVersion: number } {
   assertEncryptedBlockCollaborationAllowed(db, noteId);
-  if (/nowen-encrypted/i.test(content)) throw new Error("ENCRYPTED_NOTE_COLLABORATION_FORBIDDEN");
+  if (containsEncryptedBlockMarker(content)) throw new Error("ENCRYPTED_NOTE_COLLABORATION_FORBIDDEN");
   ensureYjsSubdocumentTables(db);
   const sections = splitYjsSubdocumentSections(noteId, content, maxBlocks);
   if (!sections) throw new Error("INVALID_TIPTAP_SUBDOCUMENT_SOURCE");
@@ -302,7 +303,7 @@ export function prepareYjsSubdocuments(
   maxBlocks = 250,
 ): YjsSubdocumentManifest {
   assertEncryptedBlockCollaborationAllowed(db, noteId);
-  if (/nowen-encrypted/i.test(content)) throw new Error("ENCRYPTED_NOTE_COLLABORATION_FORBIDDEN");
+  if (containsEncryptedBlockMarker(content)) throw new Error("ENCRYPTED_NOTE_COLLABORATION_FORBIDDEN");
   ensureYjsSubdocumentTables(db);
   const manifest = db.prepare(`
     SELECT rootGuid, rootSnapshot, contentHash, sectionCount, generation, structureVersion, status
@@ -486,7 +487,7 @@ export function applyYjsSubdocumentUpdate(
       Y.applyUpdate(sectionDoc, new Uint8Array(currentSection.snapshotBlob));
       Y.applyUpdate(sectionDoc, update);
       sectionContent = sectionDoc.getText("content").toString();
-      if (/nowen-encrypted/i.test(sectionContent)) throw new Error("ENCRYPTED_NOTE_COLLABORATION_FORBIDDEN");
+      if (containsEncryptedBlockMarker(sectionContent)) throw new Error("ENCRYPTED_NOTE_COLLABORATION_FORBIDDEN");
       if (!parseDocument(sectionContent)) throw new Error("INVALID_SUBDOCUMENT_CONTENT");
       nextSnapshot = Buffer.from(Y.encodeStateAsUpdate(sectionDoc));
     } finally {

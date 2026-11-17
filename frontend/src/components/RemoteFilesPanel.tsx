@@ -50,6 +50,7 @@ import { navigateToAppPath } from "@/lib/appPathNavigation";
 import { invalidateRemoteNoteLinks, setRemoteNoteLinksCache } from "@/lib/remoteNoteSync";
 import RemoteLinkDialog, { rememberRemoteLinkNotebook, type RemoteLinkTarget } from "@/components/RemoteLinkDialog";
 import { markdownToTiptapJSON, normalizeToMarkdown } from "@/lib/contentFormat";
+import { isEncryptedNoteFormat } from "@/lib/encryptedNotes/noteDocument";
 import {
   FILE_REMOTE_SORT_OPTIONS,
   filterSortRemoteEntries,
@@ -1446,7 +1447,7 @@ export default function RemoteFilesPanel() {
         api.getNote(link.noteId),
       ]);
       // 加密笔记保护：信封内容不可 round-trip 对比，覆盖会破坏加密结构
-      if (note.contentFormat && String(note.contentFormat).startsWith("encrypted-")) {
+      if (isEncryptedNoteFormat(note.contentFormat)) {
         flash("该笔记已启用加密，暂不支持远程同步对比");
         setDiffDlg(null);
         return;
