@@ -80,6 +80,7 @@ import {
   KNOWLEDGE_CREATE_MENU_ITEMS,
   KNOWLEDGE_IMPORT_MENU_ITEMS,
 } from "@/lib/knowledgeTreeActionMenuItems";
+import type { KnowledgeTreeInlineCreateKind } from "@/lib/knowledgeTreeInlineCreate";
 import type { KnowledgeTreeImportRequest } from "@/components/KnowledgeTreePanel";
 import YuqueImport from "@/components/YuqueImport";
 import { toast } from "@/lib/toast";
@@ -123,6 +124,46 @@ import { useSortableDrag } from "@/hooks/useSortableDrag";
 // lib/sidebarTreeModel.ts（DESIGN-AUDIT 2.1 S5a）：纯函数出库后可单测，此前树的行序与
 // 拖拽落点正确性一条测试都没有。本文件只保留会返回 JSX 的那几个工具。
 
+/** 新建菜单可创建的节点类型（与创建菜单运行时的 kind 一致，复用行内新建的同名联合类型）。 */
+type CreateNodeKind = KnowledgeTreeInlineCreateKind;
+
+/**
+ * 延迟创建的占位节点：本地先渲染命名输入框，确认提交时才发创建请求。
+ * 只填树渲染（行构建/图标/折叠）用得到的字段。
+ */
+function buildCreatePlaceholderNode(tempId: string, parentId: string | null, kind: CreateNodeKind, title: string): KnowledgeTreeNode {
+  return {
+    id: tempId,
+    userId: "",
+    workspaceId: null,
+    scopeKey: "",
+    parentId,
+    nodeType: kind === "folder" ? "folder" : "note",
+    resourceType: kind === "folder" ? "notebook" : "note",
+    resourceId: "",
+    title,
+    icon: null,
+    contentFormat: null,
+    colorMark: null,
+    noteType: kind,
+    sortOrder: Number.MAX_SAFE_INTEGER,
+    isExpanded: 0,
+    isDeleted: 0,
+    childCount: 0,
+    createdAt: "",
+    updatedAt: "",
+    access: {
+      nodeId: tempId,
+      rolePreset: "editor",
+      capabilities: {
+        canView: true, canComment: true, canCreate: true, canEdit: true, canDelete: true,
+        canMove: true, canDownload: true, canReshare: true, canManageMembers: false,
+      },
+      source: "direct",
+      sourceNodeId: null,
+    },
+  };
+}
 
 export default function SidebarDesktop() {
   const { t } = useTranslation();
@@ -195,6 +236,9 @@ export default function SidebarDesktop() {
   // 重命名（行内 input）。isNew = 刚新建、正处于"先建后改名"流程：
   // 这种情况下取消/清空名字要真正把节点删掉，否则"取消"只是个装饰按钮。
   const [renaming, setRenaming] = useState<RenamingState>(null);
+  // 延迟创建的占位节点（tempId + 完整节点）：reload 全量覆盖时据此保回占位行
+  const createDraftRef = useRef<{ tempId: string; placeholder: KnowledgeTreeNode } | null>(null);
+  const createTempSeqRef = useRef(0);
 
   // 区段折叠 + 排序（折叠状态持久化）
   const SECTION_COLLAPSED_KEY = "baseforge-next-sidebar-sections-collapsed";
@@ -340,27 +384,34 @@ export default function SidebarDesktop() {
     return () => window.removeEventListener(KNOWLEDGE_TREE_SORT_CHANGED_EVENT, onSortChanged);
   }, []);
 
-  /** + 新建菜单的统一创建入口（复用旧版节点创建语义） */
-  const handleCreate = useCallback(async (parentId: string | null, kind: "folder" | "note" | "markdown" | "mindmap" | "sheet" | "plain" | "board") => {
-    setCreateMenuState(null);
-    try {
-      const titleKeys: Record<string, string> = {
-        folder: "sidebarShellUi.newFolder", note: "sidebarShellUi.newDocument", markdown: "sidebarShellUi.newMarkdown",
-        mindmap: "sidebarShellUi.newMindmap", sheet: "sidebarShellUi.newSheet", plain: "sidebarShellUi.newPlainText", board: "sidebarShellUi.newBoard",
-      };
-      // 根级新建的 folder 即知识库（新建菜单根级只有「新建知识库」一项），默认名不能是「新建文件夹」
-      const title = kind === "folder" && parentId === null ? t("sidebarShellUi.newKnowledgeBase") : t(titleKeys[kind]);
-      const created = await knowledgeTreeApi.create({ parentId, nodeType: kind, title });
-      window.dispatchEvent(new CustomEvent("baseforge:knowledge-tree-changed"));
-      if (parentId) setExpanded((cur) => new Set(cur).add(parentId));
-      // 创建后进入重命名（选中原标题，直接输入新名字），与行内新建体验一致。
-      // isNew 标记让"取消/清空名字"能真正撤销这次创建。
-      setRenaming({ kind: "kb", id: created.id, value: created.title, isNew: true });
-    } catch (error) {
-      console.error("[SidebarDesktop] create node failed:", error);
-      toast.error((error as Error)?.message || t("kbDetailUi.createFailed"));
+  /** 延迟创建：先乐观插入占位节点立刻显示命名输入框，确认提交时才发创建请求（commitRename）。 */
+  const beginCreateDraft = useCallback((parentId: string | null, kind: CreateNodeKind) => {
+    // 上一个 draft 尚未提交/取消时直接覆盖会让其占位行无人认领（幽灵行），
+    // 先移除旧占位行并丢弃旧 draft，再开新 draft
+    const previous = createDraftRef.current;
+    if (previous) {
+      createDraftRef.current = null;
+      setNodes((cur) => cur.filter((n) => n.id !== previous.tempId));
     }
+    const titleKeys: Record<string, string> = {
+      folder: "sidebarShellUi.newFolder", note: "sidebarShellUi.newDocument", markdown: "sidebarShellUi.newMarkdown",
+      mindmap: "sidebarShellUi.newMindmap", sheet: "sidebarShellUi.newSheet", plain: "sidebarShellUi.newPlainText", board: "sidebarShellUi.newBoard",
+    };
+    // 根级新建的 folder 即知识库（新建菜单根级只有「新建知识库」一项），默认名不能是「新建文件夹」
+    const title = kind === "folder" && parentId === null ? t("sidebarShellUi.newKnowledgeBase") : t(titleKeys[kind]);
+    const tempId = `temp-create-${++createTempSeqRef.current}`;
+    const placeholder = buildCreatePlaceholderNode(tempId, parentId, kind, title);
+    createDraftRef.current = { tempId, placeholder };
+    setNodes((cur) => [...cur, placeholder]);
+    if (parentId) setExpanded((cur) => new Set(cur).add(parentId));
+    setRenaming({ kind: "kb", id: tempId, value: title, isNew: true, createDraft: { parentId, kind } });
   }, [t]);
+
+  /** + 新建菜单的统一创建入口（复用旧版节点创建语义） */
+  const handleCreate = useCallback((parentId: string | null, kind: CreateNodeKind) => {
+    setCreateMenuState(null);
+    beginCreateDraft(parentId, kind);
+  }, [beginCreateDraft]);
 
   // 知识树「导入」：与 KnowledgeTreePanel 的导入 effect 同一套实现（文件选择器 + 入库 + 刷新）。
   // 目标永远明确：调用方给的就是用户选中的节点（或目标弹层选出的库），不再兜底到「第一个库」。
@@ -460,7 +511,10 @@ export default function SidebarDesktop() {
     try {
       const response = await knowledgeTreeApi.list();
       if (seq !== reloadSeqRef.current) return;
-      setNodes(Array.isArray(response?.nodes) ? response.nodes : []);
+      const loaded = Array.isArray(response?.nodes) ? response.nodes : [];
+      // 延迟创建进行中：全量覆盖会把占位行冲掉，保回占位直到 commit/cancel
+      const draft = createDraftRef.current;
+      setNodes(draft && !loaded.some((n) => n.id === draft.tempId) ? [...loaded, draft.placeholder] : loaded);
     } catch (error) {
       console.error("[SidebarDesktop] knowledge tree load failed:", error);
     } finally {
@@ -792,7 +846,12 @@ export default function SidebarDesktop() {
     if (loading || !routeKbId) return;
     if (!nodes.some((n) => routeSegmentMatches(n.resourceId, routeKbId) && n.resourceType === "notebook" && !n.isDeleted)) {
       const ws = getCurrentWorkspace();
-      pushAppPathState(state.activeNote ? kbNoteAppPath(ws, null, state.activeNote.id) : moduleAppPath("notebook", ws) ?? KB_ROOT_APP_PATH);
+      // 聚焦态以地址栏为准：?tree=focus 一并保留（无 kbId 时聚焦读侧会自行回退全空间单树）
+      const focusedNow = new URLSearchParams(window.location.search).get("tree") === "focus";
+      const target = state.activeNote
+        ? `${kbNoteAppPath(ws, null, state.activeNote.id)}${focusedNow ? "?tree=focus" : ""}`
+        : moduleAppPath("notebook", ws) ?? KB_ROOT_APP_PATH;
+      pushAppPathState(target);
     }
   }, [nodes, routeKbId, state.activeNote, loading]);
 
@@ -810,9 +869,11 @@ export default function SidebarDesktop() {
     setFocusRootId(docRootMap.kbNodeByResourceId.get(routeKbId) ?? docRootMap.kbNodeBySegment.get(routeKbId) ?? null);
   }, [routeTreeFocus, routeKbId, docRootMap, loading]);
 
-  /** 打开库 Overview：写 URL /kb/:space/:kbId（主区渲染 KbDetailPage，侧栏树不动）。 */
+  /** 打开库 Overview：写 URL /kb/:space/:kbId（主区渲染 KbDetailPage，侧栏树不动）；聚焦态保留 ?tree=focus。 */
   const openKbOverview = useCallback((kbResourceId: string) => {
-    const target = kbOverviewAppPath(getCurrentWorkspace(), kbResourceId);
+    // 聚焦态以地址栏为准：?tree=focus 一并保留（无 kbId 时聚焦读侧会自行回退全空间单树）
+    const focusedNow = new URLSearchParams(window.location.search).get("tree") === "focus";
+    const target = `${kbOverviewAppPath(getCurrentWorkspace(), kbResourceId)}${focusedNow ? "?tree=focus" : ""}`;
     if (resolveCurrentAppPathname() === target) return;
     pushAppPathState(target);
   }, []);
@@ -1340,6 +1401,26 @@ export default function SidebarDesktop() {
     const { kind, id, value, isNew } = renaming;
     const trimmed = value.trim();
     setRenaming(null);
+    // 延迟创建流程：此刻才真正发创建请求（此前只渲染了本地占位行）。
+    // 成功后用返回节点替换占位（乐观插入），后台 reload 收敛；留空/失败则移除占位。
+    if (renaming.createDraft) {
+      const { parentId, kind: createKind } = renaming.createDraft;
+      const draft = createDraftRef.current;
+      createDraftRef.current = null;
+      const dropPlaceholder = () => setNodes((cur) => (draft ? cur.filter((n) => n.id !== draft.tempId) : cur));
+      if (!trimmed) { dropPlaceholder(); return; }
+      try {
+        const created = await knowledgeTreeApi.create({ parentId, nodeType: createKind, title: trimmed });
+        setNodes((cur) => cur.map((n) => (n.id === draft?.tempId ? created : n)));
+        window.dispatchEvent(new CustomEvent("baseforge:knowledge-tree-changed"));
+        if (parentId) setExpanded((cur) => new Set(cur).add(parentId));
+        void reload();
+      } catch (error) {
+        dropPlaceholder();
+        console.error("[SidebarDesktop] create node failed:", error);
+      }
+      return;
+    }
     if (!trimmed) {
       // 新建流程里留空 = 放弃这次创建（删掉刚建的节点）；普通重命名留空 = 保持原名
       if (isNew) {
@@ -1363,12 +1444,19 @@ export default function SidebarDesktop() {
     } catch (error) {
       console.error("[SidebarDesktop] rename failed:", error);
     }
-  }, [renaming, reloadTags]);
+  }, [renaming, reloadTags, reload]);
 
   /** 取消重命名：新建流程下等同于撤销这次创建（删除刚建的节点），否则仅退出改名。 */
   const cancelRename = useCallback(() => {
     const current = renaming;
     setRenaming(null);
+    // 延迟创建流程：还没发过创建请求，直接丢弃本地占位行即可
+    if (current?.createDraft) {
+      const draft = createDraftRef.current;
+      createDraftRef.current = null;
+      setNodes((cur) => (draft ? cur.filter((n) => n.id !== draft.tempId) : cur));
+      return;
+    }
     if (!current?.isNew) return;
     void knowledgeTreeApi.remove(current.id, "subtree")
       .then(() => window.dispatchEvent(new CustomEvent("baseforge:knowledge-tree-changed")))

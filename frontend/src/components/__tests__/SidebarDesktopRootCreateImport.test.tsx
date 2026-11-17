@@ -234,8 +234,22 @@ describe("根路径：先选类型，再选目标知识库", () => {
     await click(target!);
     await flush(6);
 
+    // 延迟创建：选库后先出占位行 + 命名输入框，确认提交时才发创建请求
+    expect(createSpy).not.toHaveBeenCalled();
+    const input = host.querySelector<HTMLInputElement>('[data-next-row="temp-create-1"] input');
+    expect(input, "选库后应立即出现占位命名输入框").toBeTruthy();
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+      setter.call(input!, "导入说明");
+      input!.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    const confirm = host.querySelector<HTMLElement>('[data-next-row="temp-create-1"] [aria-label="确认重命名"]');
+    expect(confirm, "占位行应有确认重命名按钮").toBeTruthy();
+    await click(confirm!);
+    await flush(2);
+
     expect(createSpy).toHaveBeenCalledTimes(1);
-    expect(createSpy.mock.calls[0][0]).toMatchObject({ parentId: "kb-1", nodeType: "markdown" });
+    expect(createSpy.mock.calls[0][0]).toMatchObject({ parentId: "kb-1", nodeType: "markdown", title: "导入说明" });
   });
 
   it("⬇ → 8 项导入清单 → PDF → 选库后以该库节点为 parent 导入（且无兜底库）", async () => {
@@ -299,8 +313,22 @@ describe("选中节点：直接出清单，不弹目标选择层", () => {
     await flush(6);
 
     expect(picker()).toBeNull();
+    // 延迟创建：直接以选中库为 parent 出占位行，确认提交时才发创建请求
+    expect(createSpy).not.toHaveBeenCalled();
+    const input = host.querySelector<HTMLInputElement>('[data-next-row="temp-create-1"] input');
+    expect(input, "选中库下新建应立即出现占位命名输入框").toBeTruthy();
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+      setter.call(input!, "库内文档");
+      input!.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    const confirm = host.querySelector<HTMLElement>('[data-next-row="temp-create-1"] [aria-label="确认重命名"]');
+    expect(confirm, "占位行应有确认重命名按钮").toBeTruthy();
+    await click(confirm!);
+    await flush(2);
+
     expect(createSpy).toHaveBeenCalledTimes(1);
-    expect(createSpy.mock.calls[0][0]).toMatchObject({ parentId: "kb-1", nodeType: "markdown" });
+    expect(createSpy.mock.calls[0][0]).toMatchObject({ parentId: "kb-1", nodeType: "markdown", title: "库内文档" });
   });
 });
 

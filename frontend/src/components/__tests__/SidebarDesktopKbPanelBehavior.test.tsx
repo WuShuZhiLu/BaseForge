@@ -302,22 +302,24 @@ describe("kb 面板：行内重命名", () => {
     await click(newDoc);
     await flush(6);
 
-    expect(apiSpies.create).toHaveBeenCalledTimes(1);
-    expect(apiSpies.create.mock.calls[0][0]).toMatchObject({ parentId: "kb-1", nodeType: "note" });
-    const input = host.querySelector<HTMLInputElement>('[data-next-row="doc-new"] input');
-    expect(input, "创建后应进入行内重命名").toBeTruthy();
+    // 延迟创建：此刻还没发创建请求，占位行（temp-create-N）立即进入命名输入框
+    expect(apiSpies.create).not.toHaveBeenCalled();
+    const input = host.querySelector<HTMLInputElement>('[data-next-row="temp-create-1"] input');
+    expect(input, "创建后应立即进入行内重命名（占位节点）").toBeTruthy();
 
     await act(async () => {
       const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
       setter.call(input!, "");
       input!.dispatchEvent(new Event("input", { bubbles: true }));
     });
-    await click(row('[data-next-row="doc-new"]').querySelector('[aria-label="确认重命名"]')!);
+    await click(row('[data-next-row="temp-create-1"]').querySelector('[aria-label="确认重命名"]')!);
     await flush();
 
-    // 空名 + isNew = 放弃创建：删掉刚建的节点，且不写标题
-    expect(apiSpies.remove).toHaveBeenCalledWith("doc-new", "subtree");
+    // 空名提交 = 放弃延迟创建：不发创建请求、不删任何节点，占位行直接移除
+    expect(apiSpies.create).not.toHaveBeenCalled();
+    expect(apiSpies.remove).not.toHaveBeenCalled();
     expect(apiSpies.update).not.toHaveBeenCalled();
+    expect(host.querySelector('[data-next-row="temp-create-1"]')).toBeNull();
   });
 });
 
