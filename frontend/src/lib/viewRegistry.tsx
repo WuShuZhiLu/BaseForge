@@ -35,8 +35,12 @@ import type { ViewMode, WorkspaceFeatures } from "@/types";
  *    的地址由查询参数或资源子路径表达，没有独立的模块路径。硬造一个路径会让路由往返测试失去意义。
  */
 
-/** 侧栏面板 id（语雀式左栏面板，与主区视图解耦）。`none` = 该视图下侧栏不显示面板。 */
-export type SidebarPanelId = "kb" | "trash" | "files" | "shares" | "issues" | "plugins" | "projects" | "none";
+/**
+ * 侧栏面板 id —— 只列**真实存在**的面板（`SidebarDesktop` 里能渲染出来的那几个）。
+ * 视图到面板是多对一：favorites/all/search/tag/issues 都落回知识库面板。
+ * 刻意不放 `none`：侧栏空着等于一根空柱子，真要隐藏应该走 `sidebarCollapsed`。
+ */
+export type SidebarPanelId = "kb" | "trash" | "files" | "shares" | "plugins" | "projects";
 
 /** 主区外壳：文档工作区（NoteList + 编辑器）还是单块页面。 */
 export type ViewShell = "note-workspace" | "page";
@@ -182,7 +186,8 @@ export const VIEW_REGISTRY: Record<ViewMode, ViewDefinition> = {
   },
   issues: {
     id: "issues",
-    sidebar: "issues",
+    // 问题页没有自己的侧栏面板，落回知识库面板（不渲染 = 空柱子）
+    sidebar: "kb",
     shell: "page",
     spaceScoped: true,
     appPath: (space) => modulePath("issues", space),

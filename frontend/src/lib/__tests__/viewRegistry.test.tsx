@@ -59,7 +59,7 @@ describe("视图注册表的完整性", () => {
   });
 
   it("每条定义的侧栏面板都是合法值", () => {
-    const allowed = new Set(["kb", "trash", "files", "shares", "issues", "plugins", "projects", "none"]);
+    const allowed = new Set(["kb", "trash", "files", "shares", "plugins", "projects"]);
     for (const id of ALL_VIEW_MODES) {
       expect(allowed.has(sidebarPanelFor(id)), `视图 ${id} 的 sidebar 非法`).toBe(true);
     }

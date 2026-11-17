@@ -157,7 +157,8 @@ import {
 } from "@/lib/knowledgeTreeSort";
 import FileUploadDialog from "@/components/FileUploadDialog";
 import { pushAppPathState, replaceAppPathState, resolveCurrentAppPathname, hasInAppForwardNavigationOccurred } from "@/lib/appPathNavigation";
-import { getCurrentAppRoute, kbNoteAppPath, KB_ROOT_APP_PATH, moduleAppPath } from "@/lib/appRoute";
+import { kbNoteAppPath, KB_ROOT_APP_PATH, moduleAppPath } from "@/lib/appRoute";
+import { sidebarPanelFor, type SidebarPanelId } from "@/lib/viewRegistry";
 import { pushSheetAppPath } from "@/lib/sheetDeepLink";
 import {
   shareCenterApi,
@@ -556,53 +557,13 @@ export default function SidebarDesktop() {
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [currentWs, setCurrentWs] = useState<string>(() => getCurrentWorkspace());
 
-  // ===== 侧栏活动栏视图（FR-IA-02）：kb / star / trash / files / plugins =====
-  // Rail 点击经 baseforge:sidebar-view 事件切换；主区视图不变（语雀式）
-  type SidebarView = "kb" | "trash" | "files" | "plugins" | "projects" | "shares";
-  const [sidebarView, setSidebarView] = useState<SidebarView>(() => {
-    // 刷新/深链首次挂载：与 App 从 URL 恢复的主区 viewMode 对齐一次（如 /plugins → 插件侧栏）。
-    // 只在初始化时对齐，之后用户可自由切换侧栏，不在 viewMode 变化时强改。
-    const route = getCurrentAppRoute();
-    if (route.kind === "module") {
-      const map: Partial<Record<string, SidebarView>> = {
-        trash: "trash",
-        files: "files",
-        plugins: "plugins",
-        projects: "projects",
-        shares: "shares",
-        favorites: "kb",
-      };
-      const v = map[route.viewMode];
-      if (v) return v;
-    }
-    return "kb";
-  });
-  // 挂载早于路由恢复的兜底：若挂载时 URL 还不是模块路径（如经登录重定向后才落到
-  // /plugins），等第一次 viewMode 变化（路由恢复驱动）时重读 URL 对齐一次。
-  // 只消费一次，且只对齐到 URL 当前的模块视图——不会随之后每次 viewMode 变化强改侧栏。
-  const pendingSidebarRouteAlignRef = useRef(getCurrentAppRoute().kind !== "module");
-  const alignPrevViewModeRef = useRef(state.viewMode);
-  useEffect(() => {
-    if (alignPrevViewModeRef.current === state.viewMode) return;
-    alignPrevViewModeRef.current = state.viewMode;
-    if (!pendingSidebarRouteAlignRef.current) return;
-    pendingSidebarRouteAlignRef.current = false;
-    const route = getCurrentAppRoute();
-    if (route.kind !== "module") return;
-    const map: Partial<Record<string, SidebarView>> = {
-      trash: "trash",
-      files: "files",
-      plugins: "plugins",
-      projects: "projects",
-      shares: "shares",
-      favorites: "kb",
-      notebook: "kb",
-    };
-    const v = map[route.viewMode];
-    if (v && sidebarView !== v) applySidebarView(v);
-    // applySidebarView 是稳定引用；sidebarView 只用于避免重复设置
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.viewMode]);
+  // ===== 侧栏面板（DESIGN-AUDIT 2.1）：从主区 viewMode 推导，不再自己存状态 =====
+  // 此前这里是 local state + 事件总线 + 三张手写映射表 + 一个"挂载早于路由恢复"的兜底 ref，
+  // 四处只要有一处不同步就出现"刷新后侧栏停在旧面板"。实际上侧栏面板从来只由主区视图决定
+  // （rail 点击同时改两者），唯一例外是插件迷你面板——它压过推导值，所以单独留一个 override。
+  // 侧栏内嵌打开的插件面板（runtimeId / "tasks"），null = 未打开
+  const [openPluginPanel, setOpenPluginPanel] = useState<string | null>(null);
+  const sidebarView: SidebarPanelId = openPluginPanel ? "kb" : sidebarPanelFor(state.viewMode);
 
   // 收藏 / 回收站 / 文件数据
   const [starDocs, setStarDocs] = useState<NoteListItem[]>([]);
@@ -695,8 +656,6 @@ export default function SidebarDesktop() {
   const [kbMoreOpen, setKbMoreOpen] = useState<{ x: number; y: number } | null>(null);
   const [tagsMoreOpen, setTagsMoreOpen] = useState<{ x: number; y: number } | null>(null);
   const [uploadOpen, setUploadOpen] = useState(false);
-  // 侧栏内嵌打开的插件面板（runtimeId），null = 未打开（返回条隐藏）
-  const [openPluginPanel, setOpenPluginPanel] = useState<string | null>(null);
   // 独立插件模块（待办）：界面与知识库无关，侧栏只显示插件自己的顶块与内容
   const standalonePluginPanel = openPluginPanel === "tasks";
   // 知识树统一选中系统：单选/ctrl 多选/shift 范围选；点空白清空
@@ -712,44 +671,29 @@ export default function SidebarDesktop() {
   const selectionAnchorRef = useRef<string | null>(null);
   const [builtinDisabled, setBuiltinDisabled] = useState<Set<BuiltinPluginId>>(() => getDisabledBuiltinPlugins());
 
-  /** 切换侧栏视图并加载对应面板数据（Rail 事件与 viewMode 同步共用，避免同步路径缺数据） */
-  const applySidebarView = useCallback((view: string) => {
-    // 插件导航项（待办）：侧栏切回知识库并打开对应迷你面板
-    if (view === "tasks") {
-      setOpenPluginPanel(view);
-      setSidebarView("kb");
-      return;
-    }
-    // 切到其他视图（回收站/文件/插件/知识库等）时关闭插件迷你面板
-    setOpenPluginPanel(null);
-    if (!["kb", "trash", "files", "projects", "shares", "plugins"].includes(view)) return;
-    setSidebarView(view as SidebarView);
-    if (view === "trash") {
+  /** 面板数据加载：面板变了才拉，与"谁让它变的"无关（Rail 点击 / 深链 / 前进后退同一条路径）。 */
+  useEffect(() => {
+    if (sidebarView === "trash") {
       api.trash.list(getCurrentWorkspace()).then((r) => setTrashItems(r.items)).catch(() => setTrashItems([]));
     }
-    if (view === "files") {
+    if (sidebarView === "files") {
       api.files.list({ pageSize: 100 }).then((r) => setFileItems(r.items)).catch(() => setFileItems([]));
       api.files.stats().then((s) => setFileStats(s)).catch(() => setFileStats(null));
     }
-    if (view === "plugins") {
+    if (sidebarView === "plugins") {
       api.plugins.list().then((list) => setPlugins(list)).catch(() => setPlugins([]));
     }
-  }, []);
+  }, [sidebarView]);
+
+  // 待办视图自带迷你面板；离开待办就收起（其他视图的迷你面板由插件 UI 自行打开）
+  useEffect(() => {
+    setOpenPluginPanel(state.viewMode === "tasks" ? "tasks" : null);
+  }, [state.viewMode]);
 
   // 进入「文件」视图时加载侧栏「存储」列表（初始挂载与切视图都覆盖）
   useEffect(() => {
     if (sidebarView === "files") loadRemoteSources();
   }, [sidebarView, loadRemoteSources]);
-
-  useEffect(() => {
-    const onSwitch = (event: Event) => {
-      const raw = (event as CustomEvent<{ view: string }>).detail?.view;
-      // Rail 事件视图名（ViewMode 语义）→ 侧栏视图 id（收藏已并入知识库面板区段）
-      applySidebarView(raw === "notebook" || raw === "favorites" ? "kb" : raw ?? "");
-    };
-    window.addEventListener("baseforge:sidebar-view", onSwitch);
-    return () => window.removeEventListener("baseforge:sidebar-view", onSwitch);
-  }, [applySidebarView]);
 
   // 远程存储增删后侧栏「存储」列表跟着刷新（主面板保存成功时广播）
   useEffect(() => {
@@ -774,13 +718,12 @@ export default function SidebarDesktop() {
     };
   }, [sidebarView, loadRemoteSources]);
 
-  // 插件工作区「打开侧栏面板」按钮 → 侧栏切到知识库视图并展开对应迷你面板
+  // 插件工作区「打开侧栏面板」按钮 → 打开对应迷你面板（面板本身压过推导值，侧栏自然落回知识库）
   useEffect(() => {
     const onOpenPanel = (event: Event) => {
       const id = (event as CustomEvent<{ id: string }>).detail?.id;
       if (!id) return;
       setOpenPluginPanel(id);
-      setSidebarView("kb");
     };
     window.addEventListener("baseforge:open-plugin-panel", onOpenPanel);
     return () => window.removeEventListener("baseforge:open-plugin-panel", onOpenPanel);
@@ -802,23 +745,8 @@ export default function SidebarDesktop() {
     };
   }, [sidebarView]);
 
-  // PM 主区激活时，侧栏跟随切到项目面板（URL 直达/刷新恢复不走 Rail 点击，需主动跟随）
-  useEffect(() => {
-    if (state.viewMode === "projects" && sidebarView !== "projects") applySidebarView("projects");
-  }, [state.viewMode, sidebarView, applySidebarView]);
-
-  // 三区联动：工作区切到核心模块视图时，侧栏跟随对应视图（含从非 Rail 入口进来的场景）
-  useEffect(() => {
-    const map: Partial<Record<string, SidebarView>> = {
-      notebook: "kb",
-      favorites: "kb",
-      trash: "trash",
-      files: "files",
-      shares: "shares",
-    };
-    const v = map[state.viewMode];
-    if (v && sidebarView !== v) applySidebarView(v);
-  }, [state.viewMode, sidebarView, applySidebarView]);
+  // 侧栏面板由 viewMode 推导后，"PM 主区激活时侧栏跟随""三区联动"这两个同步 effect
+  // 和它们各自的映射表都成了恒等变换（推导值一定等于表里的值），一并删除。
 
   // 统一打开链路：页签/知识树/搜索/收藏的笔记打开共用 openNoteFromTab（协调器 + 404 自愈）
   const openNoteFromTab = useTabNoteOpener();
