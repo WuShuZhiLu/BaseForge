@@ -21,7 +21,7 @@ import {
   type TiptapSplitHeadingLevel,
   type TiptapSplitSection,
 } from "../lib/tiptapNoteSplit.js";
-import { noteTagsRepository } from "../repositories/index.js";
+import { noteTagsRepository, noteVersionsRepository } from "../repositories/index.js";
 import {
   createDeduplicatedAttachmentRow,
   type ExistingAttachmentForDedup,
@@ -391,6 +391,8 @@ export function installTiptapNoteSplitRoutes(router: Hono<any>): void {
       const db = getDb();
 
       const transaction = db.transaction(() => {
+        // 记录 version 是版本记录自身序号（MAX+1），不是 notes.version（乐观锁计数）
+        const recordVersion = noteVersionsRepository.nextVersionNumber(source.id);
         db.prepare(`
           INSERT INTO note_versions (
             id, noteId, userId, title, content, contentText, contentFormat, version,
@@ -398,7 +400,7 @@ export function installTiptapNoteSplitRoutes(router: Hono<any>): void {
           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'edit', ?)
         `).run(
           uuid(), source.id, userId, source.title, source.content, source.contentText,
-          source.contentFormat, source.version,
+          source.contentFormat, recordVersion,
           `按 H${headingLevel} 拆分所选 ${selectedSections.length}/${plan.sections.length} 个富文本章节`,
         );
         db.prepare(`
