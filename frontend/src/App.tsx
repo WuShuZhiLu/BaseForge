@@ -2,26 +2,30 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Menu, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import SidebarMobile from "@/components/SidebarMobile";
-import SidebarDesktop from "@/components/SidebarDesktop";
-import NavRailDesktop from "@/components/NavRailDesktop";
-import NavRailMobile from "@/components/NavRailMobile";
 import { useRailMode } from "@/hooks/useRailMode";
-import NoteList from "@/components/NoteList";
-import EditorPane from "@/components/EditorPane";
-import ToolPageHost from "@/components/ToolPageHost";
-import EditorSplitView from "@/components/EditorSplitView";
-import TaskWorkspace from "@/components/TaskWorkspace";
-import MindMapCenter from "@/components/MindMapEditor";
-import SheetEditor from "@/components/SheetEditor";
-import FileManager from "@/components/FileManager";
-import ShareManagementPage from "@/components/ShareManagementPage";
-import KbDetailPage from "@/components/kb/KbDetailPage";
-import NoteUnavailablePage from "@/components/NoteUnavailablePage";
-import PmWorkspace from "@/components/PmWorkspace";
-import PluginsWorkspace from "@/components/PluginsWorkspace";
-import TrashPage from "@/features/trash/TrashPage";
-import WorkspaceIssues from "@/components/issues/WorkspaceIssues";
+// 工作区重型组件按需加载。登录页与「未认证」分支不渲染它们，因此不下载对应 chunk；
+// 这些组件的 default export 与调用方式保持原样，内部实现零改动。
+const SidebarMobile = React.lazy(() => import("@/components/SidebarMobile"));
+const SidebarDesktop = React.lazy(() => import("@/components/SidebarDesktop"));
+const NavRailDesktop = React.lazy(() => import("@/components/NavRailDesktop"));
+const NavRailMobile = React.lazy(() => import("@/components/NavRailMobile"));
+const NoteList = React.lazy(() => import("@/components/NoteList"));
+const EditorPane = React.lazy(() => import("@/components/EditorPane"));
+const ToolPageHost = React.lazy(() => import("@/components/ToolPageHost"));
+const EditorSplitView = React.lazy(() => import("@/components/EditorSplitView"));
+// 路由级视图按需加载：这些页面只在切到对应视图时才需要，默认笔记视图不引用它们。
+// 默认导出与原先的 default import 完全一致，组件内部与 UI 不做任何改动。
+const TaskWorkspace = React.lazy(() => import("@/components/TaskWorkspace"));
+const MindMapCenter = React.lazy(() => import("@/components/MindMapEditor"));
+const SheetEditor = React.lazy(() => import("@/components/SheetEditor"));
+const FileManager = React.lazy(() => import("@/components/FileManager"));
+const ShareManagementPage = React.lazy(() => import("@/components/ShareManagementPage"));
+const KbDetailPage = React.lazy(() => import("@/components/kb/KbDetailPage"));
+const NoteUnavailablePage = React.lazy(() => import("@/components/NoteUnavailablePage"));
+const PmWorkspace = React.lazy(() => import("@/components/PmWorkspace"));
+const PluginsWorkspace = React.lazy(() => import("@/components/PluginsWorkspace"));
+const TrashPage = React.lazy(() => import("@/features/trash/TrashPage"));
+const WorkspaceIssues = React.lazy(() => import("@/components/issues/WorkspaceIssues"));
 import NotificationCenter from "@/components/issues/NotificationCenter";
 import CommentManagementCenter from "@/components/CommentManagementCenter";
 import { openNoteComment } from "@/lib/noteCommentNavigation";
@@ -60,17 +64,17 @@ import {
   isShortcutAllowedInTarget,
   shortcutMatchesEvent,
 } from "@/lib/shortcutRegistry";
-import CommandPalette from "@/components/common/CommandPalette";
-import FloatingLayerHost from "@/components/FloatingLayerHost";
-import PluginEditorCommandBridge from "@/components/PluginEditorCommandBridge";
-import AppRouteSync from "@/components/AppRouteSync";
-import OfflineSyncRuntime from "@/components/OfflineSyncRuntime";
-import UpdateNotifier from "@/components/common/UpdateNotifier";
-import FolderSyncScheduler from "@/components/FolderSyncScheduler";
-import NoteWorkspaceLayoutController from "@/components/NoteWorkspaceLayoutController";
+const CommandPalette = React.lazy(() => import("@/components/common/CommandPalette"));
+const FloatingLayerHost = React.lazy(() => import("@/components/FloatingLayerHost"));
+const PluginEditorCommandBridge = React.lazy(() => import("@/components/PluginEditorCommandBridge"));
+const AppRouteSync = React.lazy(() => import("@/components/AppRouteSync"));
+const OfflineSyncRuntime = React.lazy(() => import("@/components/OfflineSyncRuntime"));
+const UpdateNotifier = React.lazy(() => import("@/components/common/UpdateNotifier"));
+const FolderSyncScheduler = React.lazy(() => import("@/components/FolderSyncScheduler"));
+const NoteWorkspaceLayoutController = React.lazy(() => import("@/components/NoteWorkspaceLayoutController"));
 import { PhaseAPerfProfiler } from "@/components/PhaseAPerfProfiler";
 import { isAccountLoginHistorySupported, saveAccountLoginHistory } from "@/lib/accountLoginHistory";
-import SidebarSearchExperienceBridge from "@/components/SidebarSearchExperienceBridge";
+const SidebarSearchExperienceBridge = React.lazy(() => import("@/components/SidebarSearchExperienceBridge"));
 import { stripServerBasePath } from "@/lib/serverUrl";
 import {
   clearAuthTokens,
@@ -842,6 +846,9 @@ function AppLayout() {
       {!showSidebar && !isSheetView && <SidebarResizeHandle />}
 
       {/* ===== 主内容区 ===== */}
+      {/* 路由级视图是懒加载 chunk：Suspense 只包主内容区，不牵动侧栏与全局浮层，
+          因此切换视图时布局外壳保持挂载，不会整页闪烁。 */}
+      <React.Suspense fallback={null}>
       {isSheetView ? (
         <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
           <MobileTopBar />
@@ -964,6 +971,7 @@ function AppLayout() {
           </div>
         </div>
       )}
+      </React.Suspense>
 
       {/* 全局命令面板（Cmd-K / 菜单搜索 / Dock 搜索统一入口） */}
       <CommandPalette
@@ -1496,6 +1504,9 @@ function AuthGate() {
   // 已登录
   return (
     <AppProvider>
+      {/* 工作区组件为按需 chunk：统一在一个边界内加载，避免侧栏/列表/编辑器先后出现造成的抖动。
+          加载期沿用启动系统的静默约定（不额外插入 spinner）。 */}
+      <React.Suspense fallback={null}>
       <SidebarSearchExperienceBridge />
       <TooltipProvider>
         <PhaseAPerfProfiler id="AppLayout"><AppLayout /></PhaseAPerfProfiler>
@@ -1510,6 +1521,7 @@ function AuthGate() {
           />
         )}
       </TooltipProvider>
+      </React.Suspense>
     </AppProvider>
   );
 }
