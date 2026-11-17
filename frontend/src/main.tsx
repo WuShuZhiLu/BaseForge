@@ -31,7 +31,9 @@ import EmbedPasswordBridge from "./components/EmbedPasswordBridge";
 import CameraCaptureBridge from "./components/CameraCaptureBridge";
 import { initializeMobileLocalFirstRuntime } from "./lib/mobileLocalFirstRuntime";
 import MediaExperienceBridge from "./components/MediaExperienceBridge";
-import EditorImageTransformBridge from "./components/EditorImageTransformBridge";
+// 图片变换与行内评论 bridge 是事件监听型组件，延迟到首帧后挂载不影响功能，
+// 但可以避免把 codemirror / prosemirror state 打进启动包。
+const EditorImageTransformBridge = React.lazy(() => import("./components/EditorImageTransformBridge"));
 import ImageClipboardBridge from "./components/ImageClipboardBridge";
 import MarkdownMobileViewControlsBridge from "./components/MarkdownMobileViewControlsBridge";
 import DesktopUpdateCenter from "./components/DesktopUpdateCenter";
@@ -40,7 +42,7 @@ import TwoFactorLoginChallengeCenter from "./components/TwoFactorLoginChallengeC
 import AndroidShareImportCenter from "./components/AndroidShareImportCenter";
 import DeferredGlobalFeatureCentersMount from "./components/DeferredGlobalFeatureCentersMount";
 import SiyuanRichTextCalloutBridge from "./components/SiyuanRichTextCalloutBridge";
-import InlineCommentBridge from "./components/InlineCommentBridge";
+const InlineCommentBridge = React.lazy(() => import("./components/InlineCommentBridge"));
 import VoiceRecorderSheet from "./components/VoiceRecorderSheet";
 import "./index.css";
 import "./editor-list-markers.css";
@@ -214,7 +216,9 @@ function renderApplication(): void {
             <EmbedPasswordBridge />
             <CameraCaptureBridge />
             <MediaExperienceBridge />
-            <EditorImageTransformBridge />
+            <React.Suspense fallback={null}>
+              <EditorImageTransformBridge />
+            </React.Suspense>
             <ImageClipboardBridge />
             <MarkdownMobileViewControlsBridge />
             <DesktopUpdateCenter />
@@ -223,7 +227,9 @@ function renderApplication(): void {
             <AndroidShareImportCenter />
             <DeferredGlobalFeatureCentersMount />
             <SiyuanRichTextCalloutBridge />
-            <InlineCommentBridge />
+            <React.Suspense fallback={null}>
+              <InlineCommentBridge />
+            </React.Suspense>
             {/* 语音备忘录制面板：全局单例，监听 "baseforge:voice-record" 事件弹出 */}
             <VoiceRecorderSheet />
             <AppErrorBoundary>

@@ -1,10 +1,7 @@
 import { api } from "@/lib/api";
-import {
-  createRoundTripPackageImportFile,
-  importNotes,
-  parseRoundTripPackageManifest,
-  type PackageManifestPreview,
-} from "@/lib/importService";
+// 导入链路（重打包/笔记导入）是拖拽时才会走到的重依赖：静态导入会把整棵编辑器
+// schema 带进启动包。这里只保留类型，运行时按需 import。
+import type { PackageManifestPreview } from "@/lib/importService";
 import {
   knowledgeTreeApi,
   type KnowledgeTreeNode,
@@ -449,6 +446,7 @@ async function readMarkdownZip(file: File): Promise<InspectedMarkdownZipArchive>
   const zip = await JSZip.loadAsync(file);
   const manifestEntry = zip.file("manifest.json");
   if (manifestEntry) {
+    const { parseRoundTripPackageManifest } = await import("@/lib/importService");
     const manifest = parseRoundTripPackageManifest(await manifestEntry.async("string"));
     // Markdown round-trip 包同时包含给用户阅读的 Markdown 与 notes/* 私有正文。
     // 必须在枚举 Markdown 前整体分流，避免重复导入并保留服务端附件 ID 重映射契约。
@@ -514,6 +512,7 @@ async function importBaseForgePackageZip(
   }
 
   let progressMessage = "BaseForge 数据包导入失败";
+  const { createRoundTripPackageImportFile, importNotes } = await import("@/lib/importService");
   const packageEntry = createRoundTripPackageImportFile(file, manifest);
   const result = await importNotes(
     [packageEntry],
