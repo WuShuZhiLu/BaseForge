@@ -9,6 +9,7 @@ import {
   SIDEBAR_MIN_WIDTH,
   SIDEBAR_WIDTH_STORAGE_KEY,
   type SidebarWidthStorage,
+  clampSidebarWidth,
   readSavedSidebarWidth,
 } from "@/lib/sidebarWidth";
 
@@ -99,6 +100,12 @@ describe("侧栏宽度的单一真相源（源码层面）", () => {
     expect(SIDEBAR_MAX_WIDTH).toBe(420);
     expect(SIDEBAR_MIN_WIDTH).toBe(200);
     expect(SIDEBAR_DEFAULT_WIDTH).toBe(260);
+  });
+
+  it("clamp 语义：拖拽与 SET_SIDEBAR_WIDTH 共用同一套边界", () => {
+    expect(clampSidebarWidth(500)).toBe(420);
+    expect(clampSidebarWidth(100)).toBe(200);
+    expect(clampSidebarWidth(300)).toBe(300);
   });
 });
 
