@@ -12,18 +12,7 @@
  * OPEN_NOTIFICATIONS_EVENT 通知中心、broadcastLogout 登出。
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  Bell,
-  ClipboardList,
-  FolderOpen,
-  Layers,
-  Link2,
-  ListTodo,
-  PenLine,
-  LogIn,
-  Trash2,
-  UserRound,
-} from "lucide-react";
+import { Bell, LogIn, UserRound } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "next-themes";
 
@@ -31,7 +20,7 @@ import { useApp, useAppActions } from "@/store/AppContext";
 import { api, broadcastLogout, getCurrentWorkspace } from "@/lib/api";
 import { fetchMe, invalidateMe } from "@/lib/meCache";
 import { isDesktop as isDesktopApp, clearDesktopLocalAuth } from "@/lib/desktopBridge";
-import { BUILTIN_PLUGINS, isBuiltinPluginEnabled, type BuiltinPluginId } from "@/plugins/builtin/registry";
+import { BUILTIN_PLUGINS } from "@/plugins/builtin/registry";
 import { OPEN_NOTIFICATIONS_EVENT } from "@/lib/workspaceIssueNavigation";
 import { useRailMode, type RailMode } from "@/hooks/useRailMode";
 import { ViewMode, type User, type WorkspaceFeatures } from "@/types";
@@ -39,77 +28,31 @@ import { cn } from "@/lib/utils";
 import SettingsModal from "@/components/SettingsModal";
 import { AccountLoginHistoryDialog } from "@/components/AccountLoginHistory";
 import { pushAppPathState, replaceAppPathState, buildAppPathUrl } from "@/lib/appPathNavigation";
+import {
+  VIEW_REGISTRY,
+  isRailViewVisible,
+  railHighlightFor,
+  railViews,
+  type ViewDefinition,
+  type ViewRailDefinition,
+} from "@/lib/viewRegistry";
 
-type NavItemMode = Extract<
-  ViewMode,
-  "notebook" | "favorites" | "trash" | "files" | "tasks" | "shares" | "projects"
-> | "plugins";
-
-interface NavItem {
-  mode: NavItemMode | "plugins";
+/** Rail 徽章项：由视图注册表派生（唯一身份来源，见 `lib/viewRegistry`）。 */
+type NavItem = {
+  mode: ViewMode;
   titleKey: string;
   titleDefault: string;
   icon: (size: number) => React.ReactNode;
-}
-
-const CORE_ITEMS: NavItem[] = [
-  {
-    mode: "notebook",
-    titleKey: "sidebarNext.nav.kb",
-    titleDefault: "知识库",
-    icon: (sz: number) => <Layers size={sz} strokeWidth={2} />,
-  },
-  // 收藏已并入知识库侧栏面板区段（功能太少），不设独立导航徽章
-  {
-    mode: "trash",
-    titleKey: "sidebarNext.nav.trash",
-    titleDefault: "回收站",
-    icon: (sz: number) => <Trash2 size={sz} strokeWidth={2} />,
-  },
-  {
-    mode: "files",
-    titleKey: "sidebarNext.nav.files",
-    titleDefault: "文件",
-    icon: (sz: number) => <FolderOpen size={sz} strokeWidth={2} />,
-  },
-];
-
-/** 官方插件贡献的导航项：受内置插件启停 + WorkspaceFeatures 叠加判定 */
-const PLUGIN_NAV_ITEMS: Array<NavItem & { pluginId: BuiltinPluginId; workspaceFeature: "tasks" | "notes" }> = [
-  {
-    mode: "tasks",
-    titleKey: "sidebarNext.nav.tasks",
-    titleDefault: "待办事项",
-    icon: (sz: number) => <ListTodo size={sz} strokeWidth={2} />,
-    pluginId: "tasks",
-    workspaceFeature: "tasks",
-  },
-  {
-    mode: "projects",
-    titleKey: "sidebarNext.nav.projects",
-    titleDefault: "项目管理",
-    icon: (sz: number) => <ClipboardList size={sz} strokeWidth={2} />,
-    pluginId: "pm",
-    workspaceFeature: "notes",
-  },
-];
-
-/** 分享中心：固定导航项（非插件），跟随文件 */
-const SHARES_NAV_ITEM: NavItem = {
-  mode: "shares",
-  titleKey: "sidebarNext.nav.shares",
-  titleDefault: "分享中心",
-  icon: (sz: number) => <Link2 size={sz} strokeWidth={2} />,
 };
 
-const PLUGIN_ITEMS: NavItem[] = [
-  {
-    mode: "plugins",
-    titleKey: "sidebarNext.nav.plugins",
-    titleDefault: "插件",
-    icon: (sz: number) => <svg width={sz} height={sz} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="14.5" y="14.5" width="7" height="7" rx="1.5"/></svg>,
-  },
-];
+function navItemFromDef(def: ViewDefinition & { rail: ViewRailDefinition }): NavItem {
+  return {
+    mode: def.id,
+    titleKey: def.rail.titleKey,
+    titleDefault: def.rail.titleDefault,
+    icon: def.rail.icon,
+  };
+}
 
 /**
  * Rail 徽章自定义（localStorage 持久化）：
@@ -203,15 +146,18 @@ export default function NavRailDesktop({ notificationCount = 0 }: { notification
     out.push(...map.values());
     return out;
   }, []);
-  const CORE_BADGES = useMemo(() => [...CORE_ITEMS, SHARES_NAV_ITEM], []);
+  // 徽章集合全部由注册表派生：分组成员与默认顺序都在 VIEW_REGISTRY 里，这里不再硬编码数组。
+  const CORE_BADGES = useMemo(() => railViews("core").map(navItemFromDef), []);
+  const PLUGIN_HEAD_BADGES = useMemo(() => railViews("plugin-head").map(navItemFromDef), []);
+  const PLUGIN_BADGES = useMemo(() => railViews("plugin").map(navItemFromDef), []);
   const orderedCore = useMemo(
     () => applyBadgeOrder(CORE_BADGES, railCustom.coreOrder),
     [applyBadgeOrder, CORE_BADGES, railCustom.coreOrder],
   );
   // 插件组：「插件」徽章固定在首位不可拖动，其余插件徽章可在组内排序
   const orderedPlugins = useMemo(
-    () => applyBadgeOrder(PLUGIN_NAV_ITEMS, railCustom.pluginOrder),
-    [applyBadgeOrder, railCustom.pluginOrder],
+    () => applyBadgeOrder(PLUGIN_BADGES, railCustom.pluginOrder),
+    [applyBadgeOrder, PLUGIN_BADGES, railCustom.pluginOrder],
   );
 
   // 拖拽预演不重排渲染（沿用知识树侧栏方案）：拖拽意图存 ref/state，
@@ -310,39 +256,9 @@ export default function NavRailDesktop({ notificationCount = 0 }: { notification
     return () => window.removeEventListener("baseforge:user-updated", onUserUpdated);
   }, []);
 
-  // Rail 激活态跟随侧栏当前视图（语雀式：点击切换的是侧栏视图而非主区）
-  const [activeView, setActiveView] = useState<string>("kb");
-  useEffect(() => {
-    const onSwitch = (event: Event) => {
-      const view = (event as CustomEvent<{ view: string }>).detail?.view;
-      if (!view) return;
-      setActiveView(view === "notebook" ? "kb" : view);
-    };
-    window.addEventListener("baseforge:sidebar-view", onSwitch);
-    return () => window.removeEventListener("baseforge:sidebar-view", onSwitch);
-  }, []);
-  // 主区 viewMode 变化（非侧栏触发的路由）同步 Rail 高亮。
-  // 刷新/深链恢复时不经 Rail 点击（没有 baseforge:sidebar-view 事件），各模块视图
-  // 都要按 viewMode 补齐高亮——否则刷新 /plugins 后高亮停在知识库。
-  useEffect(() => {
-    if (state.viewMode === "favorites") setActiveView("star");
-    else if (state.viewMode === "trash") setActiveView("trash");
-    else if (state.viewMode === "files") setActiveView("files");
-    else if (state.viewMode === "notebook") setActiveView("kb");
-    else if (state.viewMode === "plugins") setActiveView("plugins");
-    else if (state.viewMode === "shares") setActiveView("shares");
-    else if (state.viewMode === "projects") setActiveView("projects");
-    else if (state.viewMode === "tasks") setActiveView("tasks");
-  }, [state.viewMode]);
-
-  const activeMode: NavItemMode | null = useMemo(() => {
-    // activeView 是侧栏视图 id（kb），item.mode 是 ViewMode 语义（notebook）
-    const mapped = activeView === "kb" ? "notebook" : activeView;
-    if (mapped === "notebook" || mapped === "favorites" || mapped === "trash" || mapped === "files" || mapped === "tasks" || mapped === "shares" || mapped === "projects" || mapped === "plugins") {
-      return mapped as NavItemMode;
-    }
-    return null;
-  }, [activeView]);
+  // Rail 高亮 = 注册表推导（见 railHighlightFor）：自带徽章的视图高亮自己，没有徽章的高亮
+  // 其侧栏面板所属徽章。原先是 local state + 事件总线 + 9 个 else if 手工同步。
+  const activeMode: ViewMode = useMemo(() => railHighlightFor(state.viewMode), [state.viewMode]);
 
   // 工作区 feature flags（tasks/diaries 可关）+ 内置插件启停 → 决定插件导航项显隐
   const [features, setFeatures] = useState<WorkspaceFeatures | null>(null);
@@ -366,11 +282,11 @@ export default function NavRailDesktop({ notificationCount = 0 }: { notification
     };
   }, []);
 
-  const isPluginNavVisible = useCallback((pluginId: BuiltinPluginId, feature: "tasks" | "notes") => {
-    if (!isBuiltinPluginEnabled(pluginId)) return false;
-    if (feature && features && features[feature] === false) return false;
-    return true;
-  }, [features]);
+  /** 徽章可见性（内置插件启停 + 工作区 feature flag），判定逻辑只有注册表那一份。 */
+  const isNavItemVisible = useCallback(
+    (mode: ViewMode) => isRailViewVisible(VIEW_REGISTRY[mode], features),
+    [features],
+  );
 
   // 浮窗点外关闭 / Esc
   useEffect(() => {
@@ -393,26 +309,11 @@ export default function NavRailDesktop({ notificationCount = 0 }: { notification
   }, [popupOpen]);
 
   const navigate = useCallback(
-    (mode: NavItemMode) => {
-      // 模块三区联动：核心模块点击徽章 = 侧栏视图 + 工作区一起切，禁止三区脱节
-      if (mode === "notebook" || mode === "favorites" || mode === "trash" || mode === "files" || mode === "plugins") {
-        actions.setViewMode(mode);
-        window.dispatchEvent(new CustomEvent("baseforge:sidebar-view", { detail: { view: mode } }));
-        return;
-      }
-      // 插件贡献的导航项（tasks）：切主区到对应全屏中心（Rail 高亮同步走 viewMode-sync）
-      if (mode === "tasks" || mode === "shares" || mode === "projects") {
-        if (mode === "projects") {
-          window.dispatchEvent(new CustomEvent("baseforge:sidebar-view", { detail: { view: "projects" } }));
-        }
-        actions.setViewMode(mode);
-        window.dispatchEvent(new CustomEvent("baseforge:sidebar-view", { detail: { view: mode } }));
-        return;
-      }
-      // 语雀式：插件管理点击后主区视图不变，侧栏切到对应视图
-      window.dispatchEvent(new CustomEvent("baseforge:sidebar-view", { detail: { view: mode } }));
+    (mode: ViewMode) => {
+      // 模块三区联动：主区切视图，侧栏与 Rail 高亮都由注册表推导，不再各自 dispatch 事件对齐。
+      actions.setViewMode(mode);
     },
-    [],
+    [actions],
   );
 
   const handleLogout = useCallback(async () => {
@@ -466,7 +367,7 @@ export default function NavRailDesktop({ notificationCount = 0 }: { notification
       );
     }
     const active = activeMode === item.mode;
-    const navMode = item.mode as NavItemMode;
+    const navMode = item.mode;
     // 拖拽视觉（沿用知识树方案）：被拖徽章半透明；目标徽章按上/下半显示内阴影落点
     const isDraggingThis = badgeDragMode === item.mode;
     const isDropTarget = !!badgeDragMode && badgeDropHint?.mode === item.mode && badgeDragMode !== item.mode;
@@ -521,7 +422,7 @@ export default function NavRailDesktop({ notificationCount = 0 }: { notification
         showLabel ? "w-16" : "w-12",
       )}
       data-next-rail=""
-      data-active-view={activeView}
+      data-active-view={activeMode}
     >
       {/* 顶 Logo：与侧栏/编辑器头部同一 48px 线；用项目真实应用图标（原型的笔形 SVG 是占位） */}
       <div className="flex h-12 w-full shrink-0 items-center justify-center border-b border-app-border">
@@ -560,16 +461,12 @@ export default function NavRailDesktop({ notificationCount = 0 }: { notification
           const rows: NavItem[] = [];
           for (const item of orderedPlugins) {
             if (isBadgeHidden(item.mode)) continue;
-            const typed = item as { pluginId?: BuiltinPluginId; workspaceFeature?: "tasks" | "notes" };
-            if (
-              typed.pluginId && typed.workspaceFeature &&
-              !(isPluginNavVisible(typed.pluginId, typed.workspaceFeature) || activeMode === item.mode)
-            ) continue;
+            if (!(isNavItemVisible(item.mode) || activeMode === item.mode)) continue;
             rows.push(item);
           }
           return (
             <>
-              {PLUGIN_ITEMS.map((item) => renderItem(item, "plugins"))}
+              {PLUGIN_HEAD_BADGES.map((item) => renderItem(item, "plugins"))}
               {rows.map((item) => renderItem(item, "plugins"))}
             </>
           );
@@ -653,11 +550,9 @@ export default function NavRailDesktop({ notificationCount = 0 }: { notification
               {t("railCustom.manageBadges", { defaultValue: "徽章管理" })}
             </p>
             <div className="max-h-72 overflow-y-auto">
-              {[...CORE_ITEMS, SHARES_NAV_ITEM, ...PLUGIN_ITEMS, ...PLUGIN_NAV_ITEMS].map((item) => {
-                const typed = item as { pluginId?: BuiltinPluginId; workspaceFeature?: "tasks" | "notes" };
-                const gate = typed.pluginId && typed.workspaceFeature
-                  ? !isPluginNavVisible(typed.pluginId, typed.workspaceFeature)
-                  : false;
+              {[...CORE_BADGES, ...PLUGIN_HEAD_BADGES, ...PLUGIN_BADGES].map((item) => {
+                // 只有带 featureGate 的徽章会因插件停用/工作区开关而置灰
+                const gate = Boolean(VIEW_REGISTRY[item.mode].rail?.featureGate) && !isNavItemVisible(item.mode);
                 const shown = !isBadgeHidden(item.mode) && !gate;
                 return (
                   <button
@@ -702,8 +597,8 @@ export default function NavRailDesktop({ notificationCount = 0 }: { notification
             className="absolute bottom-16 left-14 w-52 rounded-xl border border-app-border bg-app-elevated p-1 shadow-lg"
             onMouseDown={(e) => e.stopPropagation()}
           >
-            {PLUGIN_NAV_ITEMS.filter(
-              (item) => !isBadgeHidden(item.mode) && isPluginNavVisible(item.pluginId, item.workspaceFeature),
+            {PLUGIN_BADGES.filter(
+              (item) => !isBadgeHidden(item.mode) && isNavItemVisible(item.mode),
             ).map((item) => (
               <button
                 key={item.mode}
@@ -757,7 +652,7 @@ export default function NavRailDesktop({ notificationCount = 0 }: { notification
                   <button
                     type="button"
                     className="rounded-md bg-accent-primary px-2.5 py-1 text-xs font-medium text-white"
-                    onClick={() => { setPluginDetail(null); navigate(pluginDetail.mode as NavItemMode); }}
+                    onClick={() => { setPluginDetail(null); navigate(pluginDetail.mode); }}
                   >
                     {t("railCustom.openPlugin", { defaultValue: "进入插件" })}
                   </button>

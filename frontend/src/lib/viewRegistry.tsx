@@ -246,6 +246,29 @@ export function viewAppPath(id: ViewMode, space: string | null): string | null {
   return VIEW_REGISTRY[id].appPath(space);
 }
 
+/** 侧栏面板 → 该面板对应的 Rail 徽章（每个面板恰好一个带徽章的视图）。 */
+const RAIL_VIEW_FOR_PANEL: Record<SidebarPanelId, ViewMode> = {
+  kb: "notebook",
+  trash: "trash",
+  files: "files",
+  shares: "shares",
+  plugins: "plugins",
+  projects: "projects",
+};
+
+/**
+ * Rail 应该高亮哪个徽章。
+ *
+ * 有自己徽章的视图直接高亮自己（含 tasks）；没有徽章的视图（favorites / all / search / tag /
+ * issues / mindmaps）高亮它侧栏面板所属的那个徽章——所以首页状态高亮"知识库"，而不是全灭。
+ * 这条规则替代了原来"9 个 else if + activeView local state"的手工同步。
+ */
+export function railHighlightFor(id: ViewMode): ViewMode {
+  const def = VIEW_REGISTRY[id];
+  if (def.rail) return id;
+  return RAIL_VIEW_FOR_PANEL[def.sidebar];
+}
+
 /** 某个分组下的 Rail 徽章，已按默认顺序排好。 */
 export function railViews(group: ViewRailDefinition["group"]): Array<ViewDefinition & { rail: ViewRailDefinition }> {
   return (Object.values(VIEW_REGISTRY) as ViewDefinition[])

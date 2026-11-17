@@ -11,6 +11,7 @@ import {
   VIEW_REGISTRY,
   getViewDefinition,
   isRailViewVisible,
+  railHighlightFor,
   railViews,
   sidebarPanelFor,
   viewAppPath,
@@ -131,6 +132,17 @@ describe("Rail 徽章分组", () => {
     for (const group of ["core", "plugin-head", "plugin"] as const) {
       const orders = railViews(group).map((def) => def.rail.order);
       expect(new Set(orders).size, `${group} 组 order 重复`).toBe(orders.length);
+    }
+  });
+
+  it("Rail 高亮：自己的徽章优先，否则回落到侧栏面板所属徽章", () => {
+    // 自带徽章的视图
+    for (const id of ["notebook", "trash", "files", "shares", "tasks", "projects", "plugins"] as ViewMode[]) {
+      expect(railHighlightFor(id), `${id} 应高亮自己`).toBe(id);
+    }
+    // 无徽章视图 → 侧栏面板所属徽章（首页/搜索/标签/收藏都落知识库，不能全灭）
+    for (const id of ["favorites", "all", "search", "tag", "issues", "mindmaps"] as ViewMode[]) {
+      expect(railHighlightFor(id), `${id} 应高亮知识库`).toBe("notebook");
     }
   });
 
