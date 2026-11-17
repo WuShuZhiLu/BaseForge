@@ -92,6 +92,7 @@ import {
   shouldOfferRestore,
   type NoteDraft,
 } from "@/lib/draftStorage";
+import { scheduleDraftSave } from "@/lib/draftPersistenceScheduler";
 import {
   reportTransientNoteImageSource,
   stabilizeNoteContentForPersistence,
@@ -1726,7 +1727,7 @@ function EditorPaneCore({
     // ��PUT ʧ�� / fetch ���� / ҳ�汻ɱ�����ˣ��´δ�ͬһ�ʼ����ܴӲݸ�ָ���
     if (data.content !== undefined) {
       try {
-        saveDraft({
+        scheduleDraftSave({
           noteId: currentNote.id,
           editorMode: editorModeRef.current,
           content: data.content,
@@ -1735,7 +1736,7 @@ function EditorPaneCore({
           baseVersion: currentNote.version,
           savedAt: Date.now(),
         });
-      } catch { /* ignore quota �ȴ��� */ }
+      } catch { /* ignore quota 等失败 */ }
     }
 
     // Phase 2: �㲥"�����ڱ༭"��1.5s �������������Զ�ȡ����
