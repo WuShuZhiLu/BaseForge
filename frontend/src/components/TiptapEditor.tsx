@@ -158,6 +158,7 @@ import {
   FONT_SIZE_PRESETS,
 } from "@/components/FontSizeExtension";
 import { ColorPopover, FontSizePopover } from "@/components/editors/ToolbarPopovers";
+import { EditorFormatToolbar } from "@/components/editors/EditorFormatToolbar";
 import {
   appendImageExtension,
   extractImagesFromRtf,
@@ -197,6 +198,7 @@ import {
   isAllowedRemoteImageUrl,
   normalizeAdjacentLists,
   toggleBulletListSmart,
+  toggleHeadingSmart,
   toggleOrderedListSmart,
 } from "@/lib/tiptapEditorCommands";
 import {
@@ -228,80 +230,6 @@ const IMAGE_SIZE_PRESETS = [
   { key: "75", labelKey: "tiptap.imageSize75", ratio: 0.75 },
   { key: "100", labelKey: "tiptap.imageSize100", ratio: 1 },
 ] as const;
-
-// ---------------------------------------------------------------------------
-// 智能 toggleHeading：先把当前段落里的 hardBreak 拆成独立段落，再 toggle
-// ---------------------------------------------------------------------------
-// 对应用户场景：老数据里已经存在"一个 <p> + 多个 <br>"的伪多行段落。
-// 若用户只选中其中几个字点 H1，期望只把这一行转成标题，而不是整段。
-//
-// 策略：
-//   1) 找到选区所覆盖的 paragraph 节点范围；
-//   2) 对这些 paragraph 里的 hardBreak，从后往前遍历（避免位置偏移问题），
-//      在 hardBreak 处执行 split（把前后切成两个 paragraph），并删除 hardBreak
-//      自身；
-//   3) split 完成后，用户光标会自然落到他原本选中的那一行对应的新段落里；
-//   4) 最后调用标准 toggleHeading，只影响该段。
-//
-// 如果原段落里没有 hardBreak，直接走标准 toggleHeading（无性能损失）。
-// ---------------------------------------------------------------------------
-function toggleHeadingSmart(editor: any, level: 1 | 2 | 3 | 4 | 5 | 6) {
-  if (!editor || editor.isDestroyed) return;
-  try {
-    const { state } = editor;
-    const hardBreakType = state.schema.nodes.hardBreak;
-    if (!hardBreakType) {
-      editor.chain().focus().toggleHeading({ level }).run();
-      return;
-    }
-    const { from, to } = state.selection;
-
-    // 找出选区覆盖的"块级文本节点"（paragraph / heading）的位置区间
-    const blocks: Array<{ from: number; to: number }> = [];
-    state.doc.nodesBetween(from, to, (node: any, pos: number) => {
-      if (node.type.name === "paragraph" || node.type.name === "heading") {
-        blocks.push({ from: pos, to: pos + node.nodeSize });
-        return false; // 不再深入（hardBreak 在叶子内部）
-      }
-      return true;
-    });
-    if (blocks.length === 0) {
-      editor.chain().focus().toggleHeading({ level }).run();
-      return;
-    }
-
-    // 收集所有需要拆的 hardBreak 绝对位置（倒序处理）
-    const breakPositions: number[] = [];
-    blocks.forEach((b) => {
-      state.doc.nodesBetween(b.from, b.to, (node: any, pos: number) => {
-        if (node.type === hardBreakType) breakPositions.push(pos);
-      });
-    });
-
-    if (breakPositions.length === 0) {
-      editor.chain().focus().toggleHeading({ level }).run();
-      return;
-    }
-
-    // 倒序拆分：在每个 hardBreak 处 split paragraph 并删除 hardBreak。
-    // tr.delete(pos, pos+1) + tr.split(pos) 会把 hardBreak 所在位置切成两个段落。
-    const tr = state.tr;
-    // 在未应用中间事务时，同一份 doc 上所有位置仍相对稳定；倒序保证前面位置不被影响。
-    breakPositions.sort((a, b) => b - a);
-    breakPositions.forEach((pos) => {
-      // 删除 hardBreak（1 个位置），然后在原位置 split 到 paragraph 层
-      tr.delete(pos, pos + 1);
-      tr.split(pos);
-    });
-    editor.view.dispatch(tr);
-
-    // split 后再触发 toggleHeading：此时光标所在段落就是单行
-    editor.chain().focus().toggleHeading({ level }).run();
-  } catch (e) {
-    if (typeof console !== "undefined") console.warn("[toggleHeadingSmart] fallback:", e);
-    editor.chain().focus().toggleHeading({ level }).run();
-  }
-}
 
 /**
  * BLOCK-ID-01: 块 ID 扩展
@@ -3086,7 +3014,7 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
   // 加密区域（局部加密块）：选中文字 → 就地加密替换；空段落 → 在该处插入加密块。
   const [encryptedRegion, setEncryptedRegion] = useState<{ initialContent?: { plaintext: string; format: "tiptap-json" }; commit: (source: string) => void } | null>(null);
   useEffect(() => { setEncryptedRegion(null); }, [note.id]);
-  const insertEncryptedRegion = () => {
+  const insertEncryptedRegion = useCallback(() => {
     if (!editor || !editable || isGuest || note.isTrashed) return;
     const { selection, doc } = editor.state; const noteId = note.id;
     if (!selection.empty) {
@@ -3106,7 +3034,8 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
       if (noteRef.current.id !== noteId || !editor.isEditable || editor.state.doc !== doc) throw new Error("Encrypted region changed");
       if (!editor.commands.insertContentAt(selection.from, { type: "codeBlock", attrs: { language: ENCRYPTED_BLOCK_LANGUAGE }, content: [{ type: "text", text: source }] })) throw new Error("Encrypted region write failed");
     } });
-  };
+    // showPasteToast 是稳定引用（useCallback 定义）；editor / note 变化时闭包必须重建。
+  }, [editor, editable, isGuest, note.isTrashed, note.id, showPasteToast]);
 
   // 工具栏最左侧 "+"：直接打开「在下方添加」二级菜单（mode="insert" 跳过主菜单，
   // 直接进 addBelow 子面板，分类展示可插入块类型）。
@@ -4540,49 +4469,6 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
   if (!editor) return null;
 
   const iconSize = 15;
-  const insertTable = (rows: number, cols: number) => {
-    editor.chain().focus().insertTable({ rows, cols, withHeaderRow: true }).run();
-  };
-  const insertMermaid = () => {
-    editor
-      .chain()
-      .focus()
-      .insertContent({
-        type: "codeBlock",
-        attrs: { language: "mermaid" },
-        content: [{ type: "text", text: "graph TD\n  A[开始] --> B[结束]" }],
-      })
-      .run();
-  };
-  // 保留的原生模板插入实现：工具栏脑图按钮已改为打开原生选择器
-  // （baseforge:open-mindmap-insert），此模板入口迁移到斜杠命令 mermaidMindMap。
-  const insertMindMap = () => {
-    editor
-      .chain()
-      .focus()
-      .insertContent({
-        type: "codeBlock",
-        attrs: { language: "mermaid" },
-        content: [{ type: "text", text: "mindmap\n  root((中心主题))\n    主题一\n      子主题一\n      子主题二\n    主题二" }],
-      })
-      .run();
-  };
-  const insertMath = () => {
-    editor.chain().focus().insertContent({ type: "mathBlock", attrs: { latex: "" } }).run();
-  };
-  const insertFootnote = () => {
-    const id = nextFootnoteIdentifier(editor);
-    editor.chain().focus().insertContent({ type: "footnoteReference", attrs: { identifier: id } }).run();
-    const docEnd = editor.state.doc.content.size;
-    editor
-      .chain()
-      .focus()
-      .insertContentAt(docEnd, {
-        type: "footnoteDefinition",
-        attrs: { identifier: id, content: "" },
-      })
-      .run();
-  };
   return (
     <div
       data-mobile-editing-compact={compactMobileEditing ? "true" : "false"}
@@ -4609,443 +4495,36 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
             - z 索引压在选区/链接气泡之下（z-50），保留气泡的覆盖能力。 */}
       {!presentationMode && (
       <>
-        <div
-          data-mobile-editor-toolbar="compact"
-          className={cn(
-            "md:hidden sticky top-0 z-20 flex flex-nowrap items-center gap-0.5 overflow-x-auto touch-pan-x border-b border-app-border bg-app-surface/95 px-2 py-1.5 backdrop-blur transition-shadow duration-200 supports-[backdrop-filter]:bg-app-surface/70",
-            toolbarShadow && "shadow-[0_2px_8px_-2px_rgba(0,0,0,0.08)] dark:shadow-[0_2px_8px_-2px_rgba(0,0,0,0.4)]",
-          )}
-        >
-          <ToolbarButton compact onClick={() => editor.chain().focus().undo().run()} disabled={!editor.can().undo()} title={t('tiptap.undo')}>
-            <Undo size={16} />
-          </ToolbarButton>
-          <ToolbarButton compact onClick={() => editor.chain().focus().redo().run()} disabled={!editor.can().redo()} title={t('tiptap.redo')}>
-            <Redo size={16} />
-          </ToolbarButton>
-          <ToolbarDivider />
-          <ToolbarButton compact onClick={() => toggleHeadingSmart(editor, 1)} isActive={editor.isActive("heading", { level: 1 })} title={t('tiptap.heading1')}>
-            <Heading1 size={16} />
-          </ToolbarButton>
-          <ToolbarButton compact onClick={() => toggleHeadingSmart(editor, 2)} isActive={editor.isActive("heading", { level: 2 })} title={t('tiptap.heading2')}>
-            <Heading2 size={16} />
-          </ToolbarButton>
-          <ToolbarButton compact onClick={() => editor.chain().focus().toggleBold().run()} isActive={editor.isActive("bold")} title={t('tiptap.bold')}>
-            <Bold size={16} />
-          </ToolbarButton>
-          <ToolbarButton
-            compact
-            onClick={() => editor.chain().focus().toggleFirstLineIndent().run()}
-            isActive={editor.isActive("paragraph", { firstLineIndent: 2 })}
-            disabled={!editor.isActive("paragraph")}
-            title={t("tiptap.firstLineIndent2", { defaultValue: "首行缩进 2 字符" })}
-          >
-            <span className="text-[10px] font-semibold leading-none">首2</span>
-          </ToolbarButton>
-          <ToolbarButton compact onClick={() => toggleBulletListSmart(editor)} isActive={activeListType === "bulletList"} title={t('tiptap.bulletList')}>
-            <List size={16} />
-          </ToolbarButton>
-          <ToolbarButton compact onClick={handleImageUpload} title={t('tiptap.insertImage')}>
-            <ImagePlus size={16} />
-          </ToolbarButton>
-          <ToolbarButton compact onClick={handleVideoUpload} title={t('tiptap.uploadLocalVideo')}>
-            <Film size={16} />
-          </ToolbarButton>
-          <ToolbarButton compact className="ml-auto" onClick={() => setMobileToolbarExpanded((value) => !value)} isActive={mobileToolbarExpanded} title={t('common.more')}>
-            <ChevronDown size={16} className={cn("transition-transform", mobileToolbarExpanded && "rotate-180")} />
-          </ToolbarButton>
-        </div>
-        {/* 桌面格式工具栏：分屏宿主接管时整块 portal 到全宽位置（内部结构不变）；
-            没有宿主就原地渲染，行为与之前完全一致。compact（移动端）永远留在原地。 */}
-        <EditorToolbarPortal target={desktopToolbarSlot}>
-        <div
-          ref={outlineToolbarRef}
-          data-mobile-editor-toolbar="expanded"
-          className={cn(
-            "z-30 flex items-center border-b border-app-border bg-app-elevated px-3 py-2 transition-shadow duration-200 md:sticky md:top-0 md:z-20 md:touch-auto md:bg-app-surface/95 md:px-4 md:backdrop-blur md:supports-[backdrop-filter]:bg-app-surface/70",
-            // 折叠/展开保持同一行高：展开只是在下方追加第二行（内边距不随状态变化）
-            mobileToolbarExpanded
-              ? "flex max-md:max-h-[38vh] max-md:shadow-xl"
-              : "hidden md:flex",
-            toolbarShadow && "shadow-[0_2px_8px_-2px_rgba(0,0,0,0.08)] dark:shadow-[0_2px_8px_-2px_rgba(0,0,0,0.4)]",
-          )}
-        >
-        {/* 按钮容器：负责移动端横向滚动 / 桌面折叠单行裁剪 / 展开两行换行；折叠按钮为其兄弟节点，永不被裁切 */}
-        <div ref={toolbarButtonsRef} className={cn(
-          "flex flex-1 items-center gap-0.5 editor-toolbar-scroll-fade hide-scrollbar [&>*]:shrink-0",
-          mobileToolbarExpanded
-            ? "max-md:flex-wrap max-md:overflow-y-auto"
-            : "max-md:flex-nowrap max-md:overflow-x-auto max-md:touch-pan-x",
-          toolbarExpanded
-            ? "md:flex-wrap md:overflow-visible"
-            : "md:flex-nowrap md:overflow-hidden",
-        )}>
-        <ToolbarButton onClick={openSlashInsert} title={t('tiptap.insertBlock', { defaultValue: '添加内容' })}>
-          <Plus size={iconSize} className="text-accent-primary" />
-        </ToolbarButton>
-        <ToolbarDivider />
-        <ToolbarButton onClick={() => editor.chain().focus().undo().run()} disabled={!editor.can().undo()} title={t('tiptap.undo')}>
-          <Undo size={iconSize} />
-        </ToolbarButton>
-        <ToolbarButton onClick={() => editor.chain().focus().redo().run()} disabled={!editor.can().redo()} title={t('tiptap.redo')}>
-          <Redo size={iconSize} />
-        </ToolbarButton>
-
-        <ToolbarDivider />
-
-        <ToolbarButton
-          onClick={() => toggleHeadingSmart(editor, 1)}
-          isActive={editor.isActive("heading", { level: 1 })}
-          title={t('tiptap.heading1')}
-        >
-          <Heading1 size={iconSize} />
-        </ToolbarButton>
-        <ToolbarButton
-          onClick={() => toggleHeadingSmart(editor, 2)}
-          isActive={editor.isActive("heading", { level: 2 })}
-          title={t('tiptap.heading2')}
-        >
-          <Heading2 size={iconSize} />
-        </ToolbarButton>
-        <ToolbarButton
-          onClick={() => toggleHeadingSmart(editor, 3)}
-          isActive={editor.isActive("heading", { level: 3 })}
-          title={t('tiptap.heading3')}
-        >
-          <Heading3 size={iconSize} />
-        </ToolbarButton>
-        <ToolbarButton
-          onClick={() => toggleHeadingSmart(editor, 4)}
-          isActive={editor.isActive("heading", { level: 4 })}
-          title={t('tiptap.heading4')}
-        >
-          <Heading4 size={iconSize} />
-        </ToolbarButton>
-        <ToolbarButton
-          onClick={() => toggleHeadingSmart(editor, 5)}
-          isActive={editor.isActive("heading", { level: 5 })}
-          title={t('tiptap.heading5')}
-        >
-          <Heading5 size={iconSize} />
-        </ToolbarButton>
-        <ToolbarButton
-          onClick={() => toggleHeadingSmart(editor, 6)}
-          isActive={editor.isActive("heading", { level: 6 })}
-          title={t('tiptap.heading6')}
-        >
-          <Heading6 size={iconSize} />
-        </ToolbarButton>
-
-        <ToolbarDivider />
-
-        <ToolbarButton
-          onClick={() => editor.chain().focus().toggleBold().run()}
-          isActive={editor.isActive("bold")}
-          title={t('tiptap.bold')}
-        >
-          <Bold size={iconSize} />
-        </ToolbarButton>
-        <ToolbarButton
-          onClick={() => editor.chain().focus().toggleItalic().run()}
-          isActive={editor.isActive("italic")}
-          title={t('tiptap.italic')}
-        >
-          <Italic size={iconSize} />
-        </ToolbarButton>
-        <ToolbarButton
-          onClick={() => editor.chain().focus().toggleUnderline().run()}
-          isActive={editor.isActive("underline")}
-          title={t('tiptap.underline')}
-        >
-          <UnderlineIcon size={iconSize} />
-        </ToolbarButton>
-        <ToolbarButton
-          onClick={() => editor.chain().focus().toggleStrike().run()}
-          isActive={editor.isActive("strike")}
-          title={t('tiptap.strikethrough')}
-        >
-          <Strikethrough size={iconSize} />
-        </ToolbarButton>
-        <FontSizePopover editor={editor} iconSize={iconSize} />
-        <ColorPopover editor={editor} iconSize={iconSize} />
-        <ToolbarButton
-          onClick={toggleFormatPainter}
-          isActive={formatPainterArmed}
-          disabled={!editable || isGuest}
-          title={formatPainterArmed
-            ? t("tiptap.formatPainterCancel", { defaultValue: "取消格式刷 (Esc)" })
-            : t("tiptap.formatPainter", { defaultValue: "格式刷" })}
-        >
-          <Paintbrush size={iconSize} />
-        </ToolbarButton>
-        <ToolbarButton
-          onClick={openLinkEditor}
-          isActive={editor.isActive("link")}
-          title={t('tiptap.link')}
-        >
-          <LinkIcon size={iconSize} />
-        </ToolbarButton>
-        <ToolbarButton
-          onClick={() => editor.chain().focus().toggleCode().run()}
-          isActive={editor.isActive("code")}
-          title={t('tiptap.inlineCode')}
-        >
-          <Code size={iconSize} />
-        </ToolbarButton>
-
-        <ToolbarDivider />
-
-        <ToolbarButton
-          onClick={() => toggleBulletListSmart(editor)}
-          isActive={activeListType === "bulletList"}
-          title={t('tiptap.bulletList')}
-        >
-          <List size={iconSize} />
-        </ToolbarButton>
-        <ToolbarButton
-          onClick={() => toggleOrderedListSmart(editor)}
-          isActive={activeListType === "orderedList"}
-          title={t('tiptap.orderedList')}
-        >
-          <ListOrdered size={iconSize} />
-        </ToolbarButton>
-        <ToolbarButton
-          onClick={() => editor.chain().focus().toggleTaskList().run()}
-          isActive={activeListType === "taskList"}
-          title={t('tiptap.taskList')}
-        >
-          <CheckSquare size={iconSize} />
-        </ToolbarButton>
-
-        <ToolbarDivider />
-
-        <ToolbarButton
-          onClick={() => editor.chain().focus().toggleBlockquote().run()}
-          isActive={editor.isActive("blockquote")}
-          title={t('tiptap.blockquote')}
-        >
-          <Quote size={iconSize} />
-        </ToolbarButton>
-        {/* 加密内容入口（桌面）：紧跟在「引用」右侧。 */}
-        {!isGuest && !note.isTrashed && (
-          <ToolbarButton
-            compact
-            className="shrink-0 hidden md:flex"
-            onClick={insertEncryptedRegion}
-            disabled={!editable}
-            title="插入加密内容"
-          >
-            <Lock size={iconSize} />
-          </ToolbarButton>
-        )}
-
-        <ToolbarButton
-          onClick={() => editor.chain().focus().setHorizontalRule().run()}
-          title={t('tiptap.horizontalRule')}
-        >
-          <Minus size={iconSize} />
-        </ToolbarButton>
-        <ToolbarButton onClick={handleImageUpload} title={t('tiptap.insertImage')}>
-          <ImagePlus size={iconSize} />
-        </ToolbarButton>
-        <ToolbarButton onClick={handleVideoUpload} title={t('tiptap.uploadLocalVideo')}>
-          <Film size={iconSize} />
-        </ToolbarButton>
-        <ToolbarButton onClick={handleImageUrlInsert} title={t('tiptap.insertImageUrl')}>
-          <ExternalLink size={iconSize} />
-        </ToolbarButton>
-        <ToolbarButton onClick={handleVideoUrlInsert} title={t('tiptap.insertVideoLink')}>
-          <ExternalLink size={iconSize} />
-        </ToolbarButton>
-        <ToolbarButton
-          onClick={handleAttachmentUpload}
-          title={t("tiptap.uploadAndInsertAttachment", { defaultValue: "上传新附件" })}
-        >
-          <Paperclip size={iconSize} />
-        </ToolbarButton>
-        <ToolbarButton
-          onClick={openAttachmentLibrary}
-          title={t("tiptap.insertExistingAttachment", { defaultValue: "从文件管理插入" })}
-        >
-          <FolderSearch size={iconSize} />
-        </ToolbarButton>
-        <ToolbarButton
-          onClick={openVoiceRecorder}
-          title={t("voice.record", { defaultValue: "录音" })}
-          disabled={!editable || isGuest || !!note.isTrashed}
-        >
-          <Mic size={iconSize} />
-        </ToolbarButton>
-        <TableGridPicker iconSize={iconSize} onPick={insertTable} />
-
-        <ToolbarDivider />
-
-        <ToolbarButton onClick={insertMermaid} title={t('tiptap.insertMermaid')}>
-          <Workflow size={iconSize} />
-        </ToolbarButton>
-        <ToolbarButton
-          onClick={() => window.dispatchEvent(new CustomEvent("baseforge:open-mindmap-insert"))}
-          title={t('tiptap.insertMindMap')}
-        >
-          <BrainCircuit size={iconSize} />
-        </ToolbarButton>
-        <ToolbarButton onClick={insertMath} title={t('tiptap.insertMath')}>
-          <Sigma size={iconSize} />
-        </ToolbarButton>
-        <ToolbarButton onClick={insertFootnote} title={t('tiptap.insertFootnote')}>
-          <BookOpen size={iconSize} />
-        </ToolbarButton>
-
-        <ToolbarDivider />
-
-        <ToolbarButton
-          onClick={() => {
-            // Code blocks own their indentation even when nested in a list item.
-            // Route them through changeIndent before list commands can move the surrounding item.
-            if (editor.isActive("codeBlock")) {
-              (editor.chain().focus() as any).changeIndent(1).run();
-              return;
-            }
-            if (editor.isActive("taskList")) {
-              if (editor.chain().focus().sinkListItem("taskItem").run()) return;
-            } else if (editor.isActive("bulletList") || editor.isActive("orderedList")) {
-              if (editor.chain().focus().sinkListItem("listItem").run()) {
-                normalizeAdjacentLists(editor);
-                return;
-              }
-            }
-            (editor.chain().focus() as any).changeIndent(1).run();
-          }}
-          title={t('tiptap.indent')}
-        >
-          <Indent size={iconSize} />
-        </ToolbarButton>
-        <ToolbarButton
-          onClick={() => {
-            // Code blocks own their indentation even when nested in a list item.
-            // Route them through changeIndent before list commands can move the surrounding item.
-            if (editor.isActive("codeBlock")) {
-              (editor.chain().focus() as any).changeIndent(-1).run();
-              return;
-            }
-            if (editor.isActive("taskList")) {
-              if (editor.chain().focus().liftListItem("taskItem").run()) return;
-            } else if (editor.isActive("bulletList") || editor.isActive("orderedList")) {
-              if (editor.chain().focus().liftListItem("listItem").run()) {
-                normalizeAdjacentLists(editor);
-                return;
-              }
-            }
-            (editor.chain().focus() as any).changeIndent(-1).run();
-          }}
-            title={t('tiptap.outdent')}
-          >
-            <Outdent size={iconSize} />
-          </ToolbarButton>
-          {/* 首行缩进 2 字符：扩展（FirstLineIndentExtension）本就随 TextStyleKit 注册，
-              之前只差这个工具栏入口，导致该功能"看不到"。 */}
-          <ToolbarButton
-            className="max-md:hidden"
-            onClick={() => editor.chain().focus().toggleFirstLineIndent().run()}
-            isActive={editor.isActive("paragraph", { firstLineIndent: 2 })}
-            disabled={!editor.isActive("paragraph")}
-            title={t("tiptap.firstLineIndent2", { defaultValue: "首行缩进 2 字符" })}
-          >
-            <span className="text-[10px] font-semibold leading-none">首2</span>
-          </ToolbarButton>
-
-        <ToolbarDivider />
-
-        <ToolbarButton
-          onClick={() => editor.chain().focus().setTextAlign('left').run()}
-          isActive={editor.isActive({ textAlign: 'left' })}
-          title={t('tiptap.alignLeft')}
-        >
-          <AlignLeft size={iconSize} />
-        </ToolbarButton>
-        <ToolbarButton
-          onClick={() => editor.chain().focus().setTextAlign('center').run()}
-          isActive={editor.isActive({ textAlign: 'center' })}
-          title={t('tiptap.alignCenter')}
-        >
-          <AlignCenter size={iconSize} />
-        </ToolbarButton>
-        <ToolbarButton
-          onClick={() => editor.chain().focus().setTextAlign('right').run()}
-          isActive={editor.isActive({ textAlign: 'right' })}
-          title={t('tiptap.alignRight')}
-        >
-          <AlignRight size={iconSize} />
-        </ToolbarButton>
-
-        {/* 表格操作按钮（仅在光标在表格内时显示） */}
-        {editor.isActive('table') && (
-          <>
-            <ToolbarDivider />
-            <ToolbarButton
-              onClick={() => editor.chain().focus().addRowAfter().run()}
-              title={t('tiptap.addRowAfter')}
-            >
-              <span className="text-[10px] font-bold leading-none">+行</span>
-            </ToolbarButton>
-            <ToolbarButton
-              onClick={() => editor.chain().focus().deleteRow().run()}
-              title={t('tiptap.deleteRow')}
-            >
-              <span className="text-[10px] font-bold leading-none text-red-500">-行</span>
-            </ToolbarButton>
-            <ToolbarButton
-              onClick={() => editor.chain().focus().addColumnAfter().run()}
-              title={t('tiptap.addColumnAfter')}
-            >
-              <span className="text-[10px] font-bold leading-none">+列</span>
-            </ToolbarButton>
-            <ToolbarButton
-              onClick={() => editor.chain().focus().deleteColumn().run()}
-              title={t('tiptap.deleteColumn')}
-            >
-              <span className="text-[10px] font-bold leading-none text-red-500">-列</span>
-            </ToolbarButton>
-            <ToolbarButton
-              onClick={() => editor.chain().focus().deleteTable().run()}
-              title={t('tiptap.deleteTable')}
-            >
-              <Trash2 size={iconSize - 2} className="text-red-500" />
-            </ToolbarButton>
-          </>
-        )}
-
-        {!isGuest && (
-          <>
-            <ToolbarDivider />
-            <ToolbarButton
-              onClick={openTaskCapture}
-              title={t("tasks.quickCaptureToInbox", { defaultValue: "快速捕获到收集箱" })}
-            >
-              <ClipboardPlus size={iconSize} className="text-blue-500" />
-            </ToolbarButton>
-            <ToolbarButton onClick={openAIAssistant} title={t('tiptap.aiAssistant')}>
-              <Sparkles size={iconSize} className="text-violet-500" />
-            </ToolbarButton>
-          </>
-        )}
-
-        </div>
-
-        {/* 折叠/展开按钮（桌面）：常驻在工具栏右端（不再只在溢出时才出现——
-            用户反馈"折叠展开按钮没了"，而且它本来就是右端唯一的控件）。
-            工具栏按钮容器单行放不下时点它换成两行换行展示；窗口够宽时
-            容器内的自动收起逻辑会把展开态复位。 */}
-        <ToolbarButton
-          compact
-          className={cn("ml-auto shrink-0 hidden md:flex", toolbarExpanded ? "self-start" : "self-center")}
-          onClick={() => setToolbarExpanded((v) => !v)}
-          title={toolbarExpanded ? "折叠工具栏" : "展开工具栏"}
-          isActive={toolbarExpanded}
-        >
-          {toolbarExpanded ? <ChevronUp size={iconSize} /> : <ChevronDown size={iconSize} />}
-        </ToolbarButton>
-      </div>
-        </EditorToolbarPortal>
+        <EditorFormatToolbar
+          editor={editor}
+          noteIsTrashed={!!note.isTrashed}
+          editable={editable}
+          isGuest={isGuest}
+          iconSize={iconSize}
+          activeListType={activeListType}
+          formatPainterArmed={formatPainterArmed}
+          desktopToolbarSlot={desktopToolbarSlot}
+          toolbarShadow={toolbarShadow}
+          toolbarExpanded={toolbarExpanded}
+          setToolbarExpanded={setToolbarExpanded}
+          mobileToolbarExpanded={mobileToolbarExpanded}
+          setMobileToolbarExpanded={setMobileToolbarExpanded}
+          outlineToolbarRef={outlineToolbarRef}
+          toolbarButtonsRef={toolbarButtonsRef}
+          handleImageUpload={handleImageUpload}
+          handleVideoUpload={handleVideoUpload}
+          handleAttachmentUpload={handleAttachmentUpload}
+          handleImageUrlInsert={handleImageUrlInsert}
+          handleVideoUrlInsert={handleVideoUrlInsert}
+          insertEncryptedRegion={insertEncryptedRegion}
+          openAIAssistant={openAIAssistant}
+          openAttachmentLibrary={openAttachmentLibrary}
+          openLinkEditor={openLinkEditor}
+          openSlashInsert={openSlashInsert}
+          openTaskCapture={openTaskCapture}
+          openVoiceRecorder={openVoiceRecorder}
+          toggleFormatPainter={toggleFormatPainter}
+        />
 
       {/* 折叠态已移除：改为同容器内 flex-nowrap/flex-wrap 切换 */}
       </>
