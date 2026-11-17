@@ -105,6 +105,13 @@ export function getDb(): DatabaseSync {
     // synchronous = NORMAL：WAL 模式下 NORMAL 已经能在断电时保证持久化，
     // 性能比 FULL 好得多；这是 SQLite 官方对 WAL 的推荐值。
     db.pragma("synchronous = NORMAL");
+    // ---- 读路径缓存 ----
+    // cache_size 默认只有 2MB（-2000），连一个几 MB 的笔记库都装不下，每次查询都要
+    // 重新读 page。提到 64MB 让活跃库常驻内存；这是每连接上限，不是预分配。
+    try { db.pragma("cache_size = -65536"); } catch { /* 老版本忽略 */ }
+    // mmap_size 走内存映射读取，省掉 read() 系统调用；库小于该值时按实际大小映射，
+    // 只是虚拟地址空间占用，不是常驻内存。
+    try { db.pragma("mmap_size = 268435456"); } catch { /* 平台不支持时忽略 */ }
     // Restore opens a brand-new connection, which must register vec0 before
     // VACUUM and PRAGMA quick_check touch an existing virtual-table schema.
     try {
