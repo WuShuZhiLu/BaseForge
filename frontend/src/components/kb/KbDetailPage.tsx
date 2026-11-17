@@ -203,7 +203,9 @@ export default function KbDetailPage({ kbId }: { kbId: string }) {
       toast.info("文件节点请在侧栏中打开");
       return;
     }
-    pushAppPathState(kbNoteAppPath(ws, kbId, node.resourceId));
+    // 聚焦态以地址栏为准（state.route 异步回灌会读到旧值），?tree=focus 一并保留
+    const focusedNow = new URLSearchParams(window.location.search).get("tree") === "focus";
+    pushAppPathState(`${kbNoteAppPath(ws, kbId, node.resourceId)}${focusedNow ? "?tree=focus" : ""}`);
   }, [kbId]);
 
   // 收藏/取消收藏知识库（树节点的 isFavorite，与侧栏收藏区共用一份数据）
