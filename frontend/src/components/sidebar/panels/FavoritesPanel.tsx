@@ -103,7 +103,9 @@ export default function FavoritesPanel() {
     const space = encodeURIComponent(toSpaceSegment(getCurrentWorkspace() || "personal"));
     // 与侧栏收藏区段同语义：进入库 Overview 并在树中定位
     window.dispatchEvent(new CustomEvent("baseforge:kb-reveal-node", { detail: { nodeId: row.nodeId } }));
-    pushAppPathState(`/kb/${space}/${encodeURIComponent(row.id)}`);
+    // 聚焦态以地址栏为准：当前处于 ?tree=focus 时保留参数，避免裸 push 丢聚焦态
+    const focusedNow = new URLSearchParams(window.location.search).get("tree") === "focus";
+    pushAppPathState(`/kb/${space}/${encodeURIComponent(row.id)}${focusedNow ? "?tree=focus" : ""}`);
   }, []);
 
   return (

@@ -233,11 +233,16 @@ export default function NavRailDesktop({ notificationCount = 0 }: { notification
     setShowSettings(true);
     pushAppPathState(target);
   }, [settingsTab]);
-  // 关闭设置：URL 回常规路径
+  // 关闭设置：URL 回常规路径（聚焦态以地址栏为准，?tree=focus 一并保留）
   const closeSettings = useCallback(() => {
     setShowSettings(false);
     setSettingsTab(null);
-    replaceAppPathState(state.activeNote ? `/notes/${encodeURIComponent(state.activeNote.id)}` : "/");
+    const focusedNow = new URLSearchParams(window.location.search).get("tree") === "focus";
+    replaceAppPathState(
+      state.activeNote
+        ? `/notes/${encodeURIComponent(state.activeNote.id)}${focusedNow ? "?tree=focus" : ""}`
+        : "/",
+    );
   }, [state.activeNote]);
   const popupRef = useRef<HTMLDivElement>(null);
   const avatarBtnRef = useRef<HTMLButtonElement>(null);
