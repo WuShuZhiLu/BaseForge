@@ -445,22 +445,13 @@ function initSchema(db: DatabaseSync) {
       description TEXT NOT NULL DEFAULT '',
       color TEXT,
       workspaceId TEXT,
-      createdAt TEXT NOT NULL DEFAULT (datetime('now')),
-      updatedAt TEXT NOT NULL DEFAULT (datetime('now'))
-    );
-    CREATE INDEX IF NOT EXISTS idx_pm_projects_user ON pm_projects(userId);
-
-    CREATE TABLE IF NOT EXISTS pm_projects (
-      id TEXT PRIMARY KEY,
-      userId TEXT NOT NULL,
-      name TEXT NOT NULL,
-      description TEXT NOT NULL DEFAULT '',
-      color TEXT,
-      workspaceId TEXT,
+      -- 项目级自定义工单类型（JSON 数组 [{key,label,color}]）。
+      -- 新库由本语句直接建出；存量库由 pmTagsMigration 的幂等 ADD COLUMN 补齐。
       typeConfig TEXT,
       createdAt TEXT NOT NULL DEFAULT (datetime('now')),
       updatedAt TEXT NOT NULL DEFAULT (datetime('now'))
     );
+    CREATE INDEX IF NOT EXISTS idx_pm_projects_user ON pm_projects(userId);
 
     CREATE TABLE IF NOT EXISTS pm_work_items (
       id TEXT PRIMARY KEY,

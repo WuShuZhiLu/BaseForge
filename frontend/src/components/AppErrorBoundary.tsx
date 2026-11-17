@@ -23,7 +23,7 @@ class AppErrorBoundary extends React.Component<Props, State> {
     console.error("[AppErrorBoundary] caught:", error, info);
     // 与 main.tsx 的 window.error 上报共用通道（仅开发模式）
     if (import.meta.env.DEV) {
-      fetch("/api/pm/client-log", {
+      fetch("/api/dev/client-log", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

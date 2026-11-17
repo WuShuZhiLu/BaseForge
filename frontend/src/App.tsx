@@ -73,6 +73,9 @@ const UpdateNotifier = React.lazy(() => import("@/components/common/UpdateNotifi
 const FolderSyncScheduler = React.lazy(() => import("@/components/FolderSyncScheduler"));
 const NoteWorkspaceLayoutController = React.lazy(() => import("@/components/NoteWorkspaceLayoutController"));
 import { PhaseAPerfProfiler } from "@/components/PhaseAPerfProfiler";
+// 骨架屏静态引入（不走 lazy）：它本身就是 lazy chunk 的兜底，再懒加载等于回到白屏。
+// 体积只有两三个 KB，进 App chunk 比让用户看空屏划算。
+import { MainPaneFallback, WorkspaceShellFallback } from "@/components/ChunkFallback";
 import { isAccountLoginHistorySupported, saveAccountLoginHistory } from "@/lib/accountLoginHistory";
 const SidebarSearchExperienceBridge = React.lazy(() => import("@/components/SidebarSearchExperienceBridge"));
 import { stripServerBasePath } from "@/lib/serverUrl";
@@ -847,8 +850,10 @@ function AppLayout() {
 
       {/* ===== 主内容区 ===== */}
       {/* 路由级视图是懒加载 chunk：Suspense 只包主内容区，不牵动侧栏与全局浮层，
-          因此切换视图时布局外壳保持挂载，不会整页闪烁。 */}
-      <React.Suspense fallback={null}>
+          因此切换视图时布局外壳保持挂载，不会整页闪烁。
+          兜底用主区骨架（ChunkFallback）：延迟 140ms 才出现，本地缓存命中时无感，
+          真正等网络时也不会留下空白。 */}
+      <React.Suspense fallback={<MainPaneFallback />}>
       {isSheetView ? (
         <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
           <MobileTopBar />
@@ -1505,8 +1510,9 @@ function AuthGate() {
   return (
     <AppProvider>
       {/* 工作区组件为按需 chunk：统一在一个边界内加载，避免侧栏/列表/编辑器先后出现造成的抖动。
-          加载期沿用启动系统的静默约定（不额外插入 spinner）。 */}
-      <React.Suspense fallback={null}>
+          加载期沿用启动系统的静默约定（不插入 spinner），只给一版三栏骨架占位，
+          延迟 140ms 出现，避免命中缓存时闪一下。 */}
+      <React.Suspense fallback={<WorkspaceShellFallback />}>
       <SidebarSearchExperienceBridge />
       <TooltipProvider>
         <PhaseAPerfProfiler id="AppLayout"><AppLayout /></PhaseAPerfProfiler>

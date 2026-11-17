@@ -10,7 +10,7 @@ import "./i18n";
 // dev 诊断：未捕获错误上报到后端（仅开发模式），用于远程定位页面空白类问题
 if (import.meta.env.DEV) {
   const reportClientError = (source: string, message: string, stack?: string) => {
-    fetch("/api/pm/client-log", {
+    fetch("/api/dev/client-log", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ source, message: (message || "unknown").slice(0, 500), stack: (stack || "").slice(0, 3000) }),
