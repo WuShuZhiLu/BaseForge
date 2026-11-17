@@ -9,15 +9,13 @@
  *      + 知识树嵌套/折叠/搜索/筛选 + 专注模式 + 行级菜单
  *      + 拖拽 + 面板沉底 + 区段拖拽排序。
  */
-import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowUpDown,
   Check,
-  CheckCircle2,
   ChevronDown,
   ChevronsDownUp,
   ChevronsUpDown,
-  Circle,
   Copy,
   Download,
   FileArchive,
@@ -31,10 +29,6 @@ import {
   Columns2,
   FilePlus2,
   FileText,
-  Image,
-  Film,
-  Music,
-  FileQuestion,
   Focus,
   Folder,
   Home,
@@ -42,8 +36,6 @@ import {
   Locate,
   ListTodo,
   Pencil,
-  Play,
-  BookOpen,
   Pin,
   Plus,
   RefreshCw,
@@ -52,31 +44,11 @@ import {
   Sparkles,
   Star,
   Trash2,
-  Upload,
   KanbanSquare,
-  Inbox,
   Users,
   X,
   XCircle,
-  Puzzle,
-  EyeOff,
-  Ghost,
-  Layers,
-  LayoutGrid,
-  Magnet,
-  Paperclip,
-  Store,
-  SlidersHorizontal,
-  Unlock,
-  FolderOpen,
   Cloud,
-  Globe,
-  Server,
-  Archive,
-  FileCode,
-  Network,
-  PenTool,
-  Table,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
@@ -110,28 +82,6 @@ import { descendantNotebookResources } from "@/lib/knowledgeTreeDescendants";
 import { knowledgeTreeIconFor, docIconForFormat } from "@/lib/knowledgeTreeIcons";
 import { useRemoteLinkedNoteIds } from "@/lib/remoteNoteSync";
 import {
-  getRetentionDays,
-  getTrashSetting,
-  getTrashTimeFilter,
-  getTrashTypeFilter,
-  setTrashSetting,
-  setTrashTimeFilter,
-  TRASH_TIME_META,
-
-  retentionColor,
-  retentionDaysLeft,
-  setRetentionDays,
-  setTrashTypeFilter as persistTrashTypeFilter,
-  TRASH_RETENTION_OPTIONS,
-  TRASH_TYPE_META,
-  trashTypeEmoji,
-  trashTypeKey,
-  trashTypeLabel,
-  type TrashTimeFilter,
-  type TrashTypeFilterKey,
-  type TrashTypeKey,
-} from "@/features/trash/trashUi";
-import {
   exportNoteAsImage,
   exportSingleNote,
   exportSingleNoteAsPDF,
@@ -144,11 +94,10 @@ import {
 import { KnowledgeTreeBatchMovePanel } from "@/components/KnowledgeTreeBatchActions";
 import NotebookShareDialog from "@/components/NotebookShareDialog";
 import ShareModal from "@/components/ShareModal";
-import type { FileItem, FileSortKey, FileStats, NoteListItem, Notebook, PmProject, PmWorkItem, PmWorkItemStatus, Tag, Workspace } from "@/types";
-import { FILE_REMOTE_SORT_OPTIONS, FILE_REMOTE_TYPE_CHIPS, FILE_SHARE_OPTIONS, FILE_TYPE_CHIPS, getFilesCategory, getFilesGroupMode, getFilesRemoteSort, getFilesRemoteSourceId, getFilesRemoteTime, getFilesRemoteTypes, getFilesShare, getFilesSource, getFilesTime, getFilesTypes, getFilesUiVersion, getFilesViewMode, setFilesUi, subscribeFilesUi, type FilesGroupMode, type FilesRemoteSortKey, type FilesSource, type FilesViewMode } from "@/features/files/filesUi";
+import type { NoteListItem, Notebook, Tag, Workspace } from "@/types";
 import { CreateWorkspaceDialog, JoinWorkspaceDialog } from "@/components/WorkspaceSwitcher";
 import MembersPanel from "@/components/MembersPanel";
-import { BUILTIN_PLUGINS, getDisabledBuiltinPlugins, isBuiltinPluginEnabled, setBuiltinPluginDisabled, type BuiltinPluginId } from "@/plugins/builtin/registry";
+import { BUILTIN_PLUGINS, isBuiltinPluginEnabled } from "@/plugins/builtin/registry";
 import { TasksMiniPanel, PmMiniPanel } from "@/plugins/builtin/MiniPanels";
 import { KnowledgeTreeCreateDropdown, type KnowledgeTreeCreateMenuState } from "@/components/KnowledgeTreeCreateMenuRuntime";
 import { LiaThumbtackSolid } from "react-icons/lia";
@@ -171,31 +120,15 @@ import {
   saveKnowledgeTreeSortMode,
   type KnowledgeTreeSortMode,
 } from "@/lib/knowledgeTreeSort";
-import FileUploadDialog from "@/components/FileUploadDialog";
 import { pushAppPathState, replaceAppPathState, resolveCurrentAppPathname, hasInAppForwardNavigationOccurred } from "@/lib/appPathNavigation";
 import { kbNoteAppPath, KB_ROOT_APP_PATH, moduleAppPath } from "@/lib/appRoute";
 import { sidebarPanelFor, type SidebarPanelId } from "@/lib/viewRegistry";
 import { pushSheetAppPath } from "@/lib/sheetDeepLink";
-import {
-  shareCenterApi,
-  shareRiskLabel,
-  type ShareCenterCounts,
-  type ShareCenterObjectKind,
-  type ShareCenterRisk,
-} from "@/lib/shareCenter";
-import { loadPluginCounts, peekPluginCounts, PLUGIN_COUNTS_EVENT, type PluginCounts } from "@/lib/pluginCounts";
-import {
-  getShareCenterUiVersion,
-  getShareGroup,
-  getShareObjectKind,
-  getShareQuick,
-  getShareRisk,
-  SHARE_QUICK_CHIPS,
-  setShareCenterUi,
-  subscribeShareCenterUi,
-} from "@/features/shares/shareCenterUi";
-import { PublicOriginRiskControl } from "@/components/PublicOriginRiskControl";
-import { TypeFilterPopover } from "@/components/sidebar/TypeFilterPopover";
+import FilesSidePanel from "@/components/sidebar/FilesSidePanel";
+import ProjectsSidePanel from "@/components/sidebar/ProjectsSidePanel";
+import SharesSidePanel from "@/components/sidebar/SharesSidePanel";
+import PluginsSidePanel from "@/components/sidebar/PluginsSidePanel";
+import TrashSidePanel from "@/components/sidebar/TrashSidePanel";
 import { getNextTabAfterClose, useTabNoteOpener } from "@/hooks/useTabNoteOpener";
 import { useNoteLoader } from "@/hooks/useNoteLoader";
 import { useSortableDrag } from "@/hooks/useSortableDrag";
@@ -229,39 +162,6 @@ interface RowMenuState {
   docId?: string;
   x: number;
   y: number;
-}
-
-/** 面板内分区标题：统一的小圆点装饰 + 12px/600 标签（所有分区同一个符号，不做区分）。 */
-/** 回收站侧栏类型行的线性图标（与文件/插件行同一套 14px 线性图标语言）。 */
-function trashTypeIcon(key: string) {
-  switch (key) {
-    case "all": return <Layers size={14} className="shrink-0" />;
-    case "markdown": return <FileCode size={14} className="shrink-0" />;
-    case "mindmap": return <Network size={14} className="shrink-0" />;
-    case "board": return <PenTool size={14} className="shrink-0" />;
-    case "sheet": return <Table size={14} className="shrink-0" />;
-    case "attach": return <Paperclip size={14} className="shrink-0" />;
-    default: return <FileText size={14} className="shrink-0" />;
-  }
-}
-
-function PanelSection({ label, extra, children }: {
-  label: string;
-  extra?: React.ReactNode;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="border-b border-app-border px-2 py-1.5">
-      <div className="flex items-center justify-between pl-1 pr-1 pb-1">
-        <span className="flex min-w-0 items-center gap-1.5">
-          <Circle size={6} aria-hidden className="shrink-0 fill-current text-tx-tertiary" />
-          <span className="min-w-0 truncate text-[12px] font-medium text-tx-tertiary">{label}</span>
-        </span>
-        {extra}
-      </div>
-      {children}
-    </div>
-  );
 }
 
 export default function SidebarDesktop() {
@@ -351,8 +251,6 @@ export default function SidebarDesktop() {
   // 模块侧栏面板折叠状态（projects/files/shares 等单块面板，同样持久化）
   const SIDEBAR_PANEL_COLLAPSED_KEY = "baseforge-next-sidebar-panel-collapsed";
   // 文件面板的来源/筛选状态（filesUi）：订阅保证侧栏 chips 即时反映选择
-  const filesUiVersion = useSyncExternalStore(subscribeFilesUi, getFilesUiVersion);
-  void filesUiVersion;
   const [panelCollapsed, setPanelCollapsed] = useState<Record<string, boolean>>(() => {
     try {
       const saved = localStorage.getItem(SIDEBAR_PANEL_COLLAPSED_KEY);
@@ -395,84 +293,10 @@ export default function SidebarDesktop() {
 
   // 收藏 / 回收站 / 文件数据
   const [starDocs, setStarDocs] = useState<NoteListItem[]>([]);
-  const [trashItems, setTrashItems] = useState<import("@/features/trash/trashTypes").TrashItem[]>([]);
-  // 侧栏回收站类型筛选（与主区 TrashPage 同语义：按 resourceType）
-  const [trashFilter, setTrashFilterState] = useState<TrashTypeFilterKey[]>(() => getTrashTypeFilter());
-  const [retentionDays, setRetentionDaysState] = useState(() => getRetentionDays());
-  const [timeFilter, setTimeFilterState] = useState<TrashTimeFilter>(() => getTrashTimeFilter());
-  const [notifyExpiry, setNotifyExpiryState] = useState(() => getTrashSetting("notifyExpiry"));
-  const [weeklySummary, setWeeklySummaryState] = useState(() => getTrashSetting("weeklySummary"));
-  const setTrashTypeFilter = useCallback((keys: TrashTypeFilterKey[]) => { setTrashFilterState(keys); persistTrashTypeFilter(keys); }, []);
-  // 回收站视图激活时，恢复/删除/清空等操作后即时刷新计数与类型分布
-  useEffect(() => {
-    if (sidebarView !== "trash") return;
-    const reload = () => { api.trash.list(getCurrentWorkspace()).then((r) => setTrashItems(r.items)).catch(() => undefined); };
-    window.addEventListener("baseforge:storage-changed", reload);
-    window.addEventListener("baseforge:knowledge-tree-changed", reload);
-    window.addEventListener("baseforge:notes-changed", reload);
-    return () => {
-      window.removeEventListener("baseforge:storage-changed", reload);
-      window.removeEventListener("baseforge:knowledge-tree-changed", reload);
-      window.removeEventListener("baseforge:notes-changed", reload);
-    };
-  }, [sidebarView]);
-  // 文件视图激活时：上传/删除/清理后即时刷新计数（stats + 文件列表）
-  useEffect(() => {
-    if (sidebarView !== "files") return;
-    const reload = () => {
-      api.files.stats().then((s) => setFileStats(s)).catch(() => undefined);
-      api.files.list({ pageSize: 100 }).then((r) => setFileItems(r.items)).catch(() => undefined);
-    };
-    window.addEventListener("baseforge:storage-changed", reload);
-    window.addEventListener("baseforge:knowledge-tree-changed", reload);
-    window.addEventListener("baseforge:notes-changed", reload);
-    return () => {
-      window.removeEventListener("baseforge:storage-changed", reload);
-      window.removeEventListener("baseforge:knowledge-tree-changed", reload);
-      window.removeEventListener("baseforge:notes-changed", reload);
-    };
-  }, [sidebarView]);
-  useEffect(() => {
-    const onFilter = () => { setTrashFilterState(getTrashTypeFilter()); setTimeFilterState(getTrashTimeFilter()); }
-    const onSettings = () => { setRetentionDaysState(getRetentionDays()); setNotifyExpiryState(getTrashSetting("notifyExpiry")); setWeeklySummaryState(getTrashSetting("weeklySummary")); };
-    window.addEventListener("baseforge:trash-filter", onFilter);
-    window.addEventListener("baseforge:trash-settings", onSettings);
-    return () => {
-      window.removeEventListener("baseforge:trash-filter", onFilter);
-      window.removeEventListener("baseforge:trash-settings", onSettings);
-    };
-  }, []);
-  const [fileItems, setFileItems] = useState<FileItem[]>([]);
-  const [fileStats, setFileStats] = useState<FileStats | null>(null);
-  const [remoteSources, setRemoteSources] = useState<Array<{ id: string; name: string; type: string }>>([]);
   /** 远程投影笔记（正文读写远程文件）：树行/搜索结果上打个云朵角标区分 */
   const remoteLinkedNoteIds = useRemoteLinkedNoteIds();
-  /**
-   * 侧栏「存储」列表加载：页面隐藏 / 后端重启会让 fetch 被 abort，
-   * 这种瞬时失败不能当成「没有远程存储」——保留上一次结果并短暂重试，
-   * 否则会出现主区有源、侧栏空空的割裂状态。
-   */
-  const remoteSourcesAttemptRef = useRef(0);
-  const loadRemoteSourcesRef = useRef<(() => void) | null>(null);
-  const loadRemoteSources = useCallback(() => {
-    const attempt = remoteSourcesAttemptRef.current;
-    api.getRemoteFileSources()
-      .then((r) => {
-        remoteSourcesAttemptRef.current = 0;
-        setRemoteSources(r.sources.map((src) => ({ id: src.id, name: src.name, type: src.type })));
-      })
-      .catch(() => {
-        if (attempt >= 3) return; // 连续失败就停：等下次切视图 / 回到前台再试
-        remoteSourcesAttemptRef.current = attempt + 1;
-        window.setTimeout(() => loadRemoteSourcesRef.current?.(), 400 * (attempt + 1));
-      });
-  }, []);
-  loadRemoteSourcesRef.current = loadRemoteSources;
   // 插件列表（后端 GET /plugins）
-  const [plugCat, setPlugCat] = useState<"builtin" | "installed" | "catalog" | "config">("builtin");
-  const [plugins, setPlugins] = useState<Array<{ id: string; name: string; description?: string; version: string; status: string; source?: string }>>([]);
   // 插件面板入口上的计数（市场条目数 / 可用更新数），带 5 分钟缓存的轻量请求
-  const [pluginCounts, setPluginCounts] = useState<PluginCounts | null>(() => peekPluginCounts());
   const [joinOpen, setJoinOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [manageOpen, setManageOpen] = useState(false);
@@ -483,7 +307,6 @@ export default function SidebarDesktop() {
   const [sortMode, setSortMode] = useState<KnowledgeTreeSortMode>(() => loadKnowledgeTreeSortMode());
   const [kbMoreOpen, setKbMoreOpen] = useState<{ x: number; y: number } | null>(null);
   const [tagsMoreOpen, setTagsMoreOpen] = useState<{ x: number; y: number } | null>(null);
-  const [uploadOpen, setUploadOpen] = useState(false);
   // 独立插件模块（待办）：界面与知识库无关，侧栏只显示插件自己的顶块与内容
   const standalonePluginPanel = openPluginPanel === "tasks";
   // 知识树统一选中系统：单选/ctrl 多选/shift 范围选；点空白清空
@@ -497,54 +320,15 @@ export default function SidebarDesktop() {
     }
   });
   const selectionAnchorRef = useRef<string | null>(null);
-  const [builtinDisabled, setBuiltinDisabled] = useState<Set<BuiltinPluginId>>(() => getDisabledBuiltinPlugins());
 
-  /** 面板数据加载：面板变了才拉，与"谁让它变的"无关（Rail 点击 / 深链 / 前进后退同一条路径）。 */
-  useEffect(() => {
-    if (sidebarView === "trash") {
-      api.trash.list(getCurrentWorkspace()).then((r) => setTrashItems(r.items)).catch(() => setTrashItems([]));
-    }
-    if (sidebarView === "files") {
-      api.files.list({ pageSize: 100 }).then((r) => setFileItems(r.items)).catch(() => setFileItems([]));
-      api.files.stats().then((s) => setFileStats(s)).catch(() => setFileStats(null));
-    }
-    if (sidebarView === "plugins") {
-      api.plugins.list().then((list) => setPlugins(list)).catch(() => setPlugins([]));
-    }
-  }, [sidebarView]);
 
   // 待办视图自带迷你面板；离开待办就收起（其他视图的迷你面板由插件 UI 自行打开）
   useEffect(() => {
     setOpenPluginPanel(state.viewMode === "tasks" ? "tasks" : null);
   }, [state.viewMode]);
 
-  // 进入「文件」视图时加载侧栏「存储」列表（初始挂载与切视图都覆盖）
-  useEffect(() => {
-    if (sidebarView === "files") loadRemoteSources();
-  }, [sidebarView, loadRemoteSources]);
 
-  // 远程存储增删后侧栏「存储」列表跟着刷新（主面板保存成功时广播）
-  useEffect(() => {
-    const reload = () => {
-      if (sidebarView !== "files") return;
-      loadRemoteSources();
-    };
-    window.addEventListener("baseforge:remote-sources-changed", reload);
-    return () => window.removeEventListener("baseforge:remote-sources-changed", reload);
-  }, [sidebarView, loadRemoteSources]);
 
-  // 页面隐藏时进行中的请求会被 abort；回到前台补拉一次，避免侧栏一直停在空态
-  useEffect(() => {
-    const onVisible = () => {
-      if (document.visibilityState === "visible" && sidebarView === "files") loadRemoteSources();
-    };
-    document.addEventListener("visibilitychange", onVisible);
-    window.addEventListener("focus", onVisible);
-    return () => {
-      document.removeEventListener("visibilitychange", onVisible);
-      window.removeEventListener("focus", onVisible);
-    };
-  }, [sidebarView, loadRemoteSources]);
 
   // 插件工作区「打开侧栏面板」按钮 → 打开对应迷你面板（面板本身压过推导值，侧栏自然落回知识库）
   useEffect(() => {
@@ -557,21 +341,6 @@ export default function SidebarDesktop() {
     return () => window.removeEventListener("baseforge:open-plugin-panel", onOpenPanel);
   }, []);
 
-  // 插件面板入口的计数：进入插件视图时取一次（带 5 分钟缓存），并跟随刷新事件更新
-  useEffect(() => {
-    if (sidebarView !== "plugins") return;
-    let alive = true;
-    const onCounts = (event: Event) => {
-      const detail = (event as CustomEvent<PluginCounts>).detail;
-      if (alive && detail) setPluginCounts(detail);
-    };
-    window.addEventListener(PLUGIN_COUNTS_EVENT, onCounts);
-    void loadPluginCounts().then((counts) => { if (alive) setPluginCounts(counts); }).catch(() => undefined);
-    return () => {
-      alive = false;
-      window.removeEventListener(PLUGIN_COUNTS_EVENT, onCounts);
-    };
-  }, [sidebarView]);
 
   // 侧栏面板由 viewMode 推导后，"PM 主区激活时侧栏跟随""三区联动"这两个同步 effect
   // 和它们各自的映射表都成了恒等变换（推导值一定等于表里的值），一并删除。
@@ -597,25 +366,9 @@ export default function SidebarDesktop() {
     };
   }, [reloadStar]);
 
-  useEffect(() => {
-    const onChanged = () => setBuiltinDisabled(getDisabledBuiltinPlugins());
-    window.addEventListener("baseforge:builtin-plugins-changed", onChanged);
-    return () => window.removeEventListener("baseforge:builtin-plugins-changed", onChanged);
-  }, []);
 
   // 主区工作区切分组（如安装后跳「已安装」）时，侧栏分类跟着高亮，两边只有一套分组
-  useEffect(() => {
-    const onGroup = (event: Event) => {
-      const next = (event as CustomEvent<{ group?: typeof plugCat }>).detail?.group;
-      if (next) setPlugCat(next);
-    };
-    window.addEventListener("baseforge:plugin-group", onGroup);
-    return () => window.removeEventListener("baseforge:plugin-group", onGroup);
-  }, []);
 
-  const reloadFiles = useCallback(() => {
-    api.files.list({ pageSize: 100 }).then((r) => setFileItems(r.items)).catch(() => undefined);
-  }, []);
 
   // 排序模式：保存并广播（本组件监听变化重排），与其他消费方共享
   const applySortMode = useCallback((mode: KnowledgeTreeSortMode) => {
@@ -2995,91 +2748,9 @@ export default function SidebarDesktop() {
         )}
 
         {/* ===== 回收站视图 =====
-             面板头 h-10：与主区回收站页的筛选行（40px）同一节奏，横线贯通对齐。
+             面板头 h-12：与主区回收站页的筛选行同一节奏，横线贯通对齐。
              职责 = 浏览 + 单条恢复/删除；清空、批量、筛选只在主区完整工作区。 */}
-        {sidebarView === "trash" && (
-          <div className="sbx-view">
-            <div className="flex h-12 shrink-0 items-center gap-1.5 border-b border-app-border pl-3 pr-2 text-xs">
-              <span className="flex h-4 w-4 shrink-0 items-center justify-center text-tx-tertiary"><Trash2 size={13} /></span>
-              <span className="min-w-0 truncate text-[12px] font-medium text-tx-primary">回收站</span>
-            </div>
-            {/* 类型多选：与回收站/文件共用 TypeFilterPopover（触发行 + 两列勾选弹层） */}
-            <TypeFilterPopover
-              label="类型"
-              items={(["all", ...TRASH_TYPE_META.map((meta) => meta.key)] as TrashTypeFilterKey[]).map((key) => ({
-                key,
-                label: key === "all" ? "全部" : TRASH_TYPE_META.find((meta) => meta.key === key)?.label || key,
-                count: key === "all" ? trashItems.length : trashItems.filter((item) => trashTypeKey(item.resourceType, item.contentFormat) === key).length,
-                icon: trashTypeIcon(key),
-              }))}
-              selected={trashFilter}
-              onChange={(keys) => setTrashTypeFilter(keys.length ? keys : ["all"])}
-              multi
-              totalCount={trashItems.length}
-            />
-            <PanelSection
-              label="删除时间"
-            >
-              <div className="flex flex-wrap gap-1 px-1">
-                {TRASH_TIME_META.filter((meta) => meta.key !== "older" || retentionDays > 30).map((meta) => (
-                  <button
-                    key={meta.key}
-                    type="button"
-                    aria-pressed={timeFilter === meta.key}
-                    onClick={() => { setTimeFilterState(meta.key); setTrashTimeFilter(meta.key); }}
-                    className={`rounded-full border px-2 py-0.5 text-[11px] ${timeFilter === meta.key ? "border-[#b9cffc] bg-[#e8efff] text-accent-primary" : "border-app-border bg-app-bg text-tx-secondary hover:bg-app-hover"}`}
-                  >
-                    {meta.label}
-                  </button>
-                ))}
-              </div>
-            </PanelSection>
-            <PanelSection
-              label="自动清理"
-            >
-              <div className="flex h-8 items-center justify-between px-2 text-[12px] text-tx-secondary">
-                <span>保留期限</span>
-                <span className="flex gap-1">
-                  {TRASH_RETENTION_OPTIONS.map((days) => (
-                    <button
-                      key={days}
-                      type="button"
-                      aria-pressed={retentionDays === days}
-                      onClick={() => { setRetentionDaysState(days); setRetentionDays(days); }}
-                      className={`rounded-md border px-2 py-0.5 text-[11px] ${retentionDays === days ? "border-[#b9cffc] bg-[#e8efff] text-accent-primary" : "border-app-border bg-app-bg text-tx-secondary hover:bg-app-hover"}`}
-                    >
-                      {days} 天
-                    </button>
-                  ))}
-                </span>
-              </div>
-              <div className="flex h-8 items-center justify-between px-2 text-[12px] text-tx-secondary">
-                <span>到期前提醒我</span>
-                <button
-                  type="button"
-                  aria-pressed={notifyExpiry}
-                  aria-label="到期前提醒我"
-                  onClick={() => { const next = !notifyExpiry; setNotifyExpiryState(next); setTrashSetting("notifyExpiry", next); }}
-                  className={`relative h-[17px] w-[30px] rounded-full transition-colors ${notifyExpiry ? "bg-accent-primary" : "bg-app-border"}`}
-                >
-                  <span className={`absolute top-0.5 h-3 w-3 rounded-full bg-white transition-all ${notifyExpiry ? "left-[15px]" : "left-0.5"}`} />
-                </button>
-              </div>
-              <div className="flex h-8 items-center justify-between px-2 text-[12px] text-tx-secondary">
-                <span>每周清理摘要</span>
-                <button
-                  type="button"
-                  aria-pressed={weeklySummary}
-                  aria-label="每周清理摘要"
-                  onClick={() => { const next = !weeklySummary; setWeeklySummaryState(next); setTrashSetting("weeklySummary", next); }}
-                  className={`relative h-[17px] w-[30px] rounded-full transition-colors ${weeklySummary ? "bg-accent-primary" : "bg-app-border"}`}
-                >
-                  <span className={`absolute top-0.5 h-3 w-3 rounded-full bg-white transition-all ${weeklySummary ? "left-[15px]" : "left-0.5"}`} />
-                </button>
-              </div>
-            </PanelSection>
-          </div>
-        )}
+        {sidebarView === "trash" && <TrashSidePanel />}
 
         {/* ===== 项目管理视图 ===== */}
         {sidebarView === "projects" && (
@@ -3105,267 +2776,10 @@ export default function SidebarDesktop() {
 
         {/* ===== 文件视图 =====
              侧栏 = 来源选择 + 该来源的筛选/设置；列表与批量在主区。 */}
-        {sidebarView === "files" && (
-          <div className="sbx-view">
-            <div className="flex h-12 shrink-0 items-center gap-1.5 border-b border-app-border pl-[13px] pr-2 text-xs">
-              <Inbox size={14} className="mx-[1px] shrink-0 text-tx-tertiary" />
-              <span className="min-w-0 truncate text-[12px] font-medium text-tx-primary">文件</span>
-            </div>
-            {/* 来源：统一文件池（本地附件 + 原图床文件）+ 远程文件（认证模型不同，保持独立入口） */}
-            <PanelSection label="来源">
-              <div className="space-y-0.5">
-                {([["all", FolderOpen, "本地文件"], ["remote", Cloud, "远程文件"]] as Array<[FilesSource, typeof FolderOpen, string]>).map(([key, Icon, label]) => (
-                  <button
-                    key={key}
-                    type="button"
-                    aria-pressed={getFilesSource() === key}
-                    onClick={() => setFilesUi({ source: key })}
-                    className={`flex h-8 w-full items-center gap-2 rounded-md px-2 text-[12px] transition-colors ${getFilesSource() === key ? "bg-[#e8efff] font-medium text-accent-primary dark:bg-accent-primary/15" : "text-tx-secondary hover:bg-app-hover"}`}
-                  >
-                    <Icon size={14} className="shrink-0 opacity-80" />
-                    <span className="min-w-0 flex-1 truncate text-left">{label}</span>
-                    {/* 角标：统一文件总数（远程文件的条目数由面板自管，不在此统计） */}
-                    {key === "all" && fileStats && (
-                      <span className="tabular-nums text-tx-tertiary">{fileStats.total}</span>
-                    )}
-                  </button>
-                ))}
-              </div>
-            </PanelSection>
-            {getFilesSource() !== "remote" && (<>
-            <PanelSection label="分类">
-              <div className="space-y-0.5">
-                {([[ "all", Layers, "全部"], ["myUploads", Upload, "我的上传"], ["referenced", FileText, "文档引用"], ["unreferenced", Sparkles, "未引用"]] as Array<[string, typeof Layers, string]>).map(([key, Icon, label]) => (
-                  <button
-                    key={key}
-                    type="button"
-                    aria-pressed={getFilesCategory() === key}
-                    onClick={() => setFilesUi({ category: key })}
-                    className={`flex h-8 w-full items-center gap-2 rounded-md px-2 text-[12px] transition-colors ${getFilesCategory() === key ? "bg-[#e8efff] font-medium text-accent-primary dark:bg-accent-primary/15" : "text-tx-secondary hover:bg-app-hover"}`}
-                    title={key === "referenced" ? "被至少一篇笔记正文引用着的附件" : key === "unreferenced" ? "没被任何笔记正文引用的附件（手动上传的会显示盾牌，不会被自动清理）" : undefined}
-                  >
-                    <Icon size={14} className="shrink-0 opacity-80" />
-                    <span className="min-w-0 flex-1 truncate text-left">{label}</span>
-                    {fileStats && <span className="ml-auto tabular-nums text-tx-tertiary">{
-                      key === "all" ? fileStats.total
-                      : key === "myUploads" ? fileStats.myUploads?.total ?? 0
-                      : key === "referenced" ? fileStats.referenced?.count ?? 0
-                      : fileStats.unreferenced?.count ?? 0}</span>}
-                  </button>
-                ))}
-              </div>
-            </PanelSection>
-            {/* 类型筛选：与回收站同一套「触发行 + 两列勾选弹层」（TypeFilterPopover），多选 */}
-            <TypeFilterPopover
-              label="类型"
-              items={FILE_TYPE_CHIPS.map((chip) => ({
-                key: chip.key,
-                label: chip.label,
-                count: !fileStats ? undefined
-                  : chip.key === "all" ? fileStats.total
-                  : chip.key === "image" ? fileStats.images.count
-                  : chip.key === "video" ? fileStats.videos?.count ?? 0
-                  : chip.key === "audio" ? fileStats.audios?.count ?? 0
-                  : chip.key === "doc" ? fileStats.documents?.count ?? 0
-                  : fileStats.others?.count ?? 0,
-                icon: chip.key === "all" ? <Layers size={12} />
-                  : chip.key === "image" ? <Image size={12} />
-                  : chip.key === "video" ? <Film size={12} />
-                  : chip.key === "audio" ? <Music size={12} />
-                  : chip.key === "doc" ? <FileText size={12} />
-                  : <FileQuestion size={12} />,
-              }))}
-              selected={getFilesTypes()}
-              onChange={(keys) => setFilesUi({ types: keys })}
-              multi
-              totalCount={fileStats?.total}
-            />
-            {/* 分享状态：只看生效中（未关闭且未过期）的只读分享链接。 */}
-            <PanelSection label="分享状态">
-              <div className="flex flex-wrap gap-1 px-1">
-                {FILE_SHARE_OPTIONS.map((opt) => (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    aria-pressed={getFilesShare() === opt.value}
-                    onClick={() => setFilesUi({ share: opt.value })}
-                    className={`rounded-full border px-2 py-0.5 text-[11px] ${getFilesShare() === opt.value ? "border-[#b9cffc] bg-[#e8efff] text-accent-primary" : "border-app-border bg-app-bg text-tx-secondary hover:bg-app-hover"}`}
-                    title={opt.value === "shared" ? fileStats ? `已分享 · ${fileStats.shared?.count ?? 0} 个` : undefined : undefined}
-                  >{opt.label}</button>
-                ))}
-              </div>
-            </PanelSection>
-            <PanelSection label="上传时间">
-              <div className="flex flex-wrap gap-1 px-1">
-                {([["all", "全部"], ["today", "今天"], ["week", "近 7 天"], ["month", "近 30 天"]] as Array<[string, string]>).map(([key, label]) => (
-                  <button
-                    key={key}
-                    type="button"
-                    aria-pressed={getFilesTime() === key}
-                    onClick={() => setFilesUi({ time: key })}
-                    className={`rounded-full border px-2 py-0.5 text-[11px] ${getFilesTime() === key ? "border-[#b9cffc] bg-[#e8efff] text-accent-primary" : "border-app-border bg-app-bg text-tx-secondary hover:bg-app-hover"}`}
-                  >{label}</button>
-                ))}
-              </div>
-            </PanelSection>
-            <PanelSection label="展示">
-              <div className="grid grid-cols-2 gap-1 px-1">
-                {([[ "list", "列表"], ["grid", "网格"]] as Array<[FilesViewMode, string]>).map(([mode, label]) => (
-                  <button
-                    key={mode}
-                    type="button"
-                    aria-pressed={getFilesViewMode() === mode}
-                    onClick={() => setFilesUi({ view: mode })}
-                    className={`rounded-md border px-2 py-1 text-[11px] transition-colors ${getFilesViewMode() === mode ? "border-[#b9cffc] bg-[#e8efff] text-accent-primary" : "border-app-border bg-app-bg text-tx-secondary hover:bg-app-hover"}`}
-                  >{label}</button>
-                ))}
-              </div>
-              <div className="mt-1 grid grid-cols-3 gap-1 px-1">
-                {([[ "flat", "扁平"], ["notebook", "按库"], ["folder", "按文件夹"]] as Array<[FilesGroupMode, string]>).map(([mode, label]) => (
-                  <button
-                    key={mode}
-                    type="button"
-                    aria-pressed={getFilesGroupMode() === mode}
-                    onClick={() => setFilesUi({ group: mode })}
-                    className={`rounded-md border px-1 py-1 text-[11px] transition-colors ${getFilesGroupMode() === mode ? "border-[#b9cffc] bg-[#e8efff] text-accent-primary" : "border-app-border bg-app-bg text-tx-secondary hover:bg-app-hover"}`}
-                  >{label}</button>
-                ))}
-              </div>
-            </PanelSection>
-            </>)}
-            {getFilesSource() === "remote" && (<>
-            {/* 存储：与「来源」同一套选中模型（radio 行 + 高亮），不再是一组无归属的筛选块。
-                远程文件的筛选维度按此排列：存储 → 类型 → 排序 → 修改时间，与本地视图同构。 */}
-            <PanelSection
-              label="存储"
-              extra={(
-                <button
-                  type="button"
-                  className="text-[11px] text-accent-primary hover:underline"
-                  onClick={() => window.dispatchEvent(new Event("baseforge:remote-open-manager"))}
-                >
-                  管理
-                </button>
-              )}
-            >
-              <div className="space-y-0.5">
-                {remoteSources.length === 0 ? (
-                  <p className="px-1 py-1 text-[11px] leading-4 text-tx-tertiary">还没有远程存储，点右上「管理」添加。</p>
-                ) : null}
-                {remoteSources.map((source) => {
-                  const active = getFilesRemoteSourceId() === source.id;
-                  const Icon = source.type === "smb" ? Server : source.type === "webdav" ? Globe : Cloud;
-                  return (
-                    <button
-                      key={source.id}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => setFilesUi({ remoteSourceId: source.id })}
-                      className={`flex h-8 w-full items-center gap-2 rounded-md px-2 text-[12px] transition-colors ${active ? "bg-[#e8efff] font-medium text-accent-primary dark:bg-accent-primary/15" : "text-tx-secondary hover:bg-app-hover"}`}
-                      title={source.type === "smb" ? "SMB / 局域网共享" : source.type === "webdav" ? "WebDAV" : "百度网盘（直连）"}
-                    >
-                      <Icon size={14} className="shrink-0 opacity-80" />
-                      <span className="min-w-0 flex-1 truncate text-left">{source.name}</span>
-                      <span className="shrink-0 text-[10px] uppercase text-tx-tertiary">
-                        {source.type === "smb" ? "smb" : source.type === "webdav" ? "dav" : "pan"}
-                      </span>
-                    </button>
-                  );
-                })}
-                <button
-                  type="button"
-                  onClick={() => window.dispatchEvent(new Event("baseforge:remote-open-manager"))}
-                  className="flex h-8 w-full items-center gap-2 rounded-md px-2 text-[12px] text-tx-tertiary hover:bg-app-hover hover:text-accent-primary"
-                >
-                  <Plus size={14} className="shrink-0 opacity-80" />
-                  <span className="min-w-0 flex-1 truncate text-left">添加存储</span>
-                </button>
-              </div>
-            </PanelSection>
-            <TypeFilterPopover
-              label="类型"
-              // 首项显式给「全部」：TypeFilterPopover 把 items[0] 当重置项，
-              // 不给的话「文档」会被当成全部，导致默认锁定且取消不掉。
-              items={[
-                { key: "all", label: "全部", icon: <Layers size={12} /> },
-                ...FILE_REMOTE_TYPE_CHIPS.map((chip) => ({
-                  key: chip.key,
-                  label: chip.label,
-                  icon: chip.key === "doc" ? <FileText size={12} />
-                    : chip.key === "image" ? <Image size={12} />
-                    : chip.key === "archive" ? <Archive size={12} />
-                    : <FileQuestion size={12} />,
-                })),
-              ]}
-              selected={getFilesRemoteTypes().length ? getFilesRemoteTypes() : ["all"]}
-              onChange={(keys) => setFilesUi({ remoteTypes: keys.filter((k) => k !== "all") })}
-              multi
-            />
-            {/* 排序不放侧栏：主区工具栏右端已有排序入口，避免两处重复 */}
-            <PanelSection label="修改时间">
-              <div className="flex flex-wrap gap-1 px-1">
-                {([["all", "全部"], ["today", "今天"], ["week", "近 7 天"], ["month", "近 30 天"], ["older", "更早"]] as Array<[string, string]>).map(([key, label]) => (
-                  <button
-                    key={key}
-                    type="button"
-                    aria-pressed={getFilesRemoteTime() === key}
-                    onClick={() => setFilesUi({ remoteTime: key })}
-                    className={`rounded-full border px-2 py-0.5 text-[11px] ${getFilesRemoteTime() === key ? "border-[#b9cffc] bg-[#e8efff] text-accent-primary" : "border-app-border bg-app-bg text-tx-secondary hover:bg-app-hover"}`}
-                  >{label}</button>
-                ))}
-              </div>
-            </PanelSection>
-            </>)}
-          </div>
-        )}
+        {sidebarView === "files" && <FilesSidePanel />}
 
         {/* ===== 插件视图（方案 B：侧栏只做入口，不列插件） ===== */}
-        {sidebarView === "plugins" && (
-          <div className="sbx-view">
-            <div className="flex h-12 shrink-0 items-center gap-1.5 border-b border-app-border pl-3 pr-2 text-xs">
-              <span className="flex h-4 w-4 shrink-0 items-center justify-center text-tx-tertiary"><Puzzle size={13} /></span>
-              <span className="min-w-0 truncate text-[12px] font-medium text-tx-primary">插件</span>
-            </div>
-            {/* 侧栏只做入口：插件启用后在导航栏徽章里直接打开，这里只负责"去哪找"。
-                结构与文件/回收站同源：PanelSection（12px/600 标签 + 底边线）+ 每行独立描边条。 */}
-            {([
-              { group: "浏览", key: "catalog" as const, icon: Store, label: "市场", hint: pluginCounts?.catalog ? String(pluginCounts.catalog) : "" },
-              { group: "已安装", key: "installed" as const, icon: LayoutGrid, label: "管理", hint: String(BUILTIN_PLUGINS.length + plugins.length) },
-              { group: "设置", key: "config" as const, icon: SlidersHorizontal, label: "配置", hint: "" },
-            ]).map((entry) => {
-              const Icon = entry.icon;
-              const active = plugCat === entry.key;
-              return (
-                <PanelSection key={entry.key} label={entry.group}>
-                  <div className="space-y-0.5">
-                    <div
-                      className={cn(
-                        "flex h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-[12px] transition-colors",
-                        active
-                          ? "bg-[#e8efff] font-medium text-accent-primary dark:bg-accent-primary/15"
-                          : "text-tx-secondary hover:bg-app-hover",
-                      )}
-                      title={entry.label}
-                      onClick={() => {
-                        setPlugCat(entry.key);
-                        window.dispatchEvent(new CustomEvent("baseforge:plugin-group", { detail: { group: entry.key } }));
-                        if (state.viewMode !== "plugins") actions.setViewMode("plugins");
-                      }}
-                    >
-                      <Icon size={14} className={active ? "shrink-0 text-accent-primary" : "shrink-0 text-tx-tertiary"} />
-                      <span className="min-w-0 flex-1 truncate">{entry.label}</span>
-                      {entry.hint && (
-                        <span className={cn("shrink-0 text-[10px] tabular-nums", active ? "text-accent-primary/80" : "text-tx-tertiary")}>
-                          {entry.hint}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </PanelSection>
-              );
-            })}
-          </div>
-        )}
+        {sidebarView === "plugins" && <PluginsSidePanel />}
       </div>
 
       {/* 调宽把手不在这里：全站只有 App.tsx 的 SidebarResizeHandle 一个（DESIGN-AUDIT 2.9）。 */}
@@ -3496,13 +2910,6 @@ export default function SidebarDesktop() {
       )}
 
       {/* ===== 文件上传对话框 ===== */}
-      {uploadOpen && (
-        <FileUploadDialog
-          open={uploadOpen}
-          onClose={() => setUploadOpen(false)}
-          onUploaded={() => { setUploadOpen(false); reloadFiles(); }}
-        />
-      )}
 
       {/* ===== 行级 ⋮ 菜单（fixed 挂 body 语义，此处挂 aside 根部 fixed 等价） ===== */}
       {rowMenu && (
@@ -3705,387 +3112,3 @@ export function isNextSidebarEnabled(): boolean {
 
 
 /** 项目管理侧栏面板（官方插件 pm · 视觉重设计）：项目选择 + 状态分组导航 + 工单速览快改 */
-function ProjectsSidePanel() {
-  const [projects, setProjects] = useState<PmProject[]>([]);
-  const [activeId, setActiveId] = useState("");
-  const [items, setItems] = useState<PmWorkItem[]>([]);
-  const [counts, setCounts] = useState<Record<string, number>>({});
-  const [loading, setLoading] = useState(true);
-  const [collapsed, setCollapsed] = useState<Set<PmWorkItemStatus>>(() => new Set(["done"]));
-
-  const loadCounts = useCallback(async (list: PmProject[]) => {
-    const entries = await Promise.all(
-      list.map((p) =>
-        api
-          .listPmWorkItems(p.id)
-          .then((r) => [p.id, r.items.filter((i) => i.status !== "done" && i.status !== "canceled").length] as const)
-          .catch(() => [p.id, 0] as const),
-      ),
-    );
-    setCounts(Object.fromEntries(entries));
-  }, []);
-
-  const reload = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await api.listPmProjects();
-      setProjects(res.projects);
-      setActiveId((prev) => (prev && res.projects.some((p) => p.id === prev) ? prev : res.projects[0]?.id || ""));
-      void loadCounts(res.projects);
-    } catch {
-      setProjects([]);
-    } finally {
-      setLoading(false);
-    }
-  }, [loadCounts]);
-
-  useEffect(() => { void reload(); }, [reload]);
-
-  const loadItems = useCallback(async (projectId: string) => {
-    if (!projectId) { setItems([]); return; }
-    try {
-      const res = await api.listPmWorkItems(projectId);
-      setItems(res.items);
-    } catch {
-      setItems([]);
-    }
-  }, []);
-
-  useEffect(() => { void loadItems(activeId); }, [activeId, loadItems]);
-
-  const quickStatus = useCallback(
-    async (id: string, status: PmWorkItemStatus) => {
-      await api.updatePmWorkItem(id, { status });
-      await loadItems(activeId);
-      void loadCounts(projects);
-    },
-    [activeId, loadItems, loadCounts, projects],
-  );
-
-  const activeProject = projects.find((p) => p.id === activeId) || null;
-  const byStatus = (st: PmWorkItemStatus) => items.filter((i) => i.status === st);
-  const isOverdue = (item: PmWorkItem) =>
-    !!item.dueDate && new Date(item.dueDate) < new Date(new Date().toDateString()) && item.status !== "done" && item.status !== "canceled";
-
-  const GROUPS: Array<{ key: PmWorkItemStatus; label: string; tint: string; color: string }> = [
-    { key: "todo", label: "待处理", tint: "#FEF3C7", color: "#F59E0B" },
-    { key: "doing", label: "进行中", tint: "#DBEAFE", color: "#2563EB" },
-    { key: "review", label: "待验证", tint: "#EDE9FE", color: "#8B5CF6" },
-    { key: "done", label: "已完成", tint: "#D1FAE5", color: "#10B981" },
-  ];
-  const GROUP_ICONS: Partial<Record<PmWorkItemStatus, React.ReactNode>> = {
-    todo: <Circle size={12} />,
-    doing: <Play size={12} />,
-    review: <CheckCircle2 size={12} />,
-    done: <Check size={12} />,
-  };
-
-  const toggleGroup = (key: PmWorkItemStatus) => {
-    setCollapsed((prev) => {
-      const next = new Set(prev);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
-  };
-
-  return (
-    <div className="sbx-view flex min-h-0 flex-col">
-      <div className="sbx-view-head">
-        <span>项目管理</span>
-        <span className="flex-1" />
-        <button type="button" title="刷新" className="sbx-btn" onClick={() => void reload()}>↻</button>
-      </div>
-
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        {loading ? (
-          <p className="sbx-view-empty">加载中…</p>
-        ) : projects.length === 0 ? (
-          <p className="sbx-view-empty">还没有项目，去主区新建</p>
-        ) : (
-          <>
-            {/* 项目选择：色块 + 名称 + 未完成计数 + 选中态 */}
-            <div className="px-2 pt-2">
-              {projects.map((p) => {
-                const on = p.id === activeId;
-                return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => setActiveId(p.id)}
-                    className={`mb-0.5 flex w-full items-center gap-2 rounded-lg border px-2 py-1.5 text-left transition-colors ${
-                      on ? "border-accent-primary/40 bg-accent-primary/10" : "border-transparent hover:bg-app-hover"}`}
-                  >
-                    <span className="h-2.5 w-2.5 shrink-0 rounded-[3px]" style={{ backgroundColor: p.color || "#6b7280" }} />
-                    <span className={`min-w-0 flex-1 truncate text-[12px] ${on ? "font-semibold text-accent-primary" : "text-tx-primary"}`}>{p.name}</span>
-                    <span
-                      className={`shrink-0 rounded-full px-1.5 text-[10px] tabular-nums ${
-                        on ? "bg-white text-accent-primary" : "bg-app-hover text-tx-tertiary"}`}
-                    >
-                      {counts[p.id] ?? 0}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* 状态分组导航：彩色图标底 + 组名 + 计数右对齐；点击折叠/展开 */}
-            {activeProject
-              ? GROUPS.map((group) => {
-                  const list = byStatus(group.key);
-                  const isCollapsed = collapsed.has(group.key);
-                  return (
-                    <div key={group.key} className="mb-0.5">
-                      <button
-                        type="button"
-                        className={`flex w-full items-center gap-2 px-2.5 py-1 text-left ${isCollapsed ? "" : "text-tx-primary"}`}
-                        onClick={() => toggleGroup(group.key)}
-                      >
-                        <span
-                          className="flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-md"
-                          style={{ backgroundColor: group.tint, color: group.color }}
-                        >
-                          {GROUP_ICONS[group.key]}
-                        </span>
-                        <span className="min-w-0 flex-1 truncate text-[12px]">{group.label}</span>
-                        <span className={`shrink-0 text-[11px] tabular-nums ${isCollapsed ? "text-tx-tertiary" : "font-semibold text-accent-primary"}`}>{list.length}</span>
-                      </button>
-                      {!isCollapsed ? (
-                        <div className="pb-1">
-                          {list.length === 0 ? (
-                            <p className="px-3 pb-1 pt-0.5 text-[10px] text-zinc-400">空</p>
-                          ) : (
-                            list.map((item) => (
-                              <div key={item.id} className="sbx-row group flex items-center gap-1.5 rounded-md py-1 pl-4 pr-1.5">
-                                <span className="w-[30px] shrink-0 font-mono text-[9.5px] text-zinc-400">#{item.itemNo ?? "—"}</span>
-                                <span
-                                  className={`min-w-0 flex-1 truncate text-[11px] ${item.status === "done" ? "text-zinc-400 line-through" : ""}`}
-                                  title={item.title}
-                                >
-                                  {item.title}
-                                </span>
-                                {isOverdue(item) ? <span className="shrink-0 text-[9.5px] text-red-500">逾期</span> : null}
-                                <span className="hidden shrink-0 items-center gap-0.5 group-hover:flex">
-                                  {item.status !== "done" && item.status !== "canceled" ? (
-                                    <button
-                                      type="button"
-                                      title="标记完成"
-                                      className="rounded p-0.5 text-emerald-500 hover:bg-app-hover"
-                                      onClick={() => void quickStatus(item.id, "done")}
-                                    >
-                                      <Check size={11} />
-                                    </button>
-                                  ) : null}
-                                </span>
-                              </div>
-                            ))
-                          )}
-                        </div>
-                      ) : null}
-                    </div>
-                  );
-                })
-              : null}
-          </>
-        )}
-      </div>
-
-      {/* 底部动作：新建走事件通知主区表单（模块内动作，不跨模块切换） */}
-      <div className="border-t border-app-border px-2 py-1.5">
-        <button
-          type="button"
-          className="mb-0.5 flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[11.5px] font-medium text-accent-primary hover:bg-app-hover"
-          onClick={() => {
-            window.dispatchEvent(new CustomEvent("baseforge:pm-new-item"));
-          }}
-        >
-          <Plus size={12} /> 新建工作项
-        </button>
-        <button
-          type="button"
-          className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[11.5px] text-tx-secondary hover:bg-app-hover"
-          onClick={() => {
-            window.dispatchEvent(new CustomEvent("baseforge:pm-new-project"));
-          }}
-        >
-          <Plus size={12} /> 新建项目
-        </button>
-      </div>
-    </div>
-  );
-}
-
-/** 分享中心侧栏面板（核心模块 shares）：五通道统计速览 + 最近分享链接，点击进主区管理 */
-function ShareCategoryRow({ active, icon, label, count, tone, onClick }: {
-  active: boolean;
-  icon: React.ReactNode;
-  label: string;
-  count: number;
-  tone?: string;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      onClick={onClick}
-      className={`flex h-8 w-full items-center gap-1.5 rounded-md px-2 text-[12px] transition-colors ${active
-        ? "bg-[#e8efff] font-medium text-accent-primary dark:bg-accent-primary/15"
-        : "text-tx-secondary hover:bg-app-hover"}`}
-    >
-      {/* 原型每一行都带图标：状态用彩点、对象类型与风险用图形图标 */}
-      <span className="flex h-3.5 w-3.5 shrink-0 items-center justify-center opacity-90">{icon}</span>
-      <span className="min-w-0 flex-1 truncate text-left">{label}</span>
-      <span className={`shrink-0 tabular-nums text-[10.5px] ${tone || "text-tx-tertiary"}`}>{count}</span>
-    </button>
-  );
-}
-
-/** 状态用彩点（原型 🟢 / ⏳ / ⛔ 的语义），其余分组用图形图标。 */
-function shareDot(className: string) {
-  return <Circle size={7} className={`fill-current ${className}`} />;
-}
-
-/**
- * 分享中心侧栏（原型 share-redesign-v1 ① 的左栏）
- * ---------------------------------------------------------------------------
- * 三组分类是「导航」不是「叠加筛选」：点一项会把其它两维复位（见 pick），
- * 所以永远不会出现三行同时高亮、列表却空掉的自相矛盾状态。
- * 每行徽标 = 点它之后看到的条数（后端按同一集合统计），因此「条数 = 徽标数」。
- * 主区不重复渲染分类，两侧共用 features/shares/shareCenterUi 里的筛选状态。
- */
-function SharesSidePanel() {
-  const actions = useAppActions();
-  const [counts, setCounts] = useState<ShareCenterCounts | null>(null);
-  const [bareCount, setBareCount] = useState(0);
-  const [loading, setLoading] = useState(true);
-
-  const uiVersion = useSyncExternalStore(subscribeShareCenterUi, getShareCenterUiVersion, getShareCenterUiVersion);
-  const group = useMemo(() => getShareGroup(), [uiVersion]);
-  const objectKind = useMemo(() => getShareObjectKind(), [uiVersion]);
-  const risk = useMemo(() => getShareRisk(), [uiVersion]);
-  const quick = useMemo(() => getShareQuick(), [uiVersion]);
-
-  const reload = useCallback(() => {
-    setLoading(true);
-    // 计数与主区同源：不在这里按 status 自己统计
-    shareCenterApi
-      .list({ pageSize: 1 })
-      .then((response) => {
-        setCounts(response.counts);
-        setBareCount(response.bareAttachmentUrls.count);
-      })
-      .catch(() => setCounts(null))
-      .finally(() => setLoading(false));
-  }, []);
-
-  useEffect(() => { reload(); }, [reload]);
-  useEffect(() => {
-    const onChange = () => reload();
-    window.addEventListener("baseforge:workspace-changed", onChange);
-    return () => window.removeEventListener("baseforge:workspace-changed", onChange);
-  }, [reload]);
-
-  /**
-   * 分类是导航，不是叠加筛选：点一项就把其它两维复位。
-   * 否则「目录/知识库 + 无密码且永久」会叠出空列表，而左栏还有三个高亮。
-   */
-  const pick = (patch: Parameters<typeof setShareCenterUi>[0]) => {
-    setShareCenterUi({ group: "all", objectKind: "all", risk: "all", ...patch });
-  };
-
-  return (
-    <div className="sbx-view">
-      <PanelSection label="状态">
-        <div className="space-y-0.5">
-          <ShareCategoryRow active={group === "all"} icon={<Layers size={12} />} label="全部" count={counts?.total ?? 0} onClick={() => pick({ group: "all" })} />
-          <ShareCategoryRow active={group === "active"} icon={shareDot("text-emerald-500")} label="生效中" count={counts?.groups.active ?? 0} onClick={() => pick({ group: "active" })} />
-          <ShareCategoryRow active={group === "attention"} icon={shareDot("text-amber-500")} label="需要处理" count={counts?.groups.attention ?? 0}
-            tone={(counts?.groups.attention ?? 0) > 0 ? "text-amber-600 dark:text-amber-300" : undefined}
-            onClick={() => pick({ group: "attention" })} />
-          <ShareCategoryRow active={group === "disabled"} icon={shareDot("text-tx-tertiary")} label="已停用" count={counts?.groups.disabled ?? 0} onClick={() => pick({ group: "disabled" })} />
-        </div>
-      </PanelSection>
-
-      <PanelSection label="分享设置">
-        <div className="space-y-0.5">
-          {SHARE_QUICK_CHIPS.map((chip) => (
-            <button
-              key={chip.key}
-              type="button"
-              aria-pressed={quick === chip.key}
-              onClick={() => setShareCenterUi({ quick: quick === chip.key && chip.key !== "all" ? "all" : chip.key })}
-              className={`flex h-8 w-full items-center gap-2 rounded-md px-2 text-[12px] transition-colors ${quick === chip.key ? "bg-[#e8efff] font-medium text-accent-primary dark:bg-accent-primary/15" : "text-tx-secondary hover:bg-app-hover"}`}
-            >
-              <span className="min-w-0 flex-1 truncate text-left">{chip.label}</span>
-            </button>
-          ))}
-        </div>
-      </PanelSection>
-
-      <PanelSection label="对象类型">
-        <div className="space-y-1">
-          {([["note", "笔记链接", <FileText key="note" size={12} />], ["file", "文件链接", <Paperclip key="file" size={12} />], ["notebook", "目录 / 知识库", <BookOpen key="notebook" size={12} />]] as Array<[ShareCenterObjectKind, string, React.ReactNode]>).map(([kind, label, icon]) => (
-            <ShareCategoryRow
-              key={kind}
-              active={objectKind === kind}
-              icon={icon}
-              label={label}
-              count={counts?.objects[kind] ?? 0}
-              onClick={() => pick({ objectKind: objectKind === kind ? "all" : kind })}
-            />
-          ))}
-        </div>
-      </PanelSection>
-
-      <PanelSection label="风险">
-        <div className="space-y-0.5">
-          {(["open_ended", "orphan", "unused"] as ShareCenterRisk[]).map((value) => (
-            <ShareCategoryRow
-              key={value}
-              active={risk === value}
-              icon={value === "open_ended" ? <Unlock size={12} /> : value === "orphan" ? <Ghost size={12} /> : <EyeOff size={12} />}
-              label={shareRiskLabel(value)}
-              count={counts?.risks[value] ?? 0}
-              tone={value === "unused" ? undefined : (counts?.risks[value] ?? 0) > 0 ? "text-rose-600 dark:text-rose-300" : undefined}
-              onClick={() => pick({ risk: risk === value ? "all" : value })}
-            />
-          ))}
-          {/* 裸直链也在同一个列表里：点它只是把风险维度切到 bare（其它维度由 pick 复位） */}
-          <ShareCategoryRow
-            active={risk === "bare"}
-            icon={<Magnet size={12} />}
-            label={shareRiskLabel("bare")}
-            count={counts?.risks.bare ?? bareCount}
-            tone="text-rose-600 dark:text-rose-300"
-            onClick={() => pick({ risk: risk === "bare" ? "all" : "bare" })}
-          />
-        </div>
-      </PanelSection>
-
-      <div className="border-b border-app-border px-2 py-1.5">
-        <div className="rounded-lg border border-amber-500/40 bg-amber-500/[0.08] p-2.5 text-[11px] leading-5 text-amber-800 dark:text-amber-200">
-          <p className="flex items-center gap-1.5 font-medium"><Magnet size={12} className="shrink-0" />附件裸直链不是「私有地址」</p>
-          <p className="mt-1">
-            笔记里插入的图片/文件本身就有 <code>/api/attachments/&lt;id&gt;</code> 免登录直链：
-            知道地址即可永久访问，既不计数也无法撤销（设计上要保留，否则笔记里的图会裂）。
-          </p>
-          <button type="button" onClick={() => actions.openToolTab("files")} className="mt-1 text-accent-primary underline-offset-4 hover:underline">
-            {/* 数字与上方徽标同一个表达式，两处永远一致 */}
-            查看这 {counts?.risks.bare ?? bareCount} 个文件 →
-          </button>
-        </div>
-      </div>
-
-      <div className="px-2 py-1.5">
-        <PublicOriginRiskControl variant="box" />
-      </div>
-
-      {loading && (
-        <div className="sbx-foot-row">
-          <span className="sbx-foot-tip">加载中…</span>
-        </div>
-      )}
-    </div>
-  );
-}
