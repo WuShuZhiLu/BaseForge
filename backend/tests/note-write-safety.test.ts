@@ -62,7 +62,7 @@ test("snapshots the exact server revision before content is cleared", () => {
   const snapshot = db.prepare(`
     SELECT noteId, title, content, contentText, contentFormat, version, changeSummary
     FROM note_versions
-    WHERE noteId = ? AND version = 7
+    WHERE noteId = ?
   `).get(NOTE_ID) as any;
 
   assert.equal(snapshot.noteId, NOTE_ID);
@@ -70,7 +70,8 @@ test("snapshots the exact server revision before content is cleared", () => {
   assert.equal(snapshot.content, ORIGINAL_CONTENT);
   assert.equal(snapshot.contentText, ORIGINAL_CONTENT);
   assert.equal(snapshot.contentFormat, "markdown");
-  assert.equal(snapshot.version, 7);
+  // 记录 version 是版本记录自身序号（MAX+1，首条为 1），不再取 notes.version
+  assert.equal(snapshot.version, 1);
   assert.equal(snapshot.changeSummary, "Automatic safety snapshot before destructive overwrite");
 });
 
@@ -90,7 +91,8 @@ test("snapshots a one-write body reduction greater than eighty percent", () => {
   `).get(NOTE_ID) as { content: string; version: number };
 
   assert.equal(row.content, ORIGINAL_CONTENT);
-  assert.equal(row.version, 7);
+  // 自身序号 MAX+1：首条快照 version 为 1，与 notes.version（7）解耦
+  assert.equal(row.version, 1);
 });
 
 test("does not duplicate an exact revision already recorded by the route", () => {
@@ -121,7 +123,7 @@ test("does not duplicate an exact revision already recorded by the route", () =>
   const row = db.prepare(`
     SELECT COUNT(*) AS count
     FROM note_versions
-    WHERE noteId = ? AND version = 7
+    WHERE noteId = ?
   `).get(NOTE_ID) as { count: number };
 
   assert.equal(row.count, 1);
