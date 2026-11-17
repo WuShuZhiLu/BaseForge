@@ -183,10 +183,9 @@ import { getNextTabAfterClose, useTabNoteOpener } from "@/hooks/useTabNoteOpener
 import { useNoteLoader } from "@/hooks/useNoteLoader";
 import { useSortableDrag } from "@/hooks/useSortableDrag";
 
-/** 侧栏根宽，原型固定 260px（批次 C 做拖宽，范围 200–420）。 */
-const SIDEBAR_MIN_WIDTH = 200;
-const SIDEBAR_DEFAULT_WIDTH = 260;
-const SIDEBAR_MAX_WIDTH = 420;
+// 侧栏宽度不在这里维护（DESIGN-AUDIT 2.9）：唯一真相源是 AppContext 的 state.sidebarWidth，
+// 拖拽把手也只有一个，在 App.tsx 的 SidebarResizeHandle。此处曾有一套 local state + 自带把手，
+// 导致「拖 App.tsx 的把手侧栏纹丝不动、只把 SearchCenter 的搜索框偏移改错」，已删除。
 
 /** 搜索筛选范围（头部漏斗）：限制搜索结果的类型；收藏/标签 = 只在已收藏/已加标签的文档里搜 */
 type FilterScope = "all" | "notebook" | "document" | "folder" | "favorite" | "tag";
@@ -550,13 +549,8 @@ export default function SidebarDesktop() {
   // 定位高亮
   const [flashId, setFlashId] = useState<string | null>(null);
 
-  // 侧栏宽度（批次 C）
-  const [sidebarWidth, setSidebarWidth] = useState<number>(() => {
-    const saved = Number(localStorage.getItem("baseforge-next-sidebar-width"));
-    return Number.isFinite(saved) && saved >= SIDEBAR_MIN_WIDTH && saved <= SIDEBAR_MAX_WIDTH
-      ? saved
-      : SIDEBAR_DEFAULT_WIDTH;
-  });
+  // 侧栏宽度：读 AppContext 的单一真相源（DESIGN-AUDIT 2.9），本组件不再持有 local state。
+  const sidebarWidth = state.sidebarWidth;
 
   // 空间列表（头部位置按钮弹出）
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
@@ -3618,33 +3612,7 @@ export default function SidebarDesktop() {
         )}
       </div>
 
-      {/* ===== 调宽把手（批次 C） ===== */}
-      <div
-        role="separator"
-        aria-orientation="vertical"
-        className="absolute right-0 top-0 z-10 h-full w-1 cursor-col-resize transition-colors hover:bg-accent-primary/40"
-        title="拖拽调整侧边栏宽度 / 双击恢复默认"
-        onPointerDown={(e) => {
-          e.preventDefault();
-          const startX = e.clientX;
-          const startWidth = sidebarWidth;
-          const onMove = (moveEvent: PointerEvent) => {
-            const next = Math.min(SIDEBAR_MAX_WIDTH, Math.max(SIDEBAR_MIN_WIDTH, startWidth + (moveEvent.clientX - startX)));
-            setSidebarWidth(next);
-          };
-          const onUp = () => {
-            window.removeEventListener("pointermove", onMove);
-            window.removeEventListener("pointerup", onUp);
-            try { localStorage.setItem("baseforge-next-sidebar-width", String(sidebarWidth)); } catch { /* ignore */ }
-          };
-          window.addEventListener("pointermove", onMove);
-          window.addEventListener("pointerup", onUp);
-        }}
-        onDoubleClick={() => {
-          setSidebarWidth(SIDEBAR_DEFAULT_WIDTH);
-          try { localStorage.setItem("baseforge-next-sidebar-width", String(SIDEBAR_DEFAULT_WIDTH)); } catch { /* ignore */ }
-        }}
-      />
+      {/* 调宽把手不在这里：全站只有 App.tsx 的 SidebarResizeHandle 一个（DESIGN-AUDIT 2.9）。 */}
 
       {/* ===== 知识库 + 新建菜单（复用旧版 KnowledgeTreeCreateDropdown） ===== */}
       {createMenuState && (

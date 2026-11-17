@@ -37,7 +37,8 @@ import AttachmentShareView from "@/components/AttachmentShareView";
 import LoginPage from "@/components/LoginPage";
 import QuickLoginGate from "@/components/QuickLoginGate";
 import QuickLoginEnrollDialog from "@/components/QuickLoginEnrollDialog";
-import { AppProvider, useApp, useAppActions, MIN_SIDEBAR_WIDTH, MAX_SIDEBAR_WIDTH, DEFAULT_SIDEBAR_WIDTH, MIN_NOTELIST_WIDTH, MAX_NOTELIST_WIDTH, DEFAULT_NOTELIST_WIDTH, OPEN_NOTE_TAB_STORAGE_KEY } from "@/store/AppContext";
+import { AppProvider, useApp, useAppActions, MIN_NOTELIST_WIDTH, MAX_NOTELIST_WIDTH, DEFAULT_NOTELIST_WIDTH, OPEN_NOTE_TAB_STORAGE_KEY } from "@/store/AppContext";
+import { SIDEBAR_MIN_WIDTH, SIDEBAR_MAX_WIDTH, SIDEBAR_DEFAULT_WIDTH } from "@/lib/sidebarWidth";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { useSiteSettings } from "@/hooks/useSiteSettings";
 import { UserPreferencesProvider, useUserPreferences } from "@/hooks/useUserPreferences";
@@ -235,7 +236,7 @@ function SidebarResizeHandle() {
     const handleMouseMove = (ev: MouseEvent) => {
       if (!isDragging.current) return;
       const newWidth = startWidth.current + (ev.clientX - startX.current);
-      actions.setSidebarWidth(Math.max(MIN_SIDEBAR_WIDTH, Math.min(MAX_SIDEBAR_WIDTH, newWidth)));
+      actions.setSidebarWidth(Math.max(SIDEBAR_MIN_WIDTH, Math.min(SIDEBAR_MAX_WIDTH, newWidth)));
     };
 
     const handleMouseUp = () => {
@@ -270,7 +271,7 @@ function SidebarResizeHandle() {
   return (
     <div
       onMouseDown={handleMouseDown}
-      onDoubleClick={() => actions.setSidebarWidth(DEFAULT_SIDEBAR_WIDTH)}
+      onDoubleClick={() => actions.setSidebarWidth(SIDEBAR_DEFAULT_WIDTH)}
       className="group/edge relative hidden md:flex w-1 cursor-col-resize items-center justify-center shrink-0"
       title="拖拽调整侧边栏宽度 / 双击恢复默认"
     >
