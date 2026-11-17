@@ -95,8 +95,6 @@ import { KnowledgeTreeBatchMovePanel } from "@/components/KnowledgeTreeBatchActi
 import NotebookShareDialog from "@/components/NotebookShareDialog";
 import ShareModal from "@/components/ShareModal";
 import type { NoteListItem, Notebook, Tag, Workspace } from "@/types";
-import { CreateWorkspaceDialog, JoinWorkspaceDialog } from "@/components/WorkspaceSwitcher";
-import MembersPanel from "@/components/MembersPanel";
 import { BUILTIN_PLUGINS, isBuiltinPluginEnabled } from "@/plugins/builtin/registry";
 import { TasksMiniPanel, PmMiniPanel } from "@/plugins/builtin/MiniPanels";
 import { KnowledgeTreeCreateDropdown, type KnowledgeTreeCreateMenuState } from "@/components/KnowledgeTreeCreateMenuRuntime";
@@ -127,6 +125,7 @@ import { pushSheetAppPath } from "@/lib/sheetDeepLink";
 import FilesSidePanel from "@/components/sidebar/FilesSidePanel";
 import ProjectsSidePanel from "@/components/sidebar/ProjectsSidePanel";
 import SharesSidePanel from "@/components/sidebar/SharesSidePanel";
+import SidebarSpaceDialogs, { type SpaceDialogKind } from "@/components/sidebar/SidebarSpaceDialogs";
 import PluginsSidePanel from "@/components/sidebar/PluginsSidePanel";
 import TrashSidePanel from "@/components/sidebar/TrashSidePanel";
 import { getNextTabAfterClose, useTabNoteOpener } from "@/hooks/useTabNoteOpener";
@@ -297,9 +296,8 @@ export default function SidebarDesktop() {
   const remoteLinkedNoteIds = useRemoteLinkedNoteIds();
   // 插件列表（后端 GET /plugins）
   // 插件面板入口上的计数（市场条目数 / 可用更新数），带 5 分钟缓存的轻量请求
-  const [joinOpen, setJoinOpen] = useState(false);
-  const [createOpen, setCreateOpen] = useState(false);
-  const [manageOpen, setManageOpen] = useState(false);
+  // 空间浮层：创建/加入/成员管理互斥，用一个值表达（原先是三个 boolean）
+  const [spaceDialog, setSpaceDialog] = useState<SpaceDialogKind>(null);
   // 知识库面板：+ 新建菜单（复用旧版 KnowledgeTreeCreateDropdown）与 ⋮ 更多菜单（排序/折叠/刷新）
   const [createMenuState, setCreateMenuState] = useState<KnowledgeTreeCreateMenuState | null>(null);
   // Yuque 导入模态：null = 关闭；非 null = 目标笔记本 id（fallback 由 YuqueImport 处理）
@@ -2368,7 +2366,7 @@ export default function SidebarDesktop() {
               ))}
               <button
                 type="button"
-                onClick={() => { setSpaceOpen(false); setCreateOpen(true); }}
+                onClick={() => { setSpaceOpen(false); setSpaceDialog("create"); }}
                 className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs hover:bg-app-hover"
               >
                 <Plus size={13} className="shrink-0 text-tx-tertiary" />
@@ -2377,7 +2375,7 @@ export default function SidebarDesktop() {
               {canManageActiveWorkspace && (
                 <button
                   type="button"
-                  onClick={() => { setSpaceOpen(false); setManageOpen(true); }}
+                  onClick={() => { setSpaceOpen(false); setSpaceDialog("manage"); }}
                   className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs hover:bg-app-hover"
                 >
                   <Users size={13} className="shrink-0 text-tx-tertiary" />
@@ -2386,7 +2384,7 @@ export default function SidebarDesktop() {
               )}
               <button
                 type="button"
-                onClick={() => { setSpaceOpen(false); setJoinOpen(true); }}
+                onClick={() => { setSpaceOpen(false); setSpaceDialog("join"); }}
                 className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs hover:bg-app-hover"
               >
                 <Plus size={13} className="shrink-0 text-tx-tertiary" />
@@ -2875,41 +2873,14 @@ export default function SidebarDesktop() {
         </>
       )}
 
-      {/* ===== 创建空间对话框 ===== */}
-      {createOpen && (
-        <CreateWorkspaceDialog
-          onClose={() => setCreateOpen(false)}
-          onCreated={(workspace) => {
-            setCreateOpen(false);
-            api.getWorkspaces().then((list) => setWorkspaces(list)).catch(() => undefined);
-            switchSpace(workspace.id);
-          }}
-        />
-      )}
-
-      {/* ===== 加入空间对话框 ===== */}
-      {joinOpen && (
-        <JoinWorkspaceDialog
-          onClose={() => setJoinOpen(false)}
-          onJoined={() => {
-            setJoinOpen(false);
-            api.getWorkspaces().then((list) => setWorkspaces(list)).catch(() => undefined);
-          }}
-        />
-      )}
-
-      {/* ===== 当前空间管理（成员/邀请/功能） ===== */}
-      {manageOpen && activeWorkspace && (
-        <MembersPanel
-          workspaceId={activeWorkspace.id}
-          onClose={() => {
-            setManageOpen(false);
-            api.getWorkspaces().then((list) => setWorkspaces(list)).catch(() => undefined);
-          }}
-        />
-      )}
-
-      {/* ===== 文件上传对话框 ===== */}
+      {/* ===== 空间浮层：创建 / 加入 / 成员管理 ===== */}
+      <SidebarSpaceDialogs
+        dialog={spaceDialog}
+        workspaceId={activeWorkspace?.id ?? null}
+        onClose={() => setSpaceDialog(null)}
+        onSpacesChanged={() => { api.getWorkspaces().then((list) => setWorkspaces(list)).catch(() => undefined); }}
+        onCreatedWorkspace={switchSpace}
+      />
 
       {/* ===== 行级 ⋮ 菜单（fixed 挂 body 语义，此处挂 aside 根部 fixed 等价） ===== */}
       {rowMenu && (
