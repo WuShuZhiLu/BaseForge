@@ -301,11 +301,15 @@ describe("知识库优先 IA 契约（2026-10-14 用户拍板）", () => {
     const editorForTabs = read("../../components/EditorPane.tsx");
     expect(editorForTabs).not.toContain("<NoteTabsBar");
 
-    // 不得再引入独立顶栏组件（MainTopBar 已删除）；App 只保留既有编辑器抬头
+    // 不得再引入独立顶栏组件（MainTopBar 已删除）；只保留既有编辑器抬头。
+    // 主区已拆到 MainViewHost / NoteWorkspacePane（DESIGN-AUDIT 2.1 S4），
+    // 工具页签换宿主这条不变式跟着实现搬到 NoteWorkspacePane。
     const app = read("../../App.tsx");
     expect(app).not.toContain("MainTopBar");
-    expect(app).toContain("state.activeToolTab ? (");
-    expect(app).toContain("<ToolPageHost tool={state.activeToolTab} />");
+    expect(app).not.toContain("state.activeToolTab ? (");
+    const pane = read("../../components/NoteWorkspacePane.tsx");
+    expect(pane).toContain("state.activeToolTab ? (");
+    expect(pane).toContain("<ToolPageHost tool={state.activeToolTab} />");
 
     // 既有编辑器抬头：与知识库页签/工具统一 48px 基线（h-12、hover pill、圆角图标组）
     const editor = read("../../components/EditorPane.tsx");

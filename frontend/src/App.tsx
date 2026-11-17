@@ -1,31 +1,12 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Menu, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { useRailMode } from "@/hooks/useRailMode";
 // 工作区重型组件按需加载。登录页与「未认证」分支不渲染它们，因此不下载对应 chunk；
 // 这些组件的 default export 与调用方式保持原样，内部实现零改动。
 const SidebarMobile = React.lazy(() => import("@/components/SidebarMobile"));
 const SidebarDesktop = React.lazy(() => import("@/components/SidebarDesktop"));
 const NavRailDesktop = React.lazy(() => import("@/components/NavRailDesktop"));
 const NavRailMobile = React.lazy(() => import("@/components/NavRailMobile"));
-const NoteList = React.lazy(() => import("@/components/NoteList"));
-const EditorPane = React.lazy(() => import("@/components/EditorPane"));
-const ToolPageHost = React.lazy(() => import("@/components/ToolPageHost"));
-const EditorSplitView = React.lazy(() => import("@/components/EditorSplitView"));
-// 路由级视图按需加载：这些页面只在切到对应视图时才需要，默认笔记视图不引用它们。
-// 默认导出与原先的 default import 完全一致，组件内部与 UI 不做任何改动。
-const TaskWorkspace = React.lazy(() => import("@/components/TaskWorkspace"));
-const MindMapCenter = React.lazy(() => import("@/components/MindMapEditor"));
-const SheetEditor = React.lazy(() => import("@/components/SheetEditor"));
-const FileManager = React.lazy(() => import("@/components/FileManager"));
-const ShareManagementPage = React.lazy(() => import("@/components/ShareManagementPage"));
-const KbDetailPage = React.lazy(() => import("@/components/kb/KbDetailPage"));
-const NoteUnavailablePage = React.lazy(() => import("@/components/NoteUnavailablePage"));
-const PmWorkspace = React.lazy(() => import("@/components/PmWorkspace"));
-const PluginsWorkspace = React.lazy(() => import("@/components/PluginsWorkspace"));
-const TrashPage = React.lazy(() => import("@/features/trash/TrashPage"));
-const WorkspaceIssues = React.lazy(() => import("@/components/issues/WorkspaceIssues"));
 import NotificationCenter from "@/components/issues/NotificationCenter";
 import CommentManagementCenter from "@/components/CommentManagementCenter";
 import { openNoteComment } from "@/lib/noteCommentNavigation";
@@ -37,7 +18,7 @@ import AttachmentShareView from "@/components/AttachmentShareView";
 import LoginPage from "@/components/LoginPage";
 import QuickLoginGate from "@/components/QuickLoginGate";
 import QuickLoginEnrollDialog from "@/components/QuickLoginEnrollDialog";
-import { AppProvider, useApp, useAppActions, MIN_NOTELIST_WIDTH, MAX_NOTELIST_WIDTH, DEFAULT_NOTELIST_WIDTH, OPEN_NOTE_TAB_STORAGE_KEY } from "@/store/AppContext";
+import { AppProvider, useApp, useAppActions, OPEN_NOTE_TAB_STORAGE_KEY } from "@/store/AppContext";
 import { SIDEBAR_MIN_WIDTH, SIDEBAR_MAX_WIDTH, SIDEBAR_DEFAULT_WIDTH } from "@/lib/sidebarWidth";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { useSiteSettings } from "@/hooks/useSiteSettings";
@@ -47,13 +28,12 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import Toaster from "@/components/Toaster";
 import { User, type ViewMode } from "@/types";
 import { getServerUrl, setServerUrl, clearServerUrl, broadcastLogout, initializeServerUrlFromRuntime, getCurrentWorkspace } from "@/lib/api";
-import { TASK_VIEW_SHELL_CLASS } from "@/lib/taskLayout";
 import { useReminderNotifier } from "@/components/tasks/useReminderNotifier";
-import { resolveEditorFocusLayout } from "@/lib/editorFocusLayout";
-import { useAdaptiveWindowLayout } from "@/hooks/useAdaptiveWindowLayout";
-import { resolveMediumNoteListWidth } from "@/lib/adaptiveWindowLayout";
 import { pushAppPathState, replaceAppPathState, resolveCurrentAppPathname } from "@/lib/appPathNavigation";
 import { KB_ROOT_APP_PATH, moduleAppPath } from "@/lib/appRoute";
+import MainViewHost from "@/components/MainViewHost";
+import { useEditorFocusLayout } from "@/hooks/useEditorFocusLayout";
+import { resolveMainScreen } from "@/lib/mainViewResolver";
 import { bootstrap as syncBootstrap, teardown as syncTeardown, syncNow } from "@/lib/syncEngine";
 import { realtime } from "@/lib/realtime";
 import { deleteNotes as deleteLocalNotes } from "@/lib/localStore";
@@ -76,7 +56,7 @@ const NoteWorkspaceLayoutController = React.lazy(() => import("@/components/Note
 import { PhaseAPerfProfiler } from "@/components/PhaseAPerfProfiler";
 // 骨架屏静态引入（不走 lazy）：它本身就是 lazy chunk 的兜底，再懒加载等于回到白屏。
 // 体积只有两三个 KB，进 App chunk 比让用户看空屏划算。
-import { MainPaneFallback, WorkspaceShellFallback } from "@/components/ChunkFallback";
+import { WorkspaceShellFallback } from "@/components/ChunkFallback";
 import { isAccountLoginHistorySupported, saveAccountLoginHistory } from "@/lib/accountLoginHistory";
 const SidebarSearchExperienceBridge = React.lazy(() => import("@/components/SidebarSearchExperienceBridge"));
 import { stripServerBasePath } from "@/lib/serverUrl";
@@ -291,53 +271,6 @@ function SidebarResizeHandle() {
   );
 }
 
-function NoteListResizeHandle() {
-  const { state } = useApp();
-  const actions = useAppActions();
-  const isDragging = useRef(false);
-  const startX = useRef(0);
-  const startWidth = useRef(0);
-
-  const handleMouseDown = useCallback((e: React.MouseEvent) => {
-    e.preventDefault();
-    isDragging.current = true;
-    startX.current = e.clientX;
-    startWidth.current = state.noteListWidth;
-    document.body.style.cursor = "col-resize";
-    document.body.style.userSelect = "none";
-
-    const handleMouseMove = (ev: MouseEvent) => {
-      if (!isDragging.current) return;
-      const newWidth = startWidth.current + (ev.clientX - startX.current);
-      actions.setNoteListWidth(Math.max(MIN_NOTELIST_WIDTH, Math.min(MAX_NOTELIST_WIDTH, newWidth)));
-    };
-
-    const handleMouseUp = () => {
-      isDragging.current = false;
-      document.body.style.cursor = "";
-      document.body.style.userSelect = "";
-      window.removeEventListener("mousemove", handleMouseMove);
-      window.removeEventListener("mouseup", handleMouseUp);
-    };
-
-    window.addEventListener("mousemove", handleMouseMove);
-    window.addEventListener("mouseup", handleMouseUp);
-  }, [state.noteListWidth, actions]);
-
-  if (state.noteListCollapsed) return null;
-
-  return (
-    <div
-      onMouseDown={handleMouseDown}
-      onDoubleClick={() => actions.setNoteListWidth(DEFAULT_NOTELIST_WIDTH)}
-      className="hidden md:flex w-1 cursor-col-resize items-center justify-center hover:bg-accent-primary/30 active:bg-accent-primary/50 transition-colors shrink-0 group"
-    >
-      <div className="w-[2px] h-8 rounded-full bg-transparent group-hover:bg-accent-primary/60 transition-colors" />
-    </div>
-  );
-}
-
-
 /**
  * P3: 侧边栏边缘滑动手势 Hook
  * 从屏幕左侧 30px 区域右滑打开侧边栏，侧边栏打开时左滑关闭
@@ -430,11 +363,8 @@ function AppLayout() {
   const { t } = useTranslation();
   const { prefs: userPrefs } = useUserPreferences();
   const [mobileRailHidden] = useMobileRailHidden();
-  // v16 P3 后续：Rail 视觉模式三档（icon / label / hidden）。
-  // 约束：主侧栏折叠时强制显示 Rail（即便偏好是 hidden），
-  // 否则用户会陷入"既无 Rail 又无主侧栏"的死局，找不到任何导航入口。
-  const [railMode] = useRailMode();
-  const railVisible = railMode !== "hidden" || state.sidebarCollapsed;
+  // Rail / 侧栏 / 笔记列表的显隐统一由 useEditorFocusLayout 给出（含"侧栏折叠时
+  // 强制显示 Rail"的死局保护），这里只取 App 关心的两项。
   // 统一路由镜像（AppRouteSync 是唯一所有者，见 lib/appRoute.ts）：
   // URL 解析结果驱动视图（sheet 占满主区 / issue 详情 / 导图路由选中）。
   // 打开动作由命令式 push（pushSheetAppPath / pushMindMapAppPath 等）触发，
@@ -445,38 +375,16 @@ function AppLayout() {
   useEffect(() => {
     if (route.kind === "login") replaceAppPathState(moduleAppPath("notebook", getCurrentWorkspace()) ?? KB_ROOT_APP_PATH);
   }, [route.kind]);
-  const sheetRoute = route.kind === "sheet" ? route : null;
-  // 只有「URL 命中 sheet」且「当前没有打开别的文档 / 没切到其它视图」时才占满主区。
-  // 否则点知识树里的其它笔记/切视图时会被表格视图锁死（URL 仍是 /sheets/:id）。
-  const isSheetView =
-    sheetRoute !== null &&
-    state.viewMode === "all" &&
-    !state.activeNote;
-  const isTaskView = state.viewMode === "tasks";
-  const isMindMapView = state.viewMode === "mindmaps";
-  const isFilesView = state.viewMode === "files";
-  const isSharesView = state.viewMode === "shares";
-  const isPmView = state.viewMode === "projects";
-  const editorFocusLayout = resolveEditorFocusLayout({
-    editorFullscreen: state.editorFullscreen,
-    railVisible,
-    sidebarCollapsed: state.sidebarCollapsed,
-    noteListCollapsed: state.noteListCollapsed,
+  // 主区该渲染哪个屏（表格占满 / 单页视图 / 文档不可用 / 库概览 / 笔记工作区）。
+  // 这里只为了判断侧栏把手要不要挂：表格占满时收起态的展开按钮得让位。
+  const mainScreen = resolveMainScreen({
+    route: state.route,
+    viewMode: state.viewMode,
+    hasActiveNote: Boolean(state.activeNote),
+    noteLoadError: state.noteLoadError,
   });
-  const showRail = editorFocusLayout.showRail;
-  const showSidebar = editorFocusLayout.showSidebar;
-  const showDesktopNoteList = editorFocusLayout.showNoteList;
-  const adaptiveWindow = useAdaptiveWindowLayout();
-  const mediumNoteWorkspace = adaptiveWindow.windowClass === "medium"
-    && !state.editorFullscreen
-    && !state.editorSplit;
-  // medium（窄窗口未到移动断点）不再强制弹出笔记列表：与宽屏一致尊重
-  // noteListCollapsed 布局偏好（用户实测反馈：缩小窗口时列表栏不该自己出现；
-  // 需要时经知识树「所有笔记」行 / ⋯菜单布局模式切回三栏）。
-  const persistentNoteList = showDesktopNoteList;
-  const noteListWidth = mediumNoteWorkspace
-    ? resolveMediumNoteListWidth(adaptiveWindow.width)
-    : state.noteListWidth;
+  const isSheetView = mainScreen.screen === "sheet";
+  const { showRail, showSidebar } = useEditorFocusLayout();
   const sidebarBackdropPointerStart = useRef<{ x: number; y: number } | null>(null);
 
   const handleSidebarBackdropPointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
@@ -849,135 +757,10 @@ function AppLayout() {
       {/* 收起态也挂载：SidebarResizeHandle 内部按 sidebarCollapsed 切换为展开按钮 */}
       {!showSidebar && !isSheetView && <SidebarResizeHandle />}
 
-      {/* ===== 主内容区 ===== */}
-      {/* 路由级视图是懒加载 chunk：Suspense 只包主内容区，不牵动侧栏与全局浮层，
-          因此切换视图时布局外壳保持挂载，不会整页闪烁。
-          兜底用主区骨架（ChunkFallback）：延迟 140ms 才出现，本地缓存命中时无感，
-          真正等网络时也不会留下空白。 */}
-      <React.Suspense fallback={<MainPaneFallback />}>
-      {isSheetView ? (
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-          <MobileTopBar />
-          <SheetEditor
-            noteId={sheetRoute.sheetId}
-            onRequestClose={() => replaceAppPathState(moduleAppPath("notebook", getCurrentWorkspace()) ?? KB_ROOT_APP_PATH)}
-          />
-        </div>
-      ) : state.viewMode === "trash" ? (
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-          <MobileTopBar />
-          <TrashPage />
-        </div>
-      ) : state.viewMode === "issues" ? (
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-          <MobileTopBar />
-          <WorkspaceIssues issueId={route.kind === "issue" ? route.issueId : null} />
-        </div>
-      ) : isTaskView ? (
-        <div className={TASK_VIEW_SHELL_CLASS}>
-          {/* 移动端顶栏 */}
-          <MobileTopBar />
-          <TaskWorkspace hideSidebar />
-        </div>
-      ) : isMindMapView ? (
-        <div className="flex-1 flex flex-col">
-          <MobileTopBar />
-          <MindMapCenter
-            documentMode={route.kind === "mindmap" && route.mindMapId !== null}
-            routeMindMapId={route.kind === "mindmap" && route.mindMapId !== null ? route.mindMapId : undefined}
-            onRequestClose={() => actions.setViewMode("all")}
-          />
-        </div>
-      ) : isFilesView ? (
-        <div className="flex-1 flex flex-col">
-          <MobileTopBar />
-          <FileManager />
-        </div>
-      ) : isSharesView ? (
-        <div className="flex-1 flex min-w-0 flex-col">
-          <MobileTopBar />
-          <ShareManagementPage />
-        </div>
-      ) : isPmView ? (
-        <div className="flex-1 flex min-h-0 min-w-0 flex-col overflow-hidden">
-          <MobileTopBar />
-          <PmWorkspace />
-        </div>
-      ) : state.viewMode === "plugins" ? (
-        <div className="flex-1 flex min-h-0 min-w-0 flex-col overflow-hidden">
-          <MobileTopBar />
-          <PluginsWorkspace />
-        </div>
-      ) : route.kind === "note" && state.noteLoadError ? (
-        /* 文档打不开（不存在/无权限/加载失败）：主区显示状态页，保留 URL 不跳转 */
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-          <MobileTopBar />
-          <NoteUnavailablePage
-            status={state.noteLoadError.status}
-            onBack={() => replaceAppPathState(moduleAppPath("notebook", getCurrentWorkspace()) ?? KB_ROOT_APP_PATH)}
-            onRetry={() => window.location.reload()}
-          />
-        </div>
-      ) : route.kind === "kb" ? (
-        /* 库 Overview：/kb/:space/:kbId（侧栏单击库根行进入；点文档/页签回编辑器，
-           本页为虚拟页，不计入文档数、不落 notes 记录） */
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-          <MobileTopBar />
-          <KbDetailPage kbId={route.kbId} />
-        </div>
-      ) : (
-        <div
-          className="flex-1 flex relative overflow-hidden"
-          data-note-workspace-window={adaptiveWindow.windowClass}
-          data-note-workspace-two-pane={mediumNoteWorkspace ? "true" : "false"}
-          data-note-workspace-width={adaptiveWindow.width}
-          data-note-workspace-height={adaptiveWindow.height}
-        >
-          {/*
-            移动端与桌面端共用同一个 NoteList 实例。仅靠 CSS 隐藏两个独立实例会让
-            隐藏列表也执行数据请求，导致一次 refreshNotes 产生重复的 /api/notes 调用。
-          */}
-          {(state.mobileView === "list" || persistentNoteList) && state.viewMode !== "favorites" && (
-            <div
-              className={`
-                flex-col shrink-0 h-full
-                ${mediumNoteWorkspace ? "border-r border-app-border" : "w-full md:w-[var(--note-list-width)]"}
-                ${state.mobileView === "list" ? "flex" : "hidden"}
-                ${showDesktopNoteList ? "md:flex" : "md:hidden"}
-              `}
-              style={mediumNoteWorkspace
-                ? { width: `${noteListWidth}px` }
-                : { "--note-list-width": `${noteListWidth}px` } as React.CSSProperties}
-            >
-              <PhaseAPerfProfiler id="NoteList"><NoteList /></PhaseAPerfProfiler>
-            </div>
-          )}
-
-          {showDesktopNoteList && !mediumNoteWorkspace && <NoteListResizeHandle />}
-
-          {/* 编辑器 — 移动端全屏覆盖 */}
-          <div className={`
-            flex flex-col min-w-0
-            ${mediumNoteWorkspace
-              ? "relative z-auto flex-1"
-              : "absolute inset-0 z-20 md:static md:z-auto md:flex-1"}
-            ${mediumNoteWorkspace || state.mobileView === "editor" ? "flex" : "hidden md:flex"}
-          `}>
-        <PhaseAPerfProfiler id="EditorPane">
-          {/* 方案 B（B2）：不新增顶栏行——工具页签并入侧栏「打开的编辑器」面板，
-              工具页签激活时编辑器列改挂工具页宿主（组件不改，只换容器）。 */}
-          {state.activeToolTab ? (
-            <ToolPageHost tool={state.activeToolTab} />
-          ) : state.editorSplit ? (
-            <EditorSplitView />
-          ) : (
-            <EditorPane />
-          )}
-        </PhaseAPerfProfiler>
-          </div>
-        </div>
-      )}
-      </React.Suspense>
+      {/* ===== 主内容区 =====
+          该渲染哪个屏由 lib/mainViewResolver 纯函数决定，外壳只剩两种
+          （单页视图 / 笔记工作区），详见 components/MainViewHost.tsx。 */}
+      <MainViewHost />
 
       {/* 全局命令面板（Cmd-K / 菜单搜索 / Dock 搜索统一入口） */}
       <CommandPalette
@@ -1027,22 +810,6 @@ function AppLayout() {
 
 // 模块路径路由表已迁至 lib/appRoute.ts（MODULE_APP_PATHS / VIEW_MODE_APP_PATHS），
 // 由 AppRouteSync 唯一所有者消费。
-
-function MobileTopBar() {
-  const actions = useAppActions();
-  const { siteConfig } = useSiteSettings();
-  return (
-    <header className="flex items-center px-4 py-3 border-b border-app-border bg-app-surface/50 md:hidden" style={{ paddingTop: 'calc(var(--safe-area-top) + 4px)' }}>
-      <button
-        onClick={() => actions.setMobileSidebar(true)}
-        className="p-2 -ml-2 rounded-lg text-tx-secondary hover:bg-app-hover active:bg-app-active"
-      >
-        <Menu size={24} />
-      </button>
-      <span className="ml-3 text-sm font-semibold text-tx-primary">{siteConfig.title}</span>
-    </header>
-  );
-}
 
 function AuthGate() {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
