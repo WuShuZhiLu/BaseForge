@@ -756,8 +756,9 @@ function AppLayout() {
         </div>
       )}
       {showSidebar && showSidebarHandle && <SidebarResizeHandle />}
-      {/* 非全屏才挂载把手：SidebarResizeHandle 内部按 sidebarCollapsed 切换为展开按钮 */}
-      {!showSidebar && showSidebarHandle && !isSheetView && <SidebarResizeHandle />}
+      {/* 非全屏才挂载把手：SidebarResizeHandle 内部按 sidebarCollapsed 切换为展开按钮；
+          编辑器全屏（专注模式）时整条隐藏，不出现「展开侧边栏」按钮 */}
+      {!showSidebar && showSidebarHandle && !isSheetView && !state.editorFullscreen && <SidebarResizeHandle />}
 
       {/* ===== 主内容区 =====
           该渲染哪个屏由 lib/mainViewResolver 纯函数决定，外壳只剩两种
