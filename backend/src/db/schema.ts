@@ -188,6 +188,27 @@ export function getCodeSchemaVersion(): number {
   return CURRENT_SCHEMA_VERSION;
 }
 
+/**
+ * 基线建表：新库直接建出全部核心表，之后 runMigrations 再补齐版本化变更。
+ *
+ * ## 修改约束（由 tests/schema-freeze.test.ts 强制）
+ *
+ * initSchema 跑在 runMigrations **之前**，有些更早的代码路径依赖这里的列，
+ * 所以历史上两边都必须能独立建表 —— 这导致同一张表/同一列存在两条定义路径。
+ * 现状已被冻结为护栏测试里的两份清单，目的是不让债务继续增长：
+ *
+ * 1. **新表只写在版本化迁移里**，不要往这里加。加了会让「双路径建表」清单变长，
+ *    测试会失败。
+ * 2. **新列只写在版本化迁移里**，不要在这里 `ALTER TABLE ... ADD COLUMN`。加了
+ *    会让「探测式补列」清单变长，测试会失败。
+ *    只有当某个同样早于 runMigrations 的代码路径确实依赖该列时，才在这里补，
+ *    并把列加进 `INIT_SCHEMA_PROBED_COLUMNS` + 在 PR 里写明依赖原因。
+ * 3. 同一张表**不要在本函数内 CREATE 两次**。第二个 `CREATE TABLE IF NOT
+ *    EXISTS` 会静默跳过，里面多出来的列永远建不出来（pm_projects 的
+ *    typeConfig 就这么丢过一整个版本）。
+ *
+ * 真正的合并（把两条路径收敛成一条）留到大版本做，alpha 阶段先止损。
+ */
 function initSchema(db: DatabaseSync) {
   db.exec(`
     -- 用户表
