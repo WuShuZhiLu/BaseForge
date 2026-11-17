@@ -839,7 +839,8 @@ function AppLayout() {
       )}
       {showSidebar && <SidebarResizeHandle />}
       {/* 收起态也挂载：SidebarResizeHandle 内部按 sidebarCollapsed 切换为展开按钮 */}
-      {!showSidebar && !isSheetView && <SidebarResizeHandle />}
+      {/* 编辑器全屏（专注模式）时整条隐藏，不出现「展开侧边栏」按钮 */}
+      {!showSidebar && !isSheetView && !state.editorFullscreen && <SidebarResizeHandle />}
 
       {/* ===== 主内容区 ===== */}
       {isSheetView ? (
