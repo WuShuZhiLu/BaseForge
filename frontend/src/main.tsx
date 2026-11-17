@@ -19,8 +19,6 @@ if (import.meta.env.DEV) {
   window.addEventListener("error", (e) => reportClientError("window.error", e.message ?? "unknown", e.error?.stack));
   window.addEventListener("unhandledrejection", (e) => reportClientError("unhandledrejection", String((e.reason as any)?.message ?? e.reason ?? "unknown"), (e.reason as any)?.stack));
 }
-// Must run before App and its import/export/editor schemas are evaluated.
-import "./lib/imageNodeTransformBootstrap";
 import { ThemeProvider } from "./components/ThemeProvider";
 import { SiteSettingsProvider } from "./hooks/useSiteSettings";
 import { ConfirmProvider } from "./components/ui/confirm";
@@ -34,7 +32,7 @@ import MediaExperienceBridge from "./components/MediaExperienceBridge";
 // 图片变换与行内评论 bridge 是事件监听型组件，延迟到首帧后挂载不影响功能，
 // 但可以避免把 codemirror / prosemirror state 打进启动包。
 const EditorImageTransformBridge = React.lazy(() => import("./components/EditorImageTransformBridge"));
-import ImageClipboardBridge from "./components/ImageClipboardBridge";
+const ImageClipboardBridge = React.lazy(() => import("./components/ImageClipboardBridge"));
 import MarkdownMobileViewControlsBridge from "./components/MarkdownMobileViewControlsBridge";
 import DesktopUpdateCenter from "./components/DesktopUpdateCenter";
 import DockerUpdateCenter from "./components/DockerUpdateCenter";
@@ -75,7 +73,6 @@ import { installKnowledgeTreeNoteLoadRecovery } from "./lib/knowledgeTreeNoteLoa
 import { installTaskAttachmentExportFallback } from "./lib/taskAttachmentExportFallback";
 import { installTwoFactorLoginChallengeBridge } from "./lib/twoFactorLoginChallenge";
 import { installTaskUpdateSafetyBridge } from "./lib/taskUpdateSafetyBridge";
-import { installNodeViewMutationGuard } from "./lib/nodeViewMutationGuard";
 import { installEditorMediaScopeGuard } from "./lib/editorMediaScopeGuard";
 import { installRoundTripImportReviewBridge } from "./lib/roundTripImportReview";
 import { installRoundTripPermissionExportBridge } from "./lib/roundTripPermissionExport";
@@ -119,7 +116,6 @@ function MainRouteFallback() {
 
 installKnowledgeTreeScrollbarBridge();
 installKnowledgeTreeMarkdownDrop();
-installNodeViewMutationGuard();
 installEditorMediaScopeGuard();
 installAndroidNativeHttpBridge();
 installDesktopNativeHttpBridge();
@@ -219,7 +215,9 @@ function renderApplication(): void {
             <React.Suspense fallback={null}>
               <EditorImageTransformBridge />
             </React.Suspense>
-            <ImageClipboardBridge />
+            <React.Suspense fallback={null}>
+              <ImageClipboardBridge />
+            </React.Suspense>
             <MarkdownMobileViewControlsBridge />
             <DesktopUpdateCenter />
             <DockerUpdateCenter />

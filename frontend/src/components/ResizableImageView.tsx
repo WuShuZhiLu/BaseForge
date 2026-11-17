@@ -5,7 +5,7 @@ import {
   getPersistentImageTransform,
   normalizeImageFlipX,
   normalizeImageRotation,
-} from "@/lib/imageNodeTransformBootstrap";
+} from "@/lib/imageTransformAttrs";
 import { useAttachmentImageRenderSource } from "@/hooks/useAttachmentImageRenderSource";
 import { useLazyNodeView } from "@/hooks/useLazyNodeView";
 import { MotionPhotoOverlay } from "./MotionPhotoOverlay";

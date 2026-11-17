@@ -20,7 +20,7 @@ import { registerMobileBackHandler } from "@/lib/mobileBackNavigation";
 import { copyText } from "@/lib/clipboard";
 import { downloadAttachment } from "@/lib/downloadFile";
 import { toast } from "@/lib/toast";
-import { normalizeImageFlipX, normalizeImageRotation } from "@/lib/imageNodeTransformBootstrap";
+import { normalizeImageFlipX, normalizeImageRotation } from "@/lib/imageTransformAttrs";
 import { useAttachmentImageRenderSource } from "@/hooks/useAttachmentImageRenderSource";
 import { MotionPhotoOverlay } from "./MotionPhotoOverlay";
 

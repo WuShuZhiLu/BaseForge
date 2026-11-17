@@ -1,6 +1,8 @@
 import { useEffect } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
+// 加密笔记编辑器会自建 schema，必须在创建前装好图片变换属性与 NodeView 守卫。
+import "@/lib/editorSchemaPatches";
 
 /** Deliberately independent of normal note editors, uploads, Yjs and diagnostic snapshots. */
 export default function EncryptedNoteRichTextEditor({ initialContent, editable, onChange }: {

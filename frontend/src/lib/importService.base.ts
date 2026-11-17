@@ -4,6 +4,8 @@ import { marked, Renderer } from "marked";
 import i18n from "i18next";
 import { Editor, generateJSON, Extension } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
+// 导入流程会 new Editor 建 schema，必须在创建前装好图片变换属性与 NodeView 守卫。
+import "./editorSchemaPatches";
 import Link from "@tiptap/extension-link";
 import Image from "@tiptap/extension-image";
 import CodeBlockLowlight from "@tiptap/extension-code-block-lowlight";

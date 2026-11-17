@@ -132,7 +132,9 @@ import { openTaskQuickCapture } from "@/lib/taskInboxApi";
 import { saveAs } from "file-saver";
 import { findTextAction, type TextAction } from "@/lib/textActions";
 import { prompt as promptDialog } from "@/components/ui/confirm";
-import { normalizeImageFlipX, normalizeImageRotation, type ImageRotation } from "@/lib/imageNodeTransformBootstrap";
+import { normalizeImageFlipX, normalizeImageRotation, type ImageRotation } from "@/lib/imageTransformAttrs";
+// 编辑器 schema 创建前必须装好图片变换属性与 NodeView 守卫。
+import "@/lib/editorSchemaPatches";
 import { registerMobileBackHandler } from "@/lib/mobileBackNavigation";
 import { Note, Tag, type FileDetail, type FileItem } from "@/types";
 import TagInput from "@/components/TagInput";
