@@ -33,15 +33,19 @@ npm run i18n:where -- "你看到的那条中文"
 | IV-1 | 文件面板、文件管理、编辑器、编辑面板、知识树、笔记列表、PM、插件工作台 | `448342171` |
 | IV-2 | 设置（同步/冲突/MCP）、树行菜单、快捷键全链路、KB 详情、任务迁移、数据管理、笔记迁移 | `4c4cee55f` |
 
-护栏基线趋势：**6,250（原始口径）→ 3,526（上屏口径）→ 2,779 → 2,257**。
+护栏基线趋势：**6,250（原始口径）→ 3,526（上屏口径）→ 2,779 → 2,257 → 1,712 → 1,363 → 598**。
+
+- 2026-11-18 第 4 轮（405 key）：SettingsModal/更新中心/NoteList/树创建/图片弹窗/数据迁移/文件工具；
+  拆除 legacySettingsI18nBridge；契约测试从"断言中文串"改为"断言 key"。
+- 2026-11-18 第 5 轮（~980 key，48 文件）：编辑器/导入导出/侧栏/分享/附件/设置/安全/PM/任务/杂项；
+  remoteImage 提为顶层 ns；护栏测试支持 i18next `ns:key` 语法。
+  刻意保留：SettingsModal SETTING_TAB_KEYWORDS（搜索词表）、移动端（OUT 范围）、注释/console/throw。
 
 ## 仍在欠账（桌面端）
 
-按 `docs/i18n-audit.csv` 的 `ui_chinese_lines` 列排序执行。当前未清完的大项：
-`SettingsModal`、`TokenManagement`、`SheetEditor`、`MindMapEditor`、`PdfDocEditor`、
-`MarkdownEditorImpl`、`CalendarExportTargetSettings`、`AndroidShareImportCenter`、
-`KnowledgeTreePermissionsDialog`、`CommandPalette`、`SidebarDesktop`、`NavRailDesktop`、
-`InlineCommentBridge` 等（详见 CSV）。
+剩余约 598 行，集中在 <8 行/文件的长尾（约 300 个文件）+ 少量中项（详见 docs/i18n-audit.csv 的 ui_chinese_lines 列）。
+已知漏网：lib/knowledgeTreeAutoLock.ts FOLDER_AUTO_LOCK_OPTIONS（label 中文，FolderAutoLockSettings 渲染）。
+进入收益递减区：继续清需按 CSV 逐文件过，建议换英文界面实际走查 + `npm run i18n:where -- "中文"` 定位后点杀。
 
 ## 两条约定
 
