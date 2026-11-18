@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
 import { BrainCircuit, Copy, FileArchive, FileCode, FileSpreadsheet, FileText, FileType, FileType2, Folder, LayoutTemplate, Link2, Table2, PenTool } from "lucide-react";
 import type { KnowledgeTreeInlineCreateKind } from "@/lib/knowledgeTreeInlineCreate";
 import { duplicateKnowledgeTreeNoteAsChild, resolveDuplicableKnowledgeTreeNote } from "@/lib/knowledgeTreeDuplicateAsChild";
@@ -11,22 +12,22 @@ const KNOWLEDGE_TREE_CHANGED_EVENT = "baseforge:knowledge-tree-changed";
 const CREATE_MENU_WIDTH = 232;
 
 const CREATE_ITEMS = [
-  { kind: "note", label: "富文本文档", icon: FileText },
-  { kind: "markdown", label: "Markdown 文档", icon: FileCode },
-  { kind: "mindmap", label: "思维导图", icon: BrainCircuit },
-  { kind: "sheet", label: "轻量表格", icon: Table2 },
-  { kind: "board", label: "画板文档", icon: PenTool },
+  { kind: "note", labelKey: "kbDetailUi.createRichText", icon: FileText },
+  { kind: "markdown", labelKey: "treeMenuUi.newMarkdownDocument", icon: FileCode },
+  { kind: "mindmap", labelKey: "kbDetailUi.createMindmap", icon: BrainCircuit },
+  { kind: "sheet", labelKey: "kbDetailUi.createSheet", icon: Table2 },
+  { kind: "board", labelKey: "kbDetailUi.createBoard", icon: PenTool },
 ] as const;
-const FOLDER_CREATE_ITEM = { kind: "folder", label: "文件夹" } as const;
+const FOLDER_CREATE_ITEM = { kind: "folder", labelKey: "treeMenuUi.newFolder" } as const;
 
 const IMPORT_ITEMS = [
-  { kind: "markdown", label: "导入 Markdown 文件", icon: FileCode },
-  { kind: "markdown-zip", label: "导入 Markdown + 附件 ZIP", icon: FileArchive },
-  { kind: "word", label: "导入 Word 转 Markdown", icon: FileType2 },
-  { kind: "word-original", label: "导入 Word 原件预览", icon: FileType2 },
-  { kind: "excel", label: "导入 Excel 表格", icon: FileSpreadsheet },
-  { kind: "pdf", label: "导入 PDF 文档", icon: FileType },
-  { kind: "wechat", label: "导入公众号文章", icon: Link2 },
+  { kind: "markdown", labelKey: "treeCreateUi.importMarkdownFile", icon: FileCode },
+  { kind: "markdown-zip", labelKey: "treeCreateUi.importMarkdownZip", icon: FileArchive },
+  { kind: "word", labelKey: "treeCreateUi.importWordToMarkdown", icon: FileType2 },
+  { kind: "word-original", labelKey: "treeCreateUi.importWordOriginal", icon: FileType2 },
+  { kind: "excel", labelKey: "treeCreateUi.importExcel", icon: FileSpreadsheet },
+  { kind: "pdf", labelKey: "treeCreateUi.importPdf", icon: FileType },
+  { kind: "wechat", labelKey: "treeCreateUi.importWechatArticle", icon: Link2 },
 ] as const;
 
 export interface KnowledgeTreeCreateMenuState {
@@ -69,6 +70,7 @@ export function KnowledgeTreeCreateDropdown({
   onCreateEncrypted,
   onImport,
 }: KnowledgeTreeCreateDropdownProps) {
+  const { t } = useTranslation();
   const menuRef = useRef<HTMLDivElement>(null);
   const [position, setPosition] = useState<React.CSSProperties | null>(null);
   const [canDuplicateAsChild, setCanDuplicateAsChild] = useState(false);
@@ -134,21 +136,21 @@ export function KnowledgeTreeCreateDropdown({
       window.dispatchEvent(new CustomEvent(KNOWLEDGE_TREE_CHANGED_EVENT, {
         detail: { reason: "note-duplicated-as-child", parentId: sourceNodeId },
       }));
-      toast.success("副本已创建到子目录");
+      toast.success(t("treeCreateUi.duplicateCreatedInChild"));
     } catch (caughtError: unknown) {
       const error = caughtError as Error & { code?: string };
-      toast.error(error?.message || "创建副本失败");
+      toast.error(error?.message || t("noteListUi.duplicateFailed"));
     } finally {
       setDuplicating(false);
     }
-  }, [duplicating, menu?.parentId, onClose]);
+  }, [duplicating, menu?.parentId, onClose, t]);
 
   if (!menu || typeof document === "undefined") return null;
   return createPortal(
     <div
       ref={menuRef}
       role="menu"
-      aria-label={menu.parentId ? "在当前节点下新建或复制" : "在根目录新建"}
+      aria-label={menu.parentId ? t("treeCreateUi.createUnderOrDuplicate") : t("sidebarNext.createAtRoot")}
       className="fixed z-[420] overflow-y-auto overscroll-contain rounded-lg border border-app-border bg-app-bg p-1 shadow-xl"
       style={position || { left: 8, top: 8, width: CREATE_MENU_WIDTH, visibility: "hidden" }}
       onPointerDown={(event) => event.stopPropagation()}
@@ -167,12 +169,12 @@ export function KnowledgeTreeCreateDropdown({
               size={15}
               className={item.kind === "markdown" ? "text-emerald-500" : "text-accent-primary"}
             />
-            <span>{item.label}</span>
+            <span>{t(item.labelKey)}</span>
           </button>
         );
       })}
       {onCreateEncrypted && <button type="button" role="menuitem" className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-xs text-tx-secondary hover:bg-app-hover" onClick={() => onCreateEncrypted(menu.parentId)}>
-        <FileText size={15} /><span>加密笔记</span>
+        <FileText size={15} /><span>{t("encryptedNote.ariaNote")}</span>
       </button>}
       <button
         type="button"
@@ -181,7 +183,7 @@ export function KnowledgeTreeCreateDropdown({
         onClick={() => onCreateFromTemplate(menu.parentId)}
       >
         <LayoutTemplate size={15} className="text-violet-500" />
-        <span>从模板新建</span>
+        <span>{t("treeCreateUi.createFromTemplate")}</span>
       </button>
       <button
         type="button"
@@ -190,7 +192,7 @@ export function KnowledgeTreeCreateDropdown({
         onClick={() => onCreate(menu.parentId, FOLDER_CREATE_ITEM.kind)}
       >
         <Folder size={15} className="text-amber-500" />
-        <span>{FOLDER_CREATE_ITEM.label}</span>
+        <span>{t(FOLDER_CREATE_ITEM.labelKey)}</span>
       </button>
       {canDuplicateAsChild && menu.parentId && (
         <button
@@ -201,7 +203,7 @@ export function KnowledgeTreeCreateDropdown({
           onClick={() => { void duplicateAsChild(); }}
         >
           <Copy size={15} className="text-sky-500" />
-          <span>创建副本</span>
+          <span>{t("note.contextMenu.duplicate")}</span>
         </button>
       )}
       <div className="my-1 border-t border-app-border" />
@@ -227,12 +229,12 @@ export function KnowledgeTreeCreateDropdown({
                       ? "text-red-500"
                       : "text-sky-500"}
             />
-            <span>{item.label}</span>
+            <span>{t(item.labelKey)}</span>
           </button>
         );
       })}
       <p className="border-t border-app-border px-2.5 pb-1 pt-2 text-[10px] text-tx-tertiary">
-        也可将 .md 文件拖拽到目录树导入（或 Markdown 附件 ZIP）
+        {t("treeCreateUi.importDragHintSimple")}
       </p>
     </div>,
     document.body,

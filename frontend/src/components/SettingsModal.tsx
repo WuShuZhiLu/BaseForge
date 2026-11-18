@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Palette, Shield, Database, X, Settings, Camera, Save, Loader2, Trash2, Upload, Type, Check, ChevronDown, Globe, Bot, Users, Info, ExternalLink, RefreshCw, Key, Keyboard, Building2, BookOpen, ToggleLeft, Download, FolderSync, Mail, Mic, Workflow, CalendarClock, Search } from "lucide-react";
 import { CODE_BLOCK_THEMES } from "@/lib/codeBlockTheme";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import qqGroupQr from "@/assets/feedback/qq-group.jpg";
 import ThemeToggle from "@/components/ThemeToggle";
 import SkinSwitcher from "@/components/SkinSwitcher";
@@ -50,11 +51,11 @@ type TabId = "appearance" | "switches" | "shortcuts" | "ai" | "voice" | "automat
 /** 设置导航的五个分组。分组只影响导航层展示，不改变任何面板的内容或归属。 */
 type SettingsGroupId = "personal" | "connection" | "data" | "system" | "about";
 const SETTINGS_GROUPS: ReadonlyArray<{ id: SettingsGroupId; label: string }> = [
-  { id: "personal", label: "个人" },
-  { id: "connection", label: "连接" },
-  { id: "data", label: "数据" },
-  { id: "system", label: "系统管理" },
-  { id: "about", label: "关于" },
+  { id: "personal", label: "settingsModalUi.groupPersonal" },
+  { id: "connection", label: "settingsModalUi.groupConnection" },
+  { id: "data", label: "settingsModalUi.groupData" },
+  { id: "system", label: "settingsModalUi.groupSystem" },
+  { id: "about", label: "settingsModalUi.groupAbout" },
 ];
 
 /**
@@ -136,6 +137,7 @@ class PanelErrorBoundary extends React.Component<
  *   - 都静默失败，不弹错误弹窗——"版本对比"本身是锦上添花，不要阻塞 About 渲染。
  */
 function VersionCompareCard() {
+  const { t } = useTranslation();
   const [serverVersion, setServerVersion] = useState<string | null>(null);
   const [serverError, setServerError] = useState<string | null>(null);
   const [release, setRelease] = useState<
@@ -226,22 +228,22 @@ function VersionCompareCard() {
   return (
     <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-800/30 p-4 space-y-3">
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">版本信息</h3>
+        <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{t("settingsModalUi.versionInfo")}</h3>
         <button
           type="button"
           onClick={handleRetry}
           disabled={loading}
           className="flex items-center gap-1 text-xs text-zinc-500 dark:text-zinc-400 hover:text-accent-primary disabled:opacity-50"
-          title="重新拉取"
+          title={t("settingsModalUi.reloadVersionInfo")}
         >
           <RefreshCw size={12} className={loading ? "animate-spin" : ""} />
-          {loading ? "检查中" : "重新检查"}
+          {loading ? t("settingsModalUi.checking") : t("settingsModalUi.recheck")}
         </button>
       </div>
 
       <div className="grid grid-cols-[auto_1fr_auto] gap-x-3 gap-y-2 text-xs">
         {/* 客户端 */}
-        <span className="text-zinc-500 dark:text-zinc-400">当前客户端</span>
+        <span className="text-zinc-500 dark:text-zinc-400">{t("settingsModalUi.currentClient")}</span>
         <span className="font-mono text-zinc-900 dark:text-zinc-100">v{clientVersion}</span>
         <span className="text-zinc-400 dark:text-zinc-600">
           {typeof navigator !== "undefined" && navigator.userAgent.includes("Electron")
@@ -252,7 +254,7 @@ function VersionCompareCard() {
         </span>
 
         {/* 服务端 */}
-        <span className="text-zinc-500 dark:text-zinc-400">服务端</span>
+        <span className="text-zinc-500 dark:text-zinc-400">{t("settingsModalUi.server")}</span>
         <span className="font-mono text-zinc-900 dark:text-zinc-100">
           {serverError ? (
             <span className="text-amber-500">unknown</span>
@@ -265,15 +267,15 @@ function VersionCompareCard() {
         <span className="text-right">
           {isOutdated ? (
             <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-400">
-              需刷新
+              {t("settingsModalUi.refreshNeeded")}
             </span>
           ) : serverVersion ? (
-            <span className="text-emerald-500">匹配</span>
+            <span className="text-emerald-500">{t("settingsModalUi.matched")}</span>
           ) : null}
         </span>
 
         {/* GitHub 最新 release */}
-        <span className="text-zinc-500 dark:text-zinc-400">最新发布</span>
+        <span className="text-zinc-500 dark:text-zinc-400">{t("settingsModalUi.latestRelease")}</span>
         <span className="font-mono text-zinc-900 dark:text-zinc-100 truncate">
           {release?.available ? (
             <a
@@ -286,7 +288,7 @@ function VersionCompareCard() {
               v{release.version}
             </a>
           ) : release && !release.available ? (
-            <span className="text-zinc-400">不可用</span>
+            <span className="text-zinc-400">{t("settingsModalUi.unavailable")}</span>
           ) : (
             <span className="text-zinc-400">—</span>
           )}
@@ -294,7 +296,7 @@ function VersionCompareCard() {
         <span className="text-right">
           {hasNewerRelease ? (
             <span className="px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-600 dark:text-blue-400">
-              可升级
+              {t("settingsModalUi.upgradable")}
             </span>
           ) : null}
         </span>
@@ -307,7 +309,7 @@ function VersionCompareCard() {
         <div className="pt-2 border-t border-zinc-200/60 dark:border-zinc-800/60 space-y-2">
           {releaseChannel && (
             <div className="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
-              <span>发布渠道</span>
+              <span>{t("settingsModalUi.releaseChannel")}</span>
               <span className="font-mono px-1.5 py-0.5 rounded bg-zinc-200/60 dark:bg-zinc-700/40 text-zinc-700 dark:text-zinc-200">
                 {releaseChannel}
                 {portable ? " · portable" : ""}
@@ -326,15 +328,15 @@ function VersionCompareCard() {
                   className="w-full flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-accent-primary text-white text-xs font-medium hover:opacity-90"
                 >
                   <ExternalLink size={12} />
-                  前往下载页
+                  {t("settingsModalUi.openDownloadPage")}
                 </a>
               ) : (
                 <span className="w-full flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-200/70 dark:bg-zinc-700/40 text-zinc-500 dark:text-zinc-400 text-xs font-medium">
-                  暂无下载地址
+                  {t("settingsModalUi.noDownloadUrl")}
                 </span>
               )}
               <p className="text-[11px] text-zinc-400 dark:text-zinc-500 text-center leading-relaxed">
-                免安装版不支持自动更新，请下载新版本 portable.exe 替换当前文件。
+                {t("settingsModalUi.portableNoAutoUpdate")}
               </p>
             </>
           ) : (
@@ -353,11 +355,11 @@ function VersionCompareCard() {
                       : ""
                   }
                 />
-                检查桌面端更新
+                {t("settingsModalUi.checkDesktopUpdates")}
               </button>
               {updaterStatus && (
                 <div className="text-xs text-zinc-500 dark:text-zinc-400 text-center">
-                  {renderUpdaterStatus(updaterStatus)}
+                  {renderUpdaterStatus(updaterStatus, t)}
                 </div>
               )}
             </>
@@ -368,22 +370,22 @@ function VersionCompareCard() {
   );
 }
 
-function renderUpdaterStatus(p: UpdaterPayload): string {
+function renderUpdaterStatus(p: UpdaterPayload, t: TFunction): string {
   switch (p.status) {
     case "checking":
-      return "正在检查更新…";
+      return t("settingsModalUi.updaterChecking");
     case "not-available":
-      return "已是最新版本";
+      return t("settingsModalUi.updaterLatest");
     case "available":
-      return `发现新版本 v${p.version ?? "?"}，准备下载`;
+      return t("settingsModalUi.updaterAvailable", { version: p.version ?? "?" });
     case "downloading": {
       const pct = typeof p.percent === "number" ? ` ${p.percent.toFixed(1)}%` : "";
-      return `正在下载${pct}`;
+      return t("settingsModalUi.updaterDownloading", { percent: pct });
     }
     case "downloaded":
-      return `新版本 v${p.version ?? "?"} 已下载，将在下次重启时安装`;
+      return t("settingsModalUi.updaterDownloaded", { version: p.version ?? "?" });
     case "error":
-      return `更新失败：${p.message || "未知错误"}`;
+      return t("settingsModalUi.updaterFailed", { message: p.message || t("settingsModalUi.updaterUnknownError") });
     default:
       return "";
   }
@@ -396,6 +398,7 @@ function renderUpdaterStatus(p: UpdaterPayload): string {
  * - 故意做轻：赞赏码场景只需要看清原图，不需要缩放/平移
  */
 function ImageLightbox({ src, alt, onClose }: { src: string; alt?: string; onClose: () => void }) {
+  const { t } = useTranslation();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -419,8 +422,8 @@ function ImageLightbox({ src, alt, onClose }: { src: string; alt?: string; onClo
       <button
         type="button"
         className="absolute top-3 right-3 p-2 rounded-lg bg-black/60 border border-white/10 text-white/90 hover:bg-white/10 transition-colors"
-        title="关闭 (Esc)"
-        aria-label="关闭"
+        title={t("settingsModalUi.lightboxCloseTitle")}
+        aria-label={t("common.close")}
         onClick={onClose}
       >
         <X size={16} />
@@ -439,7 +442,7 @@ function ImageLightbox({ src, alt, onClose }: { src: string; alt?: string; onClo
 function AboutPanel() {
   const { t } = useTranslation();
   const feedbackEmail = "lingzhi_gong@foxmail.com";
-  const feedbackMailto = `mailto:${feedbackEmail}?subject=${encodeURIComponent("[BaseForge 反馈]")}`;
+  const feedbackMailto = `mailto:${feedbackEmail}?subject=${encodeURIComponent(t("settingsModalUi.feedbackMailSubject"))}`;
   const feedbackQqGroupNumber = "1093473044";
   const [feedbackQqPreviewOpen, setFeedbackQqPreviewOpen] = useState(false);
   return (
@@ -857,11 +860,11 @@ function SwitchesPanel() {
             />
             <div className="flex-1 min-w-0">
               <div className="text-xs font-medium text-zinc-800 dark:text-zinc-200 leading-none flex items-center gap-1.5">
-                隐藏桌面端菜单栏
+                {t("settingsModalUi.hideMenuBar")}
                 {savingKey === "menuBar" && <Loader2 size={12} className="animate-spin text-zinc-400" />}
               </div>
               <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1 leading-snug">
-                仅 Windows/Linux 生效；隐藏后可按 Alt 临时显示菜单栏，快捷键仍然可用。
+                {t("settingsModalUi.hideMenuBarDesc")}
               </p>
             </div>
           </label>
@@ -882,11 +885,11 @@ function SwitchesPanel() {
             />
             <div className="flex-1 min-w-0">
               <div className="text-xs font-medium text-zinc-800 dark:text-zinc-200 leading-none flex items-center gap-1.5">
-                关闭网页端页面
+                {t("settingsModalUi.disableWebUi")}
                 {savingKey === "webUi" && <Loader2 size={12} className="animate-spin text-zinc-400" />}
               </div>
               <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1 leading-snug">
-                开启后服务器只保留 API；浏览器访问网页端会显示禁用提示。桌面客户端使用本地界面连接 API，不受影响。
+                {t("settingsModalUi.disableWebUiDesc")}
               </p>
             </div>
           </label>
@@ -1357,16 +1360,16 @@ function AppearancePanel() {
             这里只补入口，不改动 useUserPreferences 的读写语义，也不移除既有工具条。 */}
         <div className="space-y-3 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-800/30 p-4">
           <div>
-            <span className="text-sm font-medium text-zinc-700 dark:text-zinc-300">编辑器默认值</span>
+            <span className="text-sm font-medium text-zinc-700 dark:text-zinc-300">{t("settingsModalUi.editorDefaults")}</span>
             <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
-              新建笔记时使用的编辑器、代码块配色与笔记列表密度。
+              {t("settingsModalUi.editorDefaultsDesc")}
             </p>
           </div>
           <div className="flex items-center justify-between gap-3">
-            <span className="text-xs text-zinc-600 dark:text-zinc-400">默认编辑器</span>
+            <span className="text-xs text-zinc-600 dark:text-zinc-400">{t("settingsModalUi.defaultEditor")}</span>
             <div className="flex items-center gap-1 p-1 rounded-lg bg-zinc-100 dark:bg-zinc-800">
               {([
-                { code: "tiptap" as const, label: "富文本" },
+                { code: "tiptap" as const, label: t("settingsModalUi.richText") },
                 { code: "md" as const, label: "Markdown" },
               ]).map(opt => (
                 <button
@@ -1385,7 +1388,7 @@ function AppearancePanel() {
             </div>
           </div>
           <div className="flex items-center justify-between gap-3">
-            <span className="text-xs text-zinc-600 dark:text-zinc-400">代码块主题</span>
+            <span className="text-xs text-zinc-600 dark:text-zinc-400">{t("settingsModalUi.codeBlockTheme")}</span>
             <select
               value={userPrefs.codeBlockTheme}
               onChange={(e) => setUserPref("codeBlockTheme", e.target.value as typeof userPrefs.codeBlockTheme)}
@@ -1397,7 +1400,7 @@ function AppearancePanel() {
             </select>
           </div>
           <label className="flex items-center justify-between gap-3 cursor-pointer">
-            <span className="text-xs text-zinc-600 dark:text-zinc-400">笔记列表仅显示标题</span>
+            <span className="text-xs text-zinc-600 dark:text-zinc-400">{t("settingsModalUi.noteListTitleOnly")}</span>
             <input
               type="checkbox"
               checked={userPrefs.noteListTitleOnly}
@@ -1467,7 +1470,7 @@ const SettingsModal = React.forwardRef<HTMLDivElement, SettingsModalProps>(
     // 个人
     { id: "appearance" as const, group: "personal" as const, label: t('settings.appearance'), icon: Palette },
     { id: "switches" as const, group: "personal" as const, label: t('settings.switches'), icon: ToggleLeft },
-    ...(shortcutSurface !== "android" ? [{ id: "shortcuts" as const, group: "personal" as const, label: "快捷键", icon: Keyboard }] : []),
+    ...(shortcutSurface !== "android" ? [{ id: "shortcuts" as const, group: "personal" as const, label: t("settingsModalUi.tabShortcuts"), icon: Keyboard }] : []),
     { id: "ai" as const, group: "personal" as const, label: t('settings.aiAndMcp', { defaultValue: 'AI 与 MCP' }), icon: Bot },
     { id: "voice" as const, group: "personal" as const, label: t('speech.title', { defaultValue: '语音转写' }), icon: Mic },
     { id: "automation" as const, group: "personal" as const, label: t('automation.title', { defaultValue: '自动化' }), icon: Workflow },
@@ -1476,7 +1479,7 @@ const SettingsModal = React.forwardRef<HTMLDivElement, SettingsModalProps>(
     { id: "tokens" as const, group: "connection" as const, label: t('settings.tokens', { defaultValue: '访问令牌' }), icon: Key },
     // 数据：DataManager 内部按 scope 分流（空间 = 所有人；系统 = 仅管理员）
     { id: "data" as const, group: "data" as const, label: t('settings.dataAndBackup'), icon: Database },
-    ...(syncSurfaceAvailable ? [{ id: "sync" as const, group: "data" as const, label: "同步", icon: RefreshCw }] : []),
+    ...(syncSurfaceAvailable ? [{ id: "sync" as const, group: "data" as const, label: t("settingsModalUi.tabSync"), icon: RefreshCw }] : []),
     ...((window as any).baseforgeDesktop?.isDesktop ? [{ id: "folderSync" as const, group: "data" as const, label: t('folderSync.title'), icon: FolderSync }] : []),
     // 系统管理：仅管理员可见
     ...(isAdmin ? [{ id: "users" as const, group: "system" as const, label: t('settings.users'), icon: Users }] : []),
@@ -1601,15 +1604,15 @@ const SettingsModal = React.forwardRef<HTMLDivElement, SettingsModalProps>(
               type="search"
               value={settingsQuery}
               onChange={(e) => setSettingsQuery(e.target.value)}
-              placeholder="搜索设置"
-              aria-label="搜索设置"
+              placeholder={t("settingsModalUi.searchPlaceholder")}
+              aria-label={t("settingsModalUi.searchPlaceholder")}
               className="w-full rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 pl-8 pr-2 py-1.5 text-xs text-zinc-700 dark:text-zinc-300 outline-none focus:border-indigo-400 dark:focus:border-indigo-500"
             />
           </div>
 
           <nav className="flex-1 min-h-0 overflow-y-auto pr-1">
             {visibleTabs.length === 0 && (
-              <p className="px-3 py-4 text-xs text-zinc-400 dark:text-zinc-600">没有匹配的设置项</p>
+              <p className="px-3 py-4 text-xs text-zinc-400 dark:text-zinc-600">{t("settingsModalUi.noMatchingSettings")}</p>
             )}
             {SETTINGS_GROUPS.map((group) => {
               const tabs = visibleTabs.filter((tab) => tab.group === group.id);
@@ -1617,7 +1620,7 @@ const SettingsModal = React.forwardRef<HTMLDivElement, SettingsModalProps>(
               return (
                 <div key={group.id} className="mb-3">
                   <p className="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-600">
-                    {group.label}
+                    {t(group.label)}
                   </p>
                   <div className="space-y-0.5">
                     {tabs.map((tab) => {

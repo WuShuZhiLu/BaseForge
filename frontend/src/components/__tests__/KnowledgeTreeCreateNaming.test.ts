@@ -21,11 +21,12 @@ describe("knowledge tree create naming", () => {
   });
 
   it("offers Markdown, Word and WeChat article imports from the plus menu", () => {
-    expect(menuSource).toContain('label: "导入 Markdown 文件"');
-    expect(menuSource).toContain('label: "导入 Word 转 Markdown"');
-    expect(menuSource).toContain('label: "导入 Word 原件预览"');
-    expect(menuSource).toContain('label: "导入公众号文章"');
-    expect(menuSource).toContain("也可将 .md 文件拖拽到目录树导入");
+    // i18n 治理后菜单项存 key（labelKey），渲染时 t(labelKey)；断言 key 而非译文。
+    expect(menuSource).toContain('labelKey: "treeCreateUi.importMarkdownFile"');
+    expect(menuSource).toContain('labelKey: "treeCreateUi.importWordToMarkdown"');
+    expect(menuSource).toContain('labelKey: "treeCreateUi.importWordOriginal"');
+    expect(menuSource).toContain('labelKey: "treeCreateUi.importWechatArticle"');
+    expect(menuSource).toContain('t("treeCreateUi.importDragHintSimple")');
     expect(runtimeSource).toContain("setImportRequest({");
     expect(runtimeSource).toContain("importRequest={importRequest}");
     expect(panelSource).toContain("importRequest?: KnowledgeTreeImportRequest;");
@@ -38,8 +39,8 @@ describe("knowledge tree create naming", () => {
   it("adds child duplication to the plus menu while preserving the existing sibling duplicate action", () => {
     expect(menuSource).toContain("duplicateKnowledgeTreeNoteAsChild");
     expect(menuSource).toContain("resolveDuplicableKnowledgeTreeNote");
-    expect(menuSource).toContain("<span>创建副本</span>");
-    expect(menuSource).toContain('toast.success("副本已创建到子目录")');
+    expect(menuSource).toContain('<span>{t("note.contextMenu.duplicate")}</span>');
+    expect(menuSource).toContain('toast.success(t("treeCreateUi.duplicateCreatedInChild"))');
     expect(menuSource).toContain('reason: "note-duplicated-as-child"');
 
     // `...` / 右键菜单的"复制"语义已改为"引用连接"：不复制正文，只多一条指向同一内容的路径。

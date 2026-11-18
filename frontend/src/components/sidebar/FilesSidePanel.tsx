@@ -16,6 +16,7 @@ import {
   Upload,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useTranslation } from "react-i18next";
 
 import { PanelSection } from "@/components/sidebar/SidebarPanelPrimitives";
 import { TypeFilterPopover } from "@/components/sidebar/TypeFilterPopover";
@@ -55,6 +56,7 @@ import type { FileStats } from "@/types";
  *   这个对话框永远打不开。上传入口在 FileManager 里是真实可用的，侧栏这一份是死的，已删。
  */
 export default function FilesSidePanel() {
+  const { t } = useTranslation();
   // 面板读的是模块级 filesUi store（与主区 FileManager 共用），订阅版本号以获得重渲染
   const filesUiVersion = useSyncExternalStore(subscribeFilesUi, getFilesUiVersion);
   void filesUiVersion;
@@ -173,7 +175,7 @@ export default function FilesSidePanel() {
           label="类型"
           items={FILE_TYPE_CHIPS.map((chip) => ({
             key: chip.key,
-            label: chip.label,
+            label: t(chip.label),
             count: !fileStats ? undefined
               : chip.key === "all" ? fileStats.total
               : chip.key === "image" ? fileStats.images.count
@@ -204,7 +206,7 @@ export default function FilesSidePanel() {
                 onClick={() => setFilesUi({ share: opt.value })}
                 className={`rounded-full border px-2 py-0.5 text-[11px] ${getFilesShare() === opt.value ? "border-[#b9cffc] bg-[#e8efff] text-accent-primary" : "border-app-border bg-app-bg text-tx-secondary hover:bg-app-hover"}`}
                 title={opt.value === "shared" ? fileStats ? `已分享 · ${fileStats.shared?.count ?? 0} 个` : undefined : undefined}
-              >{opt.label}</button>
+              >{t(opt.label)}</button>
             ))}
           </div>
         </PanelSection>
@@ -303,7 +305,7 @@ export default function FilesSidePanel() {
             { key: "all", label: "全部", icon: <Layers size={12} /> },
             ...FILE_REMOTE_TYPE_CHIPS.map((chip) => ({
               key: chip.key,
-              label: chip.label,
+              label: t(chip.label),
               icon: chip.key === "doc" ? <FileText size={12} />
                 : chip.key === "image" ? <Image size={12} />
                 : chip.key === "archive" ? <Archive size={12} />

@@ -21,11 +21,7 @@ II,lib/quickLogin.ts,15,0,128,332,no,pure,0,0,yes
 II,lib/rememberLogin.ts,1,0,3,203,no,pure,0,0,yes
 II,lib/sharedMindMapSnapshots.ts,7,0,79,100,no,pure,0,0,yes
 III,lib/api.impl.ts,32,0,467,4282,no,pure,0,0,no
-IV,components/KnowledgeTreeCreateMenuRuntime.tsx,33,27,177,611,yes,mixed,3,3,no
-IV,components/settings/SyncSettingsPanel.tsx,38,26,416,418,no,pure,0,0,no
-IV,components/sidebar/KbRowMenu.tsx,23,23,76,206,no,pure,0,0,no
-IV,components/KnowledgeTreeCreateDropdown.tsx,20,20,115,241,no,pure,0,3,no
-IV,components/sidebar/FilesSidePanel.tsx,24,17,174,313,no,pure,0,0,no
+IV,components/sidebar/FilesSidePanel.tsx,24,17,174,315,yes,mixed,0,0,no
 IV,components/settings/SyncSettingsTab.tsx,22,15,348,280,no,pure,0,1,no
 IV,components/sidebar/SidebarPanelContainer.tsx,14,14,64,326,yes,mixed,14,0,no
 IV,components/sidebar/KbTreeRows.tsx,13,13,85,224,yes,mixed,4,0,no
@@ -48,6 +44,7 @@ IV,components/KnowledgeTreeSortButton.tsx,2,2,10,99,no,pure,0,0,no
 IV,components/sidebar/DesktopOpenEditorsPanel.tsx,2,2,10,72,yes,mixed,1,0,no
 IV,components/sidebar/panels/OpenEditorsPanel.tsx,2,2,9,193,yes,mixed,2,0,no
 IV,components/settings/PluginPromptPackSettingsSection.tsx,1,1,24,6,no,pure,0,0,no
+IV,components/KnowledgeTreeCreateMenuRuntime.tsx,6,0,32,612,yes,mixed,0,0,no
 IV,components/PluginsWorkspace.tsx,3,0,6,1291,yes,mixed,0,1,no
 IV,components/sidebar/panelRegistry.tsx,7,0,24,102,no,pure,0,1,no
 IV,components/sidebar/panels/TreePanelContent.tsx,5,0,25,37,no,pure,0,1,no
@@ -66,22 +63,9 @@ OUT,lib/mobileLocalKnowledgeTreeBridge.ts,20,0,320,502,no,pure,0,0,no
 OUT,lib/mobileLocalMode.ts,2,0,17,103,no,pure,0,0,no
 OUT,lib/mobileLocalNotePasswordGuard.ts,1,0,38,122,no,pure,0,0,no
 OUT,lib/mobileSyncEngine.ts,15,0,173,680,no,pure,0,0,no
-V,components/SettingsModal.tsx,70,47,619,1575,yes,mixed,11,2,no
-V,components/NoteList.tsx,69,32,554,4010,yes,mixed,14,0,no
-V,components/image-editor/ImageEditDialog.tsx,31,28,120,917,yes,mixed,15,0,no
-V,components/DesktopUpdateCenterCore.tsx,35,27,306,579,no,pure,0,0,no
-V,components/FullscreenImageViewer.tsx,27,27,143,758,no,pure,0,0,no
-V,components/SystemFullDataTransferBridge.tsx,47,27,726,462,no,pure,0,0,no
-V,components/NoteSplitDialog.tsx,31,26,401,425,no,pure,0,0,no
-V,components/RoundTripImportBatchCenter.tsx,40,26,338,357,no,pure,0,0,no
-V,components/DockerUpdateCenter.tsx,49,25,402,580,no,pure,0,0,no
 V,components/plugins/PluginAdminPanel.tsx,43,24,653,401,no,pure,0,1,no
-V,features/files/filesUi.ts,29,24,69,247,no,pure,0,6,no
-V,components/knowledgeTreeImport.ts,33,22,244,372,no,pure,0,0,no
 V,components/pm/PmOverviewPage.tsx,42,22,182,249,no,pure,0,5,no
 V,components/tasks/TaskDescriptionRichEditor.tsx,23,22,109,281,no,pure,0,0,no
-V,features/trash/TrashPage.tsx,23,22,142,510,yes,mixed,16,0,no
-V,components/BoardEmbedCard.tsx,24,20,181,232,no,pure,0,0,no
 V,components/ObsidianImport.tsx,23,20,190,137,no,pure,0,0,no
 V,components/editors/EditorFormatToolbar.tsx,18,19,70,563,yes,mixed,9,0,no
 V,components/SecuritySettings.tsx,18,18,115,1075,yes,mixed,16,0,no
@@ -112,6 +96,7 @@ V,components/CreateNoteMenu.tsx,12,12,84,154,no,pure,0,0,no
 V,components/tasks/TaskAttachmentSection.tsx,14,12,118,277,no,pure,0,0,no
 V,lib/noteIconRegistry.ts,12,12,122,64,no,pure,0,1,no
 V,components/DocxImportCenter.tsx,22,11,132,162,no,pure,0,0,no
+V,components/SettingsModal.tsx,26,11,320,1578,yes,mixed,11,1,no
 V,components/TokenUsageStats.tsx,12,11,87,386,yes,mixed,10,0,no
 V,office/word/DocxAttachmentPreview.tsx,13,11,67,234,no,pure,0,0,no
 V,components/AISettingsPanel.tsx,35,10,238,495,no,pure,0,1,no
@@ -255,6 +240,7 @@ V,lib/workspaceRefreshBridge.ts,3,1,25,278,no,pure,0,0,no
 V,office/serializers/ir-to-tiptap.ts,10,1,62,302,no,pure,0,0,no
 V,office/serializers/tiptap-to-ir.ts,4,1,16,551,no,pure,0,0,no
 V,components/blockMenuActions.ts,3,0,29,826,no,pure,0,0,no
+V,components/BoardEmbedCard.tsx,1,0,2,234,yes,mixed,0,0,no
 V,components/common/CommandPalette.tsx,10,0,53,487,yes,mixed,0,0,no
 V,components/DataManager.tsx,2,0,36,3800,yes,mixed,0,0,no
 V,components/DownloadPanel.tsx,7,0,31,643,yes,mixed,0,0,no
@@ -269,6 +255,7 @@ V,components/extensions/TableRowResizable.ts,5,0,64,257,no,pure,0,0,no
 V,components/FileManager.tsx,2,0,24,2073,yes,mixed,0,0,no
 V,components/FolderSyncScheduler.tsx,3,0,20,101,no,pure,0,0,no
 V,components/iCloudImport.tsx,3,0,160,515,yes,mixed,0,0,no
+V,components/knowledgeTreeImport.ts,2,0,43,381,yes,mixed,0,0,no
 V,components/LazyWorkspaceFallback.tsx,1,0,7,21,no,pure,0,0,no
 V,components/MarkdownEditorImpl.tsx,11,0,31,2242,yes,mixed,0,0,no
 V,components/MarkdownEnhancements.ts,14,0,43,425,no,pure,0,0,no
@@ -277,6 +264,7 @@ V,components/MarkdownSlashMenu.tsx,19,0,76,427,yes,mixed,0,0,no
 V,components/MediaExperienceBridge.tsx,2,0,6,836,yes,mixed,0,0,no
 V,components/MindMapEmbedCard.tsx,1,0,4,467,yes,mixed,0,0,no
 V,components/NoteIconBridge.tsx,1,0,15,397,no,pure,0,0,no
+V,components/NoteList.tsx,37,0,255,3999,yes,mixed,0,0,no
 V,components/OppoCloudImport.tsx,4,0,74,376,yes,mixed,0,0,no
 V,components/PluginPromptPicker.tsx,5,0,23,22,no,pure,0,0,no
 V,components/RemoteFilesPanel.tsx,4,0,14,2114,yes,mixed,0,0,no
@@ -301,8 +289,7 @@ V,components/YuqueImport.tsx,4,0,15,554,yes,mixed,0,0,no
 V,data/emojiData.ts,55,0,305,200,no,pure,0,2,no
 V,hooks/useAttachmentImageRenderSource.ts,6,0,78,267,no,pure,0,0,no
 V,hooks/useSiteSettings.tsx,1,0,15,246,yes,mixed,0,0,no
-V,i18n/index.ts,3,0,43,151,no,pure,0,0,no
-V,i18n/legacySettingsI18nBridge.ts,129,0,1062,304,yes,mixed,0,1,no
+V,i18n/index.ts,3,0,43,149,no,pure,0,0,no
 V,i18n/uiChineseScan.ts,5,0,12,157,no,pure,0,0,no
 V,lib/aiContextBuilder.ts,11,0,152,259,no,pure,0,0,no
 V,lib/aiOutput.ts,24,0,213,222,no,pure,0,0,no

@@ -17,6 +17,7 @@ import {
   Trash2,
 } from "lucide-react";
 import React from "react";
+import { useTranslation } from "react-i18next";
 
 import { MenuItem, MenuLabel, MenuSeparator, MenuSurface } from "@/components/ui/menu";
 import { NOTEBOOK_EXPORT_FORMAT_ITEMS, type NotebookExportFormat } from "@/lib/notebookFormatExport";
@@ -86,6 +87,7 @@ export default function KbRowMenu({
   onLocateDoc,
   onSplitOpen,
 }: KbRowMenuProps) {
+  const { t } = useTranslation();
   /** 每个动作都先关菜单再执行，避免浮层挡在结果上方。 */
   const act = (fn: () => void) => () => {
     onClose();
@@ -96,9 +98,9 @@ export default function KbRowMenu({
     <MenuSurface ref={menuRef} className="fixed z-[100]" style={style}>
       {rowMenu.kind === "sec-kb" && (
         <>
-          <MenuLabel>知识库</MenuLabel>
-          <MenuItem icon={ChevronsUpDown} label="全部展开" onClick={act(onExpandAll)} />
-          <MenuItem icon={ChevronsDownUp} label="全部折叠" onClick={act(onCollapseAll)} />
+          <MenuLabel>{t("sidebarNext.knowledgeBase")}</MenuLabel>
+          <MenuItem icon={ChevronsUpDown} label={t("treeUi.toggleExpandAll")} onClick={act(onExpandAll)} />
+          <MenuItem icon={ChevronsDownUp} label={t("sidebar.panelCollapseAll")} onClick={act(onCollapseAll)} />
         </>
       )}
 
@@ -111,16 +113,16 @@ export default function KbRowMenu({
             {/* 与区块头 ＋ 同一个菜单：列出全部新建格式，不再另写一套简化版 */}
             <MenuItem
               icon={FilePlus2}
-              label="新建…"
+              label={t("kbRowMenuUi.createNew")}
               onClick={act(() => onCreateUnder(node.id))}
             />
             <MenuSeparator />
             {/* 与文档菜单对齐：复制 / 移动 / 导出 / 分享 都是目录的一级动作 */}
-            <MenuItem icon={Copy} label="复制" onClick={act(() => onDuplicateFolder(node))} />
-            <MenuItem icon={FolderInput} label="移动到…" onClick={act(() => onMoveNode(node.id))} />
+            <MenuItem icon={Copy} label={t("treeMenuUi.duplicate")} onClick={act(() => onDuplicateFolder(node))} />
+            <MenuItem icon={FolderInput} label={t("kbRowMenuUi.moveTo")} onClick={act(() => onMoveNode(node.id))} />
             <MenuItem
               icon={Download}
-              label="导出"
+              label={t("treeMenuUi.export")}
               children={NOTEBOOK_EXPORT_FORMAT_ITEMS.map((item) => ({
                 id: `export_folder_${item.id}`,
                 label: item.label,
@@ -128,11 +130,11 @@ export default function KbRowMenu({
               }))}
             />
             {notebook && (
-              <MenuItem icon={Share2} label="分享与发布" onClick={act(() => onShareNotebook(notebook))} />
+              <MenuItem icon={Share2} label={t("treeMenuUi.shareAndPublish")} onClick={act(() => onShareNotebook(notebook))} />
             )}
             <MenuSeparator />
-            <MenuItem icon={Pencil} label="重命名" hint="F2" onClick={act(() => onRename({ kind: "kb", id: node.id, value: node.title }))} />
-            <MenuItem icon={Trash2} label="删除" hint="Del" danger onClick={act(() => onDeleteNode(node.id))} />
+            <MenuItem icon={Pencil} label={t("treeMenuUi.rename")} hint="F2" onClick={act(() => onRename({ kind: "kb", id: node.id, value: node.title }))} />
+            <MenuItem icon={Trash2} label={t("common.delete")} hint="Del" danger onClick={act(() => onDeleteNode(node.id))} />
           </>
         );
       })()}
@@ -145,39 +147,39 @@ export default function KbRowMenu({
             {/* 分屏入口：从侧栏直接打开第二篇文档（点哪栏哪栏成为主编辑栏） */}
             <MenuItem
               icon={Columns2}
-              label="在右侧分屏打开"
+              label={t("treeMenuUi.splitRight")}
               onClick={act(() => onSplitOpen(node.resourceId))}
             />
             <MenuSeparator />
             {/* 语雀式文档菜单：复制 / 移动 / 导出 / 分享 都在一级。
                 文件节点（resourceType=file）不参与这三类文档动作。 */}
             {node.resourceType === "note" && !node.isReference && (
-              <MenuItem icon={Copy} label="复制" onClick={act(() => onDuplicateNote(node))} />
+              <MenuItem icon={Copy} label={t("treeMenuUi.duplicate")} onClick={act(() => onDuplicateNote(node))} />
             )}
-            <MenuItem icon={FolderInput} label="移动到…" onClick={act(() => onMoveNode(node.id))} />
+            <MenuItem icon={FolderInput} label={t("kbRowMenuUi.moveTo")} onClick={act(() => onMoveNode(node.id))} />
             {node.resourceType === "note" && (
               <>
                 <MenuItem
                   icon={Download}
-                  label="导出"
+                  label={t("treeMenuUi.export")}
                   children={[
                     { id: "export_note_md", label: "Markdown", icon: FileText, onClick: () => { onClose(); onExportNote(node, "export_note_md"); } },
-                    { id: "export_note_md_zip", label: "Markdown + 附件 ZIP", icon: FileArchive, onClick: () => { onClose(); onExportNote(node, "export_note_md_zip"); } },
+                    { id: "export_note_md_zip", label: t("treeMenuUi.markdownZip"), icon: FileArchive, onClick: () => { onClose(); onExportNote(node, "export_note_md_zip"); } },
                     { id: "export_note_pdf", label: "PDF", icon: Printer, onClick: () => { onClose(); onExportNote(node, "export_note_pdf"); } },
                     { id: "export_note_png", label: "PNG", icon: ImageIcon, onClick: () => { onClose(); onExportNote(node, "export_note_png"); } },
                     { id: "export_note_jpg", label: "JPG", icon: ImageIcon, onClick: () => { onClose(); onExportNote(node, "export_note_jpg"); } },
                     { id: "export_note_word", label: "Word", icon: FileType2, onClick: () => { onClose(); onExportNote(node, "export_note_word"); } },
                   ]}
                 />
-                <MenuItem icon={Share2} label="分享" onClick={act(() => onShareNote({ id: node.resourceId, title: node.title }))} />
+                <MenuItem icon={Share2} label={t("treeMenuUi.share")} onClick={act(() => onShareNote({ id: node.resourceId, title: node.title }))} />
               </>
             )}
             <MenuSeparator />
-            <MenuItem icon={Pencil} label="重命名" hint="F2" onClick={act(() => onRename({ kind: "kb", id: node.id, value: node.title }))} />
+            <MenuItem icon={Pencil} label={t("treeMenuUi.rename")} hint="F2" onClick={act(() => onRename({ kind: "kb", id: node.id, value: node.title }))} />
             <MenuSeparator />
             <MenuItem
               icon={Trash2}
-              label={node.isReference ? "删除这条路径" : "删除"}
+              label={t(node.isReference ? "treeMenuUi.deleteReference" : "common.delete")}
               hint="Del"
               danger
               onClick={act(() => onDeleteNode(node.id))}
@@ -191,9 +193,9 @@ export default function KbRowMenu({
         if (!tag) return null;
         return (
           <>
-            <MenuItem icon={Pencil} label="重命名" onClick={act(() => onRename({ kind: "tag", id: tag.id, value: tag.name }))} />
+            <MenuItem icon={Pencil} label={t("treeMenuUi.rename")} onClick={act(() => onRename({ kind: "tag", id: tag.id, value: tag.name }))} />
             <MenuSeparator />
-            <MenuItem icon={Trash2} label="删除标签" danger onClick={act(() => onDeleteTag(tag.id))} />
+            <MenuItem icon={Trash2} label={t("sidebar.deleteTagTitle")} danger onClick={act(() => onDeleteTag(tag.id))} />
           </>
         );
       })()}
@@ -203,10 +205,10 @@ export default function KbRowMenu({
         if (!doc) return null;
         return (
           <>
-            <MenuItem icon={Locate} label="在树中定位" onClick={act(() => onLocateDoc(doc.title))} />
-            <MenuItem icon={Pencil} label="重命名" hint="F2" onClick={act(() => onRename({ kind: "kb", id: doc.id, value: doc.title }))} />
+            <MenuItem icon={Locate} label={t("kbRowMenuUi.locateInTree")} onClick={act(() => onLocateDoc(doc.title))} />
+            <MenuItem icon={Pencil} label={t("treeMenuUi.rename")} hint="F2" onClick={act(() => onRename({ kind: "kb", id: doc.id, value: doc.title }))} />
             <MenuSeparator />
-            <MenuItem icon={Trash2} label="删除" hint="Del" danger onClick={act(() => onDeleteNode(doc.id))} />
+            <MenuItem icon={Trash2} label={t("common.delete")} hint="Del" danger onClick={act(() => onDeleteNode(doc.id))} />
           </>
         );
       })()}

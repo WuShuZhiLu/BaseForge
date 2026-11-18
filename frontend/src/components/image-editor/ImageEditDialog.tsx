@@ -220,8 +220,8 @@ export default function ImageEditDialog({
         console.error("Image edit load failed:", err);
         if (cancelled) return;
         const message = err instanceof Error && err.message === "SVG_UNSUPPORTED"
-          ? t("tiptap.imageEditSvgUnsupported", { defaultValue: "SVG 暂不支持编辑" })
-          : t("tiptap.imageEditLoadFailed", { defaultValue: "图片加载失败，可能是远程图片不允许编辑" });
+          ? t("tiptap.imageEditSvgUnsupported")
+          : t("tiptap.imageEditLoadFailed");
         setError(message);
       })
       .finally(() => {
@@ -302,7 +302,7 @@ export default function ImageEditDialog({
       setError(null);
     } catch (err) {
       console.error("Image edit render failed:", err);
-      setError(t("tiptap.imageEditRenderFailed", { defaultValue: "图片渲染失败" }));
+      setError(t("tiptap.imageEditRenderFailed"));
     }
   }, [history.operations, initialFlipX, initialRotation, sourceImage, t]);
 
@@ -615,7 +615,7 @@ export default function ImageEditDialog({
       if (await onSave(blob)) onClose();
     } catch (err) {
       console.error("Image edit save failed:", err);
-      toast.error(t("tiptap.imageEditSaveFailed", { defaultValue: "图片保存失败" }));
+      toast.error(t("tiptap.imageEditSaveFailed"));
     } finally {
       setSaving(false);
     }
@@ -628,7 +628,7 @@ export default function ImageEditDialog({
   const strokeTool = activeTool === "pen" || activeTool === "arrow" || activeTool === "rectangle" || activeTool === "ellipse";
   const cursorClass = activeTool ? "cursor-crosshair" : "cursor-default";
 
-  const toolLabel = (key: string, fallback: string) => t(`tiptap.${key}`, { defaultValue: fallback });
+  const toolLabel = (key: string) => t(`tiptap.${key}`);
 
   return (
     <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/45 p-0 md:p-6">
@@ -641,8 +641,8 @@ export default function ImageEditDialog({
               onClick={handleUndo}
               disabled={controlsDisabled || history.operations.length === 0}
               className="rounded-md p-2 text-tx-secondary hover:bg-app-hover disabled:opacity-30"
-              title={t("tiptap.undo", { defaultValue: "撤销" })}
-              aria-label={t("tiptap.undo", { defaultValue: "撤销" })}
+              title={t("tiptap.undo")}
+              aria-label={t("tiptap.undo")}
             >
               <Undo2 size={18} />
             </button>
@@ -651,8 +651,8 @@ export default function ImageEditDialog({
               onClick={handleRedo}
               disabled={controlsDisabled || history.redoStack.length === 0}
               className="rounded-md p-2 text-tx-secondary hover:bg-app-hover disabled:opacity-30"
-              title={t("tiptap.redo", { defaultValue: "重做" })}
-              aria-label={t("tiptap.redo", { defaultValue: "重做" })}
+              title={t("tiptap.redo")}
+              aria-label={t("tiptap.redo")}
             >
               <Redo2 size={18} />
             </button>
@@ -662,7 +662,7 @@ export default function ImageEditDialog({
               disabled={controlsDisabled || history.operations.length === 0}
               className="rounded-md px-2 py-1.5 text-xs text-tx-secondary hover:bg-app-hover disabled:opacity-30"
             >
-              {t("common.reset", { defaultValue: "重置" })}
+              {t("imageEditUi.reset")}
             </button>
             <div className="mx-1 h-5 w-px bg-app-border" />
             <button
@@ -679,7 +679,7 @@ export default function ImageEditDialog({
 
         <div ref={viewportRef} className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-app-surface p-3 md:p-6">
           {loading ? (
-            <div className="text-sm text-tx-secondary">{t("common.loading", { defaultValue: "加载中..." })}</div>
+            <div className="text-sm text-tx-secondary">{t("common.loading")}</div>
           ) : error ? (
             <div className="max-w-sm rounded-lg border border-app-border bg-app-elevated p-4 text-center text-sm text-tx-secondary">
               {error}
@@ -701,7 +701,7 @@ export default function ImageEditDialog({
                 onPointerUp={finishPointerEdit}
                 onPointerCancel={cancelPointerEdit}
                 className={`block h-full w-full touch-none select-none ${cursorClass}`}
-                aria-label={toolLabel("imageEditCanvas", "图片编辑画布")}
+                aria-label={toolLabel("imageEditCanvas")}
               />
               <canvas
                 ref={draftCanvasRef}
@@ -732,7 +732,7 @@ export default function ImageEditDialog({
                         commitText();
                       }
                     }}
-                    placeholder={toolLabel("imageEditTextPlaceholder", "输入文字")}
+                    placeholder={toolLabel("imageEditTextPlaceholder")}
                     rows={2}
                     className="w-full resize-none bg-transparent text-white outline-none placeholder:text-white/50"
                     style={{ color, fontSize: Math.min(fontSize, 32) }}
@@ -751,7 +751,7 @@ export default function ImageEditDialog({
                       onClick={commitText}
                       className="rounded bg-accent-primary p-1.5 text-white disabled:opacity-40"
                       disabled={!textDraft.value.trim()}
-                      aria-label={toolLabel("imageEditTextDone", "完成文字")}
+                      aria-label={toolLabel("imageEditTextDone")}
                     >
                       <Check size={16} />
                     </button>
@@ -766,7 +766,7 @@ export default function ImageEditDialog({
           {(colorTool || strokeTool || activeTool === "mosaic" || activeTool === "crop") && (
             <div className="mb-2 flex min-h-10 items-center justify-center gap-3 overflow-x-auto rounded-lg bg-app-surface px-3 py-1.5">
               {colorTool && (
-                <div className="flex shrink-0 items-center gap-2" aria-label={toolLabel("imageEditColor", "颜色")}>
+                <div className="flex shrink-0 items-center gap-2" aria-label={toolLabel("imageEditColor")}>
                   {COLORS.map((item) => (
                     <button
                       type="button"
@@ -789,7 +789,7 @@ export default function ImageEditDialog({
                       key={size}
                       onClick={() => setLineWidth(size)}
                       className={`flex h-8 w-9 items-center justify-center rounded-md ${lineWidth === size ? "bg-accent-primary/15" : "hover:bg-app-hover"}`}
-                      aria-label={`${toolLabel("imageEditThickness", "粗细")} ${size}`}
+                      aria-label={`${toolLabel("imageEditThickness")} ${size}`}
                       aria-pressed={lineWidth === size}
                     >
                       <span className="rounded-full bg-tx-primary" style={{ width: Math.max(12, size * 2), height: size }} />
@@ -807,7 +807,7 @@ export default function ImageEditDialog({
                       className={`h-8 rounded-md px-3 text-xs ${mosaicWidth === size ? "bg-accent-primary/15 text-accent-primary" : "text-tx-secondary hover:bg-app-hover"}`}
                       aria-pressed={mosaicWidth === size}
                     >
-                      {toolLabel(`imageEditSize${index + 1}`, ["小", "中", "大"][index])}
+                      {toolLabel(`imageEditSize${index + 1}`)}
                     </button>
                   ))}
                 </div>
@@ -821,7 +821,7 @@ export default function ImageEditDialog({
                       onClick={() => setFontSize(size)}
                       className={`h-8 rounded-md px-3 font-semibold ${fontSize === size ? "bg-accent-primary/15 text-accent-primary" : "text-tx-secondary hover:bg-app-hover"}`}
                       style={{ fontSize: Math.min(18, Math.max(12, size / 2.5)) }}
-                      aria-label={`${toolLabel("imageEditFontSize", "字号")} ${size}`}
+                      aria-label={`${toolLabel("imageEditFontSize")} ${size}`}
                       aria-pressed={fontSize === size}
                     >
                       A
@@ -832,7 +832,7 @@ export default function ImageEditDialog({
               {activeTool === "crop" && (
                 <>
                   <span className="shrink-0 text-xs text-tx-secondary">
-                    {toolLabel("imageEditCropHint", "在图片上拖拽选择裁剪区域")}
+                    {toolLabel("imageEditCropHint")}
                   </span>
                   {cropRect && (
                     <div className="flex shrink-0 items-center gap-2">
@@ -848,7 +848,7 @@ export default function ImageEditDialog({
                         onClick={applyCrop}
                         className="h-8 rounded-md bg-accent-primary px-3 text-xs font-medium text-white hover:opacity-90"
                       >
-                        {toolLabel("imageEditApplyCrop", "应用裁剪")}
+                        {toolLabel("imageEditApplyCrop")}
                       </button>
                     </div>
                   )}
@@ -863,35 +863,35 @@ export default function ImageEditDialog({
                 <ToolButton
                   disabled={controlsDisabled}
                   icon={<RotateCcw size={19} />}
-                  label={t("tiptap.imageRotateLeft", { defaultValue: "左转" })}
+                  label={t("tiptap.imageRotateLeft")}
                   onClick={() => applyTransform({ kind: "rotate", degrees: -90 })}
                 />
                 <ToolButton
                   disabled={controlsDisabled}
                   icon={<RotateCw size={19} />}
-                  label={t("tiptap.imageRotateRight", { defaultValue: "右转" })}
+                  label={t("tiptap.imageRotateRight")}
                   onClick={() => applyTransform({ kind: "rotate", degrees: 90 })}
                 />
                 <ToolButton
                   disabled={controlsDisabled}
                   icon={<FlipHorizontal size={19} />}
-                  label={t("tiptap.imageFlipHorizontal", { defaultValue: "水平翻转" })}
+                  label={t("tiptap.imageFlipHorizontal")}
                   onClick={() => applyTransform({ kind: "flip", axis: "horizontal" })}
                 />
                 <ToolButton
                   disabled={controlsDisabled}
                   icon={<FlipVertical size={19} />}
-                  label={t("tiptap.imageFlipVertical", { defaultValue: "垂直翻转" })}
+                  label={t("tiptap.imageFlipVertical")}
                   onClick={() => applyTransform({ kind: "flip", axis: "vertical" })}
                 />
                 <div className="mx-1 h-8 w-px shrink-0 bg-app-border" />
-                <ToolButton active={activeTool === "pen"} disabled={controlsDisabled} icon={<Brush size={19} />} label={toolLabel("imageEditPen", "画笔")} onClick={() => selectTool("pen")} />
-                <ToolButton active={activeTool === "arrow"} disabled={controlsDisabled} icon={<ArrowUpRight size={19} />} label={toolLabel("imageEditArrow", "箭头")} onClick={() => selectTool("arrow")} />
-                <ToolButton active={activeTool === "ellipse"} disabled={controlsDisabled} icon={<Circle size={19} />} label={toolLabel("imageEditEllipse", "椭圆")} onClick={() => selectTool("ellipse")} />
-                <ToolButton active={activeTool === "rectangle"} disabled={controlsDisabled} icon={<Square size={19} />} label={toolLabel("imageEditRectangle", "矩形")} onClick={() => selectTool("rectangle")} />
-                <ToolButton active={activeTool === "mosaic"} disabled={controlsDisabled} icon={<Grid2X2 size={19} />} label={toolLabel("imageEditMosaic", "马赛克")} onClick={() => selectTool("mosaic")} />
-                <ToolButton active={activeTool === "text"} disabled={controlsDisabled} icon={<Type size={19} />} label={toolLabel("imageEditText", "文字")} onClick={() => selectTool("text")} />
-                <ToolButton active={activeTool === "crop"} disabled={controlsDisabled} icon={<Crop size={19} />} label={toolLabel("imageEditCrop", "裁剪")} onClick={() => selectTool("crop")} />
+                <ToolButton active={activeTool === "pen"} disabled={controlsDisabled} icon={<Brush size={19} />} label={toolLabel("imageEditPen")} onClick={() => selectTool("pen")} />
+                <ToolButton active={activeTool === "arrow"} disabled={controlsDisabled} icon={<ArrowUpRight size={19} />} label={toolLabel("imageEditArrow")} onClick={() => selectTool("arrow")} />
+                <ToolButton active={activeTool === "ellipse"} disabled={controlsDisabled} icon={<Circle size={19} />} label={toolLabel("imageEditEllipse")} onClick={() => selectTool("ellipse")} />
+                <ToolButton active={activeTool === "rectangle"} disabled={controlsDisabled} icon={<Square size={19} />} label={toolLabel("imageEditRectangle")} onClick={() => selectTool("rectangle")} />
+                <ToolButton active={activeTool === "mosaic"} disabled={controlsDisabled} icon={<Grid2X2 size={19} />} label={toolLabel("imageEditMosaic")} onClick={() => selectTool("mosaic")} />
+                <ToolButton active={activeTool === "text"} disabled={controlsDisabled} icon={<Type size={19} />} label={toolLabel("imageEditText")} onClick={() => selectTool("text")} />
+                <ToolButton active={activeTool === "crop"} disabled={controlsDisabled} icon={<Crop size={19} />} label={toolLabel("imageEditCrop")} onClick={() => selectTool("crop")} />
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-2 border-l border-app-border pl-2">
@@ -909,7 +909,7 @@ export default function ImageEditDialog({
                 disabled={controlsDisabled || saving || !!textDraft || draftActive || !!cropRect}
                 className="h-10 rounded-lg bg-accent-primary px-3 text-sm font-medium text-white hover:opacity-90 disabled:opacity-40 md:px-5"
               >
-                {saving ? t("common.saving", { defaultValue: "保存中..." }) : t("common.save", { defaultValue: "保存" })}
+                {saving ? t("common.saving") : t("common.save")}
               </button>
             </div>
           </div>

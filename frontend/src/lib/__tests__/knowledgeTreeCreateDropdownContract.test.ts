@@ -11,9 +11,10 @@ describe("knowledge tree create dropdown contract", () => {
 
     expect(runtime).toContain('role="menu"');
     expect(runtime).toContain("createPortal(");
-    expect(runtime).toContain('label: "富文本文档"');
-    expect(runtime).toContain('label: "Markdown 文档"');
-    expect(runtime).toContain('label: "文件夹"');
+    // i18n 治理后菜单项存 key（labelKey），断言 key 而非中文译文。
+    expect(runtime).toContain('labelKey: "treeCreateUi.importMarkdownFile"');
+    expect(runtime).toContain('labelKey: "treeCreateUi.importMarkdownZip"');
+    expect(runtime).toContain('labelKey: "treeMenuUi.newFolder"');
     expect(runtime).not.toContain("choose({");
     expect(runtime).not.toContain("prompt({");
   });
