@@ -36,13 +36,10 @@ import {
   RefreshCw,
   Search,
   Sparkles,
-  Star,
   Trash2,
   KanbanSquare,
   Users,
   X,
-  XCircle,
-  Cloud,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
@@ -52,13 +49,11 @@ import { SplitView } from "@/components/ui/split-view";
 import { confirm } from "@/components/ui/confirm";
 import { api, getCurrentWorkspace, setCurrentWorkspace } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { TAG_DOT_COLORS } from "@/lib/tagColors";
 import {
   knowledgeTreeApi,
   type KnowledgeTreeNode,
 } from "@/lib/knowledgeTreeApi";
 import {
-  FILTER_SCOPE_OPTIONS,
   FILTER_SCOPE_VALUES,
   SECTION_DRAG_TYPE,
   SECTION_IDS,
@@ -74,7 +69,6 @@ import {
   type SectionId,
 } from "@/lib/sidebarTreeModel";
 import { descendantNotebookResources } from "@/lib/knowledgeTreeDescendants";
-import { knowledgeTreeIconFor, docIconForFormat } from "@/lib/knowledgeTreeIcons";
 import { useRemoteLinkedNoteIds } from "@/lib/remoteNoteSync";
 import {
   exportNoteAsImage,
@@ -93,7 +87,6 @@ import type { NoteListItem, Notebook, Tag, Workspace } from "@/types";
 import { BUILTIN_PLUGINS, isBuiltinPluginEnabled } from "@/plugins/builtin/registry";
 import { TasksMiniPanel, PmMiniPanel } from "@/plugins/builtin/MiniPanels";
 import { KnowledgeTreeCreateDropdown, type KnowledgeTreeCreateMenuState } from "@/components/KnowledgeTreeCreateMenuRuntime";
-import { LiaThumbtackSolid } from "react-icons/lia";
 import {
   importMarkdownIntoKnowledgeTree,
   importMarkdownZipIntoKnowledgeTree,
@@ -123,6 +116,12 @@ import SharesSidePanel from "@/components/sidebar/SharesSidePanel";
 import SidebarSpaceDialogs, { type SpaceDialogKind } from "@/components/sidebar/SidebarSpaceDialogs";
 import PluginsSidePanel from "@/components/sidebar/PluginsSidePanel";
 import TrashSidePanel from "@/components/sidebar/TrashSidePanel";
+import KbBatchBar from "@/components/sidebar/KbBatchBar";
+import KbSearchPopup from "@/components/sidebar/KbSearchPopup";
+import SectionHeader from "@/components/sidebar/SectionHeader";
+import OpenEditorsPanel, { CloseAllTabsButton } from "@/components/sidebar/DesktopOpenEditorsPanel";
+import DesktopFavoritesPanel, { ClearAllFavoritesButton } from "@/components/sidebar/DesktopFavoritesPanel";
+import KbSectionHeader from "@/components/sidebar/KbSectionHeader";
 import KbTreeRows from "@/components/sidebar/KbTreeRows";
 import TagListPanel from "@/components/sidebar/TagListPanel";
 import type { RenamingState, RowMenuState, TagNodeRow } from "@/components/sidebar/sidebarPanelTypes";
@@ -1573,111 +1572,23 @@ export default function SidebarDesktop() {
   const sectionMap: Record<SectionId, React.ReactNode> = {
     kb: (
       <section key="kb" className="shrink-0" data-next-section="kb">
-        {/* 区块头：全空间 = 「知识库 ＋ ⋯ N」；聚焦 = 「封面图标 库名 ＋ N ×」
-            （点×退出库内树空间，点库名回 Overview，＋在库内新建）。 */}
-        {focusRoot ? (
-          <div
-            draggable
-            onDragStart={onSectionDragStart("kb")}
-            onDragEnd={onSectionDragEnd}
-            className={cn(
-              "flex w-full cursor-grab select-none items-center gap-1 px-2 py-1 active:cursor-grabbing",
-              reorderActive === "kb" && "opacity-40",
-            )}
-          >
-            <span className="shrink-0 text-[13px] leading-none">{knowledgeTreeIconFor(focusRoot, true)}</span>
-            <button
-              type="button"
-              onClick={() => openKbOverview(focusRoot.resourceId)}
-              title="打开库概览"
-              className="min-w-0 flex-1 truncate rounded px-0.5 py-0.5 text-left text-[12px] font-semibold text-accent-primary hover:bg-app-hover"
-            >
-              {focusRoot.title}
-            </button>
-            {!collapsedSections.has("kb") && (
-              <>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-                    setCreateMenuState({ parentId: focusRoot.id, anchor: new DOMRect(rect.left, rect.top, rect.width, rect.height) });
-                  }}
-                  title={t("sidebarNext.newFolder", { defaultValue: "新建" })}
-                  className="flex h-[22px] w-[22px] items-center justify-center rounded text-tx-tertiary hover:bg-app-active hover:text-tx-primary"
-                >
-                  <Plus size={13} />
-                </button>
-                <span className="rounded-full bg-app-hover px-1.5 text-[10px] tabular-nums text-tx-tertiary">{docCountMap.get(focusRoot.id) ?? 0}</span>
-                <button
-                  type="button"
-                  onClick={exitKb}
-                  title={t("sidebarNext.focusExit", { defaultValue: "退出库内树空间" })}
-                  className="flex h-[22px] w-[22px] items-center justify-center rounded text-tx-tertiary hover:bg-app-active hover:text-tx-primary"
-                >
-                  <X size={13} />
-                </button>
-              </>
-            )}
-          </div>
-        ) : (
-        <div
-          draggable
+        <KbSectionHeader
+          focusRoot={focusRoot}
+          focusRootId={focusRootId}
+          nodes={nodes}
+          selectedNodeIds={selectedNodeIds}
+          collapsed={collapsedSections.has("kb")}
+          dragging={reorderActive === "kb"}
+          docCount={docCount}
+          docCountMap={docCountMap}
           onDragStart={onSectionDragStart("kb")}
           onDragEnd={onSectionDragEnd}
-          className={cn(
-            "flex w-full cursor-grab select-none items-center gap-1 px-2 py-1 active:cursor-grabbing",
-            reorderActive === "kb" && "opacity-40",
-          )}
-        >
-          <button
-            type="button"
-            onClick={() => toggleSection("kb")}
-            className="flex min-w-0 flex-1 items-center gap-1.5 rounded px-0.5 py-0.5 text-left text-[12px] font-semibold tracking-wide text-tx-tertiary hover:text-tx-primary"
-            aria-expanded={!collapsedSections.has("kb")}
-          >
-            <ChevronDown size={12} className={cn("shrink-0 transition-transform", collapsedSections.has("kb") && "-rotate-90")} />
-            <span className="shrink-0">{t("sidebarNext.knowledgeBase", { defaultValue: "知识库" })}</span>
-          </button>
-          {!collapsedSections.has("kb") && (
-            <>
-              <button
-                type="button"
-                onClick={(e) => {
-                  const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-                  // 有选中知识库（或专注知识库）时在其下创建；否则根级（仅新建知识库）
-                  // 仅当用户明确选中了知识库/文件夹（或双击专注）时才在该节点下创建；
-                  // 打开文档会顺带设置 selectedKnowledgeTreeParentId，不算数
-                  // 选中节点 → 创建目标：文件夹/知识库=其下；文档=其父级；多选取第一个可定位的
-                  const selectedNode = [...selectedNodeIds]
-                    .map((id) => nodes.find((x) => x.id === id && !x.isDeleted))
-                    .find(Boolean);
-                  const targetKbId = focusRootId
-                    ?? (selectedNode
-                      ? selectedNode.nodeType === "folder" ? selectedNode.id : selectedNode.parentId
-                      : null);
-                  setCreateMenuState({ parentId: targetKbId, anchor: new DOMRect(rect.left, rect.top, rect.width, rect.height) });
-                }}
-                title={t("sidebarNext.newFolder", { defaultValue: "新建" })}
-                className="flex h-[22px] w-[22px] items-center justify-center rounded text-tx-tertiary hover:bg-app-active hover:text-tx-primary"
-              >
-                <Plus size={13} />
-              </button>
-              <button
-                type="button"
-                onClick={(e) => {
-                  const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-                  setKbMoreOpen({ x: rect.left, y: rect.bottom + 4 });
-                }}
-                title={t("sidebarNext.more", { defaultValue: "更多操作" })}
-                className="flex h-[22px] w-[22px] items-center justify-center rounded text-tx-tertiary hover:bg-app-active hover:text-tx-primary"
-              >
-                <Ellipsis size={15} strokeWidth={2} />
-              </button>
-            </>
-          )}
-          <span className="ml-1 rounded-full bg-app-hover px-1.5 text-[10px] tabular-nums text-tx-tertiary">{docCount}</span>
-        </div>
-        )}
+          onToggleSection={() => toggleSection("kb")}
+          onCreate={(parentId, anchor) => setCreateMenuState({ parentId, anchor })}
+          onOpenMore={(x, y) => setKbMoreOpen({ x, y })}
+          onExitFocus={exitKb}
+          onOpenKbOverview={openKbOverview}
+        />
 
         {!collapsedSections.has("kb") && (
           <KbTreeRows
@@ -1762,207 +1673,65 @@ export default function SidebarDesktop() {
     ),
     editors: (
       <section key="editors" className="shrink-0" data-next-section="editors">
-        <div
-          draggable
+        <SectionHeader
+          title={t("sidebarNext.openEditors", { defaultValue: "打开的编辑器" })}
+          count={openTabs.length}
+          collapsed={collapsedSections.has("editors")}
+          dragging={reorderActive === "editors"}
+          onToggle={() => toggleSection("editors")}
           onDragStart={onSectionDragStart("editors")}
           onDragEnd={onSectionDragEnd}
-          className={cn(
-            "flex w-full cursor-grab select-none items-center gap-1 px-2 py-1 active:cursor-grabbing",
-            reorderActive === "editors" && "opacity-40",
-          )}
-        >
-          <button
-            type="button"
-            onClick={() => toggleSection("editors")}
-            className="flex min-w-0 flex-1 items-center gap-1.5 rounded px-0.5 py-0.5 text-left text-[12px] font-semibold tracking-wide text-tx-tertiary hover:text-tx-primary"
-            aria-expanded={!collapsedSections.has("editors")}
-          >
-            <ChevronDown size={12} className={cn("shrink-0 transition-transform", collapsedSections.has("editors") && "-rotate-90")} />
-            <span className="shrink-0">{t("sidebarNext.openEditors", { defaultValue: "打开的编辑器" })}</span>
-          </button>
-          {!collapsedSections.has("editors") && openTabs.length > 0 && (
-            <button
-              type="button"
-              onClick={() => actions.clearNoteTabs()}
-              title={t("sidebarNext.closeAll", { defaultValue: "全部关闭" })}
-              className="flex h-[22px] w-[22px] items-center justify-center rounded text-tx-tertiary hover:bg-app-active hover:text-tx-primary"
-            >
-              <XCircle size={13} />
-            </button>
-          )}
-          <span className="ml-1 rounded-full bg-app-hover px-1.5 text-[10px] tabular-nums text-tx-tertiary">{openTabs.length}</span>
-        </div>
-
+          actions={openTabs.length > 0
+            ? <CloseAllTabsButton onCloseAll={() => actions.clearNoteTabs()} title={t("sidebarNext.closeAll", { defaultValue: "全部关闭" })} />
+            : undefined}
+        />
         {!collapsedSections.has("editors") && (
-          <div className="pb-2 pl-2.5 pr-1">
-            {openTabs.length === 0 ? (
-              <p className="px-2 py-2 text-[11px] text-tx-tertiary">没有打开的编辑器</p>
-            ) : (
-              openTabs.map((tab) => {
-                const isActive = tab.id === activeNoteId;
-                return (
-                  <div
-                    key={tab.id}
-                    className={cn(
-                      "group flex h-8 items-center gap-1.5 rounded-md px-1 text-xs",
-                      isActive ? "bg-app-active text-tx-primary" : "text-tx-primary hover:bg-app-hover",
-                    )}
-                  >
-                    <span className="shrink-0 text-[13px] leading-none">{docIconForFormat(tab.contentFormat)}</span>
-                    <button
-                      type="button"
-                      onClick={() => void openNoteFromTab(tab.id)}
-                      className="min-w-0 flex-1 truncate text-left"
-                    >
-                      {tab.title}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        const closingActive = tab.id === activeNoteId;
-                        const nextTab = closingActive ? getNextTabAfterClose(openTabs, tab.id) : null;
-                        actions.closeNoteTab(tab.id);
-                        if (!closingActive) return;
-                        // 关闭激活文档：切到相邻页签（右侧优先），无页签则清空编辑区
-                        if (nextTab) {
-                          await openNoteFromTab(nextTab.id);
-                        } else {
-                          actions.setActiveNote(null);
-                        }
-                      }}
-                      title={t("sidebarNext.close", { defaultValue: "关闭" })}
-                      className="hidden h-5 w-5 shrink-0 items-center justify-center rounded text-tx-tertiary hover:bg-app-hover hover:text-tx-primary group-hover:flex"
-                    >
-                      <X size={11} />
-                    </button>
-                  </div>
-                );
-              })
-            )}
-          </div>
+          <OpenEditorsPanel
+            tabs={openTabs}
+            activeNoteId={activeNoteId}
+            onOpenTab={(noteId) => void openNoteFromTab(noteId)}
+            onCloseTab={(tab, closingActive) => {
+              const nextTab = closingActive ? getNextTabAfterClose(openTabs, tab.id) : null;
+              actions.closeNoteTab(tab.id);
+              if (!closingActive) return;
+              // 关闭激活文档：切到相邻页签（右侧优先），无页签则清空编辑区
+              if (nextTab) void openNoteFromTab(nextTab.id);
+              else actions.setActiveNote(null);
+            }}
+          />
         )}
       </section>
     ),
     star: (
       <section key="star" className="shrink-0" data-next-section="star">
-        <div
-          draggable
+        <SectionHeader
+          title="收藏"
+          count={starTotal}
+          collapsed={collapsedSections.has("star")}
+          dragging={reorderActive === "star"}
+          countStyle="plain"
+          onToggle={() => toggleSection("star")}
           onDragStart={onSectionDragStart("star")}
           onDragEnd={onSectionDragEnd}
-          className={cn(
-            "flex w-full cursor-grab select-none items-center gap-1 px-2 py-1 active:cursor-grabbing",
-            reorderActive === "star" && "opacity-40",
-          )}
-        >
-          <button
-            type="button"
-            onClick={() => toggleSection("star")}
-            className="flex min-w-0 flex-1 items-center gap-1.5 rounded px-0.5 py-0.5 text-left text-[12px] font-semibold tracking-wide text-tx-tertiary hover:text-tx-primary"
-            aria-expanded={!collapsedSections.has("star")}
-          >
-            <ChevronDown size={12} className={cn("shrink-0 transition-transform", collapsedSections.has("star") && "-rotate-90")} />
-            <span className="shrink-0">收藏</span>
-          </button>
-          {!collapsedSections.has("star") && (
-            <>
-              <button
-                type="button"
-                title={`取消所有收藏，共 ${starTotal} 条`}
-                className="flex h-[22px] w-[22px] items-center justify-center rounded text-tx-tertiary hover:bg-app-active hover:text-accent-danger"
-                onClick={async () => {
-                  if (starTotal === 0) return;
-                  const ok = await confirm({
-                    title: "取消全部收藏",
-                    description: focusRootResourceId
-                      ? `将取消当前知识库内 ${starTotal} 项的收藏，文档与知识库本身不受影响。`
-                      : `将取消 ${starTotal} 项的收藏，文档与知识库本身不受影响。`,
-                    confirmText: "取消收藏",
-                  });
-                  if (!ok) return;
-                  Promise.all([
-                    ...visibleStarDocs.map((doc) => api.updateNote(doc.id, { isFavorite: 0 } as never)),
-                    ...visibleStarKbs.map((kb) => knowledgeTreeApi.update(kb.id, { isFavorite: 0 })),
-                  ])
-                    .then(() => {
-                      reloadStar();
-                      window.dispatchEvent(new CustomEvent("baseforge:knowledge-tree-changed"));
-                    })
-                    .catch(() => undefined);
-                }}
-              >
-                <Star size={13} />
-              </button>
-              <span className="pr-1 text-[11px] tabular-nums text-tx-tertiary">{starTotal}</span>
-            </>
-          )}
-        </div>
+          actions={<ClearAllFavoritesButton
+            starTotal={starTotal}
+            focusRootResourceId={focusRootResourceId}
+            kbs={visibleStarKbs}
+            docs={visibleStarDocs}
+            onChanged={reloadStar}
+          />}
+        />
         {!collapsedSections.has("star") && (
-          <div className="pb-1">
-            {starTotal === 0 ? (
-              <p className="px-6 py-1 text-xs text-tx-tertiary">暂无收藏</p>
-            ) : (
-              <>
-                {visibleStarKbs.map((kb) => (
-                  <div
-                    key={`kb-${kb.id}`}
-                    className="sbx-row group"
-                    onClick={() => openKbOverview(kb.resourceId)}
-                  >
-                    <span className="sbx-ico"><span className="text-[13px] leading-none">{knowledgeTreeIconFor(kb, true)}</span></span>
-                    <span className="min-w-0 flex-1">
-                      <div className="truncate text-xs text-tx-primary">{kb.title}</div>
-                      <div className="sbx-sub">知识库</div>
-                    </span>
-                    <span className="sbx-acts">
-                      <button
-                        type="button"
-                        title="取消收藏"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          knowledgeTreeApi.update(kb.id, { isFavorite: 0 })
-                            .then(() => window.dispatchEvent(new CustomEvent("baseforge:knowledge-tree-changed")))
-                            .catch(() => undefined);
-                        }}
-                        className="sbx-btn"
-                      >
-                        <Star size={12} className="text-amber-400" fill="currentColor" />
-                      </button>
-                    </span>
-                  </div>
-                ))}
-                {visibleStarDocs.map((doc) => (
-                  <div
-                    key={doc.id}
-                    className="sbx-row group"
-                    onClick={() => { void openNoteFromTab(doc.id); }}
-                  >
-                    <span className="sbx-ico"><span className="text-[13px] leading-none">{docIconForFormat(doc.contentFormat, doc.noteType)}</span></span>
-                    <span className="min-w-0 flex-1">
-                      <div className="truncate text-xs text-tx-primary">
-                        {doc.title}
-                        {remoteLinkedNoteIds.has(doc.id) && (
-                          <span className="ml-1 inline-flex align-[-1px] text-sky-500" title="来自远程文件，保存会写回远程" aria-label="来自远程文件">
-                            <Cloud size={11} />
-                          </span>
-                        )}
-                      </div>
-                      <div className="sbx-sub">{(state.notebooks ?? []).find((nb) => nb.id === doc.notebookId)?.name ?? ""}</div>
-                    </span>
-                    <span className="sbx-acts">
-                      <button
-                        type="button"
-                        title="取消收藏"
-                        onClick={(e) => { e.stopPropagation(); api.updateNote(doc.id, { isFavorite: 0 } as never).then(() => reloadStar()).catch(() => undefined); }}
-                        className="sbx-btn"
-                      >
-                        <Star size={12} className="text-amber-400" fill="currentColor" />
-                      </button>
-                    </span>
-                  </div>
-                ))}
-              </>
-            )}
-          </div>
+          <DesktopFavoritesPanel
+            kbs={visibleStarKbs}
+            docs={visibleStarDocs}
+            notebooks={state.notebooks ?? []}
+            remoteLinkedNoteIds={remoteLinkedNoteIds}
+            starTotal={starTotal}
+            onOpenKb={openKbOverview}
+            onOpenNote={(noteId) => void openNoteFromTab(noteId)}
+            onChanged={reloadStar}
+          />
         )}
       </section>
     ),
@@ -2109,210 +1878,41 @@ export default function SidebarDesktop() {
       {/* ===== 搜索结果面板：贴边悬于树之上（宽度 = 侧栏，绝不越界压编辑区）。
           类型筛选（全部/知识库/文档/文件夹/收藏/标签）内嵌在面板顶部，不占头部按钮。 ===== */}
       {sidebarView === "kb" && searchOpen && (
-        <div
-          ref={searchPopupRef}
-          role="dialog"
-          aria-label={t("sidebarNext.searchLabel", { defaultValue: "搜索知识库" })}
-          className="absolute inset-x-1.5 top-full z-[60] mt-1 flex max-h-[min(460px,calc(100vh-88px))] flex-col overflow-hidden rounded-lg border border-app-border bg-app-elevated text-left shadow-[0_10px_28px_rgba(15,23,42,0.14)] dark:shadow-[0_10px_28px_rgba(0,0,0,0.5)]"
-        >
-          {/* 筛选条：类型 chips（三列网格，窄侧栏也全部可见、不折行错位） */}
-          <div className="shrink-0 border-b border-app-border px-2 pb-2 pt-1.5">
-              {focusRoot && (
-                <div className="mb-1.5 flex items-center gap-1">
-                  <span className="mr-0.5 text-[10px] text-tx-tertiary">范围</span>
-                  <button
-                    type="button"
-                    onClick={() => setSearchScope("kb")}
-                    className={cn(
-                      "rounded-full px-2 py-0.5 text-[10.5px] leading-4 transition-colors",
-                      searchScope === "kb" ? "bg-accent-primary/15 font-medium text-accent-primary" : "text-tx-tertiary hover:bg-app-hover",
-                    )}
-                  >
-                    库内
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSearchScope("all")}
-                    className={cn(
-                      "rounded-full px-2 py-0.5 text-[10.5px] leading-4 transition-colors",
-                      searchScope === "all" ? "bg-accent-primary/15 font-medium text-accent-primary" : "text-tx-tertiary hover:bg-app-hover",
-                    )}
-                  >
-                    全空间
-                  </button>
-                </div>
-              )}
-              <div className="grid grid-cols-3 gap-1 rounded-lg border border-app-border bg-app-surface p-1">
-                {FILTER_SCOPE_OPTIONS.map((opt) => (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    aria-pressed={scope === opt.value}
-                    onClick={() => setScope(opt.value)}
-                    className={cn(
-                      "flex h-7 items-center justify-center rounded-md text-[11.5px] leading-none transition-colors",
-                      scope === opt.value
-                        ? "bg-app-elevated font-medium text-accent-primary shadow-[0_1px_2px_rgba(15,23,42,0.10)]"
-                        : "text-tx-secondary hover:bg-app-hover hover:text-tx-primary",
-                    )}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
-          </div>
-
-          {/* 结果区（滚动） */}
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-1">
-            {!query.trim() ? (
-              <div className="flex flex-col items-center gap-1.5 px-3 py-7 text-center">
-                <Search size={16} className="text-tx-tertiary opacity-60" />
-                <p className="text-[11.5px] leading-relaxed text-tx-tertiary">
-                  输入关键词搜索标签、收藏、知识库与文档
-                </p>
-              </div>
-            ) : (
-              <>
-                {(searchSections.tags && matchedTags.length > 0) === false
-                  && (searchSections.favorite && favoriteSearchDocs.length > 0) === false
-                  && searchSections.tree === false
-                  && (searchSections.docs && plainSearchDocs.length > 0) === false && (
-                  <p className="px-2 py-6 text-center text-[11px] text-tx-tertiary">
-                    {searchFetching
-                      ? "搜索中…"
-                      : scope === "notebook" ? "无匹配的知识库"
-                        : scope === "folder" ? "无匹配的文件夹"
-                          : scope === "document" ? "无匹配的文档"
-                            : scope === "favorite" ? "收藏中无匹配的文档"
-                              : scope === "tag" ? "已加标签的文档中无匹配"
-                                : "无匹配的标签、收藏、知识库或文档"}
-                  </p>
-                )}
-
-              {searchSections.tags && matchedTags.length > 0 && (
-                <>
-                  <p className="px-2 pb-1 pt-2 text-[10.5px] font-medium text-tx-tertiary">标签</p>
-                  {matchedTags.map((tag) => {
-                    const tagOpen = searchTagOpen === tag.id;
-                    const docs = tagDocs[tag.id] ?? [];
-                    return (
-                      <React.Fragment key={tag.id}>
-                        <button
-                          type="button"
-                          role="option"
-                          onClick={() => {
-                            if (tagOpen) { setSearchTagOpen(null); return; }
-                            setSearchTagOpen(tag.id);
-                            void tagDocsForSearch(tag.id);
-                          }}
-                          className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs text-tx-primary hover:bg-app-hover"
-                        >
-                          <span
-                            className="h-2.5 w-2.5 shrink-0 rounded-full"
-                            style={{ background: tag.color || TAG_DOT_COLORS[0] }}
-                          />
-                          <span className="min-w-0 flex-1 truncate">{tag.name}</span>
-                          <span className="shrink-0 text-[11px] tabular-nums text-tx-tertiary">{tag.noteCount ?? docs.length}</span>
-                          <ChevronDown size={11} className={cn("shrink-0 text-tx-tertiary transition-transform", !tagOpen && "-rotate-90")} />
-                        </button>
-                        {tagOpen && docs.map((doc) => (
-                          <button
-                            key={doc.id}
-                            type="button"
-                            role="option"
-                            onClick={() => void openSearchDoc(doc.id)}
-                            className="flex w-full items-center gap-2 rounded-md py-1.5 pl-6 pr-2 text-left text-xs text-tx-secondary hover:bg-app-hover hover:text-tx-primary"
-                          >
-                            <span className="shrink-0 text-[13px] leading-none">{docIconForFormat(doc.contentFormat, doc.noteType)}</span>
-                            <span className="min-w-0 flex-1 truncate">{doc.title}</span>
-                          </button>
-                        ))}
-                      </React.Fragment>
-                    );
-                  })}
-                </>
-              )}
-
-              {searchSections.favorite && favoriteSearchDocs.length > 0 && (
-                <>
-                  <p className="px-2 pb-1 pt-2 text-[10.5px] font-medium text-tx-tertiary">收藏</p>
-                  {favoriteSearchDocs.map((doc) => (
-                    <button
-                      key={`fav-${doc.id}`}
-                      type="button"
-                      role="option"
-                      onClick={() => void openSearchDoc(doc.id)}
-                      className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs text-tx-primary hover:bg-app-hover"
-                    >
-                      <span className="shrink-0 text-[13px] leading-none">{docIconForFormat(doc.contentFormat, doc.noteType)}</span>
-                      <span className="min-w-0 flex-1 truncate" title={doc.title}>{doc.title}</span>
-                      <LiaThumbtackSolid size={10} className="shrink-0 text-amber-500" />
-                    </button>
-                  ))}
-                </>
-              )}
-
-              {searchSections.tree && (
-                <>
-                  <p className="px-2 pb-1 pt-2 text-[10.5px] font-medium text-tx-tertiary">知识库 / 文件夹</p>
-                  {matchedTreeNodes.map((node) => (
-                    <button
-                      key={`tree-${node.id}`}
-                      type="button"
-                      role="option"
-                      onClick={() => {
-                        if (node.nodeType === "folder") {
-                          revealTreeNode(node.id);
-                        } else {
-                          // 知识库命中：展开子树 + 打开 Overview
-                          setExpanded((current) => new Set(current).add(node.id));
-                          openKbOverview(node.resourceId);
-                          setSearchOpen(false);
-                          setQuery("");
-                        }
-                      }}
-                      className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs text-tx-primary hover:bg-app-hover"
-                    >
-                      <span className="shrink-0 text-[13px] leading-none">{knowledgeTreeIconFor(node, node.parentId === null)}</span>
-                      <span className="min-w-0 flex-1 truncate" title={node.title}>{node.title}</span>
-                      {node.nodeType !== "folder" && remoteLinkedNoteIds.has(node.resourceId) && (
-                        <span className="shrink-0 text-sky-500" title="来自远程文件，保存会写回远程" aria-label="来自远程文件">
-                          <Cloud size={11} />
-                        </span>
-                      )}
-                    </button>
-                  ))}
-                </>
-              )}
-
-              {searchSections.docs && plainSearchDocs.length > 0 && (
-                <>
-                  <p className="px-2 pb-1 pt-2 text-[10.5px] font-medium text-tx-tertiary">
-                    {focusRoot && searchScope === "kb" ? "文档 · 库内" : scope === "favorite" ? "收藏的文档" : scope === "tag" ? "带标签的文档" : "文档"}
-                  </p>
-                  {plainSearchDocs.map((doc) => (
-                    <button
-                      key={doc.id}
-                      type="button"
-                      role="option"
-                      onClick={() => void openSearchDoc(doc.id)}
-                      className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs text-tx-primary hover:bg-app-hover"
-                    >
-                      <span className="shrink-0 text-[13px] leading-none">{docIconForFormat(doc.contentFormat, doc.noteType)}</span>
-                      <span className="min-w-0 flex-1 truncate">{doc.title}</span>
-                      {remoteLinkedNoteIds.has(doc.id) && (
-                        <span className="shrink-0 text-sky-500" title="来自远程文件，保存会写回远程" aria-label="来自远程文件">
-                          <Cloud size={11} />
-                        </span>
-                      )}
-                    </button>
-                  ))}
-                </>
-              )}
-              </>
-            )}
-          </div>
-        </div>
+        <KbSearchPopup
+          popupRef={searchPopupRef}
+          focusRoot={focusRoot}
+          searchScope={searchScope}
+          onRangeChange={setSearchScope}
+          scope={scope}
+          onScopeChange={setScope}
+          query={query}
+          fetching={searchFetching}
+          sections={searchSections}
+          matchedTags={matchedTags}
+          searchTagOpen={searchTagOpen}
+          tagDocs={tagDocs}
+          favoriteSearchDocs={favoriteSearchDocs}
+          matchedTreeNodes={matchedTreeNodes}
+          plainSearchDocs={plainSearchDocs}
+          remoteLinkedNoteIds={remoteLinkedNoteIds}
+          onToggleTag={(tagId) => {
+            if (searchTagOpen === tagId) { setSearchTagOpen(null); return; }
+            setSearchTagOpen(tagId);
+            void tagDocsForSearch(tagId);
+          }}
+          onPickTreeNode={(node) => {
+            if (node.nodeType === "folder") {
+              revealTreeNode(node.id);
+              return;
+            }
+            // 知识库命中：展开子树 + 打开 Overview + 关弹层 + 清查询
+            setExpanded((current) => new Set(current).add(node.id));
+            openKbOverview(node.resourceId);
+            setSearchOpen(false);
+            setQuery("");
+          }}
+          onOpenDoc={(noteId) => void openSearchDoc(noteId)}
+        />
       )}
       </header>
 
@@ -2336,37 +1936,13 @@ export default function SidebarDesktop() {
         }}
       >
         {/* 多选浮动工具条：批量删除（知识树内） */}
-      {openPluginPanel === null && sidebarView === "kb" && selectedNodeIds.size > 1 && (
-        <div className="sticky bottom-0 z-20 mx-2 mb-2 flex items-center gap-2 rounded-lg border border-app-border bg-app-elevated px-2 py-1.5 shadow-md">
-          <span className="text-[11px] text-tx-secondary">已选 {selectedNodeIds.size} 项</span>
-          <span className="flex-1" />
-          <button
-            type="button"
-            onClick={() => clearSelection()}
-            className="rounded px-1.5 py-0.5 text-[11px] text-tx-tertiary hover:bg-app-hover"
-          >
-            取消
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              const ids = [...selectedNodeIds];
-              void (async () => {
-                try {
-                  await knowledgeTreeApi.batchRemove(ids);
-                  clearSelection();
-                  window.dispatchEvent(new CustomEvent("baseforge:knowledge-tree-changed"));
-                } catch (error) {
-                  console.error("[SidebarDesktop] batch remove failed:", error);
-                }
-              })();
-            }}
-            className="rounded px-1.5 py-0.5 text-[11px] text-accent-danger hover:bg-app-hover"
-          >
-            删除
-          </button>
-        </div>
-      )}
+        {openPluginPanel === null && sidebarView === "kb" && selectedNodeIds.size > 1 && (
+          <KbBatchBar
+            count={selectedNodeIds.size}
+            selectedIds={[...selectedNodeIds]}
+            onClearSelection={clearSelection}
+          />
+        )}
 
       {/* 内置插件的侧栏面板：模块切换归导航栏（Rail）管，侧栏不放"返回知识库"这类跨模块入口。
           待办/日记/AI 界面独立：顶块 = 插件模块顶块（与文件/回收站同规格），KB 树不渲染。 */}

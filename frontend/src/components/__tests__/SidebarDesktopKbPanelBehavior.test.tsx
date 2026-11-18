@@ -173,6 +173,38 @@ function click(target: Element, init: MouseEventInit = {}) {
   });
 }
 
+/** 搜索走 250ms 防抖，等一拍再断言（比 fakeTimers 更贴近真实渲染时序）。 */
+async function waitSearchDebounce() {
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 320));
+  });
+  await flush(4);
+}
+
+/** React 的 onFocus 由 focusin 代理，直接 .focus() 在 jsdom 里不保证冒泡到根。 */
+async function focusInput(input: HTMLInputElement) {
+  await act(async () => {
+    input.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+  });
+  await flush(2);
+}
+
+/** 受控 input 必须走原生 setter 才会触发 React 的 onChange。 */
+async function typeInto(input: HTMLInputElement, value: string) {
+  await act(async () => {
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+    setter.call(input, value);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await flush(2);
+}
+
+function searchInput(): HTMLInputElement {
+  const input = host.querySelector<HTMLInputElement>("input");
+  if (!input) throw new Error("侧栏头部没有搜索输入框");
+  return input;
+}
+
 beforeEach(async () => {
   localStorage.clear();
   listState.includeNewNode = false;
@@ -331,5 +363,52 @@ describe("kb 面板：拖拽落点", () => {
     expect(apiSpies.move).toHaveBeenCalledTimes(1);
     // 根层兄弟重排：必须带锚点（afterId），只传 parentId 会被后端追加到末尾
     expect(apiSpies.move).toHaveBeenCalledWith("doc-a", { parentId: null, afterId: "doc-b" });
+  });
+});
+
+describe("kb 面板：搜索弹层", () => {
+  it("聚焦即开弹层，输入关键词后本地树命中出现在「知识库 / 文件夹」分区", async () => {
+    await focusInput(searchInput());
+    expect(document.querySelector('[role="dialog"]'), "聚焦搜索框应打开弹层").toBeTruthy();
+
+    await typeInto(searchInput(), "知识");
+    await waitSearchDebounce();
+
+    const dialog = document.querySelector('[role="dialog"]');
+    expect(dialog?.textContent).toContain("知识库 / 文件夹");
+    expect(dialog?.textContent).toContain("知识库甲");
+    // 文档命中来自接口（此处 mock 返回空），不应凭空出现「文档」分区
+    expect(dialog?.textContent).not.toContain("无匹配的标签");
+  });
+
+  it("点知识库命中 → 关闭弹层并清空查询", async () => {
+    await focusInput(searchInput());
+    await typeInto(searchInput(), "知识");
+    await waitSearchDebounce();
+
+    const hit = [...document.querySelectorAll<HTMLElement>('[role="dialog"] [role="option"]')]
+      .find((el) => (el.textContent ?? "").includes("知识库甲"));
+    expect(hit, "弹层里应有命中的知识库行").toBeTruthy();
+    await click(hit!);
+    await flush(6);
+
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    expect(searchInput().value).toBe("");
+  });
+
+  it("切到「文件夹」筛选后，根级知识库不再出现在容器分区", async () => {
+    await focusInput(searchInput());
+    await typeInto(searchInput(), "知识");
+    await waitSearchDebounce();
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain("知识库甲");
+
+    const folderChip = [...document.querySelectorAll<HTMLElement>('[role="dialog"] button')]
+      .find((el) => (el.textContent ?? "").trim() === "文件夹");
+    expect(folderChip, "弹层顶部应有「文件夹」类型 chip").toBeTruthy();
+    await click(folderChip!);
+    await flush(4);
+
+    // 根级 notebook 属于「知识库」档，切到「文件夹」后整块容器分区应消失
+    expect(document.querySelector('[role="dialog"]')?.textContent).not.toContain("知识库甲");
   });
 });
