@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown, Eraser, Palette, Type } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 import { COLOR_PRESETS, FONT_SIZE_PRESETS, HIGHLIGHT_PRESETS } from "@/components/FontSizeExtension";
 
@@ -23,6 +24,7 @@ export interface FontSizePopoverProps {
   compact?: boolean;
 }
 export function FontSizePopover({ editor, iconSize = 15, compact = false }: FontSizePopoverProps) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [custom, setCustom] = useState("");
   const ref = useRef<HTMLDivElement | null>(null);
@@ -92,7 +94,7 @@ export function FontSizePopover({ editor, iconSize = 15, compact = false }: Font
         ref={btnRef}
         type="button"
         onClick={() => setOpen((v) => !v)}
-        title={`${currentSize ? `字号: ${currentSize}` : "字号"}`}
+        title={currentSize ? t("editorImportUi:fontSizeTitle", { size: currentSize }) : t("editorImportUi:fontSizeLabel")}
         className={cn(
           "p-1.5 rounded-md transition-colors flex items-center gap-0.5",
           currentSize
@@ -111,7 +113,7 @@ export function FontSizePopover({ editor, iconSize = 15, compact = false }: Font
           data-popover=""
           onMouseDown={(e) => e.preventDefault()}
         >
-          <div className="text-[11px] text-tx-tertiary px-1 pb-1">预设</div>
+          <div className="text-[11px] text-tx-tertiary px-1 pb-1">{t("editorImportUi:presets")}</div>
           <div className="grid grid-cols-2 gap-1">
             {FONT_SIZE_PRESETS.map((p) => (
               <button
@@ -129,12 +131,12 @@ export function FontSizePopover({ editor, iconSize = 15, compact = false }: Font
               </button>
             ))}
           </div>
-          <div className="text-[11px] text-tx-tertiary px-1 pt-2 pb-1">自定义 (8–96 px)</div>
+          <div className="text-[11px] text-tx-tertiary px-1 pt-2 pb-1">{t("editorImportUi:customSize")}</div>
           <div className="flex gap-1">
             <input
               type="text"
               inputMode="numeric"
-              placeholder="如 18 或 18px"
+              placeholder={t("editorImportUi:sizePlaceholder")}
               value={custom}
               onChange={(e) => setCustom(e.target.value)}
               onKeyDown={(e) => {
@@ -164,7 +166,7 @@ export function FontSizePopover({ editor, iconSize = 15, compact = false }: Font
             className="w-full px-2 py-1 text-xs rounded text-tx-secondary hover:bg-app-hover flex items-center gap-1"
           >
             <Eraser size={12} />
-            清除字号
+            {t("editorImportUi:clearFontSize")}
           </button>
         </div>,
         document.body,
@@ -180,6 +182,7 @@ export interface ColorPopoverProps {
 }
 
 export function ColorPopover({ editor, iconSize = 15, compact = false }: ColorPopoverProps) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<"fg" | "bg">("fg");
   const ref = useRef<HTMLDivElement | null>(null);
@@ -244,7 +247,9 @@ export function ColorPopover({ editor, iconSize = 15, compact = false }: ColorPo
         ref={btnRef}
         type="button"
         onClick={() => setOpen((v) => !v)}
-        title={isActive ? `颜色: ${fgColor || ""} ${bgColor ? "背景: " + bgColor : ""}`.trim() : "颜色"}
+        title={isActive
+          ? `${t("editorImportUi:colorLabel")}: ${fgColor || ""} ${bgColor ? `${t("editorImportUi:colorBgLabel")}: ${bgColor}` : ""}`.trim()
+          : t("editorImportUi:colorLabel")}
         className={cn(
           "p-1.5 rounded-md transition-colors flex items-center gap-0.5",
           isActive
@@ -280,7 +285,7 @@ export function ColorPopover({ editor, iconSize = 15, compact = false }: ColorPo
                 tab === "fg" ? "bg-app-elevated shadow-sm" : "text-tx-tertiary hover:text-tx-primary",
               )}
             >
-              文字
+              {t("editorImportUi:tabText")}
             </button>
             <button
               type="button"
@@ -290,7 +295,7 @@ export function ColorPopover({ editor, iconSize = 15, compact = false }: ColorPo
                 tab === "bg" ? "bg-app-elevated shadow-sm" : "text-tx-tertiary hover:text-tx-primary",
               )}
             >
-              背景
+              {t("editorImportUi:tabBackground")}
             </button>
           </div>
           {/* Swatches */}
@@ -332,7 +337,7 @@ export function ColorPopover({ editor, iconSize = 15, compact = false }: ColorPo
               className="ml-auto px-2 py-1 text-xs rounded text-tx-secondary hover:bg-app-hover flex items-center gap-1"
             >
               <Eraser size={12} />
-              清除
+              {t("editorImportUi:clearLabel")}
             </button>
           </div>
         </div>,

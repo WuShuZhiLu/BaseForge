@@ -128,11 +128,11 @@ export default function MembersPanel({ workspaceId, onClose }: Props) {
   const handleAvatarFile = (file: File | undefined) => {
     if (!file) return;
     if (!["image/png", "image/jpeg", "image/webp", "image/gif"].includes(file.type)) {
-      toast.error("仅支持 PNG/JPEG/WebP/GIF 图片");
+      toast.error(t("sidebarShareUi.avatarTypeUnsupported"));
       return;
     }
     if (file.size > 20 * 1024 * 1024) {
-      toast.error("图片文件不能超过 20MB");
+      toast.error(t("sidebarShareUi.avatarTooLarge"));
       return;
     }
     const reader = new FileReader();
@@ -147,9 +147,9 @@ export default function MembersPanel({ workspaceId, onClose }: Props) {
     try {
       const res = await api.uploadWorkspaceAvatar(workspaceId, file);
       setWorkspace((prev) => (prev ? { ...prev, avatarUrl: res.avatarUrl, updatedAt: new Date().toISOString() } : prev));
-      toast.success("空间头像已更新");
+      toast.success(t("sidebarShareUi.avatarUpdated"));
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "空间头像上传失败");
+      toast.error(e instanceof Error ? e.message : t("sidebarShareUi.avatarUploadFailed"));
     } finally {
       setAvatarUploading(false);
     }
@@ -160,9 +160,9 @@ export default function MembersPanel({ workspaceId, onClose }: Props) {
     try {
       await api.removeWorkspaceAvatar(workspaceId);
       setWorkspace((prev) => (prev ? { ...prev, avatarUrl: null, updatedAt: new Date().toISOString() } : prev));
-      toast.success("空间头像已移除");
+      toast.success(t("sidebarShareUi.avatarRemoved"));
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "空间头像移除失败");
+      toast.error(e instanceof Error ? e.message : t("sidebarShareUi.avatarRemoveFailed"));
     } finally {
       setAvatarUploading(false);
     }
@@ -319,8 +319,8 @@ export default function MembersPanel({ workspaceId, onClose }: Props) {
                     className="rounded-md border border-app-border px-3 py-1.5 text-xs text-tx-secondary transition-colors hover:bg-app-hover disabled:opacity-50"
                   >
                     {workspace.avatarUrl
-                      ? t("workspaceMembers.changeAvatar", { defaultValue: "更换头像" })
-                      : t("workspaceMembers.uploadAvatar", { defaultValue: "上传头像" })}
+                      ? t("workspaceMembers.changeAvatar")
+                      : t("workspaceMembers.uploadAvatar")}
                   </button>
                   {workspace.avatarUrl && (
                     <button
@@ -329,7 +329,7 @@ export default function MembersPanel({ workspaceId, onClose }: Props) {
                       onClick={() => void handleAvatarRemove()}
                       className="rounded-md px-2 py-1.5 text-xs text-accent-danger transition-colors hover:bg-app-hover disabled:opacity-50"
                     >
-                      {t("workspaceMembers.removeAvatar", { defaultValue: "移除" })}
+                      {t("workspaceMembers.removeAvatar")}
                     </button>
                   )}
                   {avatarUploading && <Loader2 className="h-4 w-4 animate-spin text-tx-tertiary" />}
@@ -725,7 +725,7 @@ function InviteItem({
       </code>
       <div className="flex-1 min-w-0 text-xs text-muted-foreground">
         <div>
-          {t("workspaceMembers.role")}：<span className="font-medium text-foreground">{t(`workspaceMembers.roles.${invite.role}`)}</span>
+          {t("workspaceMembers.role")}<span className="font-medium text-foreground">{t("sidebarShareUi.roleColon")}{t(`workspaceMembers.roles.${invite.role}`)}</span>
           {" · "}
           {t("workspaceMembers.uses", { used: invite.useCount, max: invite.maxUses || "∞" })}
         </div>

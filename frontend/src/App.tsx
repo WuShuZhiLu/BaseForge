@@ -186,12 +186,13 @@ async function fetchWebUiEnabled(): Promise<boolean> {
 }
 
 function WebUiDisabledPage() {
+  const { t } = useTranslation();
   return (
     <div className="min-h-screen flex items-center justify-center bg-zinc-50 px-6 text-center text-zinc-600">
       <main className="max-w-lg rounded-2xl border border-zinc-200 bg-white p-8 shadow-sm">
-        <h1 className="text-xl font-semibold text-zinc-900 mb-3">网页端已被管理员关闭</h1>
+        <h1 className="text-xl font-semibold text-zinc-900 mb-3">{t("taskMiscUi.webUiDisabledTitle")}</h1>
         <p className="text-sm leading-7">
-          当前服务器仅提供 API 服务。请使用 BaseForge 桌面客户端连接该服务器。
+          {t("taskMiscUi.webUiDisabledBody")}
         </p>
       </main>
     </div>
@@ -201,6 +202,7 @@ function WebUiDisabledPage() {
 function SidebarResizeHandle() {
   const { state } = useApp();
   const actions = useAppActions();
+  const { t } = useTranslation();
   const isDragging = useRef(false);
   const startX = useRef(0);
   const startWidth = useRef(0);
@@ -238,8 +240,8 @@ function SidebarResizeHandle() {
         <button
           type="button"
           onClick={actions.toggleSidebar}
-          title="展开侧边栏"
-          aria-label="展开侧边栏"
+          title={t("taskMiscUi.expandSidebar")}
+          aria-label={t("taskMiscUi.expandSidebar")}
           className="absolute left-1/2 top-1/4 z-[140] flex h-[44px] w-3 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-black/5 bg-white opacity-0 shadow-[0_1px_4px_rgba(0,0,0,0.15)] transition-opacity duration-150 hover:opacity-100 group-hover/edge:opacity-100 dark:border-white/10 dark:bg-app-elevated"
         >
           <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" stroke="none" className="text-tx-tertiary"><path d="M9 6.5c0-.9 1-1.4 1.7-.9l7 5.1c.6.5.6 1.5 0 2l-7 5.1c-.7.5-1.7 0-1.7-.9v-10.4Z" /></svg>
@@ -253,7 +255,7 @@ function SidebarResizeHandle() {
       onMouseDown={handleMouseDown}
       onDoubleClick={() => actions.setSidebarWidth(SIDEBAR_DEFAULT_WIDTH)}
       className="group/edge relative hidden md:flex w-1 cursor-col-resize items-center justify-center shrink-0"
-      title="拖拽调整侧边栏宽度 / 双击恢复默认"
+      title={t("taskMiscUi.resizeSidebarHint")}
     >
       <div className="w-[2px] h-8 rounded-full bg-transparent group-hover/edge:bg-accent-primary/60 transition-colors" />
       {/* 语雀式收起按钮：细竖条（8×38）骑线、柔和投影，位于侧栏 1/4 高度，小三角朝左；靠近边缘淡入 */}
@@ -261,8 +263,8 @@ function SidebarResizeHandle() {
         type="button"
         onClick={(e) => { e.stopPropagation(); actions.toggleSidebar(); }}
         onMouseDown={(e) => e.stopPropagation()}
-        title="收起侧边栏"
-        aria-label="收起侧边栏"
+        title={t("taskMiscUi.collapseSidebar")}
+        aria-label={t("taskMiscUi.collapseSidebar")}
         className="absolute left-1/2 top-1/4 z-[140] flex h-[44px] w-3 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-black/5 bg-white opacity-0 shadow-[0_1px_4px_rgba(0,0,0,0.15)] transition-opacity duration-150 hover:opacity-100 group-hover/edge:opacity-100 dark:border-white/10 dark:bg-app-elevated"
       >
         <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" stroke="none" className="text-tx-tertiary"><path d="M15 6.5c0-.9-1-1.4-1.7-.9l-7 5.1c-.6.5-.6 1.5 0 2l7 5.1c.7.5 1.7 0 1.7-.9v-10.4Z" /></svg>
@@ -463,9 +465,9 @@ function AppLayout() {
         actions.removeNoteTab(noteId);
         import("@/lib/toast").then(({ toast }) => {
           if (msg.trashed) {
-            toast.info(t('noteList.noteMovedToTrash') || "该笔记已被移入回收站");
+            toast.info(t('noteList.noteMovedToTrash'));
           } else {
-            toast.info(t('noteList.noteDeleted') || "该笔记已被删除");
+            toast.info(t('noteList.noteDeleted'));
           }
         }).catch(() => {});
       }
@@ -490,7 +492,7 @@ function AppLayout() {
       if (state.activeNote && deletedIds.has(state.activeNote.id)) {
         actions.setActiveNote(null);
         import("@/lib/toast").then(({ toast }) => {
-          toast.info(t('noteList.noteDeleted') || "笔记已被删除");
+          toast.info(t('noteList.noteDeleted'));
         }).catch(() => {});
       }
     });
@@ -692,10 +694,10 @@ function AppLayout() {
         actions.refreshNotes();
         actions.refreshNotebooks();
 
-        toast.success(t('noteList.openFileSuccess', { defaultValue: '已打开文件：{{name}}', name: file.name }));
+        toast.success(t('noteList.openFileSuccess', { name: file.name }));
       } catch (err: any) {
         console.error("Open file failed:", err);
-        toast.error(err?.message || t('noteList.openFileFailed', { defaultValue: '打开文件失败' }));
+        toast.error(err?.message || t('noteList.openFileFailed'));
       }
     },
   });

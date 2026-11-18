@@ -187,7 +187,7 @@ function TrashCenter({ workspaceId, refreshToken }: { workspaceId: string; refre
               type="button"
               aria-haspopup="listbox"
               aria-expanded={sortMenuOpen}
-              title={t("trashPageUi.sortTitle", { label: TRASH_SORT_META.find((meta) => meta.key === sortFilter)?.label ?? "" })}
+              title={t("trashPageUi.sortTitle", { label: (() => { const meta = TRASH_SORT_META.find((m) => m.key === sortFilter); return meta ? t(meta.labelKey) : ""; })() })}
               onClick={() => setSortMenuOpen((value) => !value)}
               className={`${buttonClass} !h-[30px] w-10 justify-center px-0 text-tx-secondary hover:text-tx-primary`}
             >
@@ -204,7 +204,7 @@ function TrashCenter({ workspaceId, refreshToken }: { workspaceId: string; refre
                     onClick={() => { setTrashSortFilter(meta.key); setSortFilter(meta.key); setSortMenuOpen(false); }}
                     className={`flex w-full items-center px-2.5 py-1 text-left text-[11px] hover:bg-app-hover ${sortFilter === meta.key ? "text-accent-primary" : "text-tx-secondary"}`}
                   >
-                    {meta.label}
+                    {t(meta.labelKey)}
                   </button>
                 ))}
               </div>

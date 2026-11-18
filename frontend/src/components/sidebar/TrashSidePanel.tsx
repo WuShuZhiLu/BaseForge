@@ -1,5 +1,6 @@
 import { FileCode, FileText, Layers, Network, Paperclip, PenTool, Table, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { PanelSection } from "@/components/sidebar/SidebarPanelPrimitives";
 import { TypeFilterPopover } from "@/components/sidebar/TypeFilterPopover";
@@ -32,6 +33,7 @@ import { api, getCurrentWorkspace } from "@/lib/api";
  * 现在面板只在激活时挂载，加载与监听自然跟着生命周期走，那些守卫条件全部消失。
  */
 export default function TrashSidePanel() {
+  const { t } = useTranslation();
   const [items, setItems] = useState<TrashItem[]>([]);
   // 与主区 TrashPage 同语义：偏好存在 localStorage，两处互相广播切换事件
   const [trashFilter, setTrashFilterState] = useState<TrashTypeFilterKey[]>(() => getTrashTypeFilter());
@@ -84,14 +86,14 @@ export default function TrashSidePanel() {
     <div className="sbx-view">
       <div className="flex h-12 shrink-0 items-center gap-1.5 border-b border-app-border pl-3 pr-2 text-xs">
         <span className="flex h-4 w-4 shrink-0 items-center justify-center text-tx-tertiary"><Trash2 size={13} /></span>
-        <span className="min-w-0 truncate text-[12px] font-medium text-tx-primary">回收站</span>
+        <span className="min-w-0 truncate text-[12px] font-medium text-tx-primary">{t("sidebarShareUi.trashPanelTitle")}</span>
       </div>
       {/* 类型多选：与文件面板共用 TypeFilterPopover（触发行 + 两列勾选弹层） */}
       <TypeFilterPopover
-        label="类型"
+        label={t("sidebarShareUi.typeSectionLabel")}
         items={(["all", ...TRASH_TYPE_META.map((meta) => meta.key)] as TrashTypeFilterKey[]).map((key) => ({
           key,
-          label: key === "all" ? "全部" : TRASH_TYPE_META.find((meta) => meta.key === key)?.label || key,
+          label: key === "all" ? t("sidebarShareUi.allLabel") : (() => { const meta = TRASH_TYPE_META.find((m) => m.key === key); return meta ? t(meta.labelKey) : key; })(),
           count: key === "all" ? items.length : items.filter((item) => trashTypeKey(item.resourceType, item.contentFormat) === key).length,
           icon: <TrashTypeRowIcon typeKey={key} />,
         }))}
@@ -100,7 +102,7 @@ export default function TrashSidePanel() {
         multi
         totalCount={items.length}
       />
-      <PanelSection label="删除时间">
+      <PanelSection label={t("sidebarShareUi.deletedTimeSectionLabel")}>
         <div className="flex flex-wrap gap-1 px-1">
           {TRASH_TIME_META.filter((meta) => meta.key !== "older" || retentionDays > 30).map((meta) => (
             <button
@@ -110,14 +112,14 @@ export default function TrashSidePanel() {
               onClick={() => { setTimeFilterState(meta.key); setTrashTimeFilter(meta.key); }}
               className={`rounded-full border px-2 py-0.5 text-[11px] ${timeFilter === meta.key ? "border-[#b9cffc] bg-[#e8efff] text-accent-primary" : "border-app-border bg-app-bg text-tx-secondary hover:bg-app-hover"}`}
             >
-              {meta.label}
+              {t(meta.labelKey)}
             </button>
           ))}
         </div>
       </PanelSection>
-      <PanelSection label="自动清理">
+      <PanelSection label={t("sidebarShareUi.autoCleanSectionLabel")}>
         <div className="flex h-8 items-center justify-between px-2 text-[12px] text-tx-secondary">
-          <span>保留期限</span>
+          <span>{t("sidebarShareUi.retentionLabel")}</span>
           <span className="flex gap-1">
             {TRASH_RETENTION_OPTIONS.map((days) => (
               <button
@@ -127,17 +129,17 @@ export default function TrashSidePanel() {
                 onClick={() => { setRetentionDaysState(days); setRetentionDays(days); }}
                 className={`rounded-md border px-2 py-0.5 text-[11px] ${retentionDays === days ? "border-[#b9cffc] bg-[#e8efff] text-accent-primary" : "border-app-border bg-app-bg text-tx-secondary hover:bg-app-hover"}`}
               >
-                {days} 天
+                {t("sidebarShareUi.retentionDays", { num: days })}
               </button>
             ))}
           </span>
         </div>
         <div className="flex h-8 items-center justify-between px-2 text-[12px] text-tx-secondary">
-          <span>到期前提醒我</span>
+          <span>{t("sidebarShareUi.notifyExpiryLabel")}</span>
           <button
             type="button"
             aria-pressed={notifyExpiry}
-            aria-label="到期前提醒我"
+            aria-label={t("sidebarShareUi.notifyExpiryLabel")}
             onClick={() => { const next = !notifyExpiry; setNotifyExpiryState(next); setTrashSetting("notifyExpiry", next); }}
             className={`relative h-[17px] w-[30px] rounded-full transition-colors ${notifyExpiry ? "bg-accent-primary" : "bg-app-border"}`}
           >
@@ -145,11 +147,11 @@ export default function TrashSidePanel() {
           </button>
         </div>
         <div className="flex h-8 items-center justify-between px-2 text-[12px] text-tx-secondary">
-          <span>每周清理摘要</span>
+          <span>{t("sidebarShareUi.weeklySummaryLabel")}</span>
           <button
             type="button"
             aria-pressed={weeklySummary}
-            aria-label="每周清理摘要"
+            aria-label={t("sidebarShareUi.weeklySummaryLabel")}
             onClick={() => { const next = !weeklySummary; setWeeklySummaryState(next); setTrashSetting("weeklySummary", next); }}
             className={`relative h-[17px] w-[30px] rounded-full transition-colors ${weeklySummary ? "bg-accent-primary" : "bg-app-border"}`}
           >

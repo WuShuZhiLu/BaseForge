@@ -83,7 +83,7 @@ export default function KbSearchPopup({
     <div className="shrink-0 border-b border-app-border px-2 pb-2 pt-1.5">
         {focusRoot && (
           <div className="mb-1.5 flex items-center gap-1">
-            <span className="mr-0.5 text-[10px] text-tx-tertiary">范围</span>
+            <span className="mr-0.5 text-[10px] text-tx-tertiary">{t("sidebarShareUi.scopeLabel")}</span>
             <button
               type="button"
               onClick={() => onRangeChange("kb")}
@@ -92,7 +92,7 @@ export default function KbSearchPopup({
                 searchScope === "kb" ? "bg-accent-primary/15 font-medium text-accent-primary" : "text-tx-tertiary hover:bg-app-hover",
               )}
             >
-              库内
+              {t("sidebarShareUi.scopeInKb")}
             </button>
             <button
               type="button"
@@ -102,7 +102,7 @@ export default function KbSearchPopup({
                 searchScope === "all" ? "bg-accent-primary/15 font-medium text-accent-primary" : "text-tx-tertiary hover:bg-app-hover",
               )}
             >
-              全空间
+              {t("sidebarShareUi.scopeAllSpaces")}
             </button>
           </div>
         )}
@@ -120,7 +120,7 @@ export default function KbSearchPopup({
                   : "text-tx-secondary hover:bg-app-hover hover:text-tx-primary",
               )}
             >
-              {opt.label}
+              {t(opt.labelKey)}
             </button>
           ))}
         </div>
@@ -132,7 +132,7 @@ export default function KbSearchPopup({
         <div className="flex flex-col items-center gap-1.5 px-3 py-7 text-center">
           <Search size={16} className="text-tx-tertiary opacity-60" />
           <p className="text-[11.5px] leading-relaxed text-tx-tertiary">
-            输入关键词搜索标签、收藏、知识库与文档
+            {t("sidebarShareUi.searchHintEmpty")}
           </p>
         </div>
       ) : (
@@ -143,19 +143,19 @@ export default function KbSearchPopup({
             && (sections.docs && plainSearchDocs.length > 0) === false && (
             <p className="px-2 py-6 text-center text-[11px] text-tx-tertiary">
               {fetching
-                ? "搜索中…"
-                : scope === "notebook" ? "无匹配的知识库"
-                  : scope === "folder" ? "无匹配的文件夹"
-                    : scope === "document" ? "无匹配的文档"
-                      : scope === "favorite" ? "收藏中无匹配的文档"
-                        : scope === "tag" ? "已加标签的文档中无匹配"
-                          : "无匹配的标签、收藏、知识库或文档"}
+                ? t("sidebarShareUi.searchingLabel")
+                : scope === "notebook" ? t("sidebarShareUi.noMatchNotebook")
+                  : scope === "folder" ? t("sidebarShareUi.noMatchFolder")
+                    : scope === "document" ? t("sidebarShareUi.noMatchDocument")
+                      : scope === "favorite" ? t("sidebarShareUi.noMatchFavorite")
+                        : scope === "tag" ? t("sidebarShareUi.noMatchTag")
+                          : t("sidebarShareUi.noMatchOverall")}
             </p>
           )}
 
         {sections.tags && matchedTags.length > 0 && (
           <>
-            <p className="px-2 pb-1 pt-2 text-[10.5px] font-medium text-tx-tertiary">标签</p>
+            <p className="px-2 pb-1 pt-2 text-[10.5px] font-medium text-tx-tertiary">{t("sidebarShareUi.sectionTags")}</p>
             {matchedTags.map((tag) => {
               const tagOpen = searchTagOpen === tag.id;
               const docs = tagDocs[tag.id] ?? [];
@@ -195,7 +195,7 @@ export default function KbSearchPopup({
 
         {sections.favorite && favoriteSearchDocs.length > 0 && (
           <>
-            <p className="px-2 pb-1 pt-2 text-[10.5px] font-medium text-tx-tertiary">收藏</p>
+            <p className="px-2 pb-1 pt-2 text-[10.5px] font-medium text-tx-tertiary">{t("sidebarShareUi.sectionFavorites")}</p>
             {favoriteSearchDocs.map((doc) => (
               <button
                 key={`fav-${doc.id}`}
@@ -214,7 +214,7 @@ export default function KbSearchPopup({
 
         {sections.tree && (
           <>
-            <p className="px-2 pb-1 pt-2 text-[10.5px] font-medium text-tx-tertiary">知识库 / 文件夹</p>
+            <p className="px-2 pb-1 pt-2 text-[10.5px] font-medium text-tx-tertiary">{t("sidebarShareUi.sectionTree")}</p>
             {matchedTreeNodes.map((node) => (
               <button
                 key={`tree-${node.id}`}
@@ -226,7 +226,7 @@ export default function KbSearchPopup({
                 <span className="shrink-0 text-[13px] leading-none">{knowledgeTreeIconFor(node, node.parentId === null)}</span>
                 <span className="min-w-0 flex-1 truncate" title={node.title}>{node.title}</span>
                 {node.nodeType !== "folder" && remoteLinkedNoteIds.has(node.resourceId) && (
-                  <span className="shrink-0 text-sky-500" title="来自远程文件，保存会写回远程" aria-label="来自远程文件">
+                  <span className="shrink-0 text-sky-500" title={t("sidebarShareUi.remoteFileTitle")} aria-label={t("sidebarShareUi.remoteFileAria")}>
                     <Cloud size={11} />
                   </span>
                 )}
@@ -238,7 +238,7 @@ export default function KbSearchPopup({
         {sections.docs && plainSearchDocs.length > 0 && (
           <>
             <p className="px-2 pb-1 pt-2 text-[10.5px] font-medium text-tx-tertiary">
-              {focusRoot && searchScope === "kb" ? "文档 · 库内" : scope === "favorite" ? "收藏的文档" : scope === "tag" ? "带标签的文档" : "文档"}
+              {focusRoot && searchScope === "kb" ? t("sidebarShareUi.docsInKbLabel") : scope === "favorite" ? t("sidebarShareUi.favoriteDocsLabel") : scope === "tag" ? t("sidebarShareUi.taggedDocsLabel") : t("sidebarShareUi.docsLabel")}
             </p>
             {plainSearchDocs.map((doc) => (
               <button
@@ -251,7 +251,7 @@ export default function KbSearchPopup({
                 <span className="shrink-0 text-[13px] leading-none">{docIconForFormat(doc.contentFormat, doc.noteType)}</span>
                 <span className="min-w-0 flex-1 truncate">{doc.title}</span>
                 {remoteLinkedNoteIds.has(doc.id) && (
-                  <span className="shrink-0 text-sky-500" title="来自远程文件，保存会写回远程" aria-label="来自远程文件">
+                  <span className="shrink-0 text-sky-500" title={t("sidebarShareUi.remoteFileTitle")} aria-label={t("sidebarShareUi.remoteFileAria")}>
                     <Cloud size={11} />
                   </span>
                 )}

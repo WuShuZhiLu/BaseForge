@@ -1,4 +1,5 @@
 import { Cloud, Star } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { api } from "@/lib/api";
 import { confirm } from "@/components/ui/confirm";
@@ -38,10 +39,11 @@ export default function DesktopFavoritesPanel({
   onOpenNote,
   onChanged,
 }: DesktopFavoritesPanelProps) {
+  const { t } = useTranslation();
   if (starTotal === 0) {
     return (
       <div className="pb-1">
-        <p className="px-6 py-1 text-xs text-tx-tertiary">暂无收藏</p>
+        <p className="px-6 py-1 text-xs text-tx-tertiary">{t("sidebarShareUi.emptyNoFavorites")}</p>
       </div>
     );
   }
@@ -57,12 +59,12 @@ export default function DesktopFavoritesPanel({
           <span className="sbx-ico"><span className="text-[13px] leading-none">{knowledgeTreeIconFor(kb, true)}</span></span>
           <span className="min-w-0 flex-1">
             <div className="truncate text-xs text-tx-primary">{kb.title}</div>
-            <div className="sbx-sub">知识库</div>
+            <div className="sbx-sub">{t("sidebarShareUi.kbTypeLabel")}</div>
           </span>
           <span className="sbx-acts">
             <button
               type="button"
-              title="取消收藏"
+              title={t("sidebarShareUi.unfavoriteTitle")}
               onClick={(e) => {
                 e.stopPropagation();
                 knowledgeTreeApi.update(kb.id, { isFavorite: 0 })
@@ -87,7 +89,7 @@ export default function DesktopFavoritesPanel({
             <div className="truncate text-xs text-tx-primary">
               {doc.title}
               {remoteLinkedNoteIds.has(doc.id) && (
-                <span className="ml-1 inline-flex align-[-1px] text-sky-500" title="来自远程文件，保存会写回远程" aria-label="来自远程文件">
+                <span className="ml-1 inline-flex align-[-1px] text-sky-500" title={t("sidebarShareUi.remoteFileTitle")} aria-label={t("sidebarShareUi.remoteFileAria")}>
                   <Cloud size={11} />
                 </span>
               )}
@@ -97,7 +99,7 @@ export default function DesktopFavoritesPanel({
           <span className="sbx-acts">
             <button
               type="button"
-              title="取消收藏"
+              title={t("sidebarShareUi.unfavoriteTitle")}
               onClick={(e) => {
                 e.stopPropagation();
                 api.updateNote(doc.id, { isFavorite: 0 } as never).then(() => onChanged()).catch(() => undefined);
@@ -127,20 +129,20 @@ export function ClearAllFavoritesButton({
   docs: NoteListItem[];
   onChanged: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <button
       type="button"
-      // 标题里带条数，是拼接文案而非固定 key，保留硬编码（与拆分前一致）
-      title={`取消所有收藏，共 ${starTotal} 条`}
+      title={t("sidebarShareUi.clearAllFavoritesTitle", { num: starTotal })}
       className="flex h-[22px] w-[22px] items-center justify-center rounded text-tx-tertiary hover:bg-app-active hover:text-accent-danger"
       onClick={async () => {
         if (starTotal === 0) return;
         const ok = await confirm({
-          title: "取消全部收藏",
+          title: t("sidebarShareUi.clearAllFavoritesConfirmTitle"),
           description: focusRootResourceId
-            ? `将取消当前知识库内 ${starTotal} 项的收藏，文档与知识库本身不受影响。`
-            : `将取消 ${starTotal} 项的收藏，文档与知识库本身不受影响。`,
-          confirmText: "取消收藏",
+            ? t("sidebarShareUi.clearAllFavoritesConfirmDescFocused", { num: starTotal })
+            : t("sidebarShareUi.clearAllFavoritesConfirmDesc", { num: starTotal }),
+          confirmText: t("sidebarShareUi.clearAllFavoritesConfirmText"),
         });
         if (!ok) return;
         Promise.all([

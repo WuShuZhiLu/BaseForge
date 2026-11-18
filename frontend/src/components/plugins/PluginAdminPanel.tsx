@@ -10,6 +10,7 @@
  * 单插件的配置（设置项/连接/Actions）在插件详情页的「设置与运行」分区，不在这里。
  */
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import JSZip from "jszip";
 import { Code2, Loader2, PackagePlus, ShieldCheck } from "lucide-react";
 import {
@@ -50,16 +51,17 @@ function Panel({ title, description, children }: { title: string; description?: 
   );
 }
 
+// 值为 securitySettingsUi 命名空间下的 i18n key，由渲染处 t() 取译文
 const PERMISSION_LABELS: Record<string, string> = {
-  "notes:read": "读取笔记", "notes:write": "创建和修改笔记",
-  "notebooks:read": "读取笔记本", "notebooks:write": "创建和修改笔记本",
-  "tags:read": "读取标签", "tags:write": "创建和修改标签",
-  "tasks:read": "读取任务", "tasks:write": "创建和修改任务",
-  "attachments:read": "读取附件信息", "attachments:write": "创建和修改附件",
-  "plugin-storage:read": "读取插件自己的数据", "plugin-storage:write": "保存插件自己的数据",
-  "capture:write": "抓取公网 HTTPS 文章和图片，保存到有写入权限的笔记本",
-  "external:fetch": "访问声明的外部网络服务", "secrets:use": "使用你配置的连接密钥（插件看不到原值）",
-  "mindmaps:read": "读取思维导图", "mindmaps:write": "创建和修改思维导图",
+  "notes:read": "pluginPermNotesRead", "notes:write": "pluginPermNotesWrite",
+  "notebooks:read": "pluginPermNotebooksRead", "notebooks:write": "pluginPermNotebooksWrite",
+  "tags:read": "pluginPermTagsRead", "tags:write": "pluginPermTagsWrite",
+  "tasks:read": "pluginPermTasksRead", "tasks:write": "pluginPermTasksWrite",
+  "attachments:read": "pluginPermAttachmentsRead", "attachments:write": "pluginPermAttachmentsWrite",
+  "plugin-storage:read": "pluginPermStorageRead", "plugin-storage:write": "pluginPermStorageWrite",
+  "capture:write": "pluginPermCaptureWrite",
+  "external:fetch": "pluginPermExternalFetch", "secrets:use": "pluginPermSecretsUse",
+  "mindmaps:read": "pluginPermMindmapsRead", "mindmaps:write": "pluginPermMindmapsWrite",
 };
 
 /**
@@ -67,6 +69,7 @@ const PERMISSION_LABELS: Record<string, string> = {
  * 状态上提给调用方，让触发按钮（社区插件区头部）与结果区（同分区内）共享。
  */
 export function usePluginUpdateCheck() {
+  const { t } = useTranslation();
   const [updates, setUpdates] = useState<PluginUpdate[] | null>(null);
   const [updateSource, setUpdateSource] = useState("official-v2");
   const [checking, setChecking] = useState(false);
@@ -76,11 +79,11 @@ export function usePluginUpdateCheck() {
     try {
       setUpdates(await pluginApi.checkUpdates(updateSource));
     } catch (error) {
-      void alert({ title: "检查更新失败", description: error instanceof Error ? error.message : String(error) });
+      void alert({ title: t("securitySettingsUi.pluginCheckUpdateFailed"), description: error instanceof Error ? error.message : String(error) });
     } finally {
       setChecking(false);
     }
-  }, [updateSource]);
+  }, [updateSource, t]);
 
   return { updates, updateSource, setUpdateSource, checking, check };
 }
@@ -91,11 +94,12 @@ export function PluginUpdatesResult({ updates, updateSource, onSourceChange }: {
   updateSource: string;
   onSourceChange: (value: string) => void;
 }) {
+  const { t } = useTranslation();
   if (updates === null) return null;
   return (
     <div className="rounded-[10px] border border-app-border bg-app-surface px-3 py-2.5" data-plugin-updates-result>
       <label className="flex items-center gap-2 text-[11px] text-tx-tertiary">
-        更新源
+        {t("securitySettingsUi.pluginUpdateSource")}
         <input
           value={updateSource}
           onChange={(event) => onSourceChange(event.target.value)}
@@ -110,14 +114,14 @@ export function PluginUpdatesResult({ updates, updateSource, onSourceChange }: {
               <div className="font-mono text-tx-primary">{update.pluginId}</div>
               <div className="mt-0.5">{update.currentVersion} → {update.availableVersion}</div>
               {update.permissionDiff.added.length > 0 && (
-                <div className="mt-0.5 text-amber-600">新增权限：{update.permissionDiff.added.join("、")}</div>
+                <div className="mt-0.5 text-amber-600">{t("securitySettingsUi.pluginUpdatesAddedPermissions", { list: update.permissionDiff.added.join("、") })}</div>
               )}
-              <div className="mt-0.5 text-tx-tertiary">{update.confirmationRequired ? "需要管理员确认" : "符合自动更新条件"}</div>
+              <div className="mt-0.5 text-tx-tertiary">{update.confirmationRequired ? t("securitySettingsUi.pluginUpdatesNeedConfirm") : t("securitySettingsUi.pluginUpdatesAutoEligible")}</div>
             </div>
           ))}
         </div>
       ) : (
-        <p className="mt-2 text-[11px] text-tx-tertiary">没有可用更新。</p>
+        <p className="mt-2 text-[11px] text-tx-tertiary">{t("securitySettingsUi.pluginUpdatesNone")}</p>
       )}
     </div>
   );
@@ -131,6 +135,7 @@ export function PluginPackageInstallSection({ onInstalled }: {
   const [pending, setPending] = useState<PendingPackage | null>(null);
   const [installing, setInstalling] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const { t } = useTranslation();
 
   const choosePackage = async (file?: File) => {
     if (!file) return;
@@ -144,7 +149,7 @@ export function PluginPackageInstallSection({ onInstalled }: {
         nodeRuntimeConfirmationRequired: false,
       });
     } catch (error) {
-      void alert({ title: "无法读取插件包", description: error instanceof Error ? error.message : String(error) });
+      void alert({ title: t("securitySettingsUi.pluginPackageUnreadable"), description: error instanceof Error ? error.message : String(error) });
     }
   };
 
@@ -161,7 +166,7 @@ export function PluginPackageInstallSection({ onInstalled }: {
       if (coded.code === "PLUGIN_NODE_RUNTIME_CONFIRMATION_REQUIRED" && coded.confirmNodeRuntimeAllowed) {
         setPending((current) => (current ? { ...current, nodeRuntimeConfirmationRequired: true } : current));
       } else {
-        void alert({ title: "安装失败", description: coded.message || String(error) });
+        void alert({ title: t("securitySettingsUi.pluginInstallFailed"), description: coded.message || String(error) });
       }
     } finally {
       setInstalling(false);
@@ -185,7 +190,7 @@ export function PluginPackageInstallSection({ onInstalled }: {
           onClick={() => inputRef.current?.click()}
           className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-app-border bg-transparent px-3 text-xs text-tx-primary transition-colors hover:bg-app-hover"
         >
-          <PackagePlus size={14} />安装插件包
+          <PackagePlus size={14} />{t("securitySettingsUi.pluginInstallPackage")}
         </button>
       </div>
 
@@ -193,33 +198,33 @@ export function PluginPackageInstallSection({ onInstalled }: {
         <div className="fixed inset-0 z-[10001] flex items-center justify-center bg-black/60 p-4">
           <div className="w-full max-w-lg space-y-4 rounded-2xl bg-app-surface p-5 shadow-2xl">
             <div>
-              <h3 className="text-lg font-bold text-tx-primary">安装 {pending.manifest.name || "社区插件"}</h3>
+              <h3 className="text-lg font-bold text-tx-primary">{t("securitySettingsUi.pluginInstallDialogTitle", { name: pending.manifest.name || t("securitySettingsUi.pluginCommunityFallback") })}</h3>
               <p className="mt-1 font-mono text-xs text-tx-tertiary">{pending.manifest.id} · v{pending.manifest.version}</p>
             </div>
             {pendingRuntime.declarative ? (
               <div className="rounded-lg border border-emerald-200/70 bg-emerald-50 p-3 text-sm text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/20 dark:text-emerald-300">
                 <div className="flex gap-2">
                   <ShieldCheck className="mt-0.5 shrink-0" size={16} />
-                  <span>这是声明式零代码扩展：不会运行 JS / WASM / Node，不执行 Action，也不能请求笔记、附件、网络或密钥数据权限。安装仍会校验签名、校验和与兼容性。</span>
+                  <span>{t("securitySettingsUi.pluginInstallDeclarativeNotice")}</span>
                 </div>
               </div>
             ) : (
               <div className="rounded-lg border border-amber-300/60 bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-950/20 dark:text-amber-300">
                 <span>
                   {pending.nodeRuntimeConfirmationRequired
-                    ? "此插件将在独立 Node 进程中执行二进制/Node 代码，可使用获准的文件系统与网络权限，且不能由 QuickJS/WASM Sandbox 隔离。请仅在完全信任来源时继续。"
-                    : "此插件包含社区开发者的可执行代码；安装前将校验兼容性、信任等级和 Runtime 策略。"}
+                    ? t("securitySettingsUi.pluginInstallNodeRiskNotice")
+                    : t("securitySettingsUi.pluginInstallCommunityNotice")}
                 </span>
               </div>
             )}
             <div>
-              <h4 className="mb-2 text-sm font-semibold text-tx-primary">权限与执行边界</h4>
+              <h4 className="mb-2 text-sm font-semibold text-tx-primary">{t("securitySettingsUi.pluginPermBoundary")}</h4>
               <ul className="space-y-1 text-sm text-tx-secondary">
                 {pending.manifest.permissions?.length ? pending.manifest.permissions.map((permission) => (
-                  <li key={permission}>✓ {PERMISSION_LABELS[permission] || permission}</li>
+                  <li key={permission}>✓ {PERMISSION_LABELS[permission] ? t(`securitySettingsUi.${PERMISSION_LABELS[permission]}`) : permission}</li>
                 )) : (
                   <li className="text-tx-tertiary">
-                    {pendingRuntime.declarative ? "零数据权限（由 Manifest 校验强制保证）" : "不请求数据权限"}
+                    {pendingRuntime.declarative ? t("securitySettingsUi.pluginPermDeclarativeNone") : t("securitySettingsUi.pluginPermNone")}
                   </li>
                 )}
               </ul>
@@ -231,10 +236,10 @@ export function PluginPackageInstallSection({ onInstalled }: {
             </div>
             <p className="text-xs text-tx-tertiary">
               {pendingRuntime.declarative
-                ? "安装后默认进入隔离状态；启用只会注册声明资源，不会启动代码 Runner。"
+                ? t("securitySettingsUi.pluginInstallFooterDeclarative")
                 : pending.nodeRuntimeConfirmationRequired
-                  ? "确认后将使用同一文件重新提交；取消则不会安装。"
-                  : "安装后默认进入隔离状态；你需要再次确认权限并启用。"}
+                  ? t("securitySettingsUi.pluginInstallFooterNodeConfirm")
+                  : t("securitySettingsUi.pluginInstallFooterDefault")}
             </p>
             <div className="flex justify-end gap-2">
               <button
@@ -242,7 +247,7 @@ export function PluginPackageInstallSection({ onInstalled }: {
                 onClick={() => { setPending(null); if (inputRef.current) inputRef.current.value = ""; }}
                 className={BUTTON}
               >
-                取消
+                {t("common.cancel")}
               </button>
               <button
                 type="button"
@@ -250,7 +255,13 @@ export function PluginPackageInstallSection({ onInstalled }: {
                 onClick={() => void install()}
                 className="rounded-md bg-accent-primary px-3 py-2 text-sm text-white disabled:opacity-50"
               >
-                {installing ? "正在验证" : pendingRuntime.declarative ? "安装声明式扩展" : pending.nodeRuntimeConfirmationRequired ? "确认 Node 风险并安装" : "继续安装"}
+                {installing
+                  ? t("securitySettingsUi.pluginInstallVerifying")
+                  : pendingRuntime.declarative
+                    ? t("securitySettingsUi.pluginInstallDeclarativeButton")
+                    : pending.nodeRuntimeConfirmationRequired
+                      ? t("securitySettingsUi.pluginInstallNodeConfirmButton")
+                      : t("securitySettingsUi.pluginInstallContinueButton")}
               </button>
             </div>
           </div>
@@ -275,6 +286,7 @@ export function PluginConfigPanel({ isAdmin, onInstalled }: {
   const [developerModeAvailable, setDeveloperModeAvailable] = useState(false);
   const [devDirectory, setDevDirectory] = useState("");
   const [busy, setBusy] = useState(false);
+  const { t } = useTranslation();
 
   useEffect(() => {
     void pluginApi.registrySources().then(setSources).catch(() => setSources([]));
@@ -289,8 +301,8 @@ export function PluginConfigPanel({ isAdmin, onInstalled }: {
         <span className="mb-2.5 flex h-9 w-9 items-center justify-center rounded-full bg-app-hover text-tx-tertiary">
           <ShieldCheck size={17} />
         </span>
-        <p className="text-[12.5px] text-tx-primary">插件配置仅对管理员开放</p>
-        <p className="mt-1 text-[11px] text-tx-tertiary">安装源、执行边界与开发者模式需要管理员账号才能调整。</p>
+        <p className="text-[12.5px] text-tx-primary">{t("securitySettingsUi.pluginConfigAdminOnly")}</p>
+        <p className="mt-1 text-[11px] text-tx-tertiary">{t("securitySettingsUi.pluginConfigAdminOnlyDesc")}</p>
       </div>
     );
   }
@@ -304,9 +316,9 @@ export function PluginConfigPanel({ isAdmin, onInstalled }: {
         const coded = error as Error & { code?: string; confirmNodeRuntimeAllowed?: boolean };
         if (coded.code !== "PLUGIN_NODE_RUNTIME_CONFIRMATION_REQUIRED" || !coded.confirmNodeRuntimeAllowed) throw error;
         const confirmed = await confirm({
-          title: "信任并加载此开发插件？",
-          description: "它将在独立 Node 进程中运行，不能由 QuickJS/WASM Sandbox 隔离，并可使用获准的文件系统与网络权限。",
-          confirmText: "信任并加载",
+          title: t("securitySettingsUi.pluginDevTrustTitle"),
+          description: t("securitySettingsUi.pluginDevTrustDesc"),
+          confirmText: t("securitySettingsUi.pluginDevTrustConfirm"),
           danger: true,
         });
         if (!confirmed) return;
@@ -314,7 +326,7 @@ export function PluginConfigPanel({ isAdmin, onInstalled }: {
       }
       await onInstalled();
     } catch (error) {
-      void alert({ title: "加载开发插件失败", description: error instanceof Error ? error.message : String(error) });
+      void alert({ title: t("securitySettingsUi.pluginDevLoadFailed"), description: error instanceof Error ? error.message : String(error) });
     } finally {
       setBusy(false);
     }
@@ -322,28 +334,28 @@ export function PluginConfigPanel({ isAdmin, onInstalled }: {
 
   return (
     <div>
-      <Panel title="执行边界">
+      <Panel title={t("securitySettingsUi.pluginExecBoundary")}>
         <div className="mt-3">
           <PluginRuntimePolicySettings />
         </div>
       </Panel>
 
       <Panel
-        title="Registry 来源与国内镜像"
-        description="官方源使用客户端内置 Ed25519 信任根；自定义源必须提供 HTTPS Index 和管理员固定的 Registry 公钥。"
+        title={t("securitySettingsUi.pluginRegistrySources")}
+        description={t("securitySettingsUi.pluginRegistrySourcesDesc")}
       >
         <div className="mt-3 space-y-1">
           {sources.map((source) => (
             <div key={source.id} className="rounded bg-app-hover px-2 py-1.5 text-[11px] text-tx-secondary">
               <div className="truncate">{source.name} · {source.indexUrl}</div>
               <div className="mt-0.5 text-tx-tertiary">
-                {source.official ? "客户端内置信任根" : `Pinned key: ${source.registryKeyId}`}
+                {source.official ? t("securitySettingsUi.pluginRegistryBuiltInTrust") : `Pinned key: ${source.registryKeyId}`}
               </div>
             </div>
           ))}
         </div>
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
-          <input value={newSourceName} onChange={(event) => setNewSourceName(event.target.value)} placeholder="镜像名称" className={FIELD} />
+          <input value={newSourceName} onChange={(event) => setNewSourceName(event.target.value)} placeholder={t("securitySettingsUi.pluginMirrorNamePlaceholder")} className={FIELD} />
           <input value={newSourceUrl} onChange={(event) => setNewSourceUrl(event.target.value)} placeholder="https://mirror.example/v2/index.json" className={FIELD} />
           <input value={newSourceKeyId} onChange={(event) => setNewSourceKeyId(event.target.value)} placeholder="Registry Key ID" className={FIELD} />
           <textarea
@@ -372,15 +384,15 @@ export function PluginConfigPanel({ isAdmin, onInstalled }: {
             setNewSourcePublicKey("");
           }}
         >
-          添加自定义源
+          {t("securitySettingsUi.pluginAddCustomSource")}
         </button>
       </Panel>
 
-      <Panel title="开发者模式" description="本地目录仍需 Validate、Preflight 和权限确认；开发插件不进入备份。">
+      <Panel title={t("securitySettingsUi.pluginDeveloperMode")} description={t("securitySettingsUi.pluginDeveloperModeDesc")}>
         {developerModeAvailable ? (
           <>
             <label className="mt-3 flex items-center justify-between gap-3 text-xs text-tx-secondary">
-              <span className="inline-flex items-center gap-1.5"><Code2 size={13} />启用本地开发插件加载</span>
+              <span className="inline-flex items-center gap-1.5"><Code2 size={13} />{t("securitySettingsUi.pluginDevLoadToggle")}</span>
               <input
                 type="checkbox"
                 checked={developerMode}
@@ -406,7 +418,7 @@ export function PluginConfigPanel({ isAdmin, onInstalled }: {
             )}
           </>
         ) : (
-          <p className="mt-3 text-xs text-tx-tertiary">开发者模式仅对管理员和本地 Desktop Backend 开放。</p>
+          <p className="mt-3 text-xs text-tx-tertiary">{t("securitySettingsUi.pluginDevModeUnavailable")}</p>
         )}
       </Panel>
     </div>

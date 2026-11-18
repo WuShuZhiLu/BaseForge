@@ -9,6 +9,7 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Capacitor } from "@capacitor/core";
 import { AlertTriangle, CheckCircle2, Download, FolderInput, Loader2 } from "lucide-react";
 
@@ -39,6 +40,7 @@ export default function SyncSettingsTab() {
 }
 
 function SyncSettingsContent({ mobile }: { mobile: boolean }) {
+  const { t } = useTranslation();
   const [deviceId, setDeviceId] = useState<string | null>(null);
   const [disabled, setDisabled] = useState(false);
   const [browserServer, setBrowserServer] = useState(false);
@@ -77,9 +79,9 @@ function SyncSettingsContent({ mobile }: { mobile: boolean }) {
     return () => { cancelled = true; };
   }, [reloadKey, mobile]);
 
-  if (checkingRuntime) return <p className="text-sm text-muted-foreground">正在读取同步设置…</p>;
+  if (checkingRuntime) return <p className="text-sm text-muted-foreground">{t("securitySettingsUi.syncReading")}</p>;
   if (browserServer) return <p className="text-sm text-muted-foreground">
-    浏览器直接操作服务器上的数据，无需另外开启同步。手机和电脑客户端连接同一服务器、登录同一账号并开启同步后，笔记就会自动保持一致。
+    {t("securitySettingsUi.syncBrowserDirect")}
   </p>;
 
   if (legacyLite) {
@@ -90,7 +92,7 @@ function SyncSettingsContent({ mobile }: { mobile: boolean }) {
     return (
       <div className="space-y-8">
         <ServerConnectionSettings />
-        <p className="text-sm text-muted-foreground">当前版本未启用多设备同步。笔记全部保存在此设备。</p>
+        <p className="text-sm text-muted-foreground">{t("securitySettingsUi.syncDisabledNote")}</p>
       </div>
     );
   }
@@ -109,16 +111,18 @@ function SyncSettingsContent({ mobile }: { mobile: boolean }) {
   );
 }
 
+// 值为 securitySettingsUi 命名空间下的 i18n key，由渲染处 t() 取译文
 const MIGRATION_LABEL: Record<LiteMigrationProgress["stage"], string> = {
-  pending:"等待开始",auth_required:"需要重新登录",preparing:"准备本地数据库",
-  downloading:"下载远端数据",applying:"写入本地数据库",attachments:"下载附件",
-  verifying:"核对数据完整性",switching:"切换到本地运行时",complete:"迁移完成",failed:"迁移失败",
+  pending:"migrationPending",auth_required:"migrationAuthRequired",preparing:"migrationPreparing",
+  downloading:"migrationDownloading",applying:"migrationApplying",attachments:"migrationAttachments",
+  verifying:"migrationVerifying",switching:"migrationSwitching",complete:"migrationComplete",failed:"migrationFailed",
 };
 
 function LiteMigrationWizard({progress,onProgress}:{
   progress: LiteMigrationProgress | null;
   onProgress: (value:LiteMigrationProgress) => void;
 }) {
+  const { t } = useTranslation();
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState<string|null>(null);
   const stage = progress?.stage || "pending";
@@ -135,7 +139,7 @@ function LiteMigrationWizard({progress,onProgress}:{
 
   const start = async () => {
     const token = getAccessToken();
-    if (!token) { setError("请先重新登录远端服务器，再开始迁移。"); return; }
+    if (!token) { setError(t("securitySettingsUi.migrationNeedLogin")); return; }
     setBusy(true);setError(null);
     try {
       const result = await startLiteMigration(getServerUrl(),token);
@@ -143,7 +147,7 @@ function LiteMigrationWizard({progress,onProgress}:{
       if (result.progress?.stage === "complete") {
         sessionStorage.setItem("baseforge-lite-migration-complete-this-session","1");
       }
-      if (!result.ok) setError(result.progress?.error || result.error || "迁移未能完成");
+      if (!result.ok) setError(result.progress?.error || result.error || t("securitySettingsUi.migrationIncomplete"));
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : String(reason));
     } finally { setBusy(false); }
@@ -151,9 +155,9 @@ function LiteMigrationWizard({progress,onProgress}:{
 
   return <section className="space-y-4 rounded-lg border p-4">
     <div>
-      <h3 className="font-medium">将数据安全保存到本机</h3>
+      <h3 className="font-medium">{t("securitySettingsUi.migrationTitle")}</h3>
       <p className="mt-1 text-sm text-muted-foreground">
-        检测到旧版轻量模式。迁移会复制远端笔记与附件并核对完整性，完成前仍保持原有远端访问方式，且不会删除远端数据。
+        {t("securitySettingsUi.migrationDesc")}
       </p>
     </div>
     <div className="rounded-md bg-muted/50 p-3 text-sm">
@@ -161,24 +165,25 @@ function LiteMigrationWizard({progress,onProgress}:{
         {stage === "complete" ? <CheckCircle2 className="h-4 w-4 text-emerald-600" />
           : running ? <Loader2 className="h-4 w-4 animate-spin" />
             : <AlertTriangle className="h-4 w-4 text-amber-600" />}
-        <span>{MIGRATION_LABEL[stage]}</span>
+        <span>{t(`securitySettingsUi.${MIGRATION_LABEL[stage]}`)}</span>
       </div>
       {progress ? <p className="mt-2 text-xs text-muted-foreground">
-        已下载 {progress.downloaded || 0} 项 · 已写入 {progress.applied || 0} 项
-        {stage === "attachments" ? ` · 附件完成 ${progress.attachmentsDone || 0}，剩余 ${progress.attachmentsPending || 0}` : ""}
+        {t("securitySettingsUi.migrationProgress", { downloaded: progress.downloaded || 0, applied: progress.applied || 0 })}
+        {stage === "attachments" ? t("securitySettingsUi.migrationAttachmentsProgress", { done: progress.attachmentsDone || 0, pending: progress.attachmentsPending || 0 }) : ""}
       </p> : null}
     </div>
     {(error || progress?.error) ? <p className="text-sm text-destructive">{error || progress?.error}</p> : null}
-    {stage === "complete" ? <p className="text-sm text-emerald-700">数据已完整落地。退出并重新打开应用后，将使用本地优先模式。</p>
+    {stage === "complete" ? <p className="text-sm text-emerald-700">{t("securitySettingsUi.migrationCompleteNote")}</p>
       : <button type="button" disabled={running} onClick={() => { void start(); }}
           className="inline-flex items-center gap-2 rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground disabled:opacity-50">
           {running ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-          {stage === "failed" || stage === "auth_required" ? "重新尝试" : "开始迁移"}
+          {stage === "failed" || stage === "auth_required" ? t("securitySettingsUi.migrationRetry") : t("securitySettingsUi.migrationStart")}
         </button>}
   </section>;
 }
 
 function WorkspaceScopePanel() {
+  const { t } = useTranslation();
   const [items, setItems] = useState<SyncScopeStatus[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
@@ -231,14 +236,14 @@ function WorkspaceScopePanel() {
 
   if (loading) {
     return <div className="flex items-center gap-2 text-xs text-muted-foreground">
-      <Loader2 className="h-3.5 w-3.5 animate-spin" />正在读取工作区同步状态…
+      <Loader2 className="h-3.5 w-3.5 animate-spin" />{t("securitySettingsUi.syncScopeLoading")}
     </div>;
   }
   if (items.length === 0) return null;
 
   return (
     <section className="space-y-3">
-      <h3 className="text-sm font-medium">工作区同步</h3>
+      <h3 className="text-sm font-medium">{t("securitySettingsUi.syncWorkspaceTitle")}</h3>
       <div className="space-y-2">
         {items.map((scope) => (
           <div key={scope.scopeKey} className="rounded-md border p-3 text-xs">
@@ -246,7 +251,7 @@ function WorkspaceScopePanel() {
               <div>
                 <p className="font-medium">{scope.workspaceName || scope.workspaceId}</p>
                 <p className="mt-1 text-muted-foreground">
-                  {scope.role || "成员"} · 待同步 {scope.pendingMutations} · 冲突 {scope.conflictCount}
+                  {scope.role || t("securitySettingsUi.syncRoleMember")} · {t("securitySettingsUi.syncPendingMutations", { num: scope.pendingMutations })} · {t("securitySettingsUi.syncConflicts", { num: scope.conflictCount })}
                 </p>
               </div>
               <span className={scope.accessStatus === "access_revoked"
@@ -255,26 +260,26 @@ function WorkspaceScopePanel() {
                   ? "text-amber-600"
                   : "text-emerald-600"}
               >
-                {scope.accessStatus === "access_revoked" ? "权限已撤销"
-                  : scope.accessStatus === "replan_required" ? "正在重新对账" : "同步中"}
+                {scope.accessStatus === "access_revoked" ? t("securitySettingsUi.syncAccessRevoked")
+                  : scope.accessStatus === "replan_required" ? t("securitySettingsUi.syncReplanning") : t("securitySettingsUi.syncing")}
               </span>
             </div>
             {scope.accessStatus === "access_revoked" ? (
               <div className="mt-3 space-y-2">
                 <p className="flex gap-2 text-muted-foreground">
                   <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-600" />
-                  本地副本仍完整保留，但该工作区已停止上传和下载。
+                  {t("securitySettingsUi.syncRevokedNote")}
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <button type="button" disabled={busy === scope.scopeKey}
                     onClick={() => { void download(scope); }}
                     className="inline-flex items-center gap-1 rounded border px-2 py-1 hover:bg-accent disabled:opacity-50">
-                    <Download className="h-3.5 w-3.5" />导出本地副本
+                    <Download className="h-3.5 w-3.5" />{t("securitySettingsUi.syncExportCopy")}
                   </button>
                   <button type="button" disabled={busy === scope.scopeKey}
                     onClick={() => { void copy(scope); }}
                     className="inline-flex items-center gap-1 rounded border px-2 py-1 hover:bg-accent disabled:opacity-50">
-                    <FolderInput className="h-3.5 w-3.5" />复制到个人空间
+                    <FolderInput className="h-3.5 w-3.5" />{t("securitySettingsUi.syncCopyToPersonal")}
                   </button>
                 </div>
               </div>

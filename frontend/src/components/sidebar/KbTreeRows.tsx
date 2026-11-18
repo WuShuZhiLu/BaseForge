@@ -79,7 +79,7 @@ export default function KbTreeRows({
   return (
     <div className="pb-2 pl-2.5 pr-1">
       {loading ? (
-        <p className="px-2 py-2 text-[11px] text-tx-tertiary">加载中…</p>
+        <p className="px-2 py-2 text-[11px] text-tx-tertiary">{t("sidebarShareUi.loadingLabel")}</p>
       ) : rows.length === 0 ? (
         <div className="px-2 py-2 text-[11px] text-tx-tertiary">
           <p>
@@ -127,7 +127,7 @@ export default function KbTreeRows({
                 <button
                   type="button"
                   onClick={() => hasChildren && onToggleNode(node)}
-                  aria-label={isExpanded ? "折叠" : "展开"}
+                  aria-label={isExpanded ? t("sidebarShareUi.collapseAria") : t("sidebarShareUi.expandAria")}
                   className={cn(
                     "flex h-5 w-5 shrink-0 items-center justify-center rounded text-tx-tertiary hover:text-tx-primary",
                     !hasChildren && "invisible",
@@ -155,8 +155,8 @@ export default function KbTreeRows({
                       type="button"
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={onRenameCommit}
-                      title="确认"
-                      aria-label="确认重命名"
+                      title={t("sidebarShareUi.confirmTitle")}
+                      aria-label={t("sidebarShareUi.confirmRenameAria")}
                       className="flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-md text-accent-primary transition-colors hover:bg-app-hover"
                     >
                       <Check size={13} />
@@ -165,8 +165,8 @@ export default function KbTreeRows({
                       type="button"
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={onRenameCancel}
-                      title="取消"
-                      aria-label="取消重命名"
+                      title={t("sidebarShareUi.cancelTitle")}
+                      aria-label={t("sidebarShareUi.cancelRenameAria")}
                       className="flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-md text-tx-tertiary transition-colors hover:bg-app-hover hover:text-tx-primary"
                     >
                       <X size={13} />
@@ -182,12 +182,12 @@ export default function KbTreeRows({
                     <span className="min-w-0 flex-1 truncate">{node.title}</span>
                     {/* 复制 = 连接：同一篇文档的额外路径带一个链标，提示正文只有一份 */}
                     {node.isReference && (
-                      <span className="shrink-0 text-tx-tertiary" title="同一份内容的另一条路径">
+                      <span className="shrink-0 text-tx-tertiary" title={t("sidebarShareUi.referencePathTitle")}>
                         <Link2 size={10} />
                       </span>
                     )}
                     {!isFolder && remoteLinkedNoteIds.has(node.resourceId) && (
-                      <span className="shrink-0 text-sky-500" title="来自远程文件，保存会写回远程" aria-label="来自远程文件">
+                      <span className="shrink-0 text-sky-500" title={t("sidebarShareUi.remoteFileTitle")} aria-label={t("sidebarShareUi.remoteFileAria")}>
                         <Cloud size={11} />
                       </span>
                     )}
@@ -205,7 +205,7 @@ export default function KbTreeRows({
                       <button
                         type="button"
                         onClick={(e) => { e.stopPropagation(); onFocusKb(node.resourceId); }}
-                        title="聚焦此知识库"
+                        title={t("sidebarShareUi.focusKbTitle")}
                         className={cn(
                           "h-5 w-5 shrink-0 items-center justify-center rounded text-tx-tertiary hover:bg-app-hover hover:text-accent-primary group-hover:flex",
                           isSelected && "flex",

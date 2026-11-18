@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { createPortal } from "react-dom";
 import { AlertTriangle, Eye, EyeOff, KeyRound, Loader2, X } from "lucide-react";
 
@@ -26,6 +27,7 @@ export default function FolderPasswordDialog({
   const [acknowledged, setAcknowledged] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const { t } = useTranslation();
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -40,11 +42,11 @@ export default function FolderPasswordDialog({
     if (saving) return;
     setError("");
     if (mode === "manage" && newPassword !== confirmPassword) {
-      setError("两次输入的新密码不一致");
+      setError(t("securitySettingsUi.folderPwdMismatch"));
       return;
     }
     if (mode === "manage" && (newPassword.length < 4 || newPassword.length > 64 || !newPassword.trim())) {
-      setError("密码长度需为 4–64 个字符");
+      setError(t("securitySettingsUi.folderPwdLength"));
       return;
     }
     setSaving(true);
@@ -61,7 +63,7 @@ export default function FolderPasswordDialog({
       }
       onClose();
     } catch (requestError: any) {
-      setError(requestError?.message || (mode === "unlock" ? "解锁失败" : "保存密码失败"));
+      setError(requestError?.message || (mode === "unlock" ? t("securitySettingsUi.folderUnlockFailed") : t("securitySettingsUi.folderPwdSaveFailed")));
     } finally {
       setSaving(false);
     }
@@ -70,9 +72,9 @@ export default function FolderPasswordDialog({
   const removePassword = async () => {
     if (saving || !protectedFolder || !currentPassword) return;
     const ok = await confirm({
-      title: "取消此文件夹的密码保护？",
-      description: "取消后，拥有查看权限的成员无需密码即可访问。",
-      confirmText: "取消保护",
+      title: t("securitySettingsUi.folderRemoveConfirmTitle"),
+      description: t("securitySettingsUi.folderRemoveConfirmDesc"),
+      confirmText: t("securitySettingsUi.folderRemoveConfirmButton"),
       danger: true,
     });
     if (!ok) return;
@@ -83,20 +85,20 @@ export default function FolderPasswordDialog({
       onChanged(node.id, false);
       onClose();
     } catch (requestError: any) {
-      setError(requestError?.message || "取消密码失败");
+      setError(requestError?.message || t("securitySettingsUi.folderRemoveFailed"));
     } finally {
       setSaving(false);
     }
   };
 
   const title = mode === "unlock"
-    ? `解锁“${node.title}”`
-    : protectedFolder ? "修改文件夹密码" : "设置文件夹密码";
+    ? t("securitySettingsUi.folderUnlockTitle", { name: node.title })
+    : protectedFolder ? t("securitySettingsUi.folderChangePwdTitle") : t("securitySettingsUi.folderSetPwdTitle");
   const passwordType = showPassword ? "text" : "password";
 
   const dialog = (
     <div className="fixed inset-0 z-[260] flex items-center justify-center p-4">
-      <button type="button" className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={saving ? undefined : onClose} aria-label="关闭" />
+      <button type="button" className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={saving ? undefined : onClose} aria-label={t("common.close")} />
       <form
         onSubmit={submit}
         role="dialog"
@@ -112,11 +114,11 @@ export default function FolderPasswordDialog({
             <h2 id="folder-password-dialog-title" className="truncate text-sm font-semibold text-tx-primary">{title}</h2>
             <p className="mt-1 text-xs leading-5 text-tx-tertiary">
               {mode === "unlock"
-                ? "输入密码后可在本次会话中查看此文件夹。"
-                : protectedFolder ? "可修改或取消此文件夹及其全部子内容的密码保护。" : "密码将保护此文件夹及其全部子内容。"}
+                ? t("securitySettingsUi.folderUnlockDesc")
+                : protectedFolder ? t("securitySettingsUi.folderManageDesc") : t("securitySettingsUi.folderSetDesc")}
             </p>
           </div>
-          <button type="button" onClick={onClose} disabled={saving} className="rounded-lg p-1.5 text-tx-tertiary hover:bg-app-hover hover:text-tx-primary disabled:opacity-40" aria-label="关闭">
+          <button type="button" onClick={onClose} disabled={saving} className="rounded-lg p-1.5 text-tx-tertiary hover:bg-app-hover hover:text-tx-primary disabled:opacity-40" aria-label={t("common.close")}>
             <X size={16} />
           </button>
         </div>
@@ -124,7 +126,7 @@ export default function FolderPasswordDialog({
         <div className="space-y-3 px-5 py-4">
           {(mode === "unlock" || protectedFolder) && (
             <label className="block space-y-1.5">
-              <span className="text-xs font-medium text-tx-secondary">{mode === "unlock" ? "密码" : "当前密码"}</span>
+              <span className="text-xs font-medium text-tx-secondary">{mode === "unlock" ? t("securitySettingsUi.folderPwdLabel") : t("securitySettingsUi.folderCurrentPwdLabel")}</span>
               <div className="relative">
                 <input
                   autoFocus
@@ -135,7 +137,7 @@ export default function FolderPasswordDialog({
                   maxLength={64}
                   className="h-10 w-full rounded-xl border border-app-border bg-app-bg px-3 pr-10 text-sm text-tx-primary outline-none focus:border-accent-primary/60 focus:ring-2 focus:ring-accent-primary/10"
                 />
-                <button type="button" onClick={() => setShowPassword((value) => !value)} className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-tx-tertiary hover:bg-app-hover" aria-label={showPassword ? "隐藏密码" : "显示密码"}>
+                <button type="button" onClick={() => setShowPassword((value) => !value)} className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-tx-tertiary hover:bg-app-hover" aria-label={showPassword ? t("securitySettingsUi.folderHidePwd") : t("securitySettingsUi.folderShowPwd")}>
                   {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
                 </button>
               </div>
@@ -146,11 +148,11 @@ export default function FolderPasswordDialog({
               <div className="flex gap-2.5 rounded-xl border border-amber-500/25 bg-amber-500/10 px-3 py-2.5 text-amber-700 dark:text-amber-300">
                 <AlertTriangle size={16} className="mt-0.5 shrink-0" />
                 <p className="text-xs leading-5">
-                  密码无法找回。忘记密码后将无法进入此文件夹，请务必妥善保管。
+                  {t("securitySettingsUi.folderPwdIrrecoverable")}
                 </p>
               </div>
               <label className="block space-y-1.5">
-                <span className="text-xs font-medium text-tx-secondary">{protectedFolder ? "新密码" : "密码"}</span>
+                <span className="text-xs font-medium text-tx-secondary">{protectedFolder ? t("securitySettingsUi.folderNewPwdLabel") : t("securitySettingsUi.folderPwdLabel")}</span>
                 <input
                   autoFocus={!protectedFolder}
                   type={passwordType}
@@ -158,12 +160,12 @@ export default function FolderPasswordDialog({
                   onChange={(event) => setNewPassword(event.target.value)}
                   autoComplete="new-password"
                   maxLength={64}
-                  placeholder="4–64 个字符"
+                  placeholder={t("securitySettingsUi.folderPwdPlaceholder")}
                   className="h-10 w-full rounded-xl border border-app-border bg-app-bg px-3 text-sm text-tx-primary outline-none focus:border-accent-primary/60 focus:ring-2 focus:ring-accent-primary/10"
                 />
               </label>
               <label className="block space-y-1.5">
-                <span className="text-xs font-medium text-tx-secondary">确认新密码</span>
+                <span className="text-xs font-medium text-tx-secondary">{t("securitySettingsUi.folderConfirmPwdLabel")}</span>
                 <input
                   type={passwordType}
                   value={confirmPassword}
@@ -180,7 +182,7 @@ export default function FolderPasswordDialog({
                   onChange={(event) => setAcknowledged(event.target.checked)}
                   className="mt-0.5 h-4 w-4 shrink-0 accent-accent-primary"
                 />
-                <span>我已知晓：密码遗忘后无法找回</span>
+                <span>{t("securitySettingsUi.folderPwdAcknowledge")}</span>
               </label>
             </>
           )}
@@ -196,19 +198,19 @@ export default function FolderPasswordDialog({
                 disabled={saving || !currentPassword}
                 className="rounded-lg px-3 py-2 text-xs text-red-500 hover:bg-red-500/10 disabled:cursor-not-allowed disabled:opacity-40"
               >
-                取消密码
+                {t("securitySettingsUi.folderRemovePwdButton")}
               </button>
             )}
           </div>
           <div className="flex justify-end gap-2">
-            <button type="button" onClick={onClose} disabled={saving} className="rounded-lg px-3 py-2 text-xs text-tx-secondary hover:bg-app-hover disabled:opacity-40">取消</button>
+            <button type="button" onClick={onClose} disabled={saving} className="rounded-lg px-3 py-2 text-xs text-tx-secondary hover:bg-app-hover disabled:opacity-40">{t("common.cancel")}</button>
             <button
               type="submit"
               disabled={saving || (mode === "unlock" ? !currentPassword : !acknowledged || !newPassword || !confirmPassword || (protectedFolder && !currentPassword))}
               className="flex min-w-20 items-center justify-center gap-1.5 rounded-lg bg-accent-primary px-4 py-2 text-xs font-medium text-white hover:bg-accent-primary/90 disabled:cursor-not-allowed disabled:opacity-40"
             >
               {saving && <Loader2 size={13} className="animate-spin" />}
-              {mode === "unlock" ? "解锁" : "保存"}
+              {mode === "unlock" ? t("securitySettingsUi.folderUnlockButton") : t("common.save")}
             </button>
           </div>
         </div>

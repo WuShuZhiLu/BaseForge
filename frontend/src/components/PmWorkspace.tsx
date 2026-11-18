@@ -59,7 +59,7 @@ function typeMeta(project: PmProject | null, key: string): { label: string; labe
   const fallback = DEFAULT_TYPE_META[key];
   const icon = DEFAULT_TYPE_META[key]?.icon ?? <Layers size={11} />;
   if (cfg) {
-    return { label: cfg.label, labelKey: fallback?.labelKey ?? "", icon, color: cfg.color || "#6b7280" };
+    return { label: cfg.label ?? "", labelKey: cfg.labelKey ?? fallback?.labelKey ?? "", icon, color: cfg.color || "#6b7280" };
   }
   return {
     label: "",
@@ -137,8 +137,8 @@ function ItemForm(props: {
             value={type}
             onChange={(e) => setType(e.target.value)}
           >
-            {typeOptions.map((t) => (
-              <option key={t.key} value={t.key}>{t.label}</option>
+            {typeOptions.map((opt) => (
+              <option key={opt.key} value={opt.key}>{opt.labelKey ? t(opt.labelKey) : opt.label}</option>
             ))}
           </select>
           <select
@@ -704,8 +704,8 @@ export default function PmWorkspace() {
             onChange={(e) => setTypeFilter(e.target.value as typeof typeFilter)}
           >
             <option value="all">{t("pmUi.allTypes")}</option>
-            {(activeProject.typeConfig ?? []).map((t) => (
-              <option key={t.key} value={t.key}>{t.label}</option>
+            {(activeProject.typeConfig ?? []).map((opt) => (
+              <option key={opt.key} value={opt.key}>{opt.labelKey ? t(opt.labelKey) : opt.label}</option>
             ))}
           </select>
           <select

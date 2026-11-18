@@ -1153,10 +1153,10 @@ function AppearancePanel() {
         <div className="p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-800/30 space-y-3">
           <div>
             <span className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
-              {t('appearance.skinTitle', { defaultValue: '外观风格' })}
+              {t('appearance.skinTitle')}
             </span>
             <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
-              {t('appearance.skinDesc', { defaultValue: '选择整体视觉语言。macOS 风格在 Apple 设备上体验最佳。' })}
+              {t('appearance.skinDesc')}
             </p>
           </div>
           <SkinSwitcher />
@@ -1329,16 +1329,16 @@ function AppearancePanel() {
         <div className="flex items-center justify-between p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-800/30">
           <div className="min-w-0 pr-3">
             <span className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
-              {t('settings.readingDensity', { defaultValue: '阅读密度' })}
+              {t('settings.readingDensity')}
             </span>
             <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
-              {t('settings.readingDensityDesc', { defaultValue: '调节正文段落和列表项的纵向间距，紧凑模式更省空间。' })}
+              {t('settings.readingDensityDesc')}
             </p>
           </div>
           <div className="flex items-center gap-1 p-1 rounded-lg bg-zinc-100 dark:bg-zinc-800 flex-shrink-0">
             {([
-              { code: "cozy" as const, label: t('settings.densityCozy', { defaultValue: '宽松' }) },
-              { code: "compact" as const, label: t('settings.densityCompact', { defaultValue: '紧凑' }) },
+              { code: "cozy" as const, label: t('settings.densityCozy') },
+              { code: "compact" as const, label: t('settings.densityCompact') },
             ]).map(opt => (
               <button
                 key={opt.code}
@@ -1471,12 +1471,12 @@ const SettingsModal = React.forwardRef<HTMLDivElement, SettingsModalProps>(
     { id: "appearance" as const, group: "personal" as const, label: t('settings.appearance'), icon: Palette },
     { id: "switches" as const, group: "personal" as const, label: t('settings.switches'), icon: ToggleLeft },
     ...(shortcutSurface !== "android" ? [{ id: "shortcuts" as const, group: "personal" as const, label: t("settingsModalUi.tabShortcuts"), icon: Keyboard }] : []),
-    { id: "ai" as const, group: "personal" as const, label: t('settings.aiAndMcp', { defaultValue: 'AI 与 MCP' }), icon: Bot },
-    { id: "voice" as const, group: "personal" as const, label: t('speech.title', { defaultValue: '语音转写' }), icon: Mic },
-    { id: "automation" as const, group: "personal" as const, label: t('automation.title', { defaultValue: '自动化' }), icon: Workflow },
+    { id: "ai" as const, group: "personal" as const, label: t('settings.aiAndMcp'), icon: Bot },
+    { id: "voice" as const, group: "personal" as const, label: t('securitySettingsUi.speechTabLabel'), icon: Mic },
+    { id: "automation" as const, group: "personal" as const, label: t('securitySettingsUi.automationTabLabel'), icon: Workflow },
     { id: "security" as const, group: "personal" as const, label: t('settings.security'), icon: Shield },
     // 连接：令牌供 MCP / CLI 使用；MCP 的服务端点与可用工具在 AI 面板里
-    { id: "tokens" as const, group: "connection" as const, label: t('settings.tokens', { defaultValue: '访问令牌' }), icon: Key },
+    { id: "tokens" as const, group: "connection" as const, label: t('settings.tokens'), icon: Key },
     // 数据：DataManager 内部按 scope 分流（空间 = 所有人；系统 = 仅管理员）
     { id: "data" as const, group: "data" as const, label: t('settings.dataAndBackup'), icon: Database },
     ...(syncSurfaceAvailable ? [{ id: "sync" as const, group: "data" as const, label: t("settingsModalUi.tabSync"), icon: RefreshCw }] : []),
@@ -1485,7 +1485,7 @@ const SettingsModal = React.forwardRef<HTMLDivElement, SettingsModalProps>(
     ...(isAdmin ? [{ id: "users" as const, group: "system" as const, label: t('settings.users'), icon: Users }] : []),
     ...(isAdmin ? [{ id: "workspaces" as const, group: "system" as const, label: t('settings.workspaces'), icon: Building2 }] : []),
     // 关于：下载客户端保留入口（内容按 VITE_CLIENT_DOWNLOADS_ENABLED 屏蔽）
-    { id: "download" as const, group: "about" as const, label: t('settings.download', { defaultValue: '下载客户端' }), icon: Download },
+    { id: "download" as const, group: "about" as const, label: t('settings.download'), icon: Download },
     { id: "about" as const, group: "about" as const, label: t('about.title'), icon: Info },
   ], [t, shortcutSurface, isAdmin, syncSurfaceAvailable]);
 

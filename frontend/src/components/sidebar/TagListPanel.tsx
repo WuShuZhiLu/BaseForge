@@ -50,9 +50,9 @@ export default function TagListPanel({
   return (
     <div className="pb-2 pl-2.5 pr-1">
       {tagsLoading ? (
-        <p className="px-2 py-2 text-[11px] text-tx-tertiary">加载中…</p>
+        <p className="px-2 py-2 text-[11px] text-tx-tertiary">{t("sidebarShareUi.loadingLabel")}</p>
       ) : tagRows.length === 0 ? (
-        <p className="px-2 py-2 text-[11px] text-tx-tertiary">暂无标签</p>
+        <p className="px-2 py-2 text-[11px] text-tx-tertiary">{t("sidebarShareUi.emptyNoTags")}</p>
       ) : (
         tagRows.map(({ tag, expanded: tagOpen, docs }) => {
           const isRenaming = renaming?.kind === "tag" && renaming.id === tag.id;
@@ -65,7 +65,7 @@ export default function TagListPanel({
                 <button
                   type="button"
                   onClick={() => onToggleTag(tag.id)}
-                  aria-label={tagOpen ? "折叠" : "展开"}
+                  aria-label={tagOpen ? t("sidebarShareUi.collapseAria") : t("sidebarShareUi.expandAria")}
                   className={cn(
                     "flex h-5 w-5 shrink-0 items-center justify-center rounded text-tx-tertiary hover:text-tx-primary",
                     docs.length === 0 && "invisible",
@@ -92,8 +92,8 @@ export default function TagListPanel({
                       type="button"
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={onRenameCommit}
-                      title="确认"
-                      aria-label="确认重命名"
+                      title={t("sidebarShareUi.confirmTitle")}
+                      aria-label={t("sidebarShareUi.confirmRenameAria")}
                       className="flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-md text-accent-primary transition-colors hover:bg-app-hover"
                     >
                       <Check size={13} />
@@ -102,8 +102,8 @@ export default function TagListPanel({
                       type="button"
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={onRenameCancel}
-                      title="取消"
-                      aria-label="取消重命名"
+                      title={t("sidebarShareUi.cancelTitle")}
+                      aria-label={t("sidebarShareUi.cancelRenameAria")}
                       className="flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-md text-tx-tertiary transition-colors hover:bg-app-hover hover:text-tx-primary"
                     >
                       <X size={13} />
@@ -152,7 +152,7 @@ export default function TagListPanel({
                     <span className="shrink-0 text-[13px] leading-none">{docIconForFormat(doc.contentFormat, doc.noteType)}</span>
                     <span className="min-w-0 flex-1 truncate">{doc.title}</span>
                     {remoteLinkedNoteIds.has(doc.id) && (
-                      <span className="shrink-0 text-sky-500" title="来自远程文件，保存会写回远程" aria-label="来自远程文件">
+                      <span className="shrink-0 text-sky-500" title={t("sidebarShareUi.remoteFileTitle")} aria-label={t("sidebarShareUi.remoteFileAria")}>
                         <Cloud size={11} />
                       </span>
                     )}

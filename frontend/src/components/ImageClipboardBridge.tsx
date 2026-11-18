@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
 import { ClipboardPaste, Copy, Scissors, X } from "lucide-react";
 import { toast } from "@/lib/toast";
 import {
@@ -77,6 +78,7 @@ function keyboardInset(): number {
 }
 
 export default function ImageClipboardBridge() {
+  const { t } = useTranslation();
   const [host, setHost] = useState<HTMLElement | null>(null);
   const [selectedEditor, setSelectedEditor] = useState<TiptapEditorLike | null>(null);
   const [clipboard, setClipboard] = useState<RuntimeClipboard | null>(null);
@@ -177,15 +179,15 @@ export default function ImageClipboardBridge() {
     if (!editor || editor.isDestroyed) return;
     const payload = createImageClipboardPayload(editor.state, mode);
     if (!payload) {
-      toast.error("请先选择一张图片");
+      toast.error(t("taskMiscUi.imgClipSelectFirst"));
       return;
     }
     updateClipboard({ ...payload, editor });
     closeImageActions(host);
     toast.success(mode === "copy"
-      ? "图片已复制，请点击目标位置后粘贴"
-      : "图片已剪切，请点击目标位置后粘贴；粘贴成功前原图不会删除");
-  }, [host, selectedEditor, updateClipboard]);
+      ? t("taskMiscUi.imgClipCopied")
+      : t("taskMiscUi.imgClipCut"));
+  }, [host, selectedEditor, t, updateClipboard]);
 
   const paste = useCallback(() => {
     const current = clipboardRef.current;
@@ -196,18 +198,18 @@ export default function ImageClipboardBridge() {
       return;
     }
     if (typeof editor.view.hasFocus === "function" && !editor.view.hasFocus()) {
-      toast.info("请先点击当前笔记中要粘贴的位置");
+      toast.info(t("taskMiscUi.imgClipPasteTargetFirst"));
       return;
     }
 
     const result = buildImageClipboardPasteTransaction(editor.state, current);
     if (result.status === "source-missing") {
       updateClipboard(null);
-      toast.error("原图片位置已变化，请重新复制或剪切");
+      toast.error(t("taskMiscUi.imgClipSourceMissing"));
       return;
     }
     if (result.status === "same-position") {
-      toast.info("请先点击图片要移动到的位置");
+      toast.info(t("taskMiscUi.imgClipPastePositionFirst"));
       return;
     }
 
@@ -223,15 +225,15 @@ export default function ImageClipboardBridge() {
 
     if (current.mode === "cut") {
       updateClipboard(null);
-      toast.success("图片已移动到新位置");
+      toast.success(t("taskMiscUi.imgClipMoved"));
     } else if (mappedAfterCopy) {
       updateClipboard({ ...current, sourcePos: mappedAfterCopy.sourcePos });
-      toast.success("图片已粘贴，可继续选择其他位置粘贴");
+      toast.success(t("taskMiscUi.imgClipPastedContinue"));
     } else {
       updateClipboard(null);
-      toast.success("图片已粘贴");
+      toast.success(t("taskMiscUi.imgClipPasted"));
     }
-  }, [updateClipboard]);
+  }, [t, updateClipboard]);
 
   const menu = host && selectedEditor
     ? createPortal(
@@ -245,14 +247,14 @@ export default function ImageClipboardBridge() {
             onClick={() => capture("copy")}
             className="flex h-9 items-center justify-center gap-1.5 rounded-lg border border-app-border bg-app-surface text-[11px] text-tx-secondary active:bg-app-hover"
           >
-            <Copy size={14} /> 复制图片
+            <Copy size={14} /> {t("taskMiscUi.imgClipCopyBtn")}
           </button>
           <button
             type="button"
             onClick={() => capture("cut")}
             className="flex h-9 items-center justify-center gap-1.5 rounded-lg border border-app-border bg-app-surface text-[11px] text-tx-secondary active:bg-app-hover"
           >
-            <Scissors size={14} /> 剪切图片
+            <Scissors size={14} /> {t("taskMiscUi.imgClipCutBtn")}
           </button>
         </div>,
         host,
@@ -270,10 +272,10 @@ export default function ImageClipboardBridge() {
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5 text-xs font-medium text-tx-primary">
               {clipboard.mode === "cut" ? <Scissors size={14} /> : <Copy size={14} />}
-              {clipboard.mode === "cut" ? "已剪切图片" : "已复制图片"}
+              {clipboard.mode === "cut" ? t("taskMiscUi.imgClipBarCut") : t("taskMiscUi.imgClipBarCopy")}
             </div>
             <div className="mt-0.5 truncate text-[10px] text-tx-tertiary">
-              点击正文目标位置，再粘贴到这里
+              {t("taskMiscUi.imgClipBarHint")}
             </div>
           </div>
           <button
@@ -281,11 +283,11 @@ export default function ImageClipboardBridge() {
             onClick={paste}
             className="flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-accent-primary px-3 text-xs font-medium text-white active:opacity-80"
           >
-            <ClipboardPaste size={14} /> 粘贴到这里
+            <ClipboardPaste size={14} /> {t("taskMiscUi.imgClipPasteHere")}
           </button>
           <button
             type="button"
-            aria-label="取消图片剪贴"
+            aria-label={t("taskMiscUi.imgClipCancel")}
             onClick={() => updateClipboard(null)}
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-tx-secondary active:bg-app-hover"
           >

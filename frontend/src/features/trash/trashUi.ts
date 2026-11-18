@@ -5,20 +5,22 @@
  * 变更时广播 baseforge:trash-filter；保留期设置同理（baseforge:trash-settings）。
  */
 
+import i18n from "i18next";
+
 export type TrashTypeKey = "rich" | "markdown" | "mindmap" | "plain" | "board" | "sheet" | "word" | "pdf" | "attach";
 /** 侧栏/主区共享的类型筛选值：类型键 + "all"。 */
 export type TrashTypeFilterKey = "all" | TrashTypeKey;
 
-export const TRASH_TYPE_META: Array<{ key: TrashTypeKey; emoji: string; label: string }> = [
-  { key: "rich", emoji: "📄", label: "富文本" },
-  { key: "markdown", emoji: "📝", label: "Markdown" },
-  { key: "mindmap", emoji: "🧠", label: "脑图" },
-  { key: "plain", emoji: "🗒️", label: "纯文本" },
-  { key: "board", emoji: "🎨", label: "画板" },
-  { key: "sheet", emoji: "📊", label: "表格" },
-  { key: "word", emoji: "📘", label: "Word" },
-  { key: "pdf", emoji: "📕", label: "PDF" },
-  { key: "attach", emoji: "📎", label: "附件" },
+export const TRASH_TYPE_META: Array<{ key: TrashTypeKey; emoji: string; labelKey: string }> = [
+  { key: "rich", emoji: "📄", labelKey: "trash.type.rich" },
+  { key: "markdown", emoji: "📝", labelKey: "trash.type.markdown" },
+  { key: "mindmap", emoji: "🧠", labelKey: "trash.type.mindmap" },
+  { key: "plain", emoji: "🗒️", labelKey: "trash.type.plain" },
+  { key: "board", emoji: "🎨", labelKey: "trash.type.board" },
+  { key: "sheet", emoji: "📊", labelKey: "trash.type.sheet" },
+  { key: "word", emoji: "📘", labelKey: "trash.type.word" },
+  { key: "pdf", emoji: "📕", labelKey: "trash.type.pdf" },
+  { key: "attach", emoji: "📎", labelKey: "trash.type.attach" },
 ];
 
 /** 按内容格式归类；附件（resourceType=attachment/file）单独一类，未知格式回落富文本。 */
@@ -40,7 +42,7 @@ export function trashTypeEmoji(key: TrashTypeKey): string {
 }
 
 export function trashTypeLabel(key: TrashTypeKey): string {
-  return TRASH_TYPE_META.find((meta) => meta.key === key)?.label || "富文本";
+  return i18n.t(TRASH_TYPE_META.find((meta) => meta.key === key)?.labelKey || "trash.type.rich");
 }
 
 // ===== 保留期 =====
@@ -93,11 +95,11 @@ export function setTrashTypeFilter(keys: TrashTypeFilterKey[]): void {
 // ===== 删除时间筛选（单选，侧栏 ⇄ 主区同步） =====
 
 export type TrashTimeFilter = "all" | "today" | "week" | "month" | "older";
-export const TRASH_TIME_META: Array<{ key: TrashTimeFilter; label: string }> = [
-  { key: "today", label: "今天" },
-  { key: "week", label: "近 7 天" },
-  { key: "month", label: "近 30 天" },
-  { key: "older", label: "更早" },
+export const TRASH_TIME_META: Array<{ key: TrashTimeFilter; labelKey: string }> = [
+  { key: "today", labelKey: "trash.time.today" },
+  { key: "week", labelKey: "trash.time.week" },
+  { key: "month", labelKey: "trash.time.month" },
+  { key: "older", labelKey: "trash.time.older" },
 ];
 const TIME_KEY = "trash.timeFilter";
 
@@ -145,13 +147,13 @@ export function setTrashSetting(key: "notifyExpiry" | "weeklySummary", value: bo
 
 /** 排序（对齐文件的排序 chips；TrashItem 无 size 字段，先只做时间/名称两维） */
 export type TrashSortFilter = "deletedDesc" | "deletedAsc" | "nameAsc" | "nameDesc" | "sizeDesc" | "sizeAsc";
-export const TRASH_SORT_META: Array<{ key: TrashSortFilter; label: string }> = [
-  { key: "deletedDesc", label: "最近删除" },
-  { key: "deletedAsc", label: "最早删除" },
-  { key: "nameAsc", label: "名称 A-Z" },
-  { key: "nameDesc", label: "名称 Z-A" },
-  { key: "sizeDesc", label: "大小 ↓" },
-  { key: "sizeAsc", label: "大小 ↑" },
+export const TRASH_SORT_META: Array<{ key: TrashSortFilter; labelKey: string }> = [
+  { key: "deletedDesc", labelKey: "trash.sort.deletedDesc" },
+  { key: "deletedAsc", labelKey: "trash.sort.deletedAsc" },
+  { key: "nameAsc", labelKey: "trash.sort.nameAsc" },
+  { key: "nameDesc", labelKey: "trash.sort.nameDesc" },
+  { key: "sizeDesc", labelKey: "trash.sort.sizeDesc" },
+  { key: "sizeAsc", labelKey: "trash.sort.sizeAsc" },
 ];
 const SORT_KEY = "trash.sortFilter";
 

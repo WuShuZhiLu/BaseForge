@@ -1,3 +1,5 @@
+import i18n from "i18next";
+
 import { api } from "@/lib/api";
 // 导入链路（重打包/笔记导入）是拖拽时才会走到的重依赖：静态导入会把整棵编辑器
 // schema 带进启动包。这里只保留类型，运行时按需 import。
@@ -67,7 +69,7 @@ export function markdownDropTitle(fileName: string): string {
     .pop()
     ?.replace(/\.(?:md|markdown)$/i, "")
     .trim();
-  return normalized || "未命名 Markdown";
+  return normalized || i18n.t("taskMiscUi.mdDropUntitled");
 }
 
 export function hasExternalFilePayload(dataTransfer: Pick<DataTransfer, "types" | "items">): boolean {
@@ -166,7 +168,7 @@ function formatBytes(bytes: number): string {
 }
 
 function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error || "未知错误");
+  return error instanceof Error ? error.message : String(error || i18n.t("taskMiscUi.mdDropUnknownError"));
 }
 
 interface KnowledgeTreeDropTarget {
@@ -692,21 +694,21 @@ export async function importMarkdownFilesIntoKnowledgeTree(
     if (index >= MAX_MARKDOWN_DROP_FILES) {
       failures.push({
         name: file.name,
-        reason: `单次最多导入 ${MAX_MARKDOWN_DROP_FILES} 个 Markdown 文件`,
+        reason: i18n.t("taskMiscUi.mdDropMaxFiles", { num: MAX_MARKDOWN_DROP_FILES }),
       });
       continue;
     }
     if (file.size > MAX_MARKDOWN_DROP_FILE_SIZE) {
       failures.push({
         name: file.name,
-        reason: `文件超过 ${formatBytes(MAX_MARKDOWN_DROP_FILE_SIZE)} 限制`,
+        reason: i18n.t("taskMiscUi.mdDropFileTooLarge", { size: formatBytes(MAX_MARKDOWN_DROP_FILE_SIZE) }),
       });
       continue;
     }
     if (acceptedBytes + file.size > MAX_MARKDOWN_DROP_TOTAL_SIZE) {
       failures.push({
         name: file.name,
-        reason: `本次累计大小超过 ${formatBytes(MAX_MARKDOWN_DROP_TOTAL_SIZE)} 限制`,
+        reason: i18n.t("taskMiscUi.mdDropTotalTooLarge", { size: formatBytes(MAX_MARKDOWN_DROP_TOTAL_SIZE) }),
       });
       continue;
     }
@@ -728,7 +730,7 @@ export function formatMarkdownImportFailures(
 ): string {
   const visible = failures.slice(0, limit).map(({ name, reason }) => `${name}：${reason}`);
   const omitted = failures.length - visible.length;
-  return `${visible.join("；")}${omitted > 0 ? `；另有 ${omitted} 个失败` : ""}`;
+  return `${visible.join("；")}${omitted > 0 ? i18n.t("taskMiscUi.mdDropOmittedSuffix", { num: omitted }) : ""}`;
 }
 
 async function importWordFileIntoKnowledgeTree(
@@ -787,23 +789,23 @@ async function handleKnowledgeTreeFileDrop(row: HTMLElement, dataTransfer: DataT
 
   if (!nodeId) return;
   if (supportedFiles.length === 0) {
-    toast.warning("这里只支持拖入 .md、.markdown、Markdown 附件 ZIP 或 .docx 文件");
+    toast.warning(i18n.t("taskMiscUi.mdDropUnsupported"));
     return;
   }
   if (importing) {
-    toast.warning("已有文档正在导入，请稍后再试");
+    toast.warning(i18n.t("taskMiscUi.mdDropBusy"));
     return;
   }
 
   importing = true;
-  const progressToast = toast.info(`正在导入 ${supportedFiles.length} 个文档…`, 0);
+  const progressToast = toast.info(i18n.t("taskMiscUi.mdDropImporting", { num: supportedFiles.length }), 0);
   let target: KnowledgeTreeNode | null = null;
   let successCount = 0;
   const failures: MarkdownBatchImportFailure[] = supportedFiles
     .slice(MAX_MARKDOWN_DROP_FILES)
     .map((file) => ({
       name: file.name,
-      reason: `单次最多导入 ${MAX_MARKDOWN_DROP_FILES} 个文档`,
+      reason: i18n.t("taskMiscUi.mdDropMaxFiles", { num: MAX_MARKDOWN_DROP_FILES }),
     }));
   const filesToImport = supportedFiles.slice(0, MAX_MARKDOWN_DROP_FILES);
 
@@ -831,7 +833,7 @@ async function handleKnowledgeTreeFileDrop(row: HTMLElement, dataTransfer: DataT
     successCount += markdownBatchImportedCount(markdownZipResult);
     failures.push(...markdownZipResult.failures);
     if (markdownZipResult.cancelled && successCount === 0 && failures.length === 0) {
-      toast.info("已取消导入，未写入任何数据");
+      toast.info(i18n.t("taskMiscUi.mdDropCancelled"));
       return;
     }
 
@@ -850,28 +852,35 @@ async function handleKnowledgeTreeFileDrop(row: HTMLElement, dataTransfer: DataT
       emitTreeChanged(target.id, successCount);
     }
   } catch (error) {
-    failures.push({ name: "导入", reason: errorMessage(error) });
+    failures.push({ name: i18n.t("taskMiscUi.mdDropFailureName"), reason: errorMessage(error) });
   } finally {
     importing = false;
     toast.dismiss(progressToast);
   }
 
   if (failures.length === 0 && successCount > 0) {
-    const skippedHint = skippedCount > 0 ? `，已忽略 ${skippedCount} 个不支持的文件` : "";
-    toast.success(`已将 ${successCount} 个文档导入“${target?.title || "目标目录"}”${skippedHint}`);
+    const skippedHint = skippedCount > 0 ? i18n.t("taskMiscUi.mdDropSkippedSuffix", { num: skippedCount }) : "";
+    toast.success(i18n.t("taskMiscUi.mdDropSuccess", {
+      num: successCount,
+      name: target?.title || i18n.t("taskMiscUi.mdDropDefaultTarget"),
+    }) + skippedHint);
     return;
   }
 
   if (successCount > 0) {
     toast.warning(
-      `成功导入 ${successCount} 个文件，${failures.length} 个失败：${formatMarkdownImportFailures(failures)}`,
+      i18n.t("taskMiscUi.mdDropPartial", {
+        ok: successCount,
+        failed: failures.length,
+        detail: formatMarkdownImportFailures(failures),
+      }),
       8000,
     );
     return;
   }
 
   toast.error(
-    failures.length > 0 ? formatMarkdownImportFailures(failures) : "文档导入失败",
+    failures.length > 0 ? formatMarkdownImportFailures(failures) : i18n.t("taskMiscUi.mdDropFailed"),
     8000,
   );
 }

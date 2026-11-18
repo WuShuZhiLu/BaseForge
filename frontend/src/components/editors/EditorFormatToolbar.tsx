@@ -172,7 +172,7 @@ export const EditorFormatToolbar = React.memo(function EditorFormatToolbar({
             disabled={!editor.isActive("paragraph")}
             title={t("tiptap.firstLineIndent2", { defaultValue: "首行缩进 2 字符" })}
           >
-            <span className="text-[10px] font-semibold leading-none">首2</span>
+            <span className="text-[10px] font-semibold leading-none">{t("editorImportUi:firstLineIndentShort")}</span>
           </ToolbarButton>
           <ToolbarButton compact onClick={() => toggleBulletListSmart(editor)} isActive={activeListType === "bulletList"} title={t('tiptap.bulletList')}>
             <List size={16} />
@@ -183,7 +183,7 @@ export const EditorFormatToolbar = React.memo(function EditorFormatToolbar({
           <ToolbarButton compact onClick={handleVideoUpload} title={t('tiptap.uploadLocalVideo')}>
             <Film size={16} />
           </ToolbarButton>
-          <ToolbarButton compact className="ml-auto" onClick={() => setMobileToolbarExpanded((value) => !value)} isActive={mobileToolbarExpanded} title={t('common.more')}>
+          <ToolbarButton compact className="ml-auto" onClick={() => setMobileToolbarExpanded((value) => !value)} isActive={mobileToolbarExpanded} title={t('tiptap.moreMenu')}>
             <ChevronDown size={16} className={cn("transition-transform", mobileToolbarExpanded && "rotate-180")} />
           </ToolbarButton>
         </div>
@@ -212,7 +212,7 @@ export const EditorFormatToolbar = React.memo(function EditorFormatToolbar({
             ? "md:flex-wrap md:overflow-visible"
             : "md:flex-nowrap md:overflow-hidden",
         )}>
-        <ToolbarButton onClick={openSlashInsert} title={t('tiptap.insertBlock', { defaultValue: '添加内容' })}>
+        <ToolbarButton onClick={openSlashInsert} title={t('editorImportUi:insertBlock')}>
           <Plus size={iconSize} className="text-accent-primary" />
         </ToolbarButton>
         <ToolbarDivider />
@@ -305,8 +305,8 @@ export const EditorFormatToolbar = React.memo(function EditorFormatToolbar({
           isActive={formatPainterArmed}
           disabled={!editable || isGuest}
           title={formatPainterArmed
-            ? t("tiptap.formatPainterCancel", { defaultValue: "取消格式刷 (Esc)" })
-            : t("tiptap.formatPainter", { defaultValue: "格式刷" })}
+            ? t("editorImportUi:formatPainterCancel")
+            : t("editorImportUi:formatPainter")}
         >
           <Paintbrush size={iconSize} />
         </ToolbarButton>
@@ -365,7 +365,7 @@ export const EditorFormatToolbar = React.memo(function EditorFormatToolbar({
             className="shrink-0 hidden md:flex"
             onClick={insertEncryptedRegion}
             disabled={!editable}
-            title="插入加密内容"
+            title={t("encryptedBlock:insert")}
           >
             <Lock size={iconSize} />
           </ToolbarButton>
@@ -483,7 +483,7 @@ export const EditorFormatToolbar = React.memo(function EditorFormatToolbar({
             disabled={!editor.isActive("paragraph")}
             title={t("tiptap.firstLineIndent2", { defaultValue: "首行缩进 2 字符" })}
           >
-            <span className="text-[10px] font-semibold leading-none">首2</span>
+            <span className="text-[10px] font-semibold leading-none">{t("editorImportUi:firstLineIndentShort")}</span>
           </ToolbarButton>
 
         <ToolbarDivider />
@@ -518,25 +518,25 @@ export const EditorFormatToolbar = React.memo(function EditorFormatToolbar({
               onClick={() => editor.chain().focus().addRowAfter().run()}
               title={t('tiptap.addRowAfter')}
             >
-              <span className="text-[10px] font-bold leading-none">+行</span>
+              <span className="text-[10px] font-bold leading-none">{t("editorImportUi:tableAddRow")}</span>
             </ToolbarButton>
             <ToolbarButton
               onClick={() => editor.chain().focus().deleteRow().run()}
               title={t('tiptap.deleteRow')}
             >
-              <span className="text-[10px] font-bold leading-none text-red-500">-行</span>
+              <span className="text-[10px] font-bold leading-none text-red-500">{t("editorImportUi:tableDeleteRow")}</span>
             </ToolbarButton>
             <ToolbarButton
               onClick={() => editor.chain().focus().addColumnAfter().run()}
               title={t('tiptap.addColumnAfter')}
             >
-              <span className="text-[10px] font-bold leading-none">+列</span>
+              <span className="text-[10px] font-bold leading-none">{t("editorImportUi:tableAddColumn")}</span>
             </ToolbarButton>
             <ToolbarButton
               onClick={() => editor.chain().focus().deleteColumn().run()}
               title={t('tiptap.deleteColumn')}
             >
-              <span className="text-[10px] font-bold leading-none text-red-500">-列</span>
+              <span className="text-[10px] font-bold leading-none text-red-500">{t("editorImportUi:tableDeleteColumn")}</span>
             </ToolbarButton>
             <ToolbarButton
               onClick={() => editor.chain().focus().deleteTable().run()}
@@ -572,7 +572,7 @@ export const EditorFormatToolbar = React.memo(function EditorFormatToolbar({
           compact
           className={cn("ml-auto shrink-0 hidden md:flex", toolbarExpanded ? "self-start" : "self-center")}
           onClick={() => setToolbarExpanded((v) => !v)}
-          title={toolbarExpanded ? "折叠工具栏" : "展开工具栏"}
+          title={toolbarExpanded ? t("tiptap.collapseToolbar") : t("tiptap.expandToolbar")}
           isActive={toolbarExpanded}
         >
           {toolbarExpanded ? <ChevronUp size={iconSize} /> : <ChevronDown size={iconSize} />}

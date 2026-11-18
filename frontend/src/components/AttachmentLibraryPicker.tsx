@@ -207,7 +207,7 @@ export default function AttachmentLibraryPicker({
                 type="button"
                 onClick={() => setQuery("")}
                 className="rounded p-0.5 text-tx-tertiary hover:bg-app-hover hover:text-tx-primary"
-                aria-label={t("common.clear", { defaultValue: "清空" })}
+                aria-label={t("sidebarShareUi.clearAria")}
               >
                 <X size={13} />
               </button>

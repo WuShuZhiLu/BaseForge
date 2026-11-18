@@ -124,12 +124,12 @@ export default function FilesSidePanel() {
       <div className="sbx-view">
         <div className="flex h-12 shrink-0 items-center gap-1.5 border-b border-app-border pl-[13px] pr-2 text-xs">
           <Inbox size={14} className="mx-[1px] shrink-0 text-tx-tertiary" />
-          <span className="min-w-0 truncate text-[12px] font-medium text-tx-primary">文件</span>
+          <span className="min-w-0 truncate text-[12px] font-medium text-tx-primary">{t("filesUi.sideTitle")}</span>
         </div>
         {/* 来源：统一文件池（本地附件 + 原图床文件）+ 远程文件（认证模型不同，保持独立入口） */}
-        <PanelSection label="来源">
+        <PanelSection label={t("filesUi.sourceLabel")}>
           <div className="space-y-0.5">
-            {([["all", FolderOpen, "本地文件"], ["remote", Cloud, "远程文件"]] as Array<[FilesSource, typeof FolderOpen, string]>).map(([key, Icon, label]) => (
+            {([["all", FolderOpen, "sourceAll"], ["remote", Cloud, "sourceRemote"]] as Array<[FilesSource, typeof FolderOpen, string]>).map(([key, Icon, labelKey]) => (
               <button
                 key={key}
                 type="button"
@@ -138,7 +138,7 @@ export default function FilesSidePanel() {
                 className={`flex h-8 w-full items-center gap-2 rounded-md px-2 text-[12px] transition-colors ${getFilesSource() === key ? "bg-[#e8efff] font-medium text-accent-primary dark:bg-accent-primary/15" : "text-tx-secondary hover:bg-app-hover"}`}
               >
                 <Icon size={14} className="shrink-0 opacity-80" />
-                <span className="min-w-0 flex-1 truncate text-left">{label}</span>
+                <span className="min-w-0 flex-1 truncate text-left">{t(`filesUi.${labelKey}`)}</span>
                 {/* 角标：统一文件总数（远程文件的条目数由面板自管，不在此统计） */}
                 {key === "all" && fileStats && (
                   <span className="tabular-nums text-tx-tertiary">{fileStats.total}</span>
@@ -148,19 +148,19 @@ export default function FilesSidePanel() {
           </div>
         </PanelSection>
         {getFilesSource() !== "remote" && (<>
-        <PanelSection label="分类">
+        <PanelSection label={t("filesUi.categoryLabel")}>
           <div className="space-y-0.5">
-            {([[ "all", Layers, "全部"], ["myUploads", Upload, "我的上传"], ["referenced", FileText, "文档引用"], ["unreferenced", Sparkles, "未引用"]] as Array<[string, typeof Layers, string]>).map(([key, Icon, label]) => (
+            {([[ "all", Layers, "categoryAll"], ["myUploads", Upload, "categoryMyUploads"], ["referenced", FileText, "categoryReferenced"], ["unreferenced", Sparkles, "categoryUnreferenced"]] as Array<[string, typeof Layers, string]>).map(([key, Icon, labelKey]) => (
               <button
                 key={key}
                 type="button"
                 aria-pressed={getFilesCategory() === key}
                 onClick={() => setFilesUi({ category: key })}
                 className={`flex h-8 w-full items-center gap-2 rounded-md px-2 text-[12px] transition-colors ${getFilesCategory() === key ? "bg-[#e8efff] font-medium text-accent-primary dark:bg-accent-primary/15" : "text-tx-secondary hover:bg-app-hover"}`}
-                title={key === "referenced" ? "被至少一篇笔记正文引用着的附件" : key === "unreferenced" ? "没被任何笔记正文引用的附件（手动上传的会显示盾牌，不会被自动清理）" : undefined}
+                title={key === "referenced" ? t("filesUi.referencedHint") : key === "unreferenced" ? t("filesUi.unreferencedHint") : undefined}
               >
                 <Icon size={14} className="shrink-0 opacity-80" />
-                <span className="min-w-0 flex-1 truncate text-left">{label}</span>
+                <span className="min-w-0 flex-1 truncate text-left">{t(`filesUi.${labelKey}`)}</span>
                 {fileStats && <span className="ml-auto tabular-nums text-tx-tertiary">{
                   key === "all" ? fileStats.total
                   : key === "myUploads" ? fileStats.myUploads?.total ?? 0
@@ -172,7 +172,7 @@ export default function FilesSidePanel() {
         </PanelSection>
         {/* 类型筛选：与回收站同一套「触发行 + 两列勾选弹层」（TypeFilterPopover），多选 */}
         <TypeFilterPopover
-          label="类型"
+          label={t("filesUi.typeLabel")}
           items={FILE_TYPE_CHIPS.map((chip) => ({
             key: chip.key,
             label: t(chip.label),
@@ -196,7 +196,7 @@ export default function FilesSidePanel() {
           totalCount={fileStats?.total}
         />
         {/* 分享状态：只看生效中（未关闭且未过期）的只读分享链接。 */}
-        <PanelSection label="分享状态">
+        <PanelSection label={t("filesUi.shareStatusLabel")}>
           <div className="flex flex-wrap gap-1 px-1">
             {FILE_SHARE_OPTIONS.map((opt) => (
               <button
@@ -205,45 +205,45 @@ export default function FilesSidePanel() {
                 aria-pressed={getFilesShare() === opt.value}
                 onClick={() => setFilesUi({ share: opt.value })}
                 className={`rounded-full border px-2 py-0.5 text-[11px] ${getFilesShare() === opt.value ? "border-[#b9cffc] bg-[#e8efff] text-accent-primary" : "border-app-border bg-app-bg text-tx-secondary hover:bg-app-hover"}`}
-                title={opt.value === "shared" ? fileStats ? `已分享 · ${fileStats.shared?.count ?? 0} 个` : undefined : undefined}
+                title={opt.value === "shared" && fileStats ? t("filesUi.sharedCountHint", { num: fileStats.shared?.count ?? 0 }) : undefined}
               >{t(opt.label)}</button>
             ))}
           </div>
         </PanelSection>
-        <PanelSection label="上传时间">
+        <PanelSection label={t("filesUi.timeLabel")}>
           <div className="flex flex-wrap gap-1 px-1">
-            {([["all", "全部"], ["today", "今天"], ["week", "近 7 天"], ["month", "近 30 天"]] as Array<[string, string]>).map(([key, label]) => (
+            {([["all", "timeAll"], ["today", "timeToday"], ["week", "timeWeek"], ["month", "timeMonth"]] as Array<[string, string]>).map(([key, labelKey]) => (
               <button
                 key={key}
                 type="button"
                 aria-pressed={getFilesTime() === key}
                 onClick={() => setFilesUi({ time: key })}
                 className={`rounded-full border px-2 py-0.5 text-[11px] ${getFilesTime() === key ? "border-[#b9cffc] bg-[#e8efff] text-accent-primary" : "border-app-border bg-app-bg text-tx-secondary hover:bg-app-hover"}`}
-              >{label}</button>
+              >{t(`filesUi.${labelKey}`)}</button>
             ))}
           </div>
         </PanelSection>
-        <PanelSection label="展示">
+        <PanelSection label={t("filesUi.displayLabel")}>
           <div className="grid grid-cols-2 gap-1 px-1">
-            {([[ "list", "列表"], ["grid", "网格"]] as Array<[FilesViewMode, string]>).map(([mode, label]) => (
+            {([[ "list", "viewList"], ["grid", "viewGrid"]] as Array<[FilesViewMode, string]>).map(([mode, labelKey]) => (
               <button
                 key={mode}
                 type="button"
                 aria-pressed={getFilesViewMode() === mode}
                 onClick={() => setFilesUi({ view: mode })}
                 className={`rounded-md border px-2 py-1 text-[11px] transition-colors ${getFilesViewMode() === mode ? "border-[#b9cffc] bg-[#e8efff] text-accent-primary" : "border-app-border bg-app-bg text-tx-secondary hover:bg-app-hover"}`}
-              >{label}</button>
+              >{t(`filesUi.${labelKey}`)}</button>
             ))}
           </div>
           <div className="mt-1 grid grid-cols-3 gap-1 px-1">
-            {([[ "flat", "扁平"], ["notebook", "按库"], ["folder", "按文件夹"]] as Array<[FilesGroupMode, string]>).map(([mode, label]) => (
+            {([[ "flat", "groupFlat"], ["notebook", "groupNotebook"], ["folder", "groupFolder"]] as Array<[FilesGroupMode, string]>).map(([mode, labelKey]) => (
               <button
                 key={mode}
                 type="button"
                 aria-pressed={getFilesGroupMode() === mode}
                 onClick={() => setFilesUi({ group: mode })}
                 className={`rounded-md border px-1 py-1 text-[11px] transition-colors ${getFilesGroupMode() === mode ? "border-[#b9cffc] bg-[#e8efff] text-accent-primary" : "border-app-border bg-app-bg text-tx-secondary hover:bg-app-hover"}`}
-              >{label}</button>
+              >{t(`filesUi.${labelKey}`)}</button>
             ))}
           </div>
         </PanelSection>
@@ -252,20 +252,20 @@ export default function FilesSidePanel() {
         {/* 存储：与「来源」同一套选中模型（radio 行 + 高亮），不再是一组无归属的筛选块。
             远程文件的筛选维度按此排列：存储 → 类型 → 排序 → 修改时间，与本地视图同构。 */}
         <PanelSection
-          label="存储"
+          label={t("filesUi.storageLabel")}
           extra={(
             <button
               type="button"
               className="text-[11px] text-accent-primary hover:underline"
               onClick={() => window.dispatchEvent(new Event("baseforge:remote-open-manager"))}
             >
-              管理
+              {t("filesUi.manage")}
             </button>
           )}
         >
           <div className="space-y-0.5">
             {remoteSources.length === 0 ? (
-              <p className="px-1 py-1 text-[11px] leading-4 text-tx-tertiary">还没有远程存储，点右上「管理」添加。</p>
+              <p className="px-1 py-1 text-[11px] leading-4 text-tx-tertiary">{t("filesUi.emptyRemoteHint")}</p>
             ) : null}
             {remoteSources.map((source) => {
               const active = getFilesRemoteSourceId() === source.id;
@@ -277,7 +277,7 @@ export default function FilesSidePanel() {
                   aria-pressed={active}
                   onClick={() => setFilesUi({ remoteSourceId: source.id })}
                   className={`flex h-8 w-full items-center gap-2 rounded-md px-2 text-[12px] transition-colors ${active ? "bg-[#e8efff] font-medium text-accent-primary dark:bg-accent-primary/15" : "text-tx-secondary hover:bg-app-hover"}`}
-                  title={source.type === "smb" ? "SMB / 局域网共享" : source.type === "webdav" ? "WebDAV" : "百度网盘（直连）"}
+                  title={source.type === "smb" ? t("filesUi.smbSourceHint") : source.type === "webdav" ? t("filesUi.sourceType.webdav") : t("filesUi.sourceType.baidu")}
                 >
                   <Icon size={14} className="shrink-0 opacity-80" />
                   <span className="min-w-0 flex-1 truncate text-left">{source.name}</span>
@@ -293,16 +293,16 @@ export default function FilesSidePanel() {
               className="flex h-8 w-full items-center gap-2 rounded-md px-2 text-[12px] text-tx-tertiary hover:bg-app-hover hover:text-accent-primary"
             >
               <Plus size={14} className="shrink-0 opacity-80" />
-              <span className="min-w-0 flex-1 truncate text-left">添加存储</span>
+              <span className="min-w-0 flex-1 truncate text-left">{t("filesUi.addStorage")}</span>
             </button>
           </div>
         </PanelSection>
         <TypeFilterPopover
-          label="类型"
+          label={t("filesUi.typeLabel")}
           // 首项显式给「全部」：TypeFilterPopover 把 items[0] 当重置项，
           // 不给的话「文档」会被当成全部，导致默认锁定且取消不掉。
           items={[
-            { key: "all", label: "全部", icon: <Layers size={12} /> },
+            { key: "all", label: t("filesUi.timeAll"), icon: <Layers size={12} /> },
             ...FILE_REMOTE_TYPE_CHIPS.map((chip) => ({
               key: chip.key,
               label: t(chip.label),
@@ -317,16 +317,16 @@ export default function FilesSidePanel() {
           multi
         />
         {/* 排序不放侧栏：主区工具栏右端已有排序入口，避免两处重复 */}
-        <PanelSection label="修改时间">
+        <PanelSection label={t("filesUi.modifiedTimeLabel")}>
           <div className="flex flex-wrap gap-1 px-1">
-            {([["all", "全部"], ["today", "今天"], ["week", "近 7 天"], ["month", "近 30 天"], ["older", "更早"]] as Array<[string, string]>).map(([key, label]) => (
+            {([["all", "timeAll"], ["today", "timeToday"], ["week", "timeWeek"], ["month", "timeMonth"], ["older", "timeOlder"]] as Array<[string, string]>).map(([key, labelKey]) => (
               <button
                 key={key}
                 type="button"
                 aria-pressed={getFilesRemoteTime() === key}
                 onClick={() => setFilesUi({ remoteTime: key })}
                 className={`rounded-full border px-2 py-0.5 text-[11px] ${getFilesRemoteTime() === key ? "border-[#b9cffc] bg-[#e8efff] text-accent-primary" : "border-app-border bg-app-bg text-tx-secondary hover:bg-app-hover"}`}
-              >{label}</button>
+              >{t(`filesUi.${labelKey}`)}</button>
             ))}
           </div>
         </PanelSection>

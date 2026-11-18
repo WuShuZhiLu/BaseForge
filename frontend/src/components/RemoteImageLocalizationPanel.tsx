@@ -46,7 +46,8 @@ export default function RemoteImageLocalizationPanel() {
   const { t, i18n } = useTranslation();
   const zh = i18n.language.toLowerCase().startsWith("zh");
   const tr = useCallback(
-    (key: string, chinese: string, english: string) => t(key, { defaultValue: zh ? chinese : english }),
+    (key: string, chinese: string, english: string) =>
+      t(`remoteImage:${key}`, { defaultValue: zh ? chinese : english }),
     [t, zh],
   );
 
@@ -171,7 +172,7 @@ export default function RemoteImageLocalizationPanel() {
   const handleScan = useCallback(async () => {
     const scope = buildScope();
     if (!scope) {
-      setError(tr("remoteImageLocalization.scopeRequired", "请选择要处理的笔记或笔记本", "Select notes or a notebook first"));
+      setError(tr("remoteImage.scopeRequired", "请选择要处理的笔记或笔记本", "Select notes or a notebook first"));
       return;
     }
     setBusy(true);
@@ -195,7 +196,7 @@ export default function RemoteImageLocalizationPanel() {
       const created = await remoteImageLocalizationApi.createJob(scope);
       setJob(created);
       setScan(null);
-      toast.success(tr("remoteImageLocalization.started", "网络图片本地化任务已启动", "Image localization job started"));
+      toast.success(tr("remoteImage.started", "网络图片本地化任务已启动", "Image localization job started"));
     } catch (startError) {
       setError(startError instanceof Error ? startError.message : String(startError));
     } finally {
@@ -222,7 +223,7 @@ export default function RemoteImageLocalizationPanel() {
     try {
       const retried = await remoteImageLocalizationApi.retryJob(job.id);
       setJob(retried);
-      toast.success(tr("remoteImageLocalization.retryStarted", "失败项重试任务已启动", "Retry job started"));
+      toast.success(tr("remoteImage.retryStarted", "失败项重试任务已启动", "Retry job started"));
     } catch (retryError) {
       setError(retryError instanceof Error ? retryError.message : String(retryError));
     } finally {
@@ -266,11 +267,11 @@ export default function RemoteImageLocalizationPanel() {
             <Image size={20} className="text-accent-primary" />
             <div>
               <h2 className="font-semibold text-tx-primary">
-                {tr("remoteImageLocalization.title", "网络图片本地化", "Remote image localization")}
+                {tr("remoteImage.title", "网络图片本地化", "Remote image localization")}
               </h2>
               <p className="text-xs text-tx-tertiary">
                 {tr(
-                  "remoteImageLocalization.subtitle",
+                  "remoteImage.subtitle",
                   "将历史笔记中的网络图片保存为 BaseForge 附件，失败时保留原链接",
                   "Save remote images as BaseForge attachments while preserving failed URLs",
                 )}
@@ -285,9 +286,9 @@ export default function RemoteImageLocalizationPanel() {
         <div className="overflow-y-auto p-4 md:p-5">
           <div className="mb-4 grid grid-cols-3 gap-2 rounded-lg bg-app-bg p-1">
             {([
-              ["current", tr("remoteImageLocalization.current", "当前笔记", "Current note"), FileText],
-              ["selected", tr("remoteImageLocalization.multiple", "选择多篇", "Select notes"), CheckCircle2],
-              ["notebook", tr("remoteImageLocalization.notebook", "整个笔记本", "Notebook"), Folder],
+              ["current", tr("remoteImage.current", "当前笔记", "Current note"), FileText],
+              ["selected", tr("remoteImage.multiple", "选择多篇", "Select notes"), CheckCircle2],
+              ["notebook", tr("remoteImage.notebook", "整个笔记本", "Notebook"), Folder],
             ] as const).map(([value, label, Icon]) => (
               <button
                 key={value}
@@ -307,12 +308,12 @@ export default function RemoteImageLocalizationPanel() {
             <div className="rounded-lg border border-app-border bg-app-bg p-3">
               {state.activeNote ? (
                 <>
-                  <div className="font-medium text-tx-primary">{state.activeNote.title || tr("common.untitled", "无标题笔记", "Untitled")}</div>
+                  <div className="font-medium text-tx-primary">{state.activeNote.title || t("common.untitledNote")}</div>
                   <div className="mt-1 text-xs text-tx-tertiary">ID: {state.activeNote.id} · v{state.activeNote.version}</div>
                 </>
               ) : (
                 <div className="text-sm text-tx-tertiary">
-                  {tr("remoteImageLocalization.noActiveNote", "当前没有打开笔记", "No note is currently open")}
+                  {tr("remoteImage.noActiveNote", "当前没有打开笔记", "No note is currently open")}
                 </div>
               )}
             </div>
@@ -325,13 +326,13 @@ export default function RemoteImageLocalizationPanel() {
                 <input
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
-                  placeholder={tr("remoteImageLocalization.searchNotes", "搜索笔记", "Search notes")}
+                  placeholder={tr("remoteImage.searchNotes", "搜索笔记", "Search notes")}
                   className="min-w-0 flex-1 bg-transparent text-sm text-tx-primary outline-none placeholder:text-tx-tertiary"
                 />
                 <button type="button" onClick={selectAllVisible} className="text-xs text-accent-primary hover:underline">
                   {visibleNotes.length > 0 && visibleNotes.every((note) => selectedIds.has(note.id))
-                    ? tr("remoteImageLocalization.deselectVisible", "取消当前结果", "Deselect visible")
-                    : tr("remoteImageLocalization.selectVisible", "选择当前结果", "Select visible")}
+                    ? tr("remoteImage.deselectVisible", "取消当前结果", "Deselect visible")
+                    : tr("remoteImage.selectVisible", "选择当前结果", "Select visible")}
                 </button>
               </div>
               <div className="max-h-52 overflow-y-auto p-1">
@@ -344,12 +345,12 @@ export default function RemoteImageLocalizationPanel() {
                 ))}
                 {visibleNotes.length === 0 && (
                   <div className="p-4 text-center text-sm text-tx-tertiary">
-                    {tr("remoteImageLocalization.noNotes", "没有可选择的笔记", "No notes available")}
+                    {tr("remoteImage.noNotes", "没有可选择的笔记", "No notes available")}
                   </div>
                 )}
               </div>
               <div className="border-t border-app-border px-3 py-2 text-xs text-tx-tertiary">
-                {tr("remoteImageLocalization.selectedCount", "已选择", "Selected")}: {selectedIds.size}
+                {tr("remoteImage.selectedCount", "已选择", "Selected")}: {selectedIds.size}
               </div>
             </div>
           )}
@@ -357,14 +358,14 @@ export default function RemoteImageLocalizationPanel() {
           {mode === "notebook" && (
             <div className="rounded-lg border border-app-border bg-app-bg p-3">
               <label className="mb-1 block text-xs text-tx-tertiary">
-                {tr("remoteImageLocalization.notebookScope", "包含该笔记本及全部子笔记本", "Includes this notebook and all descendants")}
+                {tr("remoteImage.notebookScope", "包含该笔记本及全部子笔记本", "Includes this notebook and all descendants")}
               </label>
               <select
                 value={notebookId}
                 onChange={(event) => setNotebookId(event.target.value)}
                 className="w-full rounded-md border border-app-border bg-app-elevated px-3 py-2 text-sm text-tx-primary outline-none focus:border-accent-primary"
               >
-                <option value="">{tr("remoteImageLocalization.chooseNotebook", "选择笔记本", "Choose a notebook")}</option>
+                <option value="">{tr("remoteImage.chooseNotebook", "选择笔记本", "Choose a notebook")}</option>
                 {state.notebooks.map((notebook) => (
                   <option key={notebook.id} value={notebook.id}>{notebook.name}</option>
                 ))}
@@ -375,11 +376,11 @@ export default function RemoteImageLocalizationPanel() {
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <Button onClick={handleScan} disabled={busy || isRemoteImageLocalizationJobActive(job)}>
               {busy && !job ? <Loader2 size={15} className="mr-1 animate-spin" /> : <Search size={15} className="mr-1" />}
-              {tr("remoteImageLocalization.scan", "扫描网络图片", "Scan images")}
+              {tr("remoteImage.scan", "扫描网络图片", "Scan images")}
             </Button>
             <span className="text-xs text-tx-tertiary">
               {tr(
-                "remoteImageLocalization.riskHint",
+                "remoteImage.riskHint",
                 "仅处理 HTTP/HTTPS 图片；写入前会重新检查权限和版本",
                 "Only HTTP/HTTPS images are processed; permission and version are rechecked before saving",
               )}
@@ -398,26 +399,26 @@ export default function RemoteImageLocalizationPanel() {
               <div className="mb-3 flex items-center justify-between gap-3">
                 <div>
                   <h3 className="font-medium text-tx-primary">
-                    {tr("remoteImageLocalization.scanResult", "扫描结果", "Scan result")}
+                    {tr("remoteImage.scanResult", "扫描结果", "Scan result")}
                   </h3>
                   <p className="text-xs text-tx-tertiary">
-                    {scan.notesWithRemoteImages} / {scan.noteCount} {tr("remoteImageLocalization.notesContainImages", "篇笔记包含网络图片", "notes contain remote images")}
+                    {scan.notesWithRemoteImages} / {scan.noteCount} {tr("remoteImage.notesContainImages", "篇笔记包含网络图片", "notes contain remote images")}
                   </p>
                 </div>
                 <Button onClick={handleStart} disabled={busy || scan.uniqueRemoteUrlCount === 0}>
                   {busy ? <Loader2 size={15} className="mr-1 animate-spin" /> : <Play size={15} className="mr-1" />}
-                  {tr("remoteImageLocalization.start", "开始本地化", "Start localization")}
+                  {tr("remoteImage.start", "开始本地化", "Start localization")}
                 </Button>
               </div>
               <div className="grid grid-cols-2 gap-2 text-sm md:grid-cols-4">
-                <Stat label={tr("remoteImageLocalization.notes", "笔记", "Notes")} value={scan.noteCount} />
-                <Stat label={tr("remoteImageLocalization.remoteRefs", "网络图片引用", "Remote references")} value={scan.remoteReferenceCount} />
-                <Stat label={tr("remoteImageLocalization.uniqueUrls", "唯一 URL", "Unique URLs")} value={scan.uniqueRemoteUrlCount} />
-                <Stat label={tr("remoteImageLocalization.skipped", "跳过笔记", "Skipped notes")} value={scan.skippedNoteCount} />
+                <Stat label={tr("remoteImage.notes", "笔记", "Notes")} value={scan.noteCount} />
+                <Stat label={tr("remoteImage.remoteRefs", "网络图片引用", "Remote references")} value={scan.remoteReferenceCount} />
+                <Stat label={tr("remoteImage.uniqueUrls", "唯一 URL", "Unique URLs")} value={scan.uniqueRemoteUrlCount} />
+                <Stat label={tr("remoteImage.skipped", "跳过笔记", "Skipped notes")} value={scan.skippedNoteCount} />
               </div>
               {scan.uniqueRemoteUrlCount === 0 && (
                 <div className="mt-3 text-sm text-tx-tertiary">
-                  {tr("remoteImageLocalization.nothingToDo", "没有需要本地化的网络图片", "No remote images need localization")}
+                  {tr("remoteImage.nothingToDo", "没有需要本地化的网络图片", "No remote images need localization")}
                 </div>
               )}
             </div>
@@ -434,7 +435,7 @@ export default function RemoteImageLocalizationPanel() {
                     {job.status}
                   </div>
                   <div className="mt-1 text-xs text-tx-tertiary">
-                    {job.currentNoteTitle || tr("remoteImageLocalization.waiting", "等待处理", "Waiting")}
+                    {job.currentNoteTitle || tr("remoteImage.waiting", "等待处理", "Waiting")}
                     {job.currentUrl ? ` · ${job.currentUrl}` : ""}
                   </div>
                 </div>
@@ -443,14 +444,14 @@ export default function RemoteImageLocalizationPanel() {
                     <Button variant="outline" onClick={handleCancel} disabled={busy || job.cancelRequested}>
                       <Square size={14} className="mr-1" />
                       {job.cancelRequested
-                        ? tr("remoteImageLocalization.cancelling", "正在取消", "Cancelling")
-                        : tr("remoteImageLocalization.cancel", "取消后续处理", "Cancel remaining")}
+                        ? tr("remoteImage.cancelling", "正在取消", "Cancelling")
+                        : tr("remoteImage.cancel", "取消后续处理", "Cancel remaining")}
                     </Button>
                   )}
                   {retryable && (
                     <Button variant="outline" onClick={handleRetry} disabled={busy}>
                       <RefreshCw size={14} className="mr-1" />
-                      {tr("remoteImageLocalization.retry", "重试失败项", "Retry failures")}
+                      {tr("remoteImage.retry", "重试失败项", "Retry failures")}
                     </Button>
                   )}
                 </div>
@@ -464,20 +465,20 @@ export default function RemoteImageLocalizationPanel() {
               </div>
 
               <div className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-4">
-                <Stat label={tr("remoteImageLocalization.updatedNotes", "已更新笔记", "Updated notes")} value={job.summary.updatedNotes} />
-                <Stat label={tr("remoteImageLocalization.localizedImages", "已替换引用", "Localized references")} value={job.summary.localizedReferences} />
-                <Stat label={tr("remoteImageLocalization.deduplicated", "附件去重", "Deduplicated")} value={job.summary.deduplicatedAttachments} />
-                <Stat label={tr("remoteImageLocalization.failures", "失败 URL", "Failed URLs")} value={job.summary.failedUrls} />
+                <Stat label={tr("remoteImage.updatedNotes", "已更新笔记", "Updated notes")} value={job.summary.updatedNotes} />
+                <Stat label={tr("remoteImage.localizedImages", "已替换引用", "Localized references")} value={job.summary.localizedReferences} />
+                <Stat label={tr("remoteImage.deduplicated", "附件去重", "Deduplicated")} value={job.summary.deduplicatedAttachments} />
+                <Stat label={tr("remoteImage.failures", "失败 URL", "Failed URLs")} value={job.summary.failedUrls} />
               </div>
               <div className="mt-2 text-xs text-tx-tertiary">
-                {tr("remoteImageLocalization.downloaded", "已下载", "Downloaded")}: {formatBytes(job.summary.downloadedBytes)} ·
-                {tr("remoteImageLocalization.reusedDownloads", "任务内复用", "Task download reuse")}: {job.summary.reusedDownloads}
+                {tr("remoteImage.downloaded", "已下载", "Downloaded")}: {formatBytes(job.summary.downloadedBytes)} ·
+                {tr("remoteImage.reusedDownloads", "任务内复用", "Task download reuse")}: {job.summary.reusedDownloads}
               </div>
 
               {job.failures.length > 0 && (
                 <details className="mt-3 rounded-md border border-amber-500/25 bg-amber-500/5 p-3">
                   <summary className="cursor-pointer text-sm font-medium text-amber-600">
-                    {tr("remoteImageLocalization.failureDetails", "失败与跳过明细", "Failure and skip details")} ({job.failures.length})
+                    {tr("remoteImage.failureDetails", "失败与跳过明细", "Failure and skip details")} ({job.failures.length})
                   </summary>
                   <div className="mt-2 max-h-48 space-y-2 overflow-y-auto">
                     {job.failures.map((failure, index) => (
@@ -509,14 +510,14 @@ export default function RemoteImageLocalizationPanel() {
           </span>
           <div className="min-w-0">
             <div className="flex items-center gap-2 text-sm font-medium text-zinc-700 dark:text-zinc-300">
-              {tr("remoteImageLocalization.trigger", "网络图片保护", "Protect remote images")}
+              {tr("remoteImage.trigger", "网络图片保护", "Protect remote images")}
               {job && isRemoteImageLocalizationJobActive(job) && (
-                <Loader2 size={13} className="animate-spin text-accent-primary" aria-label={tr("remoteImageLocalization.running", "任务进行中", "Job in progress")} />
+                <Loader2 size={13} className="animate-spin text-accent-primary" aria-label={tr("remoteImage.running", "任务进行中", "Job in progress")} />
               )}
             </div>
             <p className="mt-0.5 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
               {tr(
-                "remoteImageLocalization.settingsDesc",
+                "remoteImage.settingsDesc",
                 "将历史笔记中的网络图片保存为本地附件，避免原图失效",
                 "Save remote images as local attachments to prevent broken images",
               )}
@@ -525,8 +526,8 @@ export default function RemoteImageLocalizationPanel() {
         </div>
         <Button variant="outline" onClick={() => setOpen(true)} className="shrink-0 self-end sm:self-auto">
           {job && isRemoteImageLocalizationJobActive(job)
-            ? tr("remoteImageLocalization.viewProgress", "查看进度", "View progress")
-            : tr("remoteImageLocalization.openTool", "打开工具", "Open tool")}
+            ? tr("remoteImage.viewProgress", "查看进度", "View progress")
+            : tr("remoteImage.openTool", "打开工具", "Open tool")}
         </Button>
       </div>
       {typeof document !== "undefined" && panel ? createPortal(panel, document.body) : null}

@@ -23,6 +23,7 @@ import { sanitizeSvg } from "@/lib/sanitizeHtml";
 import { AlertTriangle, Loader2, Maximize2, Minus, Plus, RotateCcw, X, Copy, Download, Code } from "lucide-react";
 
 import { toast } from "@/lib/toast";
+import { useTranslation } from "react-i18next";
 interface MermaidViewProps {
   /** Mermaid 源码 */
   source: string;
@@ -46,6 +47,7 @@ const ZOOM_STEP = 0.2;
  *   - Esc 关闭，点击蒙层空白区域关闭（点击图本身不会关闭）
  */
 const MermaidLightbox: React.FC<{ svg: string; onClose: () => void }> = ({ svg, onClose }) => {
+  const { t } = useTranslation();
   const [scale, setScale] = useState(1);
   const [tx, setTx] = useState(0);
   const [ty, setTy] = useState(0);
@@ -134,7 +136,7 @@ const MermaidLightbox: React.FC<{ svg: string; onClose: () => void }> = ({ svg, 
       >
         <button
           className="p-1.5 rounded hover:bg-white/10 disabled:opacity-40"
-          title="缩小 ( - )"
+          title={t("editorImportUi:mermaidZoomOut")}
           disabled={scale <= ZOOM_MIN + 0.001}
           onClick={() => setScale((s) => Math.max(ZOOM_MIN, +(s - ZOOM_STEP).toFixed(2)))}
         >
@@ -143,7 +145,7 @@ const MermaidLightbox: React.FC<{ svg: string; onClose: () => void }> = ({ svg, 
         <span className="min-w-[3.5rem] text-center tabular-nums">{Math.round(scale * 100)}%</span>
         <button
           className="p-1.5 rounded hover:bg-white/10 disabled:opacity-40"
-          title="放大 ( + )"
+          title={t("editorImportUi:mermaidZoomIn")}
           disabled={scale >= ZOOM_MAX - 0.001}
           onClick={() => setScale((s) => Math.min(ZOOM_MAX, +(s + ZOOM_STEP).toFixed(2)))}
         >
@@ -152,14 +154,14 @@ const MermaidLightbox: React.FC<{ svg: string; onClose: () => void }> = ({ svg, 
         <div className="w-px h-4 bg-white/15 mx-1" />
         <button
           className="p-1.5 rounded hover:bg-white/10"
-          title="复位 ( 0 )"
+          title={t("editorImportUi:mermaidZoomReset")}
           onClick={reset}
         >
           <RotateCcw size={14} />
         </button>
         <button
           className="p-1.5 rounded hover:bg-white/10"
-          title="关闭 ( Esc )"
+          title={t("editorImportUi:mermaidCloseTitle")}
           onClick={onClose}
         >
           <X size={14} />
@@ -168,7 +170,7 @@ const MermaidLightbox: React.FC<{ svg: string; onClose: () => void }> = ({ svg, 
 
       {/* 底部提示 */}
       <div className="absolute bottom-4 left-1/2 -translate-x-1/2 text-[11px] text-white/60 pointer-events-none">
-        滚轮缩放 · 拖拽平移 · 双击复位 · Esc 关闭
+        {t("editorImportUi:mermaidLightboxHint")}
       </div>
 
       {/* 舞台：承接缩放 / 拖拽 */}
@@ -207,6 +209,7 @@ export const MermaidView: React.FC<MermaidViewProps> = ({
   showSourceOnError = true,
   className,
 }) => {
+  const { t } = useTranslation();
   const [svg, setSvg] = useState<string>("");
   const [error, setError] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(true);
@@ -263,7 +266,7 @@ export const MermaidView: React.FC<MermaidViewProps> = ({
     return (
       <div className={`mermaid-view-loading flex items-center justify-center py-8 text-tx-tertiary ${className ?? ""}`}>
         <Loader2 size={16} className="animate-spin mr-2" />
-        <span className="text-xs">渲染流程图...</span>
+        <span className="text-xs">{t("editorImportUi:mermaidRendering")}</span>
       </div>
     );
   }
@@ -274,14 +277,14 @@ export const MermaidView: React.FC<MermaidViewProps> = ({
         <div className="flex items-start gap-2 text-red-600 dark:text-red-300 text-xs">
           <AlertTriangle size={14} className="mt-0.5 shrink-0" />
           <div className="flex-1 min-w-0">
-            <div className="font-medium">Mermaid 语法错误</div>
+            <div className="font-medium">{t("slash.mermaidSyntaxError")}</div>
             <div className="mt-1 break-words whitespace-pre-wrap opacity-90">{error}</div>
           </div>
         </div>
         {showSourceOnError && (
           <>
             <details className="mt-2">
-              <summary className="text-[11px] cursor-pointer text-tx-tertiary">查看源码</summary>
+              <summary className="text-[11px] cursor-pointer text-tx-tertiary">{t("editorImportUi:mermaidViewSource")}</summary>
               <pre className="mt-1 text-[11px] font-mono whitespace-pre-wrap break-words text-tx-secondary opacity-90">
                 {source}
               </pre>
@@ -290,11 +293,11 @@ export const MermaidView: React.FC<MermaidViewProps> = ({
               type="button"
               className="mt-2 flex items-center gap-1 px-2 py-1 rounded text-[11px] text-tx-tertiary hover:text-tx-secondary hover:bg-app-hover transition-colors"
               onClick={() => {
-                navigator.clipboard.writeText(source).then(() => toast.success("已复制源码")).catch(() => {});
+                navigator.clipboard.writeText(source).then(() => toast.success(t("editorImportUi:mermaidSourceCopied"))).catch(() => {});
               }}
             >
               <Copy size={11} />
-              复制源码
+              {t("editorUi.copySource")}
             </button>
           </>
         )}
@@ -312,10 +315,10 @@ export const MermaidView: React.FC<MermaidViewProps> = ({
           <button
             type="button"
             className="p-1.5 rounded-md bg-app-surface/85 border border-app-border text-tx-secondary hover:text-tx-primary hover:bg-app-hover shadow-sm"
-            title="复制源码"
+            title={t("editorUi.copySource")}
             onClick={(e) => {
               e.preventDefault(); e.stopPropagation();
-              navigator.clipboard.writeText(source).then(() => toast.success("已复制源码")).catch(() => {});
+              navigator.clipboard.writeText(source).then(() => toast.success(t("editorImportUi:mermaidSourceCopied"))).catch(() => {});
             }}
             onMouseDown={(e) => e.stopPropagation()}
             onPointerDown={(e) => e.stopPropagation()}
@@ -325,10 +328,10 @@ export const MermaidView: React.FC<MermaidViewProps> = ({
           <button
             type="button"
             className="p-1.5 rounded-md bg-app-surface/85 border border-app-border text-tx-secondary hover:text-tx-primary hover:bg-app-hover shadow-sm"
-            title="复制 SVG"
+            title={t("slash.mermaidCopySvg")}
             onClick={(e) => {
               e.preventDefault(); e.stopPropagation();
-              navigator.clipboard.writeText(svg).then(() => toast.success("已复制 SVG")).catch(() => {});
+              navigator.clipboard.writeText(svg).then(() => toast.success(t("editorImportUi:mermaidSvgCopied"))).catch(() => {});
             }}
             onMouseDown={(e) => e.stopPropagation()}
             onPointerDown={(e) => e.stopPropagation()}
@@ -338,7 +341,7 @@ export const MermaidView: React.FC<MermaidViewProps> = ({
           <button
             type="button"
             className="p-1.5 rounded-md bg-app-surface/85 border border-app-border text-tx-secondary hover:text-tx-primary hover:bg-app-hover shadow-sm"
-            title="下载 SVG"
+            title={t("slash.mermaidDownloadSvg")}
             onClick={(e) => {
               e.preventDefault(); e.stopPropagation();
               const blob = new Blob([svg], { type: "image/svg+xml" });
@@ -355,7 +358,7 @@ export const MermaidView: React.FC<MermaidViewProps> = ({
           <button
             type="button"
             className="p-1.5 rounded-md bg-app-surface/85 border border-app-border text-tx-secondary hover:text-tx-primary hover:bg-app-hover shadow-sm"
-            title="放大预览"
+            title={t("editorImportUi:mermaidPreviewFull")}
             onClick={(e) => {
               e.preventDefault(); e.stopPropagation();
               setPreviewOpen(true);

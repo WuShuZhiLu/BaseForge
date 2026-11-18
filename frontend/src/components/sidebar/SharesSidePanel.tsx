@@ -1,5 +1,6 @@
 import { BookOpen, Circle, EyeOff, FileText, Ghost, Layers, Magnet, Paperclip, Unlock } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useTranslation } from "react-i18next";
 
 import { PublicOriginRiskControl } from "@/components/PublicOriginRiskControl";
 import { PanelSection } from "@/components/sidebar/SidebarPanelPrimitives";
@@ -67,6 +68,7 @@ function shareDot(className: string) {
  * 主区不重复渲染分类，两侧共用 features/shares/shareCenterUi 里的筛选状态。
  */
 export default function SharesSidePanel() {
+  const { t } = useTranslation();
   const actions = useAppActions();
   const [counts, setCounts] = useState<ShareCenterCounts | null>(null);
   const [bareCount, setBareCount] = useState(0);
@@ -108,18 +110,18 @@ export default function SharesSidePanel() {
 
   return (
     <div className="sbx-view">
-      <PanelSection label="状态">
+      <PanelSection label={t("sidebarShareUi.statusSectionLabel")}>
         <div className="space-y-0.5">
-          <ShareCategoryRow active={group === "all"} icon={<Layers size={12} />} label="全部" count={counts?.total ?? 0} onClick={() => pick({ group: "all" })} />
-          <ShareCategoryRow active={group === "active"} icon={shareDot("text-emerald-500")} label="生效中" count={counts?.groups.active ?? 0} onClick={() => pick({ group: "active" })} />
-          <ShareCategoryRow active={group === "attention"} icon={shareDot("text-amber-500")} label="需要处理" count={counts?.groups.attention ?? 0}
+          <ShareCategoryRow active={group === "all"} icon={<Layers size={12} />} label={t("sidebarShareUi.allLabel")} count={counts?.total ?? 0} onClick={() => pick({ group: "all" })} />
+          <ShareCategoryRow active={group === "active"} icon={shareDot("text-emerald-500")} label={t("sidebarShareUi.groupActive")} count={counts?.groups.active ?? 0} onClick={() => pick({ group: "active" })} />
+          <ShareCategoryRow active={group === "attention"} icon={shareDot("text-amber-500")} label={t("sidebarShareUi.groupAttention")} count={counts?.groups.attention ?? 0}
             tone={(counts?.groups.attention ?? 0) > 0 ? "text-amber-600 dark:text-amber-300" : undefined}
             onClick={() => pick({ group: "attention" })} />
-          <ShareCategoryRow active={group === "disabled"} icon={shareDot("text-tx-tertiary")} label="已停用" count={counts?.groups.disabled ?? 0} onClick={() => pick({ group: "disabled" })} />
+          <ShareCategoryRow active={group === "disabled"} icon={shareDot("text-tx-tertiary")} label={t("sidebarShareUi.groupDisabled")} count={counts?.groups.disabled ?? 0} onClick={() => pick({ group: "disabled" })} />
         </div>
       </PanelSection>
 
-      <PanelSection label="分享设置">
+      <PanelSection label={t("sidebarShareUi.settingsSectionLabel")}>
         <div className="space-y-0.5">
           {SHARE_QUICK_CHIPS.map((chip) => (
             <button
@@ -135,14 +137,14 @@ export default function SharesSidePanel() {
         </div>
       </PanelSection>
 
-      <PanelSection label="对象类型">
+      <PanelSection label={t("sidebarShareUi.objectTypeSectionLabel")}>
         <div className="space-y-1">
-          {([["note", "笔记链接", <FileText key="note" size={12} />], ["file", "文件链接", <Paperclip key="file" size={12} />], ["notebook", "目录 / 知识库", <BookOpen key="notebook" size={12} />]] as Array<[ShareCenterObjectKind, string, React.ReactNode]>).map(([kind, label, icon]) => (
+          {([["note", "sidebarShareUi.objectNote", <FileText key="note" size={12} />], ["file", "sidebarShareUi.objectFile", <Paperclip key="file" size={12} />], ["notebook", "sidebarShareUi.objectNotebook", <BookOpen key="notebook" size={12} />]] as Array<[ShareCenterObjectKind, string, React.ReactNode]>).map(([kind, labelKey, icon]) => (
             <ShareCategoryRow
               key={kind}
               active={objectKind === kind}
               icon={icon}
-              label={label}
+              label={t(labelKey)}
               count={counts?.objects[kind] ?? 0}
               onClick={() => pick({ objectKind: objectKind === kind ? "all" : kind })}
             />
@@ -150,7 +152,7 @@ export default function SharesSidePanel() {
         </div>
       </PanelSection>
 
-      <PanelSection label="风险">
+      <PanelSection label={t("sidebarShareUi.riskSectionLabel")}>
         <div className="space-y-0.5">
           {(["open_ended", "orphan", "unused"] as ShareCenterRisk[]).map((value) => (
             <ShareCategoryRow
@@ -177,14 +179,13 @@ export default function SharesSidePanel() {
 
       <div className="border-b border-app-border px-2 py-1.5">
         <div className="rounded-lg border border-amber-500/40 bg-amber-500/[0.08] p-2.5 text-[11px] leading-5 text-amber-800 dark:text-amber-200">
-          <p className="flex items-center gap-1.5 font-medium"><Magnet size={12} className="shrink-0" />附件裸直链不是「私有地址」</p>
+          <p className="flex items-center gap-1.5 font-medium"><Magnet size={12} className="shrink-0" />{t("sidebarShareUi.bareLinkNoticeTitle")}</p>
           <p className="mt-1">
-            笔记里插入的图片/文件本身就有 <code>/api/attachments/&lt;id&gt;</code> 免登录直链：
-            知道地址即可永久访问，既不计数也无法撤销（设计上要保留，否则笔记里的图会裂）。
+            {t("sidebarShareUi.bareLinkNoticeBody1")} <code>/api/attachments/&lt;id&gt;</code> {t("sidebarShareUi.bareLinkNoticeBody2")}
           </p>
           <button type="button" onClick={() => actions.openToolTab("files")} className="mt-1 text-accent-primary underline-offset-4 hover:underline">
             {/* 数字与上方徽标同一个表达式，两处永远一致 */}
-            查看这 {counts?.risks.bare ?? bareCount} 个文件 →
+            {t("sidebarShareUi.bareLinkViewFiles", { num: counts?.risks.bare ?? bareCount })} →
           </button>
         </div>
       </div>
@@ -195,7 +196,7 @@ export default function SharesSidePanel() {
 
       {loading && (
         <div className="sbx-foot-row">
-          <span className="sbx-foot-tip">加载中…</span>
+          <span className="sbx-foot-tip">{t("sidebarShareUi.loadingLabel")}</span>
         </div>
       )}
     </div>

@@ -312,9 +312,11 @@ describe("release i18n coverage", () => {
   });
 
   it("defines every literal translation key used by the frontend", () => {
+    // i18next 官方 "ns:key" 语法（如 t("editorImportUi:xxx")）在资源树里等价于 "ns.key"。
+    const normalize = (key: string) => key.replace(":", ".");
     const keys = literalTranslationKeys(join(process.cwd(), "src"));
-    expect(keys.filter((key) => getPath(zh, key) === undefined)).toEqual([]);
-    expect(keys.filter((key) => getPath(en, key) === undefined)).toEqual([]);
+    expect(keys.filter((key) => getPath(zh, normalize(key)) === undefined)).toEqual([]);
+    expect(keys.filter((key) => getPath(en, normalize(key)) === undefined)).toEqual([]);
   });
 
   it.each(criticalNamespaces)("keeps %s key and interpolation parity", (namespace) => {

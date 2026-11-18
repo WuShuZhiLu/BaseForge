@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Trash2 } from "lucide-react";
 import type { PmItemTypeConfig, PmProject } from "@/types";
 import { api } from "@/lib/api";
@@ -27,12 +28,13 @@ export default function PmSettingsPage({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [savedFlash, setSavedFlash] = useState(false);
+  const { t } = useTranslation();
 
   const PM_COLORS = ["#3b82f6", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6"];
 
   const save = async () => {
     if (!name.trim()) {
-      setError("项目名称不能为空");
+      setError(t("pmUi.projectNameRequired"));
       return;
     }
     setBusy(true);
@@ -43,7 +45,7 @@ export default function PmSettingsPage({
       setSavedFlash(true);
       window.setTimeout(() => setSavedFlash(false), 1600);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "保存失败");
+      setError(err instanceof Error ? err.message : t("pmUi.saveFailed"));
     } finally {
       setBusy(false);
     }
@@ -52,24 +54,24 @@ export default function PmSettingsPage({
   return (
     <div className="mx-auto max-w-[720px] p-4 pb-10">
       <div className="rounded-xl border border-app-border bg-app-elevated/60 p-4">
-        <p className="mb-3 text-[12.5px] font-semibold text-tx-primary">基本信息</p>
+        <p className="mb-3 text-[12.5px] font-semibold text-tx-primary">{t("pmUi.basicInfo")}</p>
         <div className="space-y-2">
           <input
             className="h-8 w-full max-w-[420px] rounded-lg border border-zinc-200 bg-transparent px-2 text-xs dark:border-zinc-700"
-            placeholder="项目名称"
+            placeholder={t("pmUi.projectNamePlaceholder")}
             value={name}
             maxLength={120}
             onChange={(e) => setName(e.target.value)}
           />
           <textarea
             className="block min-h-16 w-full max-w-[420px] resize-y rounded-lg border border-zinc-200 bg-transparent p-2 text-xs dark:border-zinc-700"
-            placeholder="项目描述（可选）"
+            placeholder={t("pmUi.projectDescPlaceholder")}
             value={description}
             maxLength={2000}
             onChange={(e) => setDescription(e.target.value)}
           />
           <div className="flex items-center gap-1.5">
-            <span className="text-[10px] text-zinc-400">颜色</span>
+            <span className="text-[10px] text-zinc-400">{t("pmUi.color")}</span>
             {PM_COLORS.map((c) => (
               <button
                 key={c}
@@ -84,12 +86,12 @@ export default function PmSettingsPage({
       </div>
 
       <div className="rounded-xl border border-app-border bg-app-elevated/60 p-4">
-        <p className="mb-3 text-[12.5px] font-semibold text-tx-primary">工单类型管理</p>
+        <p className="mb-3 text-[12.5px] font-semibold text-tx-primary">{t("pmUi.itemTypesManagement")}</p>
         <PmTypeSettings typeConfig={typeConfig} usedCounts={usedTypeCounts} onChange={setTypeConfig} />
       </div>
 
       {error ? <p className="rounded-md bg-red-500/10 px-2.5 py-1.5 text-[11.5px] text-red-500">{error}</p> : null}
-      {savedFlash ? <p className="text-[11px] text-emerald-500">已保存</p> : null}
+      {savedFlash ? <p className="text-[11px] text-emerald-500">{t("pmUi.savedFlash")}</p> : null}
 
       <div className="mt-3 flex items-center gap-2">
         <button
@@ -98,14 +100,14 @@ export default function PmSettingsPage({
           className="rounded-lg bg-accent-primary px-3.5 py-1.5 text-xs font-medium text-white hover:opacity-90 disabled:opacity-50"
           onClick={() => void save()}
         >
-          {busy ? "保存中…" : "保存设置"}
+          {busy ? t("pmUi.saving") : t("pmUi.saveSettings")}
         </button>
         <button
           type="button"
           className="flex items-center gap-1 rounded-lg border border-zinc-200 px-3 py-1.5 text-xs text-red-500 hover:bg-red-500/5 dark:border-zinc-700"
           onClick={() => onDeleteRequest(project)}
         >
-          <Trash2 size={12} /> 删除项目
+          <Trash2 size={12} /> {t("pmUi.deleteProject")}
         </button>
       </div>
     </div>

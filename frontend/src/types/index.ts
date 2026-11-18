@@ -141,14 +141,14 @@ export interface WorkspaceFeatures {
 /** 功能开关的稳定排序 + 展示元信息，UI 渲染列表用。 */
 export const WORKSPACE_FEATURE_META: Array<{
   key: keyof WorkspaceFeatures;
-  label: string;
-  description: string;
+  labelKey: string;
+  descriptionKey: string;
 }> = [
-  { key: "notes", label: "笔记", description: "笔记本、正文、标签等核心功能" },
-  { key: "tasks", label: "待办", description: "任务清单与看板" },
-  { key: "mindmaps", label: "思维导图", description: "节点式思维导图" },
-  { key: "files", label: "文件", description: "独立文件存储" },
-  { key: "favorites", label: "收藏", description: "快速收藏的笔记集合" },
+  { key: "notes", labelKey: "taskMiscUi.featureNotes", descriptionKey: "taskMiscUi.featureNotesDesc" },
+  { key: "tasks", labelKey: "taskMiscUi.featureTasks", descriptionKey: "taskMiscUi.featureTasksDesc" },
+  { key: "mindmaps", labelKey: "taskMiscUi.featureMindmaps", descriptionKey: "taskMiscUi.featureMindmapsDesc" },
+  { key: "files", labelKey: "taskMiscUi.featureFiles", descriptionKey: "taskMiscUi.featureFilesDesc" },
+  { key: "favorites", labelKey: "taskMiscUi.featureFavorites", descriptionKey: "taskMiscUi.featureFavoritesDesc" },
 ];
 
 export interface Notebook {
@@ -300,14 +300,16 @@ export interface RemoteSourcePublic {
 // ========== 项目管理插件（pm） ==========
 export interface PmItemTypeConfig {
   key: string;
-  label: string;
+  /** 自定义类型时是用户输入的名称；内置默认类型用 labelKey */
+  label?: string;
+  labelKey?: string;
   color?: string;
 }
 
 export const DEFAULT_PM_TYPE_CONFIG: PmItemTypeConfig[] = [
-  { key: "requirement", label: "需求", color: "#0ea5e9" },
-  { key: "task", label: "任务", color: "#10b981" },
-  { key: "bug", label: "缺陷", color: "#ef4444" },
+  { key: "requirement", labelKey: "pmUi.type.requirement", color: "#0ea5e9" },
+  { key: "task", labelKey: "pmUi.type.task", color: "#10b981" },
+  { key: "bug", labelKey: "pmUi.type.bug", color: "#ef4444" },
 ];
 
 export interface PmProject {

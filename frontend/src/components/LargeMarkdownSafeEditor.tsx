@@ -680,7 +680,7 @@ const LargeMarkdownSafeEditor = forwardRef<
               )}
             >
               <Code2 size={12} />
-              {t("markdown.source", { defaultValue: "源代码" })}
+              {t("markdown.largeDocument.sourceMode")}
             </button>
             <button
               type="button"
@@ -692,7 +692,7 @@ const LargeMarkdownSafeEditor = forwardRef<
               )}
             >
               <Eye size={12} />
-              {t("markdown.preview.title", { defaultValue: "预览" })}
+              {t("markdown.view.preview")}
             </button>
           </div>
         </div>

@@ -13,6 +13,8 @@
  * 设计：照搬 VersionHistoryPanel 的居中弹窗模式，与其他笔记面板交互一致。
  */
 import React, { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import i18n from "i18next";
 import { motion } from "framer-motion";
 import {
   X,
@@ -48,13 +50,13 @@ interface Props {
 
 type CategoryKey = "all" | "image" | "doc" | "video" | "audio" | "other";
 
-const CATEGORIES: { key: CategoryKey; label: string }[] = [
-  { key: "all", label: "全部" },
-  { key: "image", label: "图片" },
-  { key: "doc", label: "文档" },
-  { key: "video", label: "视频" },
-  { key: "audio", label: "音频" },
-  { key: "other", label: "其他" },
+const CATEGORIES: { key: CategoryKey; labelKey: string }[] = [
+  { key: "all", labelKey: "sidebarShareUi.attachmentsCatAll" },
+  { key: "image", labelKey: "sidebarShareUi.attachmentsCatImage" },
+  { key: "doc", labelKey: "sidebarShareUi.attachmentsCatDoc" },
+  { key: "video", labelKey: "sidebarShareUi.attachmentsCatVideo" },
+  { key: "audio", labelKey: "sidebarShareUi.attachmentsCatAudio" },
+  { key: "other", labelKey: "sidebarShareUi.attachmentsCatOther" },
 ];
 
 // ---------------------------------------------------------------------------
@@ -83,7 +85,7 @@ function formatTime(iso: string): string {
     d.getMonth() === now.getMonth() &&
     d.getDate() === now.getDate();
   if (sameDay) {
-    return `今天 ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+    return i18n.t("sidebarShareUi.timeToday", { time: `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}` });
   }
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
@@ -138,6 +140,7 @@ function iconFor(item: FileItem) {
 // ---------------------------------------------------------------------------
 
 export default function NoteAttachmentsPanel({ noteId, noteTitle, onClose }: Props) {
+  const { t } = useTranslation();
   const [items, setItems] = useState<FileItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchInput, setSearchInput] = useState("");
@@ -157,7 +160,7 @@ export default function NoteAttachmentsPanel({ noteId, noteTitle, onClose }: Pro
       .catch((err: any) => {
         if (cancelled) return;
         console.error("[NoteAttachmentsPanel] load failed:", err);
-        toast.error(err?.message || "加载笔记附件失败");
+        toast.error(err?.message || t("sidebarShareUi.loadAttachmentsFailed"));
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -199,9 +202,9 @@ export default function NoteAttachmentsPanel({ noteId, noteTitle, onClose }: Pro
       await copyText(item.url);
       setCopiedId(item.id);
       setTimeout(() => setCopiedId((cur) => (cur === item.id ? null : cur)), 1800);
-      toast.success("相对链接已复制");
+      toast.success(t("sidebarShareUi.relativeLinkCopied"));
     } catch {
-      toast.error("复制失败");
+      toast.error(t("sidebarShareUi.copyFailed"));
     }
   };
 
@@ -237,9 +240,9 @@ export default function NoteAttachmentsPanel({ noteId, noteTitle, onClose }: Pro
                 <Paperclip size={16} className="text-amber-500" />
               </div>
               <div className="min-w-0">
-                <h2 className="text-sm font-semibold text-tx-primary">附件目录</h2>
+                <h2 className="text-sm font-semibold text-tx-primary">{t("sidebarShareUi.attachmentsTitle")}</h2>
                 <p className="text-[11px] text-tx-tertiary truncate">
-                  {noteTitle} · 共 {items.length} 个附件
+                  {t("sidebarShareUi.attachmentCount", { noteTitle, num: items.length })}
                 </p>
               </div>
             </div>
@@ -261,7 +264,7 @@ export default function NoteAttachmentsPanel({ noteId, noteTitle, onClose }: Pro
               <Input
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
-                placeholder="搜索文件名…"
+                placeholder={t("sidebarShareUi.searchFilenamePlaceholder")}
                 className="h-7 pl-7 text-xs"
               />
             </div>
@@ -283,7 +286,7 @@ export default function NoteAttachmentsPanel({ noteId, noteTitle, onClose }: Pro
                       dim && !active && "opacity-50",
                     )}
                   >
-                    <span>{c.label}</span>
+                    <span>{t(c.labelKey)}</span>
                     <span
                       className={cn(
                         "text-[10px]",
@@ -309,13 +312,13 @@ export default function NoteAttachmentsPanel({ noteId, noteTitle, onClose }: Pro
                 <Paperclip size={28} className="mx-auto mb-2 text-tx-tertiary/30" />
                 <p className="text-xs text-tx-tertiary">
                   {items.length === 0
-                    ? "本笔记还没有附件"
-                    : "没有匹配的附件"}
+                    ? t("sidebarShareUi.emptyNoAttachments")
+                    : t("sidebarShareUi.emptyNoMatch")}
                 </p>
                 <p className="text-[10px] text-tx-tertiary/60 mt-0.5">
                   {items.length === 0
-                    ? "粘贴图片、拖拽文件或上传文件后会自动出现在这里"
-                    : "试试调整搜索词或分类"}
+                    ? t("sidebarShareUi.emptyNoAttachmentsHint")
+                    : t("sidebarShareUi.emptyNoMatchHint")}
                 </p>
               </div>
             ) : (
@@ -369,7 +372,7 @@ export default function NoteAttachmentsPanel({ noteId, noteTitle, onClose }: Pro
                           variant="ghost"
                           size="icon"
                           className="h-7 w-7"
-                          title="复制笔记内链接"
+                          title={t("sidebarShareUi.copyNoteLinkTitle")}
                           onClick={() => handleCopyLink(item)}
                         >
                           {copiedId === item.id ? (
@@ -382,7 +385,7 @@ export default function NoteAttachmentsPanel({ noteId, noteTitle, onClose }: Pro
                           variant="ghost"
                           size="icon"
                           className="h-7 w-7"
-                          title="详情"
+                          title={t("sidebarShareUi.detailTitle")}
                           onClick={() => setDetailId(item.id)}
                         >
                           <ExternalLink size={13} />

@@ -18,6 +18,7 @@
  */
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { createPortal } from "react-dom";
 import { NodeViewWrapper, NodeViewContent, NodeViewProps } from "@tiptap/react";
 import { Palette } from "lucide-react";
@@ -33,6 +34,7 @@ const SWATCH_SIZE = 26;
 const SWATCH_GAP = 6;
 
 export function CalloutNodeView({ node, updateAttributes, editor }: NodeViewProps) {
+  const { t } = useTranslation();
   const type = (node.attrs.type as CalloutType) || "blue";
   const editable = editor?.isEditable ?? true;
 
@@ -173,8 +175,8 @@ export function CalloutNodeView({ node, updateAttributes, editor }: NodeViewProp
                       height: SWATCH_SIZE,
                       backgroundColor: m.swatch,
                     }}
-                    title={m.label}
-                    aria-label={m.label}
+                    title={t(m.labelKey)}
+                    aria-label={t(m.labelKey)}
                     aria-pressed={active}
                   >
                     {active && (

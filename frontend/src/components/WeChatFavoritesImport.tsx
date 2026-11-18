@@ -31,21 +31,22 @@ type Phase = "idle" | "scanning" | "ready" | "importing" | "done" | "error";
 const WECHAT_DATA_ANALYSIS_RELEASE_URL = "https://github.com/LifeArchiveProject/WeChatDataAnalysis/releases/latest";
 const WECHAT_FAVORITES_TUTORIAL_URL = `${PROJECT_DOCS_BASE_URL}/tutorials/wechat-favorites-import.md`;
 
-const TYPE_LABELS: Record<string, { zh: string; en: string }> = {
-  text: { zh: "文本", en: "Text" },
-  image: { zh: "图片", en: "Images" },
-  voice: { zh: "语音", en: "Voice" },
-  video: { zh: "视频", en: "Video" },
-  link: { zh: "链接", en: "Links" },
-  location: { zh: "位置", en: "Locations" },
-  music: { zh: "音乐", en: "Music" },
-  file: { zh: "文件", en: "Files" },
-  chatHistory: { zh: "聊天记录", en: "Chat history" },
-  product: { zh: "商品", en: "Products" },
-  note: { zh: "笔记", en: "Notes" },
-  channels: { zh: "视频号", en: "Channels" },
-  emoji: { zh: "表情", en: "Emoji" },
-  other: { zh: "其他", en: "Other" },
+// 存 editorImportUi ns 下的 key，渲染处用 t() 取译文（模块级常量不能存译文）。
+const TYPE_LABEL_KEYS: Record<string, string> = {
+  text: "favoriteTypeText",
+  image: "favoriteTypeImage",
+  voice: "favoriteTypeVoice",
+  video: "favoriteTypeVideo",
+  link: "favoriteTypeLink",
+  location: "favoriteTypeLocation",
+  music: "favoriteTypeMusic",
+  file: "favoriteTypeFile",
+  chatHistory: "favoriteTypeChatHistory",
+  product: "favoriteTypeProduct",
+  note: "favoriteTypeNote",
+  channels: "favoriteTypeChannels",
+  emoji: "favoriteTypeEmoji",
+  other: "favoriteTypeOther",
 };
 
 function formatBytes(bytes: number): string {
@@ -66,7 +67,7 @@ const DEFAULT_CONFIG: WeChatFavoritesImportConfig = {
 };
 
 export default function WeChatFavoritesImport() {
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const zh = i18n.language.toLowerCase().startsWith("zh");
   const actions = useAppActions();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -425,7 +426,8 @@ export default function WeChatFavoritesImport() {
                   <div className="flex flex-wrap gap-2">
                     {typeEntries.map(([type, count]) => {
                       const checked = config.selectedTypes.includes(type);
-                      const label = TYPE_LABELS[type]?.[zh ? "zh" : "en"] || type;
+                      const labelKey = TYPE_LABEL_KEYS[type];
+                      const label = labelKey ? t(`editorImportUi:${labelKey}`) : type;
                       return (
                         <button
                           type="button"

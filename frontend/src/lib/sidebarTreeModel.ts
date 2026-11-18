@@ -16,13 +16,14 @@ import type { KnowledgeTreeSortMode } from "@/lib/knowledgeTreeSort";
 export type FilterScope = "all" | "notebook" | "document" | "folder" | "favorite" | "tag";
 export const FILTER_SCOPE_VALUES: FilterScope[] = ["all", "notebook", "document", "folder", "favorite", "tag"];
 /** 搜索结果面板内置的类型筛选（chips） */
-export const FILTER_SCOPE_OPTIONS: Array<{ value: FilterScope; label: string }> = [
-  { value: "all", label: "全部" },
-  { value: "notebook", label: "知识库" },
-  { value: "document", label: "文档" },
-  { value: "folder", label: "文件夹" },
-  { value: "favorite", label: "收藏" },
-  { value: "tag", label: "标签" },
+/** label 存 i18n key，渲染处 t(label)。 */
+export const FILTER_SCOPE_OPTIONS: Array<{ value: FilterScope; labelKey: string }> = [
+  { value: "all", labelKey: "sidebarShareUi.scopeAll" },
+  { value: "notebook", labelKey: "sidebarShareUi.scopeNotebook" },
+  { value: "document", labelKey: "sidebarShareUi.scopeDocument" },
+  { value: "folder", labelKey: "sidebarShareUi.scopeFolder" },
+  { value: "favorite", labelKey: "sidebarShareUi.scopeFavorite" },
+  { value: "tag", labelKey: "sidebarShareUi.scopeTag" },
 ];
 
 /** 区段顺序（可拖拽排序，持久化到 localStorage）。收藏作为知识库面板的一个区段（功能太少，不设独立面板） */

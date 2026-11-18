@@ -84,9 +84,9 @@ export default function FileUploadDialog({
       setFolders((prev) => [...prev, { ...res, parentId: null }]);
       setSelectedFolderId(res.id);
       setNewFolderName("");
-      toast.success(t("fileManager.folderCreated") || "文件夹已创建");
+      toast.success(t("fileManager.folderCreated"));
     } catch (e: any) {
-      toast.error(e?.message || "创建失败");
+      toast.error(e?.message || t("sidebarShareUi.createFolderFailed"));
     } finally {
       setCreatingFolder(false);
     }
@@ -109,13 +109,15 @@ export default function FileUploadDialog({
     }
     setUploading(false);
     if (ok > 0) {
-      toast.success(`已上传并保护 ${ok} 个文件${fail > 0 ? `，${fail} 个失败` : ""}`);
+      toast.success(fail > 0
+        ? t("sidebarShareUi.uploadDoneWithFailures", { num: ok, failed: fail })
+        : t("sidebarShareUi.uploadDone", { num: ok }));
       onUploaded();
       onClose();
     } else {
-      toast.error("上传失败");
+      toast.error(t("sidebarShareUi.uploadFailedToast"));
     }
-  }, [pendingFiles, selectedFolderId, onUploaded, onClose]);
+  }, [pendingFiles, selectedFolderId, onUploaded, onClose, t]);
 
   const formatSize = (bytes: number) => {
     if (bytes < 1024) return `${bytes}B`;
@@ -133,7 +135,7 @@ export default function FileUploadDialog({
         <div className="flex items-center justify-between px-4 py-3 border-b border-app-border">
           <div className="flex items-center gap-2">
             <Upload size={16} className="text-accent-primary" />
-            <span className="text-sm font-semibold text-tx-primary">{t("fileManager.uploadFiles") || "上传文件"}</span>
+            <span className="text-sm font-semibold text-tx-primary">{t("fileManager.uploadFiles")}</span>
           </div>
           <button onClick={onClose} className="p-1 rounded-md hover:bg-app-hover text-tx-tertiary">
             <X size={16} />
@@ -145,16 +147,16 @@ export default function FileUploadDialog({
           <div className="flex items-start gap-2.5 rounded-lg border border-emerald-500/25 bg-emerald-500/5 px-3 py-2.5">
             <ShieldCheck size={16} className="mt-0.5 shrink-0 text-emerald-600" />
             <div className="min-w-0">
-              <div className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">手动上传文件将自动标记为受保护</div>
+              <div className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">{t("sidebarShareUi.protectionNoticeTitle")}</div>
               <div className="mt-0.5 text-[11px] leading-4 text-tx-secondary">
-                即使没有插入任何笔记，也不会被“清理附件”自动删除；只有你主动点击删除时才会移除。
+                {t("sidebarShareUi.protectionNoticeDesc")}
               </div>
             </div>
           </div>
 
           {/* 目标文件夹：点击触发器展开主题化下拉列表（不用原生 select） */}
           <div>
-            <label className="block text-xs text-tx-tertiary mb-1.5">{t("fileManager.targetFolder") || "目标位置"}</label>
+            <label className="block text-xs text-tx-tertiary mb-1.5">{t("fileManager.targetFolder")}</label>
             <div className="flex items-center gap-2">
               <div className="relative flex-1">
                 <button
@@ -167,7 +169,7 @@ export default function FileUploadDialog({
                   <span className="min-w-0 flex-1 truncate text-left">
                     {selectedFolderId
                       ? folders.find((f) => f.id === selectedFolderId)?.name || ""
-                      : t("fileManager.unarchived") || "未归档文件"}
+                      : t("fileManager.unarchived")}
                   </span>
                   <span className="ml-2 text-tx-tertiary">▾</span>
                 </button>
@@ -185,7 +187,7 @@ export default function FileUploadDialog({
                         onClick={() => { setSelectedFolderId(null); setFolderOpen(false); }}
                         className={`flex w-full items-center rounded-md px-2.5 py-1.5 text-left text-[12.5px] ${!selectedFolderId ? "bg-[#e8efff] text-accent-primary" : "text-tx-secondary hover:bg-app-hover"}`}
                       >
-                        {t("fileManager.unarchived") || "未归档文件"}
+                        {t("fileManager.unarchived")}
                       </button>
                       {folders.map((f) => (
                         <button
@@ -208,7 +210,7 @@ export default function FileUploadDialog({
                 type="button"
                 onClick={() => setCreatingFolder(true)}
                 className="p-1.5 rounded-md hover:bg-app-hover text-tx-tertiary hover:text-accent-primary transition-colors"
-                title={t("fileManager.newFolder") || "新建文件夹"}
+                title={t("fileManager.newFolder")}
               >
                 <Plus size={16} />
               </button>
@@ -222,7 +224,7 @@ export default function FileUploadDialog({
                   value={newFolderName}
                   onChange={(e) => setNewFolderName(e.target.value)}
                   onKeyDown={(e) => { if (e.key === "Enter") handleCreateFolder(); if (e.key === "Escape") { setCreatingFolder(false); setNewFolderName(""); } }}
-                  placeholder={t("fileManager.folderName") || "文件夹名称"}
+                  placeholder={t("fileManager.folderName")}
                   className="flex-1 text-sm rounded-lg border border-app-border bg-app-bg text-tx-primary px-3 py-1.5 outline-none focus:ring-2 focus:ring-accent-primary/30"
                 />
                 <button
@@ -230,13 +232,13 @@ export default function FileUploadDialog({
                   disabled={!newFolderName.trim()}
                   className="px-3 py-1.5 text-xs rounded-md bg-accent-primary text-white hover:opacity-90 disabled:opacity-50"
                 >
-                  {t("common.confirm") || "确定"}
+                  {t("common.confirm")}
                 </button>
                 <button
                   onClick={() => { setCreatingFolder(false); setNewFolderName(""); }}
                   className="px-3 py-1.5 text-xs rounded-md text-tx-secondary hover:bg-app-hover"
                 >
-                  {t("common.cancel") || "取消"}
+                  {t("common.cancel")}
                 </button>
               </div>
             )}
@@ -244,14 +246,14 @@ export default function FileUploadDialog({
 
           {/* 选择文件 */}
           <div>
-            <label className="block text-xs text-tx-tertiary mb-1.5">{t("fileManager.selectFiles") || "选择文件"}</label>
+            <label className="block text-xs text-tx-tertiary mb-1.5">{t("fileManager.selectFiles")}</label>
             <div
               onClick={() => fileInputRef.current?.click()}
               className="border-2 border-dashed border-app-border rounded-lg p-6 text-center cursor-pointer hover:border-accent-primary/50 hover:bg-accent-primary/5 transition-colors"
             >
               <Upload size={24} className="mx-auto mb-2 text-tx-tertiary" />
-              <p className="text-sm text-tx-secondary">{t("fileManager.dragOrClick") || "点击选择文件"}</p>
-              <p className="text-xs text-tx-tertiary mt-1">{t("fileManager.supportMultiFiles") || "支持多文件"}</p>
+              <p className="text-sm text-tx-secondary">{t("fileManager.dragOrClick")}</p>
+              <p className="text-xs text-tx-tertiary mt-1">{t("fileManager.supportMultiFiles")}</p>
             </div>
             <input
               ref={fileInputRef}
@@ -271,7 +273,7 @@ export default function FileUploadDialog({
                   <span className="truncate flex-1 text-tx-secondary">{pf.file.name}</span>
                   <span className="inline-flex items-center gap-1 rounded bg-emerald-500/10 px-1.5 py-0.5 text-[10px] text-emerald-700 dark:text-emerald-400 shrink-0">
                     <ShieldCheck size={10} />
-                    受保护
+                    {t("sidebarShareUi.protectedBadge")}
                   </span>
                   <span className="text-tx-tertiary shrink-0">{formatSize(pf.file.size)}</span>
                   <button
@@ -292,7 +294,7 @@ export default function FileUploadDialog({
             onClick={onClose}
             className="px-4 py-2 text-sm rounded-lg text-tx-secondary hover:bg-app-hover transition-colors"
           >
-            {t("common.cancel") || "取消"}
+            {t("common.cancel")}
           </button>
           <button
             onClick={handleUpload}
@@ -300,7 +302,7 @@ export default function FileUploadDialog({
             className="px-4 py-2 text-sm rounded-lg bg-accent-primary text-white hover:opacity-90 disabled:opacity-50 transition-colors flex items-center gap-2"
           >
             {uploading ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
-            {uploading ? (t("fileManager.uploading") || "上传中...") : `${t("fileManager.upload") || "上传"}${pendingFiles.length > 0 ? ` (${pendingFiles.length})` : ""}`}
+            {uploading ? t("fileManager.uploading") : `${t("fileManager.upload")}${pendingFiles.length > 0 ? ` (${pendingFiles.length})` : ""}`}
           </button>
         </div>
       </div>

@@ -1,5 +1,6 @@
 import { Check, CheckCircle2, Circle, Play, Plus } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { api } from "@/lib/api";
 import type { PmProject, PmWorkItem, PmWorkItemStatus } from "@/types";
@@ -11,6 +12,7 @@ import type { PmProject, PmWorkItem, PmWorkItemStatus } from "@/types";
  * 拆面板时一并搬出来，主文件不再为一个侧栏面板背 211 行。
  */
 export default function ProjectsSidePanel() {
+  const { t } = useTranslation();
   const [projects, setProjects] = useState<PmProject[]>([]);
   const [activeId, setActiveId] = useState("");
   const [items, setItems] = useState<PmWorkItem[]>([]);
@@ -72,11 +74,11 @@ export default function ProjectsSidePanel() {
   const isOverdue = (item: PmWorkItem) =>
     !!item.dueDate && new Date(item.dueDate) < new Date(new Date().toDateString()) && item.status !== "done" && item.status !== "canceled";
 
-  const GROUPS: Array<{ key: PmWorkItemStatus; label: string; tint: string; color: string }> = [
-    { key: "todo", label: "待处理", tint: "#FEF3C7", color: "#F59E0B" },
-    { key: "doing", label: "进行中", tint: "#DBEAFE", color: "#2563EB" },
-    { key: "review", label: "待验证", tint: "#EDE9FE", color: "#8B5CF6" },
-    { key: "done", label: "已完成", tint: "#D1FAE5", color: "#10B981" },
+  const GROUPS: Array<{ key: PmWorkItemStatus; labelKey: string; tint: string; color: string }> = [
+    { key: "todo", labelKey: "sidebarShareUi.pmGroupTodo", tint: "#FEF3C7", color: "#F59E0B" },
+    { key: "doing", labelKey: "sidebarShareUi.pmGroupDoing", tint: "#DBEAFE", color: "#2563EB" },
+    { key: "review", labelKey: "sidebarShareUi.pmGroupReview", tint: "#EDE9FE", color: "#8B5CF6" },
+    { key: "done", labelKey: "sidebarShareUi.pmGroupDone", tint: "#D1FAE5", color: "#10B981" },
   ];
   const GROUP_ICONS: Partial<Record<PmWorkItemStatus, React.ReactNode>> = {
     todo: <Circle size={12} />,
@@ -97,16 +99,16 @@ export default function ProjectsSidePanel() {
   return (
     <div className="sbx-view flex min-h-0 flex-col">
       <div className="sbx-view-head">
-        <span>项目管理</span>
+        <span>{t("sidebarShareUi.projectsPanelTitle")}</span>
         <span className="flex-1" />
-        <button type="button" title="刷新" className="sbx-btn" onClick={() => void reload()}>↻</button>
+        <button type="button" title={t("sidebarShareUi.refreshTitle")} className="sbx-btn" onClick={() => void reload()}>↻</button>
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto">
         {loading ? (
-          <p className="sbx-view-empty">加载中…</p>
+          <p className="sbx-view-empty">{t("sidebarShareUi.loadingLabel")}</p>
         ) : projects.length === 0 ? (
-          <p className="sbx-view-empty">还没有项目，去主区新建</p>
+          <p className="sbx-view-empty">{t("sidebarShareUi.emptyNoProjects")}</p>
         ) : (
           <>
             {/* 项目选择：色块 + 名称 + 未完成计数 + 选中态 */}
@@ -152,13 +154,13 @@ export default function ProjectsSidePanel() {
                         >
                           {GROUP_ICONS[group.key]}
                         </span>
-                        <span className="min-w-0 flex-1 truncate text-[12px]">{group.label}</span>
+                        <span className="min-w-0 flex-1 truncate text-[12px]">{t(group.labelKey)}</span>
                         <span className={`shrink-0 text-[11px] tabular-nums ${isCollapsed ? "text-tx-tertiary" : "font-semibold text-accent-primary"}`}>{list.length}</span>
                       </button>
                       {!isCollapsed ? (
                         <div className="pb-1">
                           {list.length === 0 ? (
-                            <p className="px-3 pb-1 pt-0.5 text-[10px] text-zinc-400">空</p>
+                            <p className="px-3 pb-1 pt-0.5 text-[10px] text-zinc-400">{t("sidebarShareUi.emptyGroupShort")}</p>
                           ) : (
                             list.map((item) => (
                               <div key={item.id} className="sbx-row group flex items-center gap-1.5 rounded-md py-1 pl-4 pr-1.5">
@@ -169,12 +171,12 @@ export default function ProjectsSidePanel() {
                                 >
                                   {item.title}
                                 </span>
-                                {isOverdue(item) ? <span className="shrink-0 text-[9.5px] text-red-500">逾期</span> : null}
+                                {isOverdue(item) ? <span className="shrink-0 text-[9.5px] text-red-500">{t("sidebarShareUi.overdueLabel")}</span> : null}
                                 <span className="hidden shrink-0 items-center gap-0.5 group-hover:flex">
                                   {item.status !== "done" && item.status !== "canceled" ? (
                                     <button
                                       type="button"
-                                      title="标记完成"
+                                      title={t("sidebarShareUi.markDoneTitle")}
                                       className="rounded p-0.5 text-emerald-500 hover:bg-app-hover"
                                       onClick={() => void quickStatus(item.id, "done")}
                                     >
@@ -204,7 +206,7 @@ export default function ProjectsSidePanel() {
             window.dispatchEvent(new CustomEvent("baseforge:pm-new-item"));
           }}
         >
-          <Plus size={12} /> 新建工作项
+          <Plus size={12} /> {t("sidebarShareUi.newWorkItem")}
         </button>
         <button
           type="button"
@@ -213,7 +215,7 @@ export default function ProjectsSidePanel() {
             window.dispatchEvent(new CustomEvent("baseforge:pm-new-project"));
           }}
         >
-          <Plus size={12} /> 新建项目
+          <Plus size={12} /> {t("sidebarShareUi.newProject")}
         </button>
       </div>
     </div>
