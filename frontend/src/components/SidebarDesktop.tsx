@@ -13,14 +13,11 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   Check,
   ChevronDown,
-  ChevronsDownUp,
-  ChevronsUpDown,
   Ellipsis,
   Home,
   Link2,
   ListTodo,
   Plus,
-  RefreshCw,
   Search,
   Sparkles,
   KanbanSquare,
@@ -30,7 +27,6 @@ import {
 import { useTranslation } from "react-i18next";
 
 import { useApp, useAppActions } from "@/store/AppContext";
-import { MenuItem, MenuLabel, MenuSeparator, MenuSurface } from "@/components/ui/menu";
 import { SplitView } from "@/components/ui/split-view";
 import { confirm } from "@/components/ui/confirm";
 import { api, getCurrentWorkspace, setCurrentWorkspace } from "@/lib/api";
@@ -85,7 +81,6 @@ import type { KnowledgeTreeImportRequest } from "@/components/KnowledgeTreePanel
 import YuqueImport from "@/components/YuqueImport";
 import { toast } from "@/lib/toast";
 import {
-  KNOWLEDGE_TREE_SORT_OPTIONS,
   KNOWLEDGE_TREE_SORT_CHANGED_EVENT,
   loadKnowledgeTreeSortMode,
   saveKnowledgeTreeSortMode,
@@ -104,6 +99,7 @@ import TrashSidePanel from "@/components/sidebar/TrashSidePanel";
 import KbBatchBar from "@/components/sidebar/KbBatchBar";
 import KbSearchPopup from "@/components/sidebar/KbSearchPopup";
 import KbRowMenu from "@/components/sidebar/KbRowMenu";
+import { KbMoreMenu, TagsMoreMenu } from "@/components/sidebar/PanelMoreMenu";
 import SectionHeader from "@/components/sidebar/SectionHeader";
 import OpenEditorsPanel, { CloseAllTabsButton } from "@/components/sidebar/DesktopOpenEditorsPanel";
 import DesktopFavoritesPanel, { ClearAllFavoritesButton } from "@/components/sidebar/DesktopFavoritesPanel";
@@ -2063,57 +2059,26 @@ export default function SidebarDesktop() {
 
       {/* ===== 知识库 ⋮ 更多菜单（排序/折叠全部/刷新） ===== */}
       {kbMoreOpen && (
-        <>
-          <div className="fixed inset-0 z-[95]" onPointerDown={() => setKbMoreOpen(null)} />
-          <MenuSurface
-            className="fixed z-[100] w-[188px]"
-            style={{ left: kbMoreOpen.x, top: kbMoreOpen.y }}
-          >
-            <MenuLabel>排序方式</MenuLabel>
-            {KNOWLEDGE_TREE_SORT_OPTIONS.map((option) => (
-              <MenuItem
-                key={option.value}
-                label={option.label}
-                checked={sortMode === option.value}
-                onClick={() => { applySortMode(option.value); setKbMoreOpen(null); }}
-              />
-            ))}
-            <MenuSeparator />
-            <MenuItem
-              icon={isAnyFolderExpanded(nodes, expanded) ? ChevronsDownUp : ChevronsUpDown}
-              label={isAnyFolderExpanded(nodes, expanded) ? "折叠全部" : "展开全部"}
-              onClick={() => { toggleAllFolders(); setKbMoreOpen(null); }}
-            />
-            <MenuItem
-              icon={RefreshCw}
-              label="刷新"
-              onClick={() => { void reload(); setKbMoreOpen(null); }}
-            />
-          </MenuSurface>
-        </>
+        <KbMoreMenu
+          at={kbMoreOpen}
+          onClose={() => setKbMoreOpen(null)}
+          sortMode={sortMode}
+          anyFolderExpanded={isAnyFolderExpanded(nodes, expanded)}
+          onSortChange={applySortMode}
+          onToggleFolders={toggleAllFolders}
+          onReload={() => void reload()}
+        />
       )}
 
       {/* ===== 标签 ⋮ 更多菜单（折叠全部/刷新） ===== */}
       {tagsMoreOpen && (
-        <>
-          <div className="fixed inset-0 z-[95]" onPointerDown={() => setTagsMoreOpen(null)} />
-          <MenuSurface
-            className="fixed z-[100] w-[188px]"
-            style={{ left: tagsMoreOpen.x, top: tagsMoreOpen.y }}
-          >
-            <MenuLabel>标签</MenuLabel>
-            <MenuItem
-              icon={tags.some((tg) => tagsExpanded.has(tg.id)) ? ChevronsDownUp : ChevronsUpDown}
-              label={tags.some((tg) => tagsExpanded.has(tg.id)) ? "折叠全部标签文档" : "展开全部标签文档"}
-              onClick={() => { toggleAllTagDocs(); setTagsMoreOpen(null); }}
-            />
-            <MenuItem
-              icon={RefreshCw}
-              label="刷新"
-              onClick={() => { void reloadTags(); setTagsMoreOpen(null); }}
-            />
-          </MenuSurface>
-        </>
+        <TagsMoreMenu
+          at={tagsMoreOpen}
+          onClose={() => setTagsMoreOpen(null)}
+          anyTagExpanded={tags.some((tg) => tagsExpanded.has(tg.id))}
+          onToggleTagDocs={toggleAllTagDocs}
+          onReload={() => void reloadTags()}
+        />
       )}
 
       {/* ===== 空间浮层：创建 / 加入 / 成员管理 ===== */}
