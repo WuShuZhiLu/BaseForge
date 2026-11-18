@@ -15,11 +15,13 @@ const apiSource = readFileSync(
 describe("Notebook permission management", () => {
   it("uses a collaborator-first permission management hierarchy", () => {
     expect(source).toContain('type View = "overview" | "scope" | "permissions"');
-    expect(source).toContain("权限管理");
-    expect(source).toContain("分享范围");
-    expect(source).toContain("所有协作者");
-    expect(source).toContain("添加协作者");
-    expect(source).toContain("权限配置");
+    // 断言 i18n key 而不是中文：文案属于资源文件，源码里出现中文由
+    // i18nHardcodeLedger 那条护栏统一拦截，不要在这里重复锁死某个译法。
+    expect(source).toContain('t("shareManage.dialog.title.overview")');
+    expect(source).toContain('t("shareManage.dialog.title.scope")');
+    expect(source).toContain('t("shareManage.dialog.allCollaborators")');
+    expect(source).toContain('t("shareManage.dialog.addCollaborator")');
+    expect(source).toContain('t("shareManage.dialog.title.permissions")');
   });
 
   it("supports search, selection and batch collaborator operations", () => {
@@ -47,16 +49,16 @@ describe("Notebook permission management", () => {
   });
 
   it("prevents selecting the current user, an existing collaborator or explicit rule", () => {
-    expect(source).toContain('labels[member.userId] = "已是协作者"');
-    expect(source).toContain('labels[me.id] = "你自己"');
-    expect(source).toContain('labels[entry.userId] = "已设置独立权限"');
+    expect(source).toContain('labels[member.userId] = t("shareManage.dialog.memberDisabled.alreadyCollaborator")');
+    expect(source).toContain('labels[me.id] = t("shareManage.dialog.memberDisabled.self")');
+    expect(source).toContain('labels[entry.userId] = t("shareManage.dialog.memberDisabled.hasOverride")');
     expect(userPickerSource).toContain("disabledUserLabels[user.id]");
   });
 
   it("supports owner transfer without exposing it for workspace notebooks", () => {
     expect(source).toContain("!notebook.workspaceId");
     expect(source).toContain("notebookPermissionManagementApi.transferOwnership");
-    expect(source).toContain("转交所有者");
+    expect(source).toContain('t("shareManage.dialog.owner.transfer")');
     expect(apiSource).toContain("transferOwnership(");
     expect(apiSource).toContain("/transfer-owner");
   });
@@ -67,10 +69,10 @@ describe("Notebook permission management", () => {
   });
 
   it("keeps invitation, publication, comments and ACL capabilities reachable", () => {
-    expect(source).toContain("登录后持链接加入");
-    expect(source).toContain("通过公开链接访问");
-    expect(source).toContain("公开评论管理");
-    expect(source).toContain("目录级权限继承");
+    expect(source).toContain('t("shareManage.dialog.invite.title")');
+    expect(source).toContain('t("shareManage.dialog.publish.title")');
+    expect(source).toContain('t("shareManage.dialog.comments.title")');
+    expect(source).toContain('t("shareManage.dialog.inherit.title")');
     expect(source).toContain("notebookPublicationApi.setPermissionOverride");
   });
 });
