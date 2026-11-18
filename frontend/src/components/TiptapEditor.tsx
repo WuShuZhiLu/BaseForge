@@ -789,9 +789,9 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
     try {
       showAttachmentDetail(await api.files.get(attachmentId));
     } catch (error: any) {
-      toast.error(error?.message || "附件详情加载失败");
+      toast.error(error?.message || t("editorUi.attachmentDetailLoadFailed"));
     }
-  }, [showAttachmentDetail]);
+  }, [showAttachmentDetail, t]);
 
   const openAttachmentPrimaryAction = useCallback(async (attachmentId: string) => {
     setLinkBubble((current) => (current.open ? { ...current, open: false } : current));
@@ -799,7 +799,7 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
     try {
       detail = await api.files.get(attachmentId);
     } catch (error: any) {
-      toast.error(error?.message || "附件信息加载失败");
+      toast.error(error?.message || t("editorUi.attachmentInfoLoadFailed"));
       return;
     }
 
@@ -813,25 +813,33 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
       result = await openDesktopAttachmentWithSystem(attachmentId);
     } catch (error: any) {
       showAttachmentDetail(detail);
-      toast.error(`无法调用系统默认程序，已打开附件详情：${error?.message || "桌面桥接调用失败"}`);
+      toast.error(
+        t("editorUi.desktopOpenOpenedFallback", {
+          message: error?.message || t("editorUi.desktopBridgeFailed"),
+        }),
+      );
       return;
     }
     if (result.ok) {
-      toast.success("已使用系统默认程序打开附件");
+      toast.success(t("editorUi.desktopOpenSuccess"));
       return;
     }
 
     showAttachmentDetail(detail);
     if (["NOT_DESKTOP", "NOT_FULL_MODE", "STORAGE_NOT_LOCAL"].includes(result.error || "")) return;
     const message = result.error === "ATTACHMENT_FILE_NOT_FOUND"
-      ? "本地附件文件不存在，已打开详情，可尝试下载或检查存储配置"
+      ? t("editorUi.attachmentFileMissing")
       : result.error === "PATH_OUTSIDE_ATTACHMENTS_ROOT" || result.error === "INVALID_ATTACHMENT_PATH"
-        ? "附件路径安全校验失败，已阻止打开并显示附件详情"
+        ? t("editorUi.attachmentPathUnsafe")
         : result.error === "OPEN_FAILED"
-          ? `系统默认程序打开失败：${result.message || "请检查文件关联"}`
-          : `无法使用系统默认程序打开附件：${result.message || result.error || "未知错误"}`;
+          ? t("editorUi.desktopOpenFailedWithMessage", {
+              message: result.message || t("editorUi.checkFileAssociation"),
+            })
+          : t("editorUi.desktopOpenFailedGeneric", {
+              message: result.message || result.error || t("editorUi.unknownError"),
+            });
     toast.error(message);
-  }, [showAttachmentDetail]);
+  }, [showAttachmentDetail, t]);
 
   // 笔记引用搜索菜单状态（[[ / 【【 触发）
   const [noteLinkMenu, setNoteLinkMenu] = useState<{
@@ -1157,7 +1165,7 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
       // 不依赖字体字形，避免某些字体下渲染成豆腐块。
       Details.configure({
         renderToggleButton: ({ element }) => {
-          element.setAttribute("aria-label", "展开 / 收起");
+          element.setAttribute("aria-label", t("editorUi.detailsToggle"));
           // 用 path 画 chevron（单条连续线，无中间顶点，避免 linecap=round 产生黑点）
           element.innerHTML =
             '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="butt" stroke-linejoin="miter"><path d="M9 6l6 6-6 6"></path></svg>';
@@ -1281,21 +1289,21 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
             event.preventDefault();
             const plain = href.replace(/^(mailto:|tel:|sms:)/i, "").split("?")[0];
             const label = /^mailto:/i.test(href)
-              ? "邮箱"
+              ? t("editorUi.emailLabel")
               : /^tel:/i.test(href)
-              ? "电话"
-              : "号码";
+              ? t("editorUi.phoneLabel")
+              : t("editorUi.numberLabel");
             try {
               if (navigator.clipboard && window.isSecureContext) {
                 navigator.clipboard.writeText(plain).then(
-                  () => toast.success(`已复制${label}：${plain}`),
-                  () => toast.info(`${label}：${plain}`),
+                  () => toast.success(t("editorUi.copiedWithLabel", { label, value: plain })),
+                  () => toast.info(t("editorUi.labelValue", { label, value: plain })),
                 );
               } else {
-                toast.info(`${label}：${plain}`);
+                toast.info(t("editorUi.labelValue", { label, value: plain }));
               }
             } catch {
-              toast.info(`${label}：${plain}`);
+              toast.info(t("editorUi.labelValue", { label, value: plain }));
             }
             return true;
           }
@@ -1493,7 +1501,7 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
           }
 
           const wikiNoteLinks = text
-            ? parsePastedWikiNoteLinks(text, t("editorTabs.noTitle", { defaultValue: "无标题笔记" }))
+            ? parsePastedWikiNoteLinks(text, t("editorTabs.noTitle"))
             : null;
           if (wikiNoteLinks) {
             console.log("[paste-diag] PATH=wiki-note-links");
@@ -2189,13 +2197,13 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
     applyingFormatPainterRef.current = false;
     setFormatPainterArmed(false);
     if (announce) {
-      toast.info(t("tiptap.formatPainterCancelled", { defaultValue: "已取消格式刷" }));
+      toast.info(t("tiptap.formatPainterCancelled"));
     }
   }, [t]);
 
   const toggleFormatPainter = useCallback(() => {
     if (!editor || !editable || isGuest) {
-      toast.info(t("tiptap.formatPainterReadonly", { defaultValue: "当前文档不可使用格式刷" }));
+      toast.info(t("tiptap.formatPainterReadonly"));
       return;
     }
     if (formatPainterRef.current) {
@@ -2206,15 +2214,15 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
     const captured = captureTextFormat(editor);
     if (!captured.ok) {
       const message = captured.reason === "empty-selection"
-        ? t("tiptap.formatPainterSelectSource", { defaultValue: "请先选择一段源文本" })
+        ? t("tiptap.formatPainterSelectSource")
         : captured.reason === "unsupported-selection"
-          ? t("tiptap.formatPainterUnsupportedSource", { defaultValue: "请选择普通文本作为格式来源" })
-          : t("tiptap.formatPainterNoText", { defaultValue: "所选内容没有可复制的文本格式" });
+          ? t("tiptap.formatPainterUnsupportedSource")
+          : t("tiptap.formatPainterNoText");
       toast.info(message);
       return;
     }
     if (!captured.format) {
-      toast.info(t("tiptap.formatPainterNoText", { defaultValue: "所选内容没有可复制的文本格式" }));
+      toast.info(t("tiptap.formatPainterNoText"));
       return;
     }
 
@@ -2228,7 +2236,7 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
     setBubble((current) => ({ ...current, open: false }));
     setImageBubble((current) => ({ ...current, open: false }));
     setTableBubble((current) => ({ ...current, open: false }));
-    toast.info(t("tiptap.formatPainterChooseTarget", { defaultValue: "格式已复制，请选择目标文本" }));
+    toast.info(t("tiptap.formatPainterChooseTarget"));
   }, [cancelFormatPainter, editable, editor, isGuest, note.id, t]);
 
   useEffect(() => {
@@ -2256,17 +2264,15 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
       if (!result.ok) {
         if (result.reason === "empty-selection") return;
         cancelFormatPainter();
-        toast.info(t("tiptap.formatPainterUnsupportedTarget", {
-          defaultValue: "该目标包含不支持的复杂节点，格式刷已取消",
-        }));
+        toast.info(t("tiptap.formatPainterUnsupportedTarget"));
         return;
       }
 
       cancelFormatPainter();
       setBubble((current) => ({ ...current, open: false }));
       toast.success(result.degraded
-        ? t("tiptap.formatPainterAppliedInlineOnly", { defaultValue: "格式已应用；跨段内容保留原有段落类型" })
-        : t("tiptap.formatPainterApplied", { defaultValue: "格式已应用" }));
+        ? t("tiptap.formatPainterAppliedInlineOnly")
+        : t("tiptap.formatPainterApplied"));
     };
 
     const scheduleApply = (delay = 140) => {
@@ -2472,7 +2478,7 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
         requestAnimationFrame(tryJump);
       } else {
         // 超时，显示提示
-        toast.info(t("noteLink.blockNotFound", { defaultValue: "引用的标题块已不存在或尚未加载" }));
+        toast.info(t("noteLink.blockNotFound"));
         setPendingBlockJump(null);
       }
     };
@@ -2740,13 +2746,13 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
     try {
       if (isAndroidNative() || src.startsWith("data:") || src.startsWith("blob:")) {
         await saveImageBlobSource(resolvedSrc, filename);
-        toast.success(t("tiptap.imageDownloadSuccess", { defaultValue: "图片已保存" }));
+        toast.success(t("tiptap.imageDownloadSuccess"));
       } else {
         await downloadAttachment(resolvedSrc, filename);
       }
     } catch (err) {
       console.error("Download image failed:", err);
-      toast.error(t("tiptap.imageDownloadFailed", { defaultValue: "图片下载失败" }));
+      toast.error(t("tiptap.imageDownloadFailed"));
     }
   }, [getSelectedImageAttrs, t]);
 
@@ -2754,7 +2760,7 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
     const filename = item.filename || "baseforge-image.png";
     if (isAndroidNative() || item.src.startsWith("data:") || item.src.startsWith("blob:")) {
       await saveImageBlobSource(item.src, filename);
-      toast.success(t("tiptap.imageDownloadSuccess", { defaultValue: "图片已保存" }));
+      toast.success(t("tiptap.imageDownloadSuccess"));
       return;
     }
     await downloadAttachment(item.src, filename);
@@ -2764,7 +2770,7 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
     if (!editor || localizingSelectedImage) return;
     const currentNote = noteRef.current;
     if (!currentNote?.id) {
-      toast.error(t("tiptap.imageLocalizeFailed", { defaultValue: "网络图片转存失败" }));
+      toast.error(t("tiptap.imageLocalizeFailed"));
       return;
     }
     const selection = editor.state.selection;
@@ -2774,7 +2780,7 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
     const preferredPos = selection.from;
 
     setLocalizingSelectedImage(true);
-    toast.info(t("tiptap.imageLocalizing", { defaultValue: "正在转存网络图片..." }));
+    toast.info(t("tiptap.imageLocalizing"));
     try {
       const result = await api.attachments.importRemoteImage(currentNote.id, originalSrc, "image-action");
       if (editor.isDestroyed) return;
@@ -2790,7 +2796,7 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
         if (matches.length === 1) targetPos = matches[0];
       }
       if (targetPos == null) {
-        toast.error(t("tiptap.imageLocalizeTargetChanged", { defaultValue: "原图片位置已变化，请重新选择后转存" }));
+        toast.error(t("tiptap.imageLocalizeTargetChanged"));
         return;
       }
       const targetNode = editor.state.doc.nodeAt(targetPos);
@@ -2798,11 +2804,11 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
       let transaction = editor.state.tr.setNodeMarkup(targetPos, undefined, { ...targetNode.attrs, src: result.url });
       try { transaction = transaction.setSelection(NodeSelection.create(transaction.doc, targetPos)); } catch {}
       editor.view.dispatch(transaction.scrollIntoView());
-      toast.success(t("tiptap.imageLocalizeSuccess", { defaultValue: "网络图片已转存为本地附件" }));
+      toast.success(t("tiptap.imageLocalizeSuccess"));
     } catch (error) {
       console.error("Localize selected image failed:", error);
       const detail = (error as Error)?.message || "";
-      toast.error(detail || t("tiptap.imageLocalizeFailed", { defaultValue: "网络图片转存失败" }));
+      toast.error(detail || t("tiptap.imageLocalizeFailed"));
     } finally {
       setLocalizingSelectedImage(false);
     }
@@ -2823,7 +2829,7 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
     if (!src) return;
     const ok = await copyText(src);
     if (ok) {
-      toast.success(t("tiptap.imageAddressCopied", { defaultValue: "已复制图片地址" }));
+      toast.success(t("tiptap.imageAddressCopied"));
     } else {
       toast.error(t("tiptap.copySelectionFail"));
     }
@@ -2833,7 +2839,7 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
     if (!editor) return;
     const currentNote = noteRef.current;
     if (!currentNote?.id) {
-      toast.error(t("tiptap.imageReplaceFailed", { defaultValue: "替换图片失败" }));
+      toast.error(t("tiptap.imageReplaceFailed"));
       return;
     }
     const attrs = getSelectedImageAttrs();
@@ -2846,11 +2852,11 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
       const file = input.files?.[0];
       if (!file) return;
       if (!file.type.startsWith("image/")) {
-        toast.error(t("tiptap.imageFileInvalid", { defaultValue: "请选择图片文件" }));
+        toast.error(t("tiptap.imageFileInvalid"));
         return;
       }
       setReplacingImage(true);
-      toast.info(t("tiptap.imageReplacing", { defaultValue: "正在替换图片..." }));
+      toast.info(t("tiptap.imageReplacing"));
       api.attachments.upload(currentNote.id, file)
         .then((res) => {
           if (res.category !== "image") {
@@ -2858,7 +2864,7 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
           }
           const targetNode = editor.state.doc.nodeAt(imagePos);
           if (!isImageReplaceTargetNode(targetNode)) {
-            toast.error(t("tiptap.imageReplaceTargetChanged", { defaultValue: "原图片位置已变化，请重新选择图片后替换" }));
+            toast.error(t("tiptap.imageReplaceTargetChanged"));
             return;
           }
           editor
@@ -2867,11 +2873,11 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
             .setNodeSelection(imagePos)
             .updateAttributes("image", buildReplacedImageAttrs(targetNode.attrs as ImageNodeAttrs, res.url))
             .run();
-          toast.success(t("tiptap.imageReplaceSuccess", { defaultValue: "图片已替换" }));
+          toast.success(t("tiptap.imageReplaceSuccess"));
         })
         .catch((err) => {
           console.error("Replace image failed:", err);
-          toast.error(t("tiptap.imageReplaceFailed", { defaultValue: "替换图片失败" }));
+          toast.error(t("tiptap.imageReplaceFailed"));
         })
         .finally(() => setReplacingImage(false));
     };
@@ -2888,24 +2894,24 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
     if (!editor || !editable) return;
     const currentNote = noteRef.current;
     if (!currentNote?.id) {
-      toast.error(t("tiptap.imageEditOpenFailed", { defaultValue: "无法编辑图片" }));
+      toast.error(t("tiptap.imageEditOpenFailed"));
       return;
     }
     const imagePos = resolveEditorImageTargetPosition(editor, target);
     if (imagePos == null) {
-      toast.error(t("tiptap.imageReplaceTargetChanged", { defaultValue: "原图片位置已变化，请重新选择图片后编辑" }));
+      toast.error(t("tiptap.imageReplaceTargetChanged"));
       return;
     }
     const node = editor.state.doc.nodeAt(imagePos);
     if (!isImageReplaceTargetNode(node)) {
-      toast.error(t("tiptap.imageReplaceTargetChanged", { defaultValue: "原图片位置已变化，请重新选择图片后编辑" }));
+      toast.error(t("tiptap.imageReplaceTargetChanged"));
       return;
     }
     const attrs = node.attrs as ImageNodeAttrs;
     const originalSrc = String(attrs.src || "");
     if (!originalSrc) return;
     if (isSvgImageSource(originalSrc)) {
-      toast.info(t("tiptap.imageEditSvgUnsupported", { defaultValue: "SVG 暂不支持编辑" }));
+      toast.info(t("tiptap.imageEditSvgUnsupported"));
       return;
     }
     setImageEditDialog({
@@ -2940,7 +2946,7 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
     if (!editor || !imageEditDialog) return false;
     const currentNote = noteRef.current;
     if (!currentNote?.id) {
-      toast.error(t("tiptap.imageEditSaveFailed", { defaultValue: "图片保存失败" }));
+      toast.error(t("tiptap.imageEditSaveFailed"));
       throw new Error("missing note id");
     }
     const targetIdentity = {
@@ -2948,10 +2954,10 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
       originalSrc: imageEditDialog.originalSrc,
     };
     if (resolveEditorImageTargetPosition(editor, targetIdentity) == null) {
-      toast.error(t("tiptap.imageReplaceTargetChanged", { defaultValue: "原图片位置已变化，请重新选择图片后编辑" }));
+      toast.error(t("tiptap.imageReplaceTargetChanged"));
       return false;
     }
-    toast.info(t("tiptap.imageEditUploading", { defaultValue: "正在保存编辑后的图片..." }));
+    toast.info(t("tiptap.imageEditUploading"));
     const file = editedImageBlobToFile(blob, imageEditDialog.filename);
     const res = await api.attachments.upload(currentNote.id, file);
     if (res.category !== "image") {
@@ -2960,12 +2966,12 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
     if (editor.isDestroyed) return false;
     const targetPos = resolveEditorImageTargetPosition(editor, targetIdentity);
     if (targetPos == null) {
-      toast.error(t("tiptap.imageReplaceTargetChanged", { defaultValue: "原图片位置已变化，请重新选择图片后替换" }));
+      toast.error(t("tiptap.imageReplaceTargetChanged"));
       return false;
     }
     const targetNode = editor.state.doc.nodeAt(targetPos);
     if (!isImageReplaceTargetNode(targetNode)) {
-      toast.error(t("tiptap.imageReplaceTargetChanged", { defaultValue: "原图片位置已变化，请重新选择图片后替换" }));
+      toast.error(t("tiptap.imageReplaceTargetChanged"));
       return false;
     }
     let transaction = editor.state.tr.setNodeMarkup(
@@ -2975,7 +2981,7 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
     );
     try { transaction = transaction.setSelection(NodeSelection.create(transaction.doc, targetPos)); } catch {}
     editor.view.dispatch(transaction.scrollIntoView());
-    toast.success(t("tiptap.imageEditSaveSuccess", { defaultValue: "图片已保存" }));
+    toast.success(t("tiptap.imageEditSaveSuccess"));
     return true;
   }, [editor, imageEditDialog, t]);
 
@@ -3024,18 +3030,18 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
           if (noteRef.current.id !== noteId || noteRef.current.isTrashed) throw new Error("Encrypted selection changed");
           selected.commit(source);
         } });
-      } catch { showPasteToast("error", "请选择普通文本，暂不支持图片、附件、链接或代码块内的选区。"); }
+      } catch { showPasteToast("error", t("editorUi.encryptSelectionUnsupported")); }
       return;
     }
     if (selection.$from.depth !== 1 || selection.$from.parent.type.name !== "paragraph") {
-      showPasteToast("error", "请在普通段落点击「插入加密内容」输入新内容。"); return;
+      showPasteToast("error", t("editorUi.encryptNeedParagraph")); return;
     }
     setEncryptedRegion({ commit: (source) => {
       if (noteRef.current.id !== noteId || !editor.isEditable || editor.state.doc !== doc) throw new Error("Encrypted region changed");
       if (!editor.commands.insertContentAt(selection.from, { type: "codeBlock", attrs: { language: ENCRYPTED_BLOCK_LANGUAGE }, content: [{ type: "text", text: source }] })) throw new Error("Encrypted region write failed");
     } });
     // showPasteToast 是稳定引用（useCallback 定义）；editor / note 变化时闭包必须重建。
-  }, [editor, editable, isGuest, note.isTrashed, note.id, showPasteToast]);
+  }, [editor, editable, isGuest, note.isTrashed, note.id, showPasteToast, t]);
 
   // 工具栏最左侧 "+"：直接打开「在下方添加」二级菜单（mode="insert" 跳过主菜单，
   // 直接进 addBelow 子面板，分类展示可插入块类型）。
@@ -3080,7 +3086,7 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
 
     const url = await promptDialog({
       title: t("tiptap.link"),
-      placeholder: 'https://example.com  或  https://example.com "标题"',
+      placeholder: t("editorUi.linkPlaceholder"),
       defaultValue,
       confirmText: t("common.confirm"),
       cancelText: t("common.cancel"),
@@ -3789,7 +3795,7 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
     const anchor = attachmentLibraryAnchorRef.current;
     if (!editor || !restoreEditorInsertAnchor(anchor)) {
       closeAttachmentLibrary();
-      toast.error(t("tiptap.attachmentInsertPositionLost", { defaultValue: "插入位置已失效，请重试" }));
+      toast.error(t("tiptap.attachmentInsertPositionLost"));
       return;
     }
 
@@ -3822,12 +3828,12 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
 
     closeAttachmentLibrary();
     toast.success(inlineImage
-      ? t("tiptap.imageInsertedFromFileManager", { defaultValue: "图片已插入" })
+      ? t("tiptap.imageInsertedFromFileManager")
       : inlineAudio
-        ? t("voice.inserted", { defaultValue: "语音已插入" })
+        ? t("voice.inserted")
         : inlineVideo
-          ? t("tiptap.videoInsertedFromFileManager", { defaultValue: "视频已插入" })
-          : t("tiptap.attachmentLinkInserted", { defaultValue: "附件链接已插入" }));
+          ? t("tiptap.videoInsertedFromFileManager")
+          : t("tiptap.attachmentLinkInserted"));
   }, [closeAttachmentLibrary, editor, restoreEditorInsertAnchor, t]);
 
   const handleImageUpload = useCallback(() => {
@@ -3862,16 +3868,16 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
         reader.readAsDataURL(file);
       };
       if (currentNote?.id) {
-        toast.info(t("tiptap.imageUploading") || "Uploading image...");
+        toast.info(t("tiptap.imageUploading"));
         api.attachments
           .upload(currentNote.id, file)
           .then(({ url }) => {
             insertAtSrc(url);
-            toast.success(t("tiptap.imageUploadSuccess") || "Image uploaded");
+            toast.success(t("tiptap.imageUploadSuccess"));
           })
           .catch((err) => {
             console.error("Attachment upload failed, falling back to base64:", err);
-            toast.error(t("tiptap.imageUploadFailed") || "Image upload failed");
+            toast.error(t("tiptap.imageUploadFailed"));
             insertBase64Fallback();
           });
       } else {
@@ -3886,8 +3892,8 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
     const insertAnchor = captureEditorInsertAnchor();
     try {
       const url = await promptDialog({
-        title: t("tiptap.insertImageUrl") || "Insert image URL",
-        placeholder: t("tiptap.imageUrlPlaceholder") || "https://example.com/image.png",
+        title: t("tiptap.insertImageUrl"),
+        placeholder: t("tiptap.imageUrlPlaceholder"),
         defaultValue: "",
         confirmText: t("common.confirm"),
         cancelText: t("common.cancel"),
@@ -3897,7 +3903,7 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
 
       const src = url.trim();
       if (!isAllowedRemoteImageUrl(src)) {
-        toast.error(t("tiptap.invalidImageUrl") || "Only http and https image URLs are allowed");
+        toast.error(t("tiptap.invalidImageUrl"));
         return;
       }
 
@@ -3914,7 +3920,7 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
     const insertAnchor = captureEditorInsertAnchor();
     try {
       const url = await promptDialog({
-        title: t("tiptap.insertVideoLink") || t("tiptap.insertVideo") || "Insert video link",
+        title: t("tiptap.insertVideoLink") || t("tiptap.insertVideo"),
         placeholder: "https://www.bilibili.com/video/BV... or .mp4",
         defaultValue: "",
         confirmText: t("common.confirm"),
@@ -3925,7 +3931,7 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
       if (!restoreEditorInsertAnchor(insertAnchor)) return;
       const ok = (editor.commands as any).setVideo(url.trim());
       if (!ok) {
-        toast.error(t("tiptap.videoUrlInvalid") || "Cannot recognize this video URL");
+        toast.error(t("tiptap.videoUrlInvalid"));
       }
     } finally {
       releaseEditorInsertAnchor(insertAnchor);
@@ -3936,7 +3942,7 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
     if (!editor) return;
     const currentNote = noteRef.current;
     if (!currentNote?.id) {
-      toast.error(t("tiptap.videoUploadFailed") || "Video upload failed");
+      toast.error(t("tiptap.videoUploadFailed"));
       return;
     }
     const insertAnchor = captureEditorInsertAnchor();
@@ -3953,10 +3959,10 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
       }
       if (!isVideoFile(file)) {
         releaseAnchor();
-        toast.error(t("tiptap.videoFileInvalid") || "请选择视频文件");
+        toast.error(t("tiptap.videoFileInvalid"));
         return;
       }
-      toast.info(t("tiptap.videoUploading") || "Uploading video...");
+      toast.info(t("tiptap.videoUploading"));
       uploadMediaAttachment({ noteId: currentNote.id, file, source: "editor" })
         .then((res) => {
           if (!restoreEditorInsertAnchor(insertAnchor)) return;
@@ -3969,18 +3975,18 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
             size: res.size,
           });
           if (ok) {
-            toast.success(t("tiptap.videoUploaded") || "Video uploaded");
+            toast.success(t("tiptap.videoUploaded"));
           } else {
-            toast.error(t("tiptap.videoUploadFailed") || "Video upload failed");
+            toast.error(t("tiptap.videoUploadFailed"));
           }
         })
         .catch((err: any) => {
           console.error("Video upload failed:", err);
           const msg = String(err?.message || "");
           if (/最大|max\s+\d+\s*MB/i.test(msg)) {
-            toast.error(t("tiptap.attachmentTooLarge") || "File too large");
+            toast.error(t("tiptap.attachmentTooLarge"));
           } else {
-            toast.error(t("tiptap.videoUploadFailed") || "Video upload failed");
+            toast.error(t("tiptap.videoUploadFailed"));
           }
         })
         .finally(releaseAnchor);
@@ -4014,10 +4020,10 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
       const currentNote = noteRef.current;
       if (!currentNote?.id) {
         releaseAnchor();
-        toast.error(t("tiptap.attachmentUploadFailed") || "Attachment upload failed");
+        toast.error(t("tiptap.attachmentUploadFailed"));
         return;
       }
-      toast.info(t("tiptap.attachmentUploading") || "Uploading attachment...");
+      toast.info(t("tiptap.attachmentUploading"));
       api.attachments
         .upload(currentNote.id, file)
         .then((res) => {
@@ -4041,15 +4047,15 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
             const html = buildAttachmentLinkHtml(res.filename, res.url, res.size);
             editor!.chain().focus().insertContent(html).run();
           }
-          toast.success(t("tiptap.attachmentUploaded") || "Attachment uploaded");
+          toast.success(t("tiptap.attachmentUploaded"));
         })
         .catch((err: any) => {
           console.error("Attachment upload failed:", err);
           const msg = String(err?.message || "");
           if (/最大|max\s+\d+\s*MB/i.test(msg)) {
-            toast.error(t("tiptap.attachmentTooLarge") || "File too large");
+            toast.error(t("tiptap.attachmentTooLarge"));
           } else {
-            toast.error(t("tiptap.attachmentUploadFailed") || "Attachment upload failed");
+            toast.error(t("tiptap.attachmentUploadFailed"));
           }
         })
         .finally(releaseAnchor);
@@ -4608,7 +4614,7 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
           {/* 加密选中文字：选中内容后出现的第二个加密入口（与工具栏锁按钮一致），
               对齐上游 1.5.1 的选区气泡行为，提升入口可发现性。 */}
           {!isGuest && !note.isTrashed && (
-            <ToolbarButton onClick={insertEncryptedRegion} title="加密选中文字">
+            <ToolbarButton onClick={insertEncryptedRegion} title={t("editorUi.encryptSelection")}>
               <Lock size={14} />
             </ToolbarButton>
           )}
@@ -4617,8 +4623,8 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
             isActive={formatPainterArmed}
             disabled={!editable || isGuest}
             title={formatPainterArmed
-              ? t("tiptap.formatPainterCancel", { defaultValue: "取消格式刷 (Esc)" })
-              : t("tiptap.formatPainter", { defaultValue: "格式刷" })}
+              ? t("tiptap.formatPainterCancel")
+              : t("tiptap.formatPainter")}
           >
             <Paintbrush size={14} />
           </ToolbarButton>
@@ -4703,7 +4709,7 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
                 .unsetMark("code")
                 .run()
             }
-            title={t('tiptap.clearFormat') || "清除格式 (Ctrl+Shift+X)"}
+            title={t('tiptap.clearFormat')}
           >
             <Eraser size={14} />
           </ToolbarButton>
@@ -4712,7 +4718,7 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
               <div className="w-px h-4 bg-app-border mx-0.5" />
               <ToolbarButton
                 onClick={openTaskCapture}
-                title={t("tasks.quickCaptureToInbox", { defaultValue: "快速捕获到收集箱" })}
+                title={t("tasks.quickCaptureToInbox")}
               >
                 <ClipboardPlus size={14} className="text-blue-500" />
               </ToolbarButton>
@@ -4767,7 +4773,7 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
                   const id = linkBubble.href.match(/\/api\/attachments\/([0-9a-fA-F-]{36})/)?.[1];
                   if (id) void loadAndShowAttachmentDetail(id);
                 }}
-                title="查看附件详情"
+                title={t("editorUi.viewAttachmentDetail")}
               >
                 <Info size={14} />
               </ToolbarButton>
@@ -4862,7 +4868,7 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
           <div className="mx-0.5 h-4 w-px shrink-0 bg-app-border" aria-hidden="true" />
           <div className="relative">
             <ToolbarButton
-              title={t("common.more", { defaultValue: "更多" })}
+              title={t("common.more")}
               isActive={imageSizeMenuOpen}
               onClick={() => setImageSizeMenuOpen((v) => !v)}
             >
@@ -4900,7 +4906,7 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
                     onClick={() => { void handleLocalizeSelectedImage(); }}
                   >
                     <Paperclip size={14} />
-                    {t("tiptap.imageLocalize", { defaultValue: "转存为附件" })}
+                    {t("tiptap.imageLocalize")}
                   </button>
                 )}
                 <button
@@ -4969,7 +4975,7 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
               className={`flex h-12 min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg border px-0.5 text-[10px] active:bg-app-hover ${imageSizeMenuOpen ? "border-accent-primary bg-accent-primary/10 text-accent-primary" : "border-app-border bg-app-surface text-tx-secondary"}`}
             >
               <MoreHorizontal size={16} />
-              {t("common.more", { defaultValue: "更多" })}
+              {t("common.more")}
             </button>
           </div>
           {imageSizeMenuOpen && (
@@ -5026,7 +5032,7 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
                     className="flex h-9 items-center justify-center gap-1.5 rounded-lg border border-app-border bg-app-surface text-[11px] text-tx-secondary active:bg-app-hover disabled:opacity-40"
                   >
                     <Paperclip size={14} />
-                    {t("tiptap.imageLocalize", { defaultValue: "转存为附件" })}
+                    {t("tiptap.imageLocalize")}
                   </button>
                 )}
                 <button
@@ -5071,27 +5077,27 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
                 <div className="flex items-center gap-1.5 mb-2">
                   {phone ? (
                     <>
-                      <button onClick={() => { navigator.clipboard.writeText(phone); toast.success(t("tiptap.cellCopied", { defaultValue: "已复制" })); }}
+                      <button onClick={() => { navigator.clipboard.writeText(phone); toast.success(t("tiptap.cellCopied")); }}
                         className="flex-1 h-10 rounded-lg bg-accent-primary/10 text-accent-primary text-xs font-medium active:bg-accent-primary/20 transition-colors">
-                        📋 {t("tiptap.cellCopyPhone", { defaultValue: "复制号码" })}
+                        📋 {t("tiptap.cellCopyPhone")}
                       </button>
                       <button onClick={() => window.open(`tel:${phone}`, "_self")}
                         className="flex-1 h-10 rounded-lg bg-green-500/10 text-green-600 dark:text-green-400 text-xs font-medium active:bg-green-500/20 transition-colors">
-                        📞 {t("tiptap.cellCallPhone", { defaultValue: "拨打" })}
+                        📞 {t("tiptap.cellCallPhone")}
                       </button>
                       <button onClick={() => window.open(`sms:${phone}`, "_self")}
                         className="flex-1 h-10 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 text-xs font-medium active:bg-blue-500/20 transition-colors">
-                        💬 {t("tiptap.cellSmsPhone", { defaultValue: "短信" })}
+                        💬 {t("tiptap.cellSmsPhone")}
                       </button>
                     </>
                   ) : (
                     <button onClick={() => {
                       const text = tableBubble.cellText || "";
                       navigator.clipboard.writeText(text);
-                      toast.success(t("tiptap.cellCopied", { defaultValue: "已复制" }));
+                      toast.success(t("tiptap.cellCopied"));
                     }}
                       className="flex-1 h-10 rounded-lg bg-accent-primary/10 text-accent-primary text-xs font-medium active:bg-accent-primary/20 transition-colors">
-                      📋 {t("tiptap.cellCopyText", { defaultValue: "复制文本" })}
+                      📋 {t("tiptap.cellCopyText")}
                     </button>
                   )}
                 </div>
@@ -5101,18 +5107,18 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
                     className={cn("flex-1 h-10 rounded-lg text-xs font-medium transition-colors",
                       tableSheet === "row" ? "bg-accent-primary text-white" : "bg-app-hover text-tx-secondary active:bg-app-hover/80")}>
                     <Rows3 size={14} className="inline mr-1 -mt-0.5" />
-                    {t("tiptap.sheetRow", { defaultValue: "行" })}
+                    {t("tiptap.sheetRow")}
                   </button>
                   <button onClick={() => setTableSheet(tableSheet === "col" ? null : "col")}
                     className={cn("flex-1 h-10 rounded-lg text-xs font-medium transition-colors",
                       tableSheet === "col" ? "bg-accent-primary text-white" : "bg-app-hover text-tx-secondary active:bg-app-hover/80")}>
                     <Columns3 size={14} className="inline mr-1 -mt-0.5" />
-                    {t("tiptap.sheetCol", { defaultValue: "列" })}
+                    {t("tiptap.sheetCol")}
                   </button>
                   <button onClick={() => setTableSheet(tableSheet === "more" ? null : "more")}
                     className={cn("flex-1 h-10 rounded-lg text-xs font-medium transition-colors",
                       tableSheet === "more" ? "bg-accent-primary text-white" : "bg-app-hover text-tx-secondary active:bg-app-hover/80")}>
-                    ⋯ {t("tiptap.sheetMore", { defaultValue: "更多" })}
+                    ⋯ {t("tiptap.sheetMore")}
                   </button>
                 </div>
               </div>
@@ -5125,29 +5131,29 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
                     {tableSheet === "row" && (<>
                       <button onClick={() => { editor.chain().focus().addRowBefore().run(); setTableSheet(null); }}
                         className="w-full h-11 rounded-lg px-3 text-left text-sm text-tx-secondary hover:bg-app-hover active:bg-app-hover/80 transition-colors">
-                        ↑ {t("tiptap.addRowBefore", { defaultValue: "上方插入行" })}
+                        ↑ {t("tiptap.addRowBefore")}
                       </button>
                       <button onClick={() => { editor.chain().focus().addRowAfter().run(); setTableSheet(null); }}
                         className="w-full h-11 rounded-lg px-3 text-left text-sm text-tx-secondary hover:bg-app-hover active:bg-app-hover/80 transition-colors">
-                        ↓ {t("tiptap.addRowAfter", { defaultValue: "下方插入行" })}
+                        ↓ {t("tiptap.addRowAfter")}
                       </button>
                       <button onClick={() => { editor.chain().focus().deleteRow().run(); setTableSheet(null); }}
                         className="w-full h-11 rounded-lg px-3 text-left text-sm text-red-500 hover:bg-red-500/10 active:bg-red-500/20 transition-colors">
-                        🗑 {t("tiptap.deleteRow", { defaultValue: "删除当前行" })}
+                        🗑 {t("tiptap.deleteRow")}
                       </button>
                     </>)}
                     {tableSheet === "col" && (<>
                       <button onClick={() => { editor.chain().focus().addColumnBefore().run(); setTableSheet(null); }}
                         className="w-full h-11 rounded-lg px-3 text-left text-sm text-tx-secondary hover:bg-app-hover active:bg-app-hover/80 transition-colors">
-                        ← {t("tiptap.addColumnBefore", { defaultValue: "左侧插入列" })}
+                        ← {t("tiptap.addColumnBefore")}
                       </button>
                       <button onClick={() => { editor.chain().focus().addColumnAfter().run(); setTableSheet(null); }}
                         className="w-full h-11 rounded-lg px-3 text-left text-sm text-tx-secondary hover:bg-app-hover active:bg-app-hover/80 transition-colors">
-                        → {t("tiptap.addColumnAfter", { defaultValue: "右侧插入列" })}
+                        → {t("tiptap.addColumnAfter")}
                       </button>
                       <button onClick={() => { editor.chain().focus().deleteColumn().run(); setTableSheet(null); }}
                         className="w-full h-11 rounded-lg px-3 text-left text-sm text-red-500 hover:bg-red-500/10 active:bg-red-500/20 transition-colors">
-                        🗑 {t("tiptap.deleteColumn", { defaultValue: "删除当前列" })}
+                        🗑 {t("tiptap.deleteColumn")}
                       </button>
                     </>)}
                     {tableSheet === "more" && (<>
@@ -5155,23 +5161,23 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
                         disabled={!editor.can().mergeCells()}
                         className="w-full h-11 rounded-lg px-3 text-left text-sm text-tx-secondary hover:bg-app-hover disabled:opacity-40 transition-colors">
                         <Merge size={14} className="inline mr-2 -mt-0.5" />
-                        {t("tiptap.mergeCells", { defaultValue: "合并单元格" })}
+                        {t("tiptap.mergeCells")}
                       </button>
                       <button onClick={() => { editor.chain().focus().splitCell().run(); setTableSheet(null); }}
                         disabled={!editor.can().splitCell()}
                         className="w-full h-11 rounded-lg px-3 text-left text-sm text-tx-secondary hover:bg-app-hover disabled:opacity-40 transition-colors">
                         <Split size={14} className="inline mr-2 -mt-0.5" />
-                        {t("tiptap.splitCell", { defaultValue: "拆分单元格" })}
+                        {t("tiptap.splitCell")}
                       </button>
                       <button onClick={() => { editor.chain().focus().toggleHeaderRow().run(); setTableSheet(null); }}
                         className="w-full h-11 rounded-lg px-3 text-left text-sm text-tx-secondary hover:bg-app-hover transition-colors">
                         <Heading size={14} className="inline mr-2 -mt-0.5" />
-                        {t("tiptap.toggleHeaderRow", { defaultValue: "切换表头行" })}
+                        {t("tiptap.toggleHeaderRow")}
                       </button>
                       <button onClick={() => { editor.chain().focus().toggleHeaderColumn().run(); setTableSheet(null); }}
                         className="w-full h-11 rounded-lg px-3 text-left text-sm text-tx-secondary hover:bg-app-hover transition-colors">
                         <Heading size={14} className="inline mr-2 -mt-0.5 rotate-90" />
-                        {t("tiptap.toggleHeaderColumn", { defaultValue: "切换表头列" })}
+                        {t("tiptap.toggleHeaderColumn")}
                       </button>
                       <button onClick={() => {
                         const view = editor.view;
@@ -5185,13 +5191,13 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
                         setTableBubble(b => ({ ...b, open: false }));
                       }}
                         className="w-full h-11 rounded-lg px-3 text-left text-sm text-tx-secondary hover:bg-app-hover transition-colors">
-                        ⊞ {t("tiptap.resizeTable", { defaultValue: "调整尺寸" })}
+                        ⊞ {t("tiptap.resizeTable")}
                       </button>
                       <div className="h-px bg-app-border my-1" />
                       <button onClick={() => { editor.chain().focus().deleteTable().run(); setTableSheet(null); }}
                         className="w-full h-11 rounded-lg px-3 text-left text-sm text-red-500 hover:bg-red-500/10 active:bg-red-500/20 transition-colors">
                         <Trash2 size={14} className="inline mr-2 -mt-0.5" />
-                        {t("tiptap.deleteTable", { defaultValue: "删除表格" })}
+                        {t("tiptap.deleteTable")}
                       </button>
                     </>)}
                   </div>
@@ -5209,13 +5215,13 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
           onMouseDown={(e) => e.preventDefault()}
         >
           {phone && (<>
-            <ToolbarButton compact title={t("tiptap.cellCopyPhone", { defaultValue: "复制号码" })} onClick={() => { navigator.clipboard.writeText(phone); }}>
+            <ToolbarButton compact title={t("tiptap.cellCopyPhone")} onClick={() => { navigator.clipboard.writeText(phone); }}>
               <span className="text-[11px] px-0.5">📋</span>
             </ToolbarButton>
-            <ToolbarButton compact title={t("tiptap.cellCallPhone", { defaultValue: "拨打电话" })} onClick={() => window.open(`tel:${phone}`, "_self")}>
+            <ToolbarButton compact title={t("tiptap.cellCallPhone")} onClick={() => window.open(`tel:${phone}`, "_self")}>
               <span className="text-[11px] px-0.5">📞</span>
             </ToolbarButton>
-            <ToolbarButton compact title={t("tiptap.cellSmsPhone", { defaultValue: "发短信" })} onClick={() => window.open(`sms:${phone}`, "_self")}>
+            <ToolbarButton compact title={t("tiptap.cellSmsPhone")} onClick={() => window.open(`sms:${phone}`, "_self")}>
               <span className="text-[11px] px-0.5">💬</span>
             </ToolbarButton>
             <div className="w-px h-3 bg-app-border mx-0.5" />
@@ -5458,7 +5464,7 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
           <span
             className="tiptap-drag-handle__grip"
             contentEditable={false}
-            title="点击添加内容 / 拖拽移动区块"
+            title={t("editorUi.dragHandleHint")}
             onClick={(e) => {
               e.preventDefault();
               if (!editor) return;
@@ -5515,7 +5521,7 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
           renderPreview={
             attachmentPreview.isDocx
               ? (detail, expanded) => (
-                  <Suspense fallback={<div className="p-6 text-xs text-tx-tertiary">加载预览组件…</div>}>
+                  <Suspense fallback={<div className="p-6 text-xs text-tx-tertiary">{t("editorUi.loadingPreview")}</div>}>
                     <DocxAttachmentPreview
                       url={detail.url}
                       filename={detail.filename}
@@ -5525,13 +5531,13 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
                         const oldId = detail.id;
                         const noteId = noteRef.current?.id || "";
                         if (!noteId) {
-                          toast.error("无法识别当前笔记，刷新后重试");
+                          toast.error(t("editorUi.noteNotRecognized"));
                           return;
                         }
                         try {
                           const { replaceWordAttachment } = await import("@/lib/wordNoteService");
                           const res = await replaceWordAttachment({ noteId, oldAttachmentId: oldId, file });
-                          toast.success("已上传新版本");
+                          toast.success(t("editorUi.newVersionUploaded"));
                           // 关掉预览：旧 id 已失效，再渲染会报错。
                           setAttachmentPreview(null);
                           // 触发笔记内容刷新：让外层 EditorPane 拉一次最新 note。
@@ -5540,7 +5546,7 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
                           } catch { /* ignore */ }
                         } catch (err: any) {
                           console.error("Replace docx failed:", err);
-                          toast.error(err?.message || "上传新版本失败");
+                          toast.error(err?.message || t("editorUi.newVersionUploadFailed"));
                         }
                       }}
                     />
@@ -5575,8 +5581,8 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
             exit={{ opacity: 0, y: 8, scale: 0.9 }}
             transition={{ duration: 0.15 }}
             onClick={scrollToTop}
-            title={t("tiptap.backToTop", "回到顶部")}
-            aria-label={t("tiptap.backToTop", "回到顶部")}
+            title={t("tiptap.backToTop")}
+            aria-label={t("tiptap.backToTop")}
             className="absolute right-4 md:right-6 z-30 w-9 h-9 flex items-center justify-center rounded-full bg-app-elevated border border-app-border text-tx-secondary hover:text-accent-primary hover:border-accent-primary/50 shadow-lg backdrop-blur-sm transition-colors"
             style={{ bottom: "calc(1rem + var(--keyboard-height, 0px))" }}
           >

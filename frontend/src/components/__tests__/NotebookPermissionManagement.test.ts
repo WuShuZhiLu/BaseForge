@@ -44,8 +44,8 @@ describe("Notebook permission management", () => {
     expect(userPickerSource).toContain('role="listbox"');
     expect(userPickerSource).toContain('event.key === "ArrowDown"');
     expect(userPickerSource).toContain('event.key === "ArrowUp"');
-    expect(userPickerSource).toContain("正在加载人员");
-    expect(userPickerSource).toContain("没有找到匹配人员");
+    expect(userPickerSource).toContain('t("shareCenter.userPicker.loading")');
+    expect(userPickerSource).toContain('t("shareCenter.userPicker.empty")');
   });
 
   it("prevents selecting the current user, an existing collaborator or explicit rule", () => {

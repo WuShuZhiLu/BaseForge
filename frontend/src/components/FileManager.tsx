@@ -70,7 +70,7 @@ import { navigateToolPage } from "@/components/toolTabs";
 export const TOOL_PAGE_HEADER_MODE: ToolPageHeaderMode = "own";
 
 import { FileItem, FileStats } from "@/types";
-import { FILE_SORT_OPTIONS, FILE_TYPE_CHIPS, MIME_CATEGORY_LABELS, getFilesCategory, getFilesGroupMode, getFilesShare, getFilesSort, getFilesSource, getFilesTime, getFilesTypes, getFilesUiVersion, getFilesViewMode, resolveMimeCategory, setFilesUi, subscribeFilesUi } from "@/features/files/filesUi";
+import { FILE_SORT_OPTIONS, FILE_TYPE_CHIPS, getFilesCategory, getFilesGroupMode, getFilesShare, getFilesSort, getFilesSource, getFilesTime, getFilesTypes, getFilesUiVersion, getFilesViewMode, resolveMimeCategory, setFilesUi, subscribeFilesUi } from "@/features/files/filesUi";
 import type { FilesTypeFilter, FilesViewMode } from "@/features/files/filesUi";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
@@ -184,6 +184,33 @@ type MyUploadsRefFilter = "all" | "referenced" | "unreferenced";
 const PAGE_SIZE_OPTIONS = [10, 20, 50, 100] as const;
 const DEFAULT_PAGE_SIZE = 10;
 const PAGE_SIZE_STORAGE_KEY = "baseforge.fileManager.pageSize";
+
+/** 排序项 → 文案 key（选项常量在 features/files/filesUi，这里只做映射，不复制文案） */
+const SORT_LABEL_KEY: Record<string, string> = {
+  created_desc: "fileManagerUi.sort.createdDesc",
+  created_asc: "fileManagerUi.sort.createdAsc",
+  size_desc: "fileManagerUi.sort.sizeDesc",
+  size_asc: "fileManagerUi.sort.sizeAsc",
+  name_asc: "fileManagerUi.sort.nameAsc",
+  name_desc: "fileManagerUi.sort.nameDesc",
+  referenced_desc: "fileManagerUi.sort.referencedDesc",
+};
+
+/** MIME 大类 → 文案 key（同上，避免硬编中文类型名） */
+const MIME_CATEGORY_KEY: Record<string, string> = {
+  image: "fileManagerUi.mime.image",
+  video: "fileManagerUi.mime.video",
+  audio: "fileManagerUi.mime.audio",
+  doc: "fileManagerUi.mime.doc",
+  other: "fileManagerUi.mime.other",
+};
+
+/** 时间筛选 → 文案 key */
+const TIME_FILTER_KEY: Record<string, string> = {
+  today: "fileManagerUi.time.today",
+  week: "fileManagerUi.time.week",
+  month: "fileManagerUi.time.month",
+};
 
 /** 从 localStorage 读出上次选择的 pageSize；非法/缺失时回退默认值。 */
 function readStoredPageSize(): number {
@@ -367,13 +394,13 @@ export default function FileManager() {
         await attachmentShareApi.open(attachmentId, {});
         void loadShares();
       } catch (error) {
-        toast.error(errMsg(error, "开启分享失败"));
+        toast.error(errMsg(error, t("fileManagerUi.toast.shareOpenFailed")));
         return;
       }
     }
     focusShareCenter({ channel: "attachment_share", objectId: attachmentId });
     actions.setActiveToolTab("shares");
-  }, [actions, loadShares, shareRecordIds]);
+  }, [actions, loadShares, shareRecordIds, t]);
 
   // 上传
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -509,11 +536,11 @@ export default function FileManager() {
       });
     } catch (err) {
       console.error("[FileManager] list failed:", err);
-      toast.error(err instanceof Error ? err.message : "加载文件列表失败");
+      toast.error(err instanceof Error ? err.message : t("fileManagerUi.toast.listFailed"));
     } finally {
       setLoading(false);
     }
-  }, [typeFilter, category, shareFilter, myUploadsRef, sort, searchQuery, page, pageSize, filesUiVersion]);
+  }, [typeFilter, category, shareFilter, myUploadsRef, sort, searchQuery, page, pageSize, filesUiVersion, t]);
 
   useEffect(() => {
     loadList();
@@ -539,21 +566,24 @@ export default function FileManager() {
       const preview = await api.dataFile.cleanupOrphans({ dryRun: true });
       setReclaimable({ items: preview.totalRemovedItems, bytes: preview.totalFreedBytes });
       if (preview.totalRemovedItems === 0) {
-        toast.success("当前没有可清理的未引用附件（最近 24 小时上传的附件会暂时保留）");
+        toast.success(t("fileManagerUi.toast.cleanupNothing"));
         return;
       }
 
       const ok = await confirmDialog({
-        title: "确定清理未引用内容？",
-        description: `本次将删除所有未被引用的内容：共 ${preview.totalRemovedItems} 个，预计释放约 ${humanSize(preview.totalFreedBytes)}。最近 24 小时上传的内容不会被清理。该操作不可撤销。`,
-        confirmText: "立即清理",
+        title: t("fileManagerUi.cleanup.title"),
+        description: t("fileManagerUi.cleanup.description", {
+          count: preview.totalRemovedItems,
+          size: humanSize(preview.totalFreedBytes),
+        }),
+        confirmText: t("fileManagerUi.cleanup.confirm"),
         danger: true,
       });
       if (!ok) return;
 
       const res = await api.dataFile.cleanupOrphans({ dryRun: false });
       toast.success(
-        `已清理 ${res.totalRemovedItems} 个附件，释放 ${humanSize(res.totalFreedBytes)}`,
+        t("fileManagerUi.toast.cleanupDone", { count: res.totalRemovedItems, size: humanSize(res.totalFreedBytes) }),
       );
       // v12：清列表缓存（孤儿被删了，缓存里还在的话翻页会出现裂图）
       invalidateFileListCache();
@@ -568,11 +598,11 @@ export default function FileManager() {
       } catch { /* ignore */ }
     } catch (err) {
       console.error("[FileManager] cleanup failed:", err);
-      toast.error(err instanceof Error ? err.message : "清理失败");
+      toast.error(err instanceof Error ? err.message : t("fileManagerUi.toast.cleanupFailed"));
     } finally {
       setCleaningUp(false);
     }
-  }, [cleaningUp, loadList, loadStats, loadReclaimable]);
+  }, [cleaningUp, loadList, loadStats, loadReclaimable, t]);
 
   // 工作区切换：清空多选 + 回到第 1 页，effect 链会自然触发 loadList/loadStats 重拉
   useEffect(() => {
@@ -673,37 +703,36 @@ export default function FileManager() {
     try {
       await api.saveAttachmentToRemote(remoteSaveSourceId, remoteSaveDlg.attachmentId, remoteSavePath);
       setRemoteSaveDlg(null);
-      toast.success("已保存到远程源");
+      toast.success(t("fileManagerUi.toast.savedToRemote"));
     } catch (err) {
-      setRemoteSaveMsg(err instanceof Error ? err.message : "保存到远程失败");
+      setRemoteSaveMsg(err instanceof Error ? err.message : t("fileManagerUi.toast.saveToRemoteFailed"));
     } finally {
       setRemoteSaving(false);
     }
-  }, [remoteSaveDlg, remoteSaveSourceId, remoteSavePath]);
+  }, [remoteSaveDlg, remoteSaveSourceId, remoteSavePath, t]);
 
   // ListView 行内删除按钮入口：自带二次确认 + 网络请求 + afterDelete。
   const handleDelete = useCallback(
     async (id: string) => {
       const ok = await confirmDialog({
-        title: "确定要删除此文件吗？",
-        description:
-          "删除后，引用该文件的笔记里将显示为破图 / 失效链接。该操作不可撤销。",
-        confirmText: "删除",
+        title: t("fileManagerUi.delete.title"),
+        description: t("fileManagerUi.delete.description"),
+        confirmText: t("fileManagerUi.delete.confirm"),
         danger: true,
       });
       if (!ok) return;
       try {
         await api.files.remove(id);
-        toast.success("已删除");
+        toast.success(t("fileManagerUi.toast.deleted"));
         // 如果当前打开的就是这个详情，顺手关掉
         setDetailId((cur) => (cur === id ? null : cur));
         afterDelete(id);
       } catch (err) {
         console.error("[FileManager] delete failed:", err);
-        toast.error(err instanceof Error ? err.message : "删除失败");
+        toast.error(err instanceof Error ? err.message : t("fileManagerUi.toast.deleteFailed"));
       }
     },
-    [afterDelete],
+    [afterDelete, t],
   );
 
   // ---- 重命名：列表层面同步（更新 items 里对应行的 filename） ----
@@ -801,10 +830,9 @@ export default function FileManager() {
     if (selectedIds.size === 0) return;
     const count = selectedIds.size;
     const ok = await confirmDialog({
-      title: `确定要删除选中的 ${count} 个文件吗？`,
-      description:
-        "删除后，引用这些文件的笔记里将显示为破图 / 失效链接。该操作不可撤销。",
-      confirmText: `删除 ${count} 个`,
+      title: t("fileManagerUi.batchDelete.title", { count }),
+      description: t("fileManagerUi.batchDelete.description"),
+      confirmText: t("fileManagerUi.batchDelete.confirm", { count }),
       danger: true,
     });
     if (!ok) {
@@ -829,12 +857,14 @@ export default function FileManager() {
       if (detailId && succeededIds.has(detailId)) closeDetail();
 
       if (res.failed.length === 0) {
-        toast.success(`已删除 ${res.deleted} 个文件`);
+        toast.success(t("fileManagerUi.toast.batchDeleted", { count: res.deleted }));
         // 全部成功 → 退出选择模式
         setSelectionMode(false);
       } else {
         toast.error(
-          `已删除 ${res.deleted} 个，${res.failed.length} 个失败：${res.failed[0].reason}${res.failed.length > 1 ? " 等" : ""}`,
+          res.failed.length > 1
+            ? t("fileManagerUi.toast.batchDeletePartialMore", { deleted: res.deleted, failed: res.failed.length, reason: res.failed[0].reason })
+            : t("fileManagerUi.toast.batchDeletePartial", { deleted: res.deleted, failed: res.failed.length, reason: res.failed[0].reason }),
         );
       }
       // v12：清列表缓存，避免下一次 loadList 命中陈旧（含已删项）的列表
@@ -853,11 +883,11 @@ export default function FileManager() {
       }
     } catch (err) {
       console.error("[FileManager] batch delete failed:", err);
-      toast.error(err instanceof Error ? err.message : "批量删除失败");
+      toast.error(err instanceof Error ? err.message : t("fileManagerUi.toast.batchDeleteFailed"));
     } finally {
       setBatchDeleting(false);
     }
-  }, [selectedIds, detailId, closeDetail, loadStats, loadReclaimable, loadList, items.length, page]);
+  }, [selectedIds, detailId, closeDetail, loadStats, loadReclaimable, loadList, items.length, page, t]);
 
   // ---- 批量归档到文件夹 ----
   // folderId = null 表示移出到"未归档"。后端只改 attachments.folderId，
@@ -870,14 +900,16 @@ export default function FileManager() {
       try {
         const res = await api.files.batchMove(ids, folderId);
         const label = folderId
-          ? attachmentFolders.find((f) => f.id === folderId)?.name || "文件夹"
-          : "未归档";
+          ? attachmentFolders.find((f) => f.id === folderId)?.name || t("fileManagerUi.folderFallback")
+          : t("fileManagerUi.unarchived");
         if (res.failed.length === 0) {
-          toast.success(`已移动 ${res.moved} 个文件到“${label}”`);
+          toast.success(t("fileManagerUi.toast.batchMoved", { count: res.moved, label }));
           setSelectionMode(false);
         } else {
           toast.error(
-            `已移动 ${res.moved} 个，${res.failed.length} 个失败：${res.failed[0]?.reason || ""}${res.failed.length > 1 ? " 等" : ""}`,
+            res.failed.length > 1
+              ? t("fileManagerUi.toast.batchMovePartialMore", { moved: res.moved, failed: res.failed.length, reason: res.failed[0]?.reason || "" })
+              : t("fileManagerUi.toast.batchMovePartial", { moved: res.moved, failed: res.failed.length, reason: res.failed[0]?.reason || "" }),
           );
         }
         invalidateFileListCache();
@@ -885,12 +917,12 @@ export default function FileManager() {
         loadList();
       } catch (err) {
         console.error("[FileManager] batch move failed:", err);
-        toast.error(err instanceof Error ? err.message : "批量移动失败");
+        toast.error(err instanceof Error ? err.message : t("fileManagerUi.toast.batchMoveFailed"));
       } finally {
         setBatchMoving(false);
       }
     },
-    [selectedIds, batchMoving, attachmentFolders, loadStats, loadList],
+    [selectedIds, batchMoving, attachmentFolders, loadStats, loadList, t],
   );
 
   // ---- 批量生成公开链接 ----
@@ -912,14 +944,16 @@ export default function FileManager() {
         }
       }
       if (links.length === 0) {
-        toast.error("生成公开链接失败");
+        toast.error(t("fileManagerUi.toast.shareLinksFailed"));
         return;
       }
       const copied = await copyText(links.join("\n"));
       toast.success(
         copied
-          ? `已生成 ${links.length} 个公开链接并复制到剪贴板，默认 7 天后失效${failed ? `（${failed} 个失败）` : ""}`
-          : `已生成 ${links.length} 个公开链接，但复制失败：当前环境不允许访问剪贴板`,
+          ? failed
+            ? t("fileManagerUi.toast.shareLinksCopiedSome", { count: links.length, failed })
+            : t("fileManagerUi.toast.shareLinksCopied", { count: links.length })
+          : t("fileManagerUi.toast.shareLinksCopyFailed", { count: links.length }),
       );
       // 刷新"已分享"角标 + 分享状态筛选徽标（stats.shared）
       loadShares();
@@ -927,7 +961,7 @@ export default function FileManager() {
     } finally {
       setBatchSharing(false);
     }
-  }, [selectedIds, batchSharing, loadShares, loadStats]);
+  }, [selectedIds, batchSharing, loadShares, loadStats, t]);
 
   // 切换分类 / 搜索 / 排序 / 翻页时，已勾选的 id 可能不再在当前 items 里，
   // 体验上保留集合也容易让用户产生"幽灵勾选"。统一在这些维度变化时清空。
@@ -950,12 +984,14 @@ export default function FileManager() {
         } catch (err) {
           console.error("[FileManager] upload failed:", err);
           fail++;
-          toast.error(`${f.name}: ${err instanceof Error ? err.message : "上传失败"}`);
+          toast.error(`${f.name}: ${err instanceof Error ? err.message : t("fileManagerUi.toast.uploadFailed")}`);
         }
       }
       setUploading(false);
       if (ok > 0) {
-        toast.success(`已上传 ${ok} 个文件${fail > 0 ? `，失败 ${fail}` : ""}`);
+        toast.success(fail > 0
+          ? t("fileManagerUi.toast.uploadedSome", { count: ok, failed: fail })
+          : t("fileManagerUi.toast.uploaded", { count: ok }));
         // v12：清列表缓存，确保新上传的文件能立刻出现
         invalidateFileListCache();
         // 重新拉首屏 + 刷统计 + 刷可回收徽标（刚上传可能让旧孤儿的"宽限期"外延）
@@ -965,7 +1001,7 @@ export default function FileManager() {
         loadReclaimable();
       }
     },
-    [loadList, loadStats, loadReclaimable, notifyStorageChanged],
+    [loadList, loadStats, loadReclaimable, notifyStorageChanged, t],
   );
 
   const onPickFiles = useCallback(() => {
@@ -1067,7 +1103,7 @@ export default function FileManager() {
       try {
         const note = await api.getNote(noteId);
         if (!note) {
-          toast.error("笔记不存在或已被删除");
+          toast.error(t("fileManagerUi.toast.noteMissing"));
           return;
         }
         // 宿主不处理侧栏选中态，这里保留（非视图切换动作）。
@@ -1075,10 +1111,10 @@ export default function FileManager() {
         navigateToolPage({ kind: "note", noteId });
       } catch (err) {
         console.error("[FileManager] jumpToNote failed:", err);
-        toast.error(err instanceof Error ? err.message : "跳转失败");
+        toast.error(err instanceof Error ? err.message : t("fileManagerUi.toast.jumpFailed"));
       }
     },
-    [actions],
+    [actions, t],
   );
 
   // ---- 复制 URL / Markdown / HTML ----
@@ -1103,13 +1139,13 @@ export default function FileManager() {
       const ok = await copyText(snippet);
       if (ok) {
         setCopiedId(item.id);
-        toast.success(`已复制 ${fileLinkFormatLabel(format)}`);
+        toast.success(t("fileManagerUi.toast.copied", { format: fileLinkFormatLabel(format) }));
         setTimeout(() => setCopiedId((id) => (id === item.id ? null : id)), 1200);
       } else {
-        toast.error("复制失败，请检查浏览器剪贴板权限");
+        toast.error(t("fileManagerUi.toast.copyFailed"));
       }
     },
-    [publicAttachmentOptions],
+    [publicAttachmentOptions, t],
   );
 
   /** 旧 API 兼容：默认复制纯 URL（GridCard 主按钮 / ListView 都还在用这个名字）。 */
@@ -1140,11 +1176,11 @@ export default function FileManager() {
       await downloadAttachment(resolveAttachmentUrl(item.url), item.filename || `file-${item.id}`);
     } catch (err) {
       console.error("[FileManager] download failed:", err);
-      toast.error(`下载失败: ${err instanceof Error ? err.message : "未知错误"}`);
+      toast.error(t("fileManagerUi.toast.downloadFailed", { message: err instanceof Error ? err.message : t("fileManagerUi.toast.unknownError") }));
     } finally {
       setDownloadingId((id) => (id === item.id ? null : id));
     }
-  }, []);
+  }, [t]);
 
 
 
@@ -1202,7 +1238,7 @@ export default function FileManager() {
         groups.set(folder.id, { label: folder.name, icon: null, items: [] });
       }
       // 添加"未归档文件"固定分组
-      groups.set("__unarchived__", { label: "未归档文件", icon: null, items: [] });
+      groups.set("__unarchived__", { label: t("fileManagerUi.group.unarchivedFiles"), icon: null, items: [] });
       // 遍历当前页 items，分配到对应文件夹分组
       for (const it of deduped) {
         const fId = it.folderId || null;
@@ -1225,7 +1261,9 @@ export default function FileManager() {
       const nbName = it.primaryNote?.notebookName || null;
       const nbIcon = it.primaryNote?.notebookIcon || null;
       const key = nbId || (it.primaryNote ? "__unarchived__" : "__orphan__");
-      const label = nbId ? (nbName || "未命名笔记本") : (it.primaryNote ? "未归档附件" : "孤儿附件");
+      const label = nbId
+        ? (nbName || t("fileManagerUi.group.untitledNotebook"))
+        : (it.primaryNote ? t("fileManagerUi.group.unarchivedAttachments") : t("fileManagerUi.group.orphanAttachments"));
       const icon = nbId ? nbIcon : null;
       if (!groups.has(key)) groups.set(key, { label, icon, items: [] });
       groups.get(key)!.items.push(it);
@@ -1236,15 +1274,19 @@ export default function FileManager() {
       if (!aKey.startsWith("__") && bKey.startsWith("__")) return -1;
       return a.label.localeCompare(b.label);
     });
-  }, [groupMode, items, attachmentFolders]);
+  }, [groupMode, items, attachmentFolders, t]);
 
   // 方便状态栏展示
   const statsLine = useMemo(() => {
     if (!stats) return "";
     // 统一文件池：统计口径 = 全类型文件（图片 / 视频 / 音频 / 文档 / 其他）
-    return `共 ${stats.total} 个文件 · ${humanSize(stats.totalBytes)}`;
-  }, [stats]);
+    return t("fileManagerUi.statsLine", { count: stats.total, size: humanSize(stats.totalBytes) });
+  }, [stats, t]);
 
+  /** 当前排序项在菜单里的文案（不在选项表里时留空，与旧逻辑一致） */
+  const currentSortLabel = FILE_SORT_OPTIONS.find((option) => option.value === sort)
+    ? t(SORT_LABEL_KEY[sort])
+    : "";
   // 类型 chips 的统计（个数 + 占用）：来自 /api/files/stats 的大类分桶。
   // 个数直接画在 chip 上（首屏就能看到"图片 128 / 视频 6"这类分布），
   // 字节数放 title：避免工具条被五个数字挤满。
@@ -1269,13 +1311,12 @@ export default function FileManager() {
     [stats],
   );
 
-  const storageBadge = useMemo(() => {
-    const storage = stats?.storage;
+  const storageBadge = useMemo(() => {    const storage = stats?.storage;
     if (!storage) return null;
     const detail = [storage.bucket, storage.prefix ? `/${storage.prefix}` : ""].filter(Boolean).join(" · ");
     if (storage.mode === "object") {
       return {
-        label: t("files.storage.objectEnabled", { defaultValue: "Object storage enabled" }),
+        label: t("files.storage.objectEnabled"),
         detail,
         className: "border-emerald-500/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
         dotClassName: "bg-emerald-500",
@@ -1283,14 +1324,14 @@ export default function FileManager() {
     }
     if (storage.mode === "fallback") {
       return {
-        label: t("files.storage.objectFallback", { defaultValue: "Incomplete config, using local storage" }),
+        label: t("files.storage.objectFallback"),
         detail,
         className: "border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-300",
         dotClassName: "bg-amber-500",
       };
     }
     return {
-      label: t("files.storage.local", { defaultValue: "Local storage" }),
+      label: t("files.storage.local"),
       detail: "",
       className: "border-app-border bg-app-bg text-tx-secondary",
       dotClassName: "bg-zinc-400",
@@ -1316,23 +1357,23 @@ export default function FileManager() {
             className="w-80 rounded-xl border border-app-border bg-app-elevated p-4 shadow-2xl"
             onMouseDown={(e) => e.stopPropagation()}
           >
-            <p className="text-xs font-semibold text-tx-primary">保存到远程</p>
+            <p className="text-xs font-semibold text-tx-primary">{t("fileManagerUi.remoteSave.title")}</p>
             <p className="mt-0.5 truncate text-[11px] text-tx-tertiary">{remoteSaveDlg.filename}</p>
             <select
               className="mt-2 h-7 w-full rounded border border-app-border bg-transparent px-1.5 text-xs"
               value={remoteSaveSourceId}
               onChange={(e) => setRemoteSaveSourceId(e.target.value)}
             >
-              {remoteSaveSources.length === 0 ? <option value="">（无远程源，请先在远程文件页添加）</option> : null}
+              {remoteSaveSources.length === 0 ? <option value="">{t("fileManagerUi.remoteSave.noSource")}</option> : null}
               {remoteSaveSources.map((s) => (
                 <option key={s.id} value={s.id}>
-                  {s.name}（{s.type}）
+                  {t("fileManagerUi.remoteSave.sourceOption", { name: s.name, type: s.type })}
                 </option>
               ))}
             </select>
             <input
               className="mt-2 h-7 w-full rounded border border-app-border bg-transparent px-2 text-xs"
-              placeholder="远程目标路径，如 /from-files/xx.png"
+              placeholder={t("fileManagerUi.remoteSave.pathPlaceholder")}
               value={remoteSavePath}
               onChange={(e) => setRemoteSavePath(e.target.value)}
             />
@@ -1343,7 +1384,7 @@ export default function FileManager() {
                 className="rounded-md border border-app-border px-3 py-1 text-xs text-tx-secondary"
                 onClick={() => setRemoteSaveDlg(null)}
               >
-                取消
+                {t("fileManagerUi.cancel")}
               </button>
               <button
                 type="button"
@@ -1351,7 +1392,7 @@ export default function FileManager() {
                 className="rounded-md bg-accent-primary px-3 py-1 text-xs font-medium text-white disabled:opacity-50"
                 onClick={() => void submitRemoteSave()}
               >
-                {remoteSaving ? "保存中…" : "保存"}
+                {remoteSaving ? t("fileManagerUi.saving") : t("fileManagerUi.save")}
               </button>
             </div>
           </div>
@@ -1365,7 +1406,7 @@ export default function FileManager() {
         <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 bg-accent-primary/10 text-accent-primary">
           <FolderOpen size={18} />
         </div>
-        <h2 className="text-[15px] font-semibold text-tx-primary whitespace-nowrap">本地文件</h2>
+        <h2 className="text-[15px] font-semibold text-tx-primary whitespace-nowrap">{t("fileManagerUi.title")}</h2>
         {storageBadge && (
           <div
             className={cn(
@@ -1381,13 +1422,13 @@ export default function FileManager() {
         {/* 侧栏筛选生效中的可摘除标签（保留自旧工具条） */}
         {getFilesTime() !== "all" && (
           <span className="flex h-7 shrink-0 items-center gap-1 rounded-full bg-accent-primary/10 px-2.5 text-[11.5px] text-accent-primary">
-            {{ today: "今天", week: "近 7 天", month: "近 30 天" }[getFilesTime()] || getFilesTime()}
+            {TIME_FILTER_KEY[getFilesTime()] ? t(TIME_FILTER_KEY[getFilesTime()]) : getFilesTime()}
             <button type="button" className="cursor-pointer" onClick={() => setFilesUi({ time: "all" })}>✕</button>
           </span>
         )}
         {shareFilter !== "all" && (
           <span className="flex h-7 shrink-0 items-center gap-1 rounded-full bg-accent-primary/10 px-2.5 text-[11.5px] text-accent-primary">
-            {shareFilter === "shared" ? "已分享" : "未分享"}
+            {shareFilter === "shared" ? t("fileManagerUi.shareState.shared") : t("fileManagerUi.shareState.unshared")}
             <button type="button" className="cursor-pointer" onClick={() => setFilesUi({ share: "all" })}>✕</button>
           </span>
         )}
@@ -1418,7 +1459,7 @@ export default function FileManager() {
                 type="button"
                 aria-haspopup="listbox"
                 aria-expanded={sortMenuOpen}
-                title={`排序：${FILE_SORT_OPTIONS.find((option) => option.value === sort)?.label ?? ""}`}
+                title={t("fileManagerUi.sortTitle", { label: currentSortLabel })}
                 onClick={() => setSortMenuOpen((value) => !value)}
                 className="inline-flex h-[30px] w-10 items-center justify-center rounded-md border border-app-border bg-app-bg p-0 text-tx-secondary transition-colors hover:bg-app-hover hover:text-tx-primary"
               >
@@ -1438,7 +1479,7 @@ export default function FileManager() {
                         sort === option.value ? "text-accent-primary" : "text-tx-secondary",
                       )}
                     >
-                      {option.label}
+                      {t(SORT_LABEL_KEY[option.value])}
                     </button>
                   ))}
                 </div>
@@ -1450,7 +1491,7 @@ export default function FileManager() {
               variant="outline"
               onClick={toggleSelectionMode}
               className="h-[30px] w-10 shrink-0 justify-center px-0"
-              title={selectionMode ? "退出多选（Esc）" : "进入多选"}
+              title={selectionMode ? t("fileManagerUi.exitSelection") : t("fileManagerUi.enterSelection")}
             >
               {selectionMode ? <X size={14} /> : <CheckSquare size={14} />}
             </Button>
@@ -1458,7 +1499,7 @@ export default function FileManager() {
             <div ref={moreMenuRef} className="relative shrink-0">
               <button
                 type="button"
-                title="更多操作"
+                title={t("fileManagerUi.moreActions")}
                 aria-haspopup="menu"
                 aria-expanded={moreMenuOpen}
                 onClick={() => setMoreMenuOpen((v) => !v)}
@@ -1475,9 +1516,9 @@ export default function FileManager() {
                     onClick={() => { setMoreMenuOpen(false); void handleCleanupOrphans(); }}
                   >
                     <Trash2 size={13} className="shrink-0" />
-                    清理未引用附件
+                    {t("fileManagerUi.cleanupOrphans")}
                     {reclaimable && reclaimable.items > 0 && (
-                      <span className="ml-auto text-[10px] text-tx-tertiary">{reclaimable.items} 项</span>
+                      <span className="ml-auto text-[10px] text-tx-tertiary">{t("fileManagerUi.cleanupItems", { count: reclaimable.items })}</span>
                     )}
                   </button>
                   <button
@@ -1486,7 +1527,7 @@ export default function FileManager() {
                     className="flex w-full items-center gap-2 px-2.5 py-1.5 text-left text-xs text-tx-secondary hover:bg-app-hover hover:text-tx-primary"
                     onClick={() => { setMoreMenuOpen(false); void loadList(); }}
                   >
-                    <RefreshCw size={13} className="shrink-0" /> 刷新
+                    <RefreshCw size={13} className="shrink-0" /> {t("fileManagerUi.refresh")}
                   </button>
                   <div className="my-1 h-px bg-app-border" />
                   <button
@@ -1496,7 +1537,7 @@ export default function FileManager() {
                     onClick={() => { setMoreMenuOpen(false); setFilesUi({ view: viewMode === "list" ? "grid" : "list" }); }}
                   >
                     {viewMode === "list" ? <LayoutGrid size={13} className="shrink-0" /> : <List size={13} className="shrink-0" />}
-                    {viewMode === "list" ? "网格视图" : "列表视图"}
+                    {viewMode === "list" ? t("fileManagerUi.gridView") : t("fileManagerUi.listView")}
                   </button>
                   <button
                     type="button"
@@ -1505,7 +1546,7 @@ export default function FileManager() {
                     onClick={() => { setMoreMenuOpen(false); setFilesUi({ group: groupMode === "flat" ? "folder" : "flat" }); }}
                   >
                     <FolderOpen size={13} className="shrink-0" />
-                    {groupMode === "flat" ? "按文件夹分组" : "取消分组"}
+                    {groupMode === "flat" ? t("fileManagerUi.groupByFolder") : t("fileManagerUi.ungroup")}
                   </button>
                 </div>
               )}
@@ -1513,7 +1554,7 @@ export default function FileManager() {
             <span className="hidden lg:block w-px h-4 bg-app-border shrink-0" />
             <Button size="sm" onClick={() => setUploadDialogOpen(true)} disabled={uploading} className="h-[30px] w-[98px] shrink-0 justify-center px-0">
               {uploading ? <Loader2 size={14} className="mr-1 animate-spin" /> : <Upload size={14} className="mr-1" />}
-              {uploading ? "上传中" : "上传文件"}
+              {uploading ? t("fileManagerUi.uploading") : t("fileManagerUi.uploadFiles")}
             </Button>
             {/* 统一文件池：不限制上传类型（图片 / 视频 / 音频 / 文档一律进池子） */}
             <input
@@ -1532,7 +1573,7 @@ export default function FileManager() {
           <span className="shrink-0 whitespace-nowrap text-xs text-tx-secondary">
             {t("common.selectedCount", { count: selectedIds.size })}
             {displayItems.length > 0 && (
-              <span className="ml-1 opacity-60">（本页 {displayItems.length} / 全部 {total}）</span>
+              <span className="ml-1 opacity-60">{t("fileManagerUi.pageScope", { page: displayItems.length, total })}</span>
             )}
           </span>
           <div className="flex-1" />
@@ -1540,7 +1581,7 @@ export default function FileManager() {
             onClick={() => void selectAllFiltered()}
             className="inline-flex h-[30px] shrink-0 items-center justify-center rounded-md border border-app-border bg-app-bg px-2.5 text-xs text-tx-secondary transition-colors hover:bg-app-hover hover:text-tx-primary"
             disabled={total === 0}
-            title="选中当前筛选下的全部文件（跨页）"
+            title={t("fileManagerUi.selectAllFilteredHint")}
           >
             {t("common.selectAll")}
           </button>
@@ -1553,10 +1594,10 @@ export default function FileManager() {
               void handleBatchMove(v === "__unarchived__" ? null : v);
             }}
             className="h-[30px] max-w-[150px] shrink-0 rounded-md border border-app-border bg-app-bg px-1.5 text-xs text-tx-secondary disabled:opacity-50"
-            title="把选中文件归档到附件文件夹"
+            title={t("fileManagerUi.moveToFolderHint")}
           >
-            <option value="">{batchMoving ? "移动中…" : t("common.moveToFolder")}</option>
-            <option value="__unarchived__">未归档</option>
+            <option value="">{batchMoving ? t("fileManagerUi.moving") : t("common.moveToFolder")}</option>
+            <option value="__unarchived__">{t("fileManagerUi.unarchived")}</option>
             {attachmentFolders.map((f) => (
               <option key={f.id} value={f.id}>{f.name}</option>
             ))}
@@ -1567,7 +1608,7 @@ export default function FileManager() {
             className="h-[30px] shrink-0 px-2.5 text-xs"
             onClick={handleBatchShareLinks}
             disabled={selectedIds.size === 0 || batchSharing}
-            title="为选中附件开启只读分享链接，并全部复制到剪贴板"
+            title={t("fileManagerUi.shareLinksHint")}
           >
             {batchSharing ? <Loader2 size={14} className="mr-1 animate-spin" /> : null}
             {t("common.makeShareLinks")}
@@ -1599,22 +1640,22 @@ export default function FileManager() {
           视觉上与主工具条同款 padding，淡背景区分层级。 */}
       {category === "myUploads" && (
         <div className="flex flex-wrap items-center gap-1 px-4 md:px-6 py-1.5 border-b border-app-border bg-app-surface/10 text-xs">
-          <span className="text-tx-tertiary mr-1">引用状态:</span>
+          <span className="text-tx-tertiary mr-1">{t("fileManagerUi.refStatus")}</span>
           {(
             [
               {
                 key: "all" as const,
-                label: "全部",
+                labelKey: "fileManagerUi.refFilter.all",
                 count: stats?.myUploads?.total ?? 0,
               },
               {
                 key: "referenced" as const,
-                label: "已引用",
+                labelKey: "fileManagerUi.refFilter.referenced",
                 count: stats?.myUploads?.referenced ?? 0,
               },
               {
                 key: "unreferenced" as const,
-                label: "未引用",
+                labelKey: "fileManagerUi.refFilter.unreferenced",
                 count: stats?.myUploads?.unreferenced ?? 0,
               },
             ] as const
@@ -1633,13 +1674,13 @@ export default function FileManager() {
               )}
               title={
                 sub.key === "referenced"
-                  ? "已经被某条笔记引用过的"
+                  ? t("fileManagerUi.refFilter.referencedHint")
                   : sub.key === "unreferenced"
-                    ? "还没插到任何笔记里的"
+                    ? t("fileManagerUi.refFilter.unreferencedHint")
                     : undefined
               }
             >
-              <span>{sub.label}</span>
+              <span>{t(sub.labelKey)}</span>
               <span className="text-[10px] text-tx-tertiary">{sub.count}</span>
             </button>
           ))}
@@ -1653,7 +1694,7 @@ export default function FileManager() {
             {loading && items.length === 0 ? (
               <div className="flex items-center justify-center py-20 text-tx-tertiary">
                 <Loader2 size={18} className="animate-spin mr-2" />
-                加载中…
+                {t("fileManagerUi.loading")}
               </div>
             ) : isFirstPageNoResults ? (
               <EmptyState hasFilter={!!hasAnyFilter} onUpload={onPickFiles} />
@@ -1676,7 +1717,7 @@ export default function FileManager() {
                       </button>
                       {!isCollapsed && (
                         group.items.length === 0 ? (
-                          <div className="py-4 text-center text-xs text-tx-tertiary">暂无文件</div>
+                          <div className="py-4 text-center text-xs text-tx-tertiary">{t("fileManagerUi.noFilesInGroup")}</div>
                         ) : viewMode === "grid" ? (
                           <GridView
                             items={group.items}
@@ -1751,19 +1792,19 @@ export default function FileManager() {
             {(pageCount > 1 || total > PAGE_SIZE_OPTIONS[0]) && (
               <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 mt-6 text-xs text-tx-secondary">
                 <Button size="sm" variant="outline" disabled={page <= 1 || loading} onClick={() => setPage((p) => Math.max(1, p - 1))}>
-                  上一页
+                  {t("fileManagerUi.pagination.prev")}
                 </Button>
                 <span>
-                  第 {page} / {pageCount} 页（共 {total} 个）
+                  {t("fileManagerUi.pagination.summary", { page, pageCount, total })}
                 </span>
                 <Button size="sm" variant="outline" disabled={page >= pageCount || loading} onClick={() => setPage((p) => Math.min(pageCount, p + 1))}>
-                  下一页
+                  {t("fileManagerUi.pagination.next")}
                 </Button>
                 {/* 每页条数：放在分页器右侧。
                     选择后立即回到第 1 页，避免页码越界落到空页。
                     样式与工具条排序下拉保持一致，视觉熟悉度更高。 */}
                 <div className="flex items-center gap-1">
-                  <span className="text-tx-tertiary">每页</span>
+                  <span className="text-tx-tertiary">{t("fileManagerUi.pagination.perPage")}</span>
                   <select
                     className="h-7 px-1.5 rounded-md border border-app-border bg-app-bg text-tx-primary text-xs outline-none"
                     value={pageSize}
@@ -1772,7 +1813,7 @@ export default function FileManager() {
                   >
                     {PAGE_SIZE_OPTIONS.map((n) => (
                       <option key={n} value={n}>
-                        {n} 条
+                        {t("fileManagerUi.pagination.perPageOption", { count: n })}
                       </option>
                     ))}
                   </select>
@@ -1793,7 +1834,7 @@ export default function FileManager() {
             >
               <div className="text-accent-primary text-sm font-medium flex items-center gap-2">
                 <Upload size={20} />
-                松开鼠标以上传
+                {t("fileManagerUi.dropToUpload")}
               </div>
             </motion.div>
           )}
@@ -1817,7 +1858,7 @@ export default function FileManager() {
               <button
                 className="p-1.5 rounded-md text-tx-tertiary hover:text-tx-primary hover:bg-app-hover"
                 onClick={() => void openShare(detailId)}
-                title="分享"
+                title={t("fileManagerUi.share")}
               >
                 <Share2 size={14} />
               </button>
@@ -1852,23 +1893,24 @@ export default function FileManager() {
 // 子组件：空态
 // ---------------------------------------------------------------------------
 function EmptyState({ hasFilter, onUpload }: { hasFilter: boolean; onUpload: () => void }) {
+  const { t } = useTranslation();
   if (hasFilter) {
     return (
       <div className="flex flex-col items-center justify-center py-16 text-tx-tertiary text-sm">
         <Search size={32} className="mb-3 opacity-40" />
-        当前筛选条件下没有文件
-        <span className="text-xs mt-1">试试切换分类或清空搜索关键字</span>
+        {t("fileManagerUi.empty.filteredTitle")}
+        <span className="text-xs mt-1">{t("fileManagerUi.empty.filteredHint")}</span>
       </div>
     );
   }
   return (
     <div className="flex flex-col items-center justify-center py-16 text-tx-tertiary">
       <Inbox size={40} className="mb-3 opacity-40" />
-      <p className="text-sm">还没有任何文件</p>
-      <p className="text-xs mt-1 mb-4">上传文件开始使用 · 支持图片 / 视频 / 音频 / 文档等任意类型</p>
+      <p className="text-sm">{t("fileManagerUi.empty.title")}</p>
+      <p className="text-xs mt-1 mb-4">{t("fileManagerUi.empty.hint")}</p>
       <Button size="sm" onClick={onUpload}>
         <Upload size={14} className="mr-1" />
-        上传文件
+        {t("fileManagerUi.uploadFiles")}
       </Button>
     </div>
   );
@@ -1978,6 +2020,7 @@ const GridCard = React.memo(function GridCard({
   onToggleSelect,
   isShared,
 }: GridCardProps) {
+  const { t } = useTranslation();
   const isImage = item.category === "image";
   // 视频卡片用后端 ffmpeg 首帧海报当缩略图；拿不到 thumbnailUrl（老服务端）
   // 就仍然用类型图标占位。
@@ -2053,13 +2096,13 @@ const GridCard = React.memo(function GridCard({
         {!hasThumbnail && (
           <div className="w-full h-full flex flex-col items-center justify-center text-tx-tertiary">
             <div className="text-accent-primary/70 mb-1">{mimeIcon(item.mimeType)}</div>
-            <span className="text-[10px] uppercase tracking-wide">{MIME_CATEGORY_LABELS[resolveMimeCategory(item)]}</span>
+            <span className="text-[10px] uppercase tracking-wide">{t(MIME_CATEGORY_KEY[resolveMimeCategory(item)])}</span>
           </div>
         )}
         {hasThumbnail && (
           <div className="w-full h-full hidden flex-col items-center justify-center text-tx-tertiary bg-app-bg">
             {mimeIcon(item.mimeType)}
-            <span className="text-[10px] mt-1">无法加载</span>
+            <span className="text-[10px] mt-1">{t("fileManagerUi.imageBroken")}</span>
           </div>
         )}
 
@@ -2077,10 +2120,10 @@ const GridCard = React.memo(function GridCard({
         {isShared && (
           <div
             className="absolute bottom-1.5 left-1.5 px-1.5 py-0.5 rounded bg-indigo-500/85 text-white text-[9px] flex items-center gap-1 pointer-events-none"
-            title="已开启只读分享链接"
+            title={t("fileManagerUi.shareActiveHint")}
           >
             <Share2 size={9} />
-            <span>已分享</span>
+            <span>{t("fileManagerUi.shareState.shared")}</span>
           </div>
         )}
       </div>
@@ -2103,7 +2146,7 @@ const GridCard = React.memo(function GridCard({
               e.stopPropagation();
               onToggleSelect(item.id, e);
             }}
-            title={selected ? "取消选择" : "选择"}
+            title={selected ? t("fileManagerUi.deselect") : t("fileManagerUi.select")}
           >
             {selected ? <Check size={14} /> : <Square size={14} />}
           </button>
@@ -2123,7 +2166,7 @@ const GridCard = React.memo(function GridCard({
               onDownload(item);
             }}
             disabled={isDownloading}
-            title="下载"
+            title={t("fileManagerUi.download")}
           >
             {isDownloading ? <Loader2 size={12} className="animate-spin" /> : <Download size={12} />}
           </button>
@@ -2136,7 +2179,7 @@ const GridCard = React.memo(function GridCard({
                 e.stopPropagation();
                 onCopyUrl(item);
               }}
-              title="复制 URL"
+              title={t("fileManagerUi.copyUrl")}
             >
               {isCopied ? <Check size={12} /> : <Copy size={12} />}
             </button>
@@ -2146,7 +2189,7 @@ const GridCard = React.memo(function GridCard({
                 e.stopPropagation();
                 setFormatMenuOpen((v) => !v);
               }}
-              title="选择复制格式"
+              title={t("fileManagerUi.chooseCopyFormat")}
             >
               <ChevronDown size={11} />
             </button>
@@ -2214,6 +2257,7 @@ function ListView({
   /** 已开启分享（isActive）的附件 id 集合——“已分享”标记的数据源 */
   sharedIds: Set<string>;
 }) {
+  const { t } = useTranslation();
   return (
     <div className="rounded-lg border border-app-border bg-app-surface overflow-hidden">
       <table className="w-full text-xs">
@@ -2221,11 +2265,11 @@ function ListView({
           <tr>
             {selectionMode && <th className="text-center font-normal px-2 py-2 w-8"></th>}
             <th className="text-left font-normal px-3 py-2 w-10"></th>
-            <th className="text-left font-normal px-3 py-2">文件名</th>
-            <th className="text-left font-normal px-3 py-2 hidden md:table-cell w-32">类型</th>
-            <th className="text-right font-normal px-3 py-2 w-20">大小</th>
-            <th className="text-left font-normal px-3 py-2 hidden lg:table-cell w-40">来源笔记</th>
-            <th className="text-left font-normal px-3 py-2 hidden sm:table-cell w-36">上传时间</th>
+            <th className="text-left font-normal px-3 py-2">{t("fileManagerUi.table.filename")}</th>
+            <th className="text-left font-normal px-3 py-2 hidden md:table-cell w-32">{t("fileManagerUi.table.type")}</th>
+            <th className="text-right font-normal px-3 py-2 w-20">{t("fileManagerUi.table.size")}</th>
+            <th className="text-left font-normal px-3 py-2 hidden lg:table-cell w-40">{t("fileManagerUi.table.sourceNote")}</th>
+            <th className="text-left font-normal px-3 py-2 hidden sm:table-cell w-36">{t("fileManagerUi.table.uploadedAt")}</th>
             <th className="text-right font-normal px-3 py-2 w-28"></th>
           </tr>
         </thead>
@@ -2284,14 +2328,14 @@ function ListView({
                 </td>
                 <td className="px-3 py-2 text-tx-tertiary hidden md:table-cell">
                   <span className="inline-flex items-center gap-1">
-                    <span title={it.mimeType || undefined}>{MIME_CATEGORY_LABELS[resolveMimeCategory(it)]}</span>
+                    <span title={it.mimeType || undefined}>{t(MIME_CATEGORY_KEY[resolveMimeCategory(it)])}</span>
                     {sharedIds.has(it.id) && (
                       <span
                         className="inline-flex items-center gap-0.5 rounded bg-accent-primary/10 px-1 text-[10px] text-accent-primary"
-                        title="已开启只读分享链接"
+                        title={t("fileManagerUi.shareActiveHint")}
                       >
                         <Share2 size={9} />
-                        已分享
+                        {t("fileManagerUi.shareState.shared")}
                       </span>
                     )}
                   </span>
@@ -2308,7 +2352,7 @@ function ListView({
                       title={it.primaryNote.title}
                     >
                       {it.primaryNote.notebookIcon && <span>{it.primaryNote.notebookIcon}</span>}
-                      <span className="truncate max-w-[150px]">{it.primaryNote.title || "(无标题)"}</span>
+                      <span className="truncate max-w-[150px]">{it.primaryNote.title || t("fileManagerUi.untitled")}</span>
                       <ExternalLink size={10} className="shrink-0" />
                     </button>
                   ) : (
@@ -2325,7 +2369,7 @@ function ListView({
                         onDownload(it);
                       }}
                       disabled={downloadingId === it.id}
-                      title="下载"
+                      title={t("fileManagerUi.download")}
                     >
                       {downloadingId === it.id ? <Loader2 size={12} className="animate-spin" /> : <Download size={12} />}
                     </button>
@@ -2336,7 +2380,7 @@ function ListView({
                           e.stopPropagation();
                           void onSaveRemote(it);
                         }}
-                        title="保存到远程（WebDAV / 百度网盘）"
+                        title={t("fileManagerUi.saveToRemoteHint")}
                       >
                         <Cloud size={12} />
                       </button>
@@ -2347,7 +2391,7 @@ function ListView({
                         e.stopPropagation();
                         onCopyUrl(it);
                       }}
-                      title="复制链接"
+                      title={t("fileManagerUi.copyLink")}
                     >
                       {copiedId === it.id ? <Check size={12} /> : <Copy size={12} />}
                     </button>
@@ -2357,7 +2401,7 @@ function ListView({
                         e.stopPropagation();
                         onShare(it);
                       }}
-                      title="分享"
+                      title={t("fileManagerUi.share")}
                     >
                       <Share2 size={12} />
                     </button>
@@ -2367,7 +2411,7 @@ function ListView({
                         e.stopPropagation();
                         onDelete(it.id);
                       }}
-                      title="删除"
+                      title={t("fileManagerUi.deleteAction")}
                     >
                       <Trash2 size={12} />
                     </button>

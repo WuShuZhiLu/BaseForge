@@ -31,8 +31,8 @@ describe("knowledge tree sidebar contract", () => {
     expect(panel).toContain('data-baseforge-knowledge-tree="embedded"');
     expect(panel).toContain("loadKnowledgeTreeOnEntry(load)");
     expect(mobilePanel).toContain("loadKnowledgeTreeOnEntry(load)");
-    expect(panel).toContain("内容暂时未加载");
-    expect(panel).toContain("重新加载");
+    expect(panel).toContain('t("treeUi.loadErrorTitle")');
+    expect(panel).toContain('t("treeUi.reload")');
     expect(panel).toContain("return !descendantsOf(source.id, allChildren).has(target.id);");
     expect(panel).not.toContain("onRequestLegacy");
     expect(panel).not.toContain("使用旧树");
@@ -68,7 +68,7 @@ describe("knowledge tree sidebar contract", () => {
 
   it("keeps favorite note state visible beside the tree title", () => {
     const panel = source("../../components/KnowledgeTreePanel.tsx");
-    expect(panel).toContain('aria-label="已收藏"');
+    expect(panel).toContain('aria-label={t("treeUi.favorited")}');
     expect(panel).toContain("node.isFavorite === 1");
   });
 
@@ -153,6 +153,6 @@ describe("knowledge tree sidebar contract", () => {
     expect(panel).toContain("{firstLevelNoteCount}");
     expect(panel).toContain('aria-label={`在“${node.title}”下新建文档`}');
     expect(panel).toContain('title="更多"');
-    expect(panel).toContain('aria-label="已收藏"');
+    expect(panel).toContain('aria-label={t("treeUi.favorited")}');
   });
 });

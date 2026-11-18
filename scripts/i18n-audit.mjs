@@ -23,6 +23,7 @@ import { readFileSync, readdirSync, statSync, writeFileSync, mkdirSync } from "n
 import { join, resolve, dirname, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { countUiChineseLines } from "../frontend/src/i18n/uiChineseScan.ts";
+import { isOutOfI18nScope } from "../frontend/src/i18n/i18nScope.ts";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SRC = join(root, "frontend", "src");
@@ -86,7 +87,9 @@ function analyse(abs) {
 
   const guestVisible = GUEST_VISIBLE.test(rel);
   let batch = "V";
-  if (guestVisible) batch = "II";
+  // 移动端本期不做（产品边界）：单独标 OUT，避免被后续批次当成任务
+  if (isOutOfI18nScope(rel)) batch = "OUT";
+  else if (guestVisible) batch = "II";
   else if (ERROR_CHAIN.test(rel)) batch = "III";
   else if (CORE_WORKSPACE.test(rel)) batch = "IV";
 

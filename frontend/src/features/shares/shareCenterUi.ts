@@ -5,6 +5,8 @@
  * 主区列表跟着变。做法与 features/files/filesUi.ts 一致 —— localStorage 持久化 +
  * 版本号订阅（useSyncExternalStore），不依赖 DOM 事件的生命周期时机。
  */
+import i18n from "i18next";
+
 import type {
   ShareCenterChannel,
   ShareCenterObjectKind,
@@ -93,13 +95,13 @@ export function setShareCenterUi(patch: {
 export function shareGroupTitle(group: ShareCenterGroup): string {
   switch (group) {
     case "active":
-      return "生效中";
+      return i18n.t("shareCenter.group.active");
     case "attention":
-      return "需要处理";
+      return i18n.t("shareCenter.group.attention");
     case "disabled":
-      return "已停用";
+      return i18n.t("shareCenter.group.disabled");
     default:
-      return "全部分享";
+      return i18n.t("shareCenter.group.all");
   }
 }
 
@@ -115,23 +117,29 @@ export function shareCenterScopeTitle(): string {
   return shareGroupTitle(getShareGroup());
 }
 
-/** 快捷 chips：与原型一致，单选（再点一次回到「全部」）。 */
+/**
+ * 快捷 chips：与原型一致，单选（再点一次回到「全部」）。
+ *
+ * label 用 getter 在读取时才取译文：这是模块级常量，写成普通字符串会在模块加载
+ * 那一刻把语言定死，切换语言后不跟着变。
+ */
 export const SHARE_QUICK_CHIPS: Array<{ key: ShareCenterQuick; label: string }> = [
-  { key: "all", label: "全部" },
-  { key: "view", label: "仅查看" },
-  { key: "comment", label: "可评论" },
-  { key: "edit", label: "可编辑" },
-  { key: "password", label: "有密码" },
-  { key: "expiring", label: "7 天内到期" },
+  { key: "all", get label() { return i18n.t("shareCenter.quick.all"); } },
+  { key: "view", get label() { return i18n.t("shareCenter.quick.view"); } },
+  { key: "comment", get label() { return i18n.t("shareCenter.quick.comment"); } },
+  { key: "edit", get label() { return i18n.t("shareCenter.quick.edit"); } },
+  { key: "password", get label() { return i18n.t("shareCenter.quick.password"); } },
+  { key: "expiring", get label() { return i18n.t("shareCenter.quick.expiring"); } },
 ];
 
+/** 排序项同 chips：label 走 getter，避免模块加载时冻结语言。 */
 export const SHARE_SORT_OPTIONS: Array<{ value: ShareCenterSortKey; label: string }> = [
-  { value: "lastSeenAt", label: "最近访问" },
-  { value: "updatedAt", label: "最近更新" },
-  { value: "createdAt", label: "创建时间" },
-  { value: "expiresAt", label: "到期时间" },
-  { value: "viewCount", label: "访问次数" },
-  { value: "title", label: "标题" },
+  { value: "lastSeenAt", get label() { return i18n.t("shareCenter.sort.lastSeenAt"); } },
+  { value: "updatedAt", get label() { return i18n.t("shareCenter.sort.updatedAt"); } },
+  { value: "createdAt", get label() { return i18n.t("shareCenter.sort.createdAt"); } },
+  { value: "expiresAt", get label() { return i18n.t("shareCenter.sort.expiresAt"); } },
+  { value: "viewCount", get label() { return i18n.t("shareCenter.sort.viewCount"); } },
+  { value: "title", get label() { return i18n.t("shareCenter.sort.title"); } },
 ];
 
 /**

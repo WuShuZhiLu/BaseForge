@@ -7,6 +7,7 @@
  * 与 git 联动：P1 为手工引用字段（仓库/分支/issue），P2 对接平台 API 自动同步。
  */
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   Bug,
   Circle,
@@ -39,27 +40,33 @@ import { confirm } from "@/components/ui/confirm";
 
 type StatusKey = "todo" | "doing" | "review" | "done";
 
-const STATUS_COLUMNS: Array<{ key: StatusKey; label: string; band: string; icon: React.ReactNode }> = [
-  { key: "todo", label: "待处理", band: "#F59E0B", icon: <Circle size={11} /> },
-  { key: "doing", label: "进行中", band: "#2563EB", icon: <Play size={11} /> },
-  { key: "review", label: "待验证", band: "#8B5CF6", icon: <CheckCircle2 size={11} /> },
-  { key: "done", label: "已完成", band: "#10B981", icon: <Check size={11} /> },
+const STATUS_COLUMNS: Array<{ key: StatusKey; labelKey: string; band: string; icon: React.ReactNode }> = [
+  { key: "todo", labelKey: "pmUi.status.todo", band: "#F59E0B", icon: <Circle size={11} /> },
+  { key: "doing", labelKey: "pmUi.status.doing", band: "#2563EB", icon: <Play size={11} /> },
+  { key: "review", labelKey: "pmUi.status.review", band: "#8B5CF6", icon: <CheckCircle2 size={11} /> },
+  { key: "done", labelKey: "pmUi.status.done", band: "#10B981", icon: <Check size={11} /> },
 ];
 
-const DEFAULT_TYPE_META: Record<string, { label: string; icon: React.ReactNode }> = {
-  requirement: { label: "需求", icon: <Layers size={11} /> },
-  task: { label: "任务", icon: <ListTodo size={11} /> },
-  bug: { label: "缺陷", icon: <Bug size={11} /> },
+const DEFAULT_TYPE_META: Record<string, { labelKey: string; icon: React.ReactNode }> = {
+  requirement: { labelKey: "pmUi.type.requirement", icon: <Layers size={11} /> },
+  task: { labelKey: "pmUi.type.task", icon: <ListTodo size={11} /> },
+  bug: { labelKey: "pmUi.type.bug", icon: <Bug size={11} /> },
 };
 
 /** 项目级动态类型元信息：typeConfig 优先，未知 key 回退默认 */
-function typeMeta(project: PmProject | null, key: string): { label: string; icon: React.ReactNode; color: string } {
+function typeMeta(project: PmProject | null, key: string): { label: string; labelKey: string; icon: React.ReactNode; color: string } {
   const cfg = project?.typeConfig?.find((t) => t.key === key);
-  if (cfg) {
-    return { label: cfg.label, icon: DEFAULT_TYPE_META[key]?.icon ?? <Layers size={11} />, color: cfg.color || "#6b7280" };
-  }
   const fallback = DEFAULT_TYPE_META[key];
-  return { label: fallback?.label ?? key, icon: fallback?.icon ?? <Layers size={11} />, color: fallback ? { requirement: "#0ea5e9", task: "#10b981", bug: "#ef4444" }[key] ?? "#6b7280" : "#6b7280" };
+  const icon = DEFAULT_TYPE_META[key]?.icon ?? <Layers size={11} />;
+  if (cfg) {
+    return { label: cfg.label, labelKey: fallback?.labelKey ?? "", icon, color: cfg.color || "#6b7280" };
+  }
+  return {
+    label: "",
+    labelKey: fallback?.labelKey ?? "",
+    icon,
+    color: fallback ? { requirement: "#0ea5e9", task: "#10b981", bug: "#ef4444" }[key] ?? "#6b7280" : "#6b7280",
+  };
 }
 
 function tagChipCls(tag: string): string {
@@ -69,11 +76,11 @@ function tagChipCls(tag: string): string {
   return palette[h % palette.length];
 }
 
-const PRIORITY_META: Record<PmWorkItemPriority, { label: string; cls: string }> = {
-  urgent: { label: "紧急", cls: "text-red-500" },
-  high: { label: "高", cls: "text-amber-500" },
-  medium: { label: "中", cls: "text-zinc-500" },
-  low: { label: "低", cls: "text-zinc-400" },
+const PRIORITY_META: Record<PmWorkItemPriority, { labelKey: string; cls: string }> = {
+  urgent: { labelKey: "pmUi.priority.urgent", cls: "text-red-500" },
+  high: { labelKey: "pmUi.priority.high", cls: "text-amber-500" },
+  medium: { labelKey: "pmUi.priority.medium", cls: "text-zinc-500" },
+  low: { labelKey: "pmUi.priority.low", cls: "text-zinc-400" },
 };
 
 function formatDate(iso: string | null | undefined): string {
@@ -102,6 +109,7 @@ function ItemForm(props: {
   onClose: () => void;
 }) {
   const { initial, onSave, onClose, project } = props;
+  const { t } = useTranslation();
   const typeOptions = project?.typeConfig?.length ? project.typeConfig : DEFAULT_PM_TYPE_CONFIG;
   const [type, setType] = useState<string>(initial?.type ?? typeOptions[0]?.key ?? "task");
   const [title, setTitle] = useState(initial?.title ?? "");
@@ -121,7 +129,7 @@ function ItemForm(props: {
 
   return (
     <div className="w-[440px] rounded-xl border border-zinc-200 bg-white p-4 shadow-2xl dark:border-zinc-700 dark:bg-zinc-900">
-      <p className="text-xs font-semibold text-tx-primary">{initial ? "编辑工作项" : "新建工作项"}</p>
+      <p className="text-xs font-semibold text-tx-primary">{initial ? t("pmUi.editItem") : t("pmUi.newItem")}</p>
       <div className="mt-2 space-y-2">
         <div className="flex gap-2">
           <select
@@ -138,10 +146,10 @@ function ItemForm(props: {
             value={priority}
             onChange={(e) => setPriority(e.target.value as PmWorkItemPriority)}
           >
-            <option value="urgent">紧急</option>
-            <option value="high">高</option>
-            <option value="medium">中</option>
-            <option value="low">低</option>
+            <option value="urgent">{t("pmUi.priority.urgent")}</option>
+            <option value="high">{t("pmUi.priority.high")}</option>
+            <option value="medium">{t("pmUi.priority.medium")}</option>
+            <option value="low">{t("pmUi.priority.low")}</option>
           </select>
           <input
             type="date"
@@ -153,22 +161,22 @@ function ItemForm(props: {
         <input
           autoFocus
           className="h-8 w-full rounded border border-zinc-200 bg-transparent px-2 text-xs dark:border-zinc-700"
-          placeholder="标题"
+          placeholder={t("pmUi.titlePlaceholder")}
           value={title}
           onChange={(e) => setTitle(e.target.value)}
         />
         <textarea
           className="min-h-24 w-full resize-y rounded border border-zinc-200 bg-transparent p-2 text-xs leading-5 outline-none dark:border-zinc-700"
-          placeholder="描述（支持 markdown，可转为关联文档）"
+          placeholder={t("pmUi.descriptionPlaceholder")}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
         />
         <div>
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[10px] text-zinc-400">标签</span>
+            <span className="text-[10px] text-zinc-400">{t("pmUi.tags")}</span>
             <input
               className="h-6 w-28 rounded border border-zinc-200 bg-transparent px-1.5 text-[11px] dark:border-zinc-700"
-              placeholder="回车添加"
+              placeholder={t("pmUi.addTagHint")}
               value={tagInput}
               onChange={(e) => setTagInput(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addTag(); } }}
@@ -191,7 +199,7 @@ function ItemForm(props: {
       </div>
       <div className="mt-3 flex justify-end gap-2">
         <button type="button" className="rounded-md border border-zinc-200 px-3 py-1 text-xs text-tx-secondary dark:border-zinc-700" onClick={onClose}>
-          取消
+          {t("pmUi.cancel")}
         </button>
         <button
           type="button"
@@ -203,14 +211,14 @@ function ItemForm(props: {
             try {
               await onSave({ type, title: title.trim(), description, priority, dueDate: dueDate || null, tags });
             } catch (err: any) {
-              setError(err?.message || "保存失败");
+              setError(err?.message || t("pmUi.saveFailed"));
               setBusy(false);
               return;
             }
             setBusy(false);
           }}
         >
-          {busy ? "保存中…" : "保存"}
+          {busy ? t("pmUi.saving") : t("pmUi.save")}
         </button>
       </div>
     </div>
@@ -231,6 +239,7 @@ function ItemDrawer(props: {
   onAddChild: (parentId: string) => void;
 }) {
   const { item, project, allItems, onClose, onChanged, onDelete, onPull, onPush, onLinkPlatform, onAddChild } = props;
+  const { t } = useTranslation();
   const [editing, setEditing] = useState(false);
   const [descRender, setDescRender] = useState(true);
   const children = allItems.filter((i) => i.parentId === item.id);
@@ -255,14 +264,14 @@ function ItemDrawer(props: {
       <div className="flex h-full w-[440px] flex-col border-l border-zinc-200 bg-white shadow-2xl dark:border-zinc-700 dark:bg-zinc-900">
         <div className="flex items-center gap-2 border-b border-zinc-200 px-4 py-3 dark:border-zinc-700">
           <span className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium" style={{ color: meta.color, backgroundColor: meta.color + "1a" }}>
-            {meta.icon} {meta.label}
+            {meta.icon} {meta.label || (meta.labelKey ? t(meta.labelKey) : item.type)}
           </span>
-          <span className={`text-[10px] ${PRIORITY_META[item.priority].cls}`}>{PRIORITY_META[item.priority].label}</span>
+          <span className={`text-[10px] ${PRIORITY_META[item.priority].cls}`}>{t(PRIORITY_META[item.priority].labelKey)}</span>
           <span className="flex-1" />
           <button
             type="button"
             className="rounded p-1 text-zinc-400 hover:bg-zinc-100 hover:text-red-500 dark:hover:bg-zinc-800"
-            title="删除"
+            title={t("pmUi.delete")}
             onClick={() => onDelete(item)}
           >
             <Trash2 size={14} />
@@ -282,10 +291,10 @@ function ItemDrawer(props: {
                 className={`rounded px-2 py-0.5 text-[10px] ${item.status === col.key ? "bg-accent-primary/15 text-accent-primary" : "text-zinc-400 hover:bg-app-hover"}`}
                 onClick={() => void setStatus(col.key)}
               >
-                {col.label}
+                {t(col.labelKey)}
               </button>
             ))}
-            {item.status === "canceled" ? <span className="text-[10px] text-zinc-400">（已取消）</span> : null}
+            {item.status === "canceled" ? <span className="text-[10px] text-zinc-400">{t("pmUi.canceled")}</span> : null}
           </div>
 
           {item.tags.length > 0 ? (
@@ -303,14 +312,14 @@ function ItemDrawer(props: {
           ) : null}
 
           <div className="mt-3 space-y-1 text-[11px] text-zinc-500">
-            <p>截止：{formatDate(item.dueDate)}</p>
+            <p>{t("pmUi.dueDate", { date: formatDate(item.dueDate) })}</p>
             {item.gitIssue ? (
               <p className="flex items-center gap-1">
-                平台工单：#{item.gitIssue}
+                {t("pmUi.platformIssue", { number: item.gitIssue })}
                 {item.gitIssueState ? <span className="rounded bg-zinc-100 px-1 text-[9px] dark:bg-zinc-800">{item.gitIssueState}</span> : null}
                 {item.gitIssueUrl ? (
                   <a href={item.gitIssueUrl} target="_blank" rel="noreferrer" className="flex items-center gap-0.5 text-accent-primary">
-                    <ExternalLink size={10} /> 在平台打开
+                    <ExternalLink size={10} /> {t("pmUi.openOnPlatform")}
                   </a>
                 ) : null}
               </p>
@@ -325,14 +334,14 @@ function ItemDrawer(props: {
                   className="rounded-md border border-zinc-200 px-2 py-1 text-[11px] text-tx-secondary hover:bg-app-hover dark:border-zinc-700"
                   onClick={() => void onPull(item)}
                 >
-                  从平台拉取
+                  {t("pmUi.pullFromPlatform")}
                 </button>
                 <button
                   type="button"
                   className="rounded-md border border-zinc-200 px-2 py-1 text-[11px] text-tx-secondary hover:bg-app-hover dark:border-zinc-700"
                   onClick={() => void onPush(item)}
                 >
-                  推送到平台
+                  {t("pmUi.pushToPlatform")}
                 </button>
               </>
             ) : (
@@ -341,22 +350,22 @@ function ItemDrawer(props: {
                 className="rounded-md border border-dashed border-zinc-300 px-2 py-1 text-[11px] text-zinc-500 hover:border-accent-primary hover:text-accent-primary dark:border-zinc-600"
                 onClick={() => onLinkPlatform(item)}
               >
-                关联平台工单（GitHub / GitLab / Gitea）
+                {t("pmUi.linkPlatformIssue")}
               </button>
             )}
           </div>
 
           <div className="mt-3 rounded-lg border border-zinc-200 p-2 text-xs leading-5 text-tx-secondary dark:border-zinc-700">
             <div className="mb-1 flex items-center justify-between">
-              <span className="text-[10px] font-medium text-zinc-400">描述</span>
+              <span className="text-[10px] font-medium text-zinc-400">{t("pmUi.description")}</span>
               {item.description ? (
                 <button type="button" className="text-[10px] text-accent-primary" onClick={() => setDescRender((v) => !v)}>
-                  {descRender ? "源码" : "渲染"}
+                  {descRender ? t("pmUi.source") : t("pmUi.rendered")}
                 </button>
               ) : null}
             </div>
             {!item.description ? (
-              <p className="text-zinc-400">（无描述）</p>
+              <p className="text-zinc-400">{t("pmUi.noDescription")}</p>
             ) : descRender ? (
               <MarkdownPreview markdown={item.description} />
             ) : (
@@ -369,32 +378,35 @@ function ItemDrawer(props: {
           {children.length > 0 ? (
             <div className="mt-3 rounded-lg border border-zinc-200 p-2 dark:border-zinc-700">
               <p className="flex items-center gap-1 text-[11px] font-medium text-tx-secondary">
-                <ListTree size={11} /> 子工作项
+                <ListTree size={11} /> {t("pmUi.subItems")}
               </p>
               <div className="mt-1.5 space-y-0.5">
-                {children.map((child) => (
-                  <button
-                    key={child.id}
-                    type="button"
-                    className="flex w-full items-center gap-1.5 rounded px-1.5 py-1 text-left text-[11px] text-zinc-500 hover:bg-app-hover"
-                    onClick={() => onChanged(child)}
-                  >
-                    {child.status === "done" ? (
-                      <Check size={10} className="shrink-0 text-emerald-500" />
-                    ) : (
-                      <span className="h-2.5 w-2.5 shrink-0 rounded-full border border-zinc-300 dark:border-zinc-600" />
-                    )}
-                    <span className="min-w-0 flex-1 truncate">{child.title}</span>
-                    <span className="shrink-0 text-[9px] text-zinc-400">{STATUS_COLUMNS.find((c) => c.key === child.status)?.label ?? child.status}</span>
-                  </button>
-                ))}
+                {children.map((child) => {
+                  const childCol = STATUS_COLUMNS.find((c) => c.key === child.status);
+                  return (
+                    <button
+                      key={child.id}
+                      type="button"
+                      className="flex w-full items-center gap-1.5 rounded px-1.5 py-1 text-left text-[11px] text-zinc-500 hover:bg-app-hover"
+                      onClick={() => onChanged(child)}
+                    >
+                      {child.status === "done" ? (
+                        <Check size={10} className="shrink-0 text-emerald-500" />
+                      ) : (
+                        <span className="h-2.5 w-2.5 shrink-0 rounded-full border border-zinc-300 dark:border-zinc-600" />
+                      )}
+                      <span className="min-w-0 flex-1 truncate">{child.title}</span>
+                      <span className="shrink-0 text-[9px] text-zinc-400">{childCol ? t(childCol.labelKey) : child.status}</span>
+                    </button>
+                  );
+                })}
               </div>
               <button
                 type="button"
                 className="mt-1.5 flex items-center gap-1 rounded border border-dashed border-zinc-300 px-2 py-0.5 text-[10px] text-zinc-500 hover:border-accent-primary hover:text-accent-primary dark:border-zinc-600"
                 onClick={() => onAddChild(item.id)}
               >
-                <Plus size={10} /> 添加子工作项
+                <Plus size={10} /> {t("pmUi.addSubItem")}
               </button>
             </div>
           ) : null}
@@ -406,7 +418,7 @@ function ItemDrawer(props: {
             className="mt-3 flex items-center gap-1 rounded-md border border-zinc-200 px-2 py-1 text-[11px] text-tx-secondary hover:bg-app-hover dark:border-zinc-700"
             onClick={() => setEditing(true)}
           >
-            <Pencil size={11} /> 编辑字段
+            <Pencil size={11} /> {t("pmUi.editFields")}
           </button>
         </div>
       </div>
@@ -431,6 +443,7 @@ function ItemDrawer(props: {
 
 /** 主区中心 */
 export default function PmWorkspace() {
+  const { t } = useTranslation();
   const [projects, setProjects] = useState<PmProject[]>([]);
   const ui = usePmUi();
   const activeId = ui.activeProjectId;
@@ -472,9 +485,9 @@ export default function PmWorkspace() {
       setStats(res.stats as unknown as Record<string, number>);
       setError("");
     } catch (err: any) {
-      setError(err?.message || "加载工作项失败");
+      setError(err?.message || t("pmUi.loadItemsFailed"));
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => { void reloadProjects(); }, [reloadProjects]);
   useEffect(() => { void loadItems(activeId); }, [activeId, loadItems]);
@@ -550,27 +563,27 @@ export default function PmWorkspace() {
 
   const deleteProject = useCallback(async (project: PmProject) => {
     const ok = await confirm({
-      title: `删除项目「${project.name}」？`,
-      description: "及其全部工作项，此操作不可撤销。",
-      confirmText: "删除项目",
+      title: t("pmUi.deleteProjectTitle", { name: project.name }),
+      description: t("pmUi.deleteProjectDesc"),
+      confirmText: t("pmUi.deleteProject"),
       danger: true,
     });
     if (!ok) return;
     await api.deletePmProject(project.id);
     await reloadProjects();
-  }, [reloadProjects]);
+  }, [reloadProjects, t]);
 
   const deleteItem = useCallback(async (item: PmWorkItem) => {
     const ok = await confirm({
-      title: `删除工作项「${item.title}」？`,
-      confirmText: "删除",
+      title: t("pmUi.deleteItemTitle", { name: item.title }),
+      confirmText: t("pmUi.delete"),
       danger: true,
     });
     if (!ok) return;
     await api.deletePmWorkItem(item.id);
     setDetailId("");
     refreshCurrent();
-  }, [refreshCurrent]);
+  }, [refreshCurrent, t]);
 
   const pullItem = useCallback(async (item: PmWorkItem) => {
     await api.pullPmItem(item.id);
@@ -613,14 +626,14 @@ export default function PmWorkspace() {
             className="min-w-0 max-w-52 cursor-pointer truncate rounded-md border border-transparent bg-transparent px-1 py-0.5 text-sm font-semibold text-tx-primary outline-none hover:border-app-border"
             value={activeId}
             onChange={(e) => setPmActiveProject(e.target.value)}
-            title="切换项目"
+            title={t("pmUi.switchProject")}
           >
-            {projects.length === 0 ? <option value="">（无项目）</option> : null}
+            {projects.length === 0 ? <option value="">{t("pmUi.noProjects")}</option> : null}
             {projects.map((p) => (
               <option key={p.id} value={p.id}>{p.name}</option>
             ))}
           </select>
-          <button type="button" title="项目设置" className="shrink-0 rounded p-1 text-zinc-400 hover:bg-app-hover hover:text-tx-primary" onClick={() => setPmModule("settings")}>
+          <button type="button" title={t("pmUi.projectSettings")} className="shrink-0 rounded p-1 text-zinc-400 hover:bg-app-hover hover:text-tx-primary" onClick={() => setPmModule("settings")}>
             <Pencil size={12} />
           </button>
         </div>
@@ -632,7 +645,7 @@ export default function PmWorkspace() {
               {STATUS_COLUMNS.map((col) => (
                 <span key={col.key} className="flex items-center gap-1.5 text-[11.5px] text-tx-secondary">
                   <span className="h-[7px] w-[7px] rounded-full" style={{ backgroundColor: col.band }} />
-                  {col.label} <b className="font-semibold tabular-nums text-tx-primary">{stats[col.key] ?? 0}</b>
+                  {t(col.labelKey)} <b className="font-semibold tabular-nums text-tx-primary">{stats[col.key] ?? 0}</b>
                 </span>
               ))}
             </div>
@@ -645,23 +658,23 @@ export default function PmWorkspace() {
                 className={`rounded-md px-2.5 py-1 text-[11.5px] ${view === "board" ? "bg-app-elevated font-medium text-tx-primary shadow-sm" : "text-tx-secondary"}`}
                 onClick={() => setView("board")}
               >
-                看板
+                {t("pmUi.board")}
               </button>
               <button
                 type="button"
                 className={`rounded-md px-2.5 py-1 text-[11.5px] ${view === "list" ? "bg-app-elevated font-medium text-tx-primary shadow-sm" : "text-tx-secondary"}`}
                 onClick={() => setView("list")}
               >
-                列表
+                {t("pmUi.list")}
               </button>
             </div>
             <button type="button" className="flex items-center gap-1 rounded-lg bg-accent-primary px-2.5 py-1.5 text-[11.5px] font-medium text-white hover:opacity-90" onClick={() => setNewItemOpen(true)}>
-              <Plus size={12} /> 新建工作项
+              <Plus size={12} /> {t("pmUi.newItem")}
             </button>
-            <button type="button" title="平台" className="flex h-7 w-7 items-center justify-center rounded-lg border border-app-border bg-app-bg text-tx-secondary hover:bg-app-hover" onClick={() => setPlatformDlg({ mode: "sources" })}>
+            <button type="button" title={t("pmUi.platform")} className="flex h-7 w-7 items-center justify-center rounded-lg border border-app-border bg-app-bg text-tx-secondary hover:bg-app-hover" onClick={() => setPlatformDlg({ mode: "sources" })}>
               <ExternalLink size={12} />
             </button>
-            <button type="button" title="刷新" className="flex h-7 w-7 items-center justify-center rounded-lg border border-app-border bg-app-bg text-tx-secondary hover:bg-app-hover" onClick={refreshCurrent}>
+            <button type="button" title={t("pmUi.refresh")} className="flex h-7 w-7 items-center justify-center rounded-lg border border-app-border bg-app-bg text-tx-secondary hover:bg-app-hover" onClick={refreshCurrent}>
               <RefreshCw size={12} />
             </button>
             </>
@@ -679,7 +692,7 @@ export default function PmWorkspace() {
             <Search size={12} className="shrink-0 text-zinc-400" />
             <input
               className="min-w-0 flex-1 bg-transparent text-[11.5px] text-tx-primary outline-none placeholder:text-zinc-400"
-              placeholder="搜索标题 / 描述 / 编号…"
+              placeholder={t("pmUi.searchPlaceholder")}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -690,7 +703,7 @@ export default function PmWorkspace() {
             value={typeFilter}
             onChange={(e) => setTypeFilter(e.target.value as typeof typeFilter)}
           >
-            <option value="all">全部类型</option>
+            <option value="all">{t("pmUi.allTypes")}</option>
             {(activeProject.typeConfig ?? []).map((t) => (
               <option key={t.key} value={t.key}>{t.label}</option>
             ))}
@@ -700,13 +713,13 @@ export default function PmWorkspace() {
             value={tagFilter}
             onChange={(e) => setTagFilter(e.target.value)}
           >
-            <option value="all">全部标签</option>
+            <option value="all">{t("pmUi.allTags")}</option>
             {projectTags.map((t) => (
               <option key={t} value={t}>{t}</option>
             ))}
           </select>
           <span className="flex-1" />
-          <span className="text-[10.5px] text-zinc-400">{filtered.length} / {items.length} 个工作项</span>
+          <span className="text-[10.5px] text-zinc-400">{t("pmUi.itemsCount", { shown: filtered.length, total: items.length })}</span>
         </div>
       ) : null}
 
@@ -717,9 +730,9 @@ export default function PmWorkspace() {
         {!activeProject && !loading ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-2 text-sm text-zinc-400">
             <ClipboardList size={32} className="opacity-40" />
-            <p>选择上方项目，或新建一个项目开始</p>
+            <p>{t("pmUi.emptyNoProject")}</p>
             <button type="button" className="flex items-center gap-1 rounded-md bg-accent-primary px-3 py-1.5 text-xs font-medium text-white" onClick={() => setNewProjectOpen(true)}>
-              <Plus size={12} /> 新建项目
+              <Plus size={12} /> {t("pmUi.newProject")}
             </button>
           </div>
         ) : null}
@@ -742,9 +755,9 @@ export default function PmWorkspace() {
                             <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md" style={{ backgroundColor: col.band + "1a", color: col.band }}>
                               {col.icon}
                             </span>
-                            <span className="flex-1 text-[12px] font-medium text-tx-primary">{col.label}</span>
+                            <span className="flex-1 text-[12px] font-medium text-tx-primary">{t(col.labelKey)}</span>
                             <span className="rounded-full bg-app-hover px-1.5 text-[10px] tabular-nums text-tx-tertiary">{colItems.length}</span>
-                            <button type="button" title="新建工作项" className="rounded p-0.5 text-zinc-400 hover:bg-app-hover hover:text-tx-primary" onClick={() => setNewItemOpen(true)}>
+                            <button type="button" title={t("pmUi.newItem")} className="rounded p-0.5 text-zinc-400 hover:bg-app-hover hover:text-tx-primary" onClick={() => setNewItemOpen(true)}>
                               <Plus size={11} />
                             </button>
                           </div>
@@ -752,48 +765,51 @@ export default function PmWorkspace() {
                             {colItems.length === 0 ? (
                               <div className="mt-1 flex flex-col items-center gap-1.5 rounded-lg border border-dashed border-app-border py-6 text-zinc-400">
                                 <ListTree size={16} className="opacity-50" />
-                                <p className="text-[10px]">拖拽工单到这里</p>
+                                <p className="text-[10px]">{t("pmUi.dropHere")}</p>
                               </div>
                             ) : (
-                              colItems.map((item) => (
-                                <button
-                                  key={item.id}
-                                  type="button"
-                                  className="relative w-full rounded-xl border border-app-border bg-app-bg p-2 pl-3 text-left transition-all hover:-translate-y-px hover:border-accent-primary/40 hover:shadow-md"
-                                  onClick={() => setDetailId(item.id)}
-                                >
-                                  <span className="absolute bottom-2 left-0 top-2 w-[3px] rounded-full" style={{ backgroundColor: typeMeta(activeProject, item.type).color }} />
-                                  <div className="flex items-center gap-1.5">
-                                    <span className="flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[9.5px] font-medium" style={{ color: typeMeta(activeProject, item.type).color, backgroundColor: typeMeta(activeProject, item.type).color + "1a" }}>
-                                      {typeMeta(activeProject, item.type).icon} {typeMeta(activeProject, item.type).label}
-                                    </span>
-                                    <span className="font-mono text-[10px] text-zinc-400">#{item.itemNo ?? "—"}</span>
-                                    <span className={`ml-auto text-[9.5px] font-semibold ${PRIORITY_META[item.priority].cls}`}>{PRIORITY_META[item.priority].label}</span>
-                                  </div>
-                                  <p className="mt-1.5 line-clamp-2 text-xs leading-5 text-tx-primary">{item.title}</p>
-                                  {item.tags.length > 0 || childStats.has(item.id) || item.noteId ? (
-                                    <div className="mt-1.5 flex flex-wrap items-center gap-1">
-                                      {item.tags.map((tag) => (
-                                        <span key={tag} className="rounded bg-app-hover px-1.5 py-0.5 text-[9.5px] text-tx-secondary">{tag}</span>
-                                      ))}
-                                      {childStats.has(item.id) ? (() => {
-                                        const cs = childStats.get(item.id)!;
-                                        return (
-                                          <span className="flex items-center gap-0.5 rounded bg-app-hover px-1.5 py-0.5 text-[9.5px] tabular-nums text-tx-secondary">
-                                            <ListTree size={9} /> {cs.done}/{cs.total}
-                                          </span>
-                                        );
-                                      })() : null}
-                                      {item.noteId ? <FileText size={10} className="ml-auto text-sky-400" /> : null}
+                              colItems.map((item) => {
+                                const tm = typeMeta(activeProject, item.type);
+                                return (
+                                  <button
+                                    key={item.id}
+                                    type="button"
+                                    className="relative w-full rounded-xl border border-app-border bg-app-bg p-2 pl-3 text-left transition-all hover:-translate-y-px hover:border-accent-primary/40 hover:shadow-md"
+                                    onClick={() => setDetailId(item.id)}
+                                  >
+                                    <span className="absolute bottom-2 left-0 top-2 w-[3px] rounded-full" style={{ backgroundColor: tm.color }} />
+                                    <div className="flex items-center gap-1.5">
+                                      <span className="flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[9.5px] font-medium" style={{ color: tm.color, backgroundColor: tm.color + "1a" }}>
+                                        {tm.icon} {tm.label || (tm.labelKey ? t(tm.labelKey) : item.type)}
+                                      </span>
+                                      <span className="font-mono text-[10px] text-zinc-400">#{item.itemNo ?? "—"}</span>
+                                      <span className={`ml-auto text-[9.5px] font-semibold ${PRIORITY_META[item.priority].cls}`}>{t(PRIORITY_META[item.priority].labelKey)}</span>
                                     </div>
-                                  ) : null}
-                                  {item.dueDate ? (
-                                    <p className={`mt-1 text-[10px] ${item.dueDate < todayIso && item.status !== "done" && item.status !== "canceled" ? "font-medium text-red-500" : "text-zinc-400"}`}>
-                                      截止 {formatDate(item.dueDate)}
-                                    </p>
-                                  ) : null}
-                                </button>
-                              ))
+                                    <p className="mt-1.5 line-clamp-2 text-xs leading-5 text-tx-primary">{item.title}</p>
+                                    {item.tags.length > 0 || childStats.has(item.id) || item.noteId ? (
+                                      <div className="mt-1.5 flex flex-wrap items-center gap-1">
+                                        {item.tags.map((tag) => (
+                                          <span key={tag} className="rounded bg-app-hover px-1.5 py-0.5 text-[9.5px] text-tx-secondary">{tag}</span>
+                                        ))}
+                                        {childStats.has(item.id) ? (() => {
+                                          const cs = childStats.get(item.id)!;
+                                          return (
+                                            <span className="flex items-center gap-0.5 rounded bg-app-hover px-1.5 py-0.5 text-[9.5px] tabular-nums text-tx-secondary">
+                                              <ListTree size={9} /> {cs.done}/{cs.total}
+                                            </span>
+                                          );
+                                        })() : null}
+                                        {item.noteId ? <FileText size={10} className="ml-auto text-sky-400" /> : null}
+                                      </div>
+                                    ) : null}
+                                    {item.dueDate ? (
+                                      <p className={`mt-1 text-[10px] ${item.dueDate < todayIso && item.status !== "done" && item.status !== "canceled" ? "font-medium text-red-500" : "text-zinc-400"}`}>
+                                        {t("pmUi.dueDateShort", { date: formatDate(item.dueDate) })}
+                                      </p>
+                                    ) : null}
+                                  </button>
+                                );
+                              })
                             )}
                           </div>
                         </div>
@@ -804,26 +820,30 @@ export default function PmWorkspace() {
               ) : (
                 <div className="min-h-0 flex-1 overflow-y-auto px-3 py-2">
                   {filtered.length === 0 ? (
-                    <p className="py-8 text-center text-xs text-zinc-400">暂无工作项</p>
+                    <p className="py-8 text-center text-xs text-zinc-400">{t("pmUi.noItems")}</p>
                   ) : (
-                    filtered.map((item) => (
-                      <button
-                        key={item.id}
-                        type="button"
-                        className="group mb-1 flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs hover:bg-app-hover"
-                        style={item.parentId ? { paddingLeft: 26 } : undefined}
-                        onClick={() => setDetailId(item.id)}
-                      >
-                        {item.parentId ? <ListTree size={9} className="shrink-0 text-zinc-400" /> : null}
-                        <span className="flex items-center gap-0.5 rounded px-1 py-0.5 text-[9px]" style={{ color: typeMeta(activeProject, item.type).color, backgroundColor: typeMeta(activeProject, item.type).color + "1a" }}>
-                          {typeMeta(activeProject, item.type).icon} {typeMeta(activeProject, item.type).label}
-                        </span>
-                        <span className="min-w-0 flex-1 truncate text-tx-primary">{item.title}</span>
-                        <span className={`shrink-0 text-[10px] ${PRIORITY_META[item.priority].cls}`}>{PRIORITY_META[item.priority].label}</span>
-                        <span className="shrink-0 text-[10px] text-zinc-400">{STATUS_COLUMNS.find((c) => c.key === item.status)?.label ?? item.status}</span>
-                        <span className="w-20 shrink-0 text-right text-[10px] text-zinc-400">{formatDate(item.dueDate)}</span>
-                      </button>
-                    ))
+                    filtered.map((item) => {
+                      const tm = typeMeta(activeProject, item.type);
+                      const statusCol = STATUS_COLUMNS.find((c) => c.key === item.status);
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          className="group mb-1 flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs hover:bg-app-hover"
+                          style={item.parentId ? { paddingLeft: 26 } : undefined}
+                          onClick={() => setDetailId(item.id)}
+                        >
+                          {item.parentId ? <ListTree size={9} className="shrink-0 text-zinc-400" /> : null}
+                          <span className="flex items-center gap-0.5 rounded px-1 py-0.5 text-[9px]" style={{ color: tm.color, backgroundColor: tm.color + "1a" }}>
+                            {tm.icon} {tm.label || (tm.labelKey ? t(tm.labelKey) : item.type)}
+                          </span>
+                          <span className="min-w-0 flex-1 truncate text-tx-primary">{item.title}</span>
+                          <span className={`shrink-0 text-[10px] ${PRIORITY_META[item.priority].cls}`}>{t(PRIORITY_META[item.priority].labelKey)}</span>
+                          <span className="shrink-0 text-[10px] text-zinc-400">{statusCol ? t(statusCol.labelKey) : item.status}</span>
+                          <span className="w-20 shrink-0 text-right text-[10px] text-zinc-400">{formatDate(item.dueDate)}</span>
+                        </button>
+                      );
+                    })
                   )}
                 </div>
               )}
@@ -835,7 +855,7 @@ export default function PmWorkspace() {
       {newProjectOpen ? (
         <Overlay onClose={() => setNewProjectOpen(false)}>
           <ProjectForm
-            title="新建项目"
+            title={t("pmUi.newProject")}
             onClose={() => setNewProjectOpen(false)}
             onSubmit={async (name, description, color) => {
               await createProject(name, description, color);
@@ -909,6 +929,7 @@ function ProjectForm(props: {
   onSubmit: (name: string, description: string, color: string) => Promise<void>;
 }) {
   const { title, initial, onClose, onSubmit } = props;
+  const { t } = useTranslation();
   const [name, setName] = useState(initial?.name ?? "");
   const [description, setDescription] = useState(initial?.description ?? "");
   const [color, setColor] = useState(initial?.color ?? "#3b82f6");
@@ -921,18 +942,18 @@ function ProjectForm(props: {
       <input
         autoFocus
         className="h-8 w-full rounded border border-zinc-200 bg-transparent px-2 text-xs dark:border-zinc-700"
-        placeholder="项目名称"
+        placeholder={t("pmUi.projectNamePlaceholder")}
         value={name}
         onChange={(e) => setName(e.target.value)}
       />
       <textarea
         className="min-h-16 w-full resize-y rounded border border-zinc-200 bg-transparent p-2 text-xs dark:border-zinc-700"
-        placeholder="项目描述（可选）"
+        placeholder={t("pmUi.projectDescPlaceholder")}
         value={description}
         onChange={(e) => setDescription(e.target.value)}
       />
       <div className="flex items-center gap-1.5">
-        <span className="text-[10px] text-zinc-400">颜色</span>
+        <span className="text-[10px] text-zinc-400">{t("pmUi.color")}</span>
         {["#3b82f6", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6"].map((c) => (
           <button
             key={c}
@@ -946,7 +967,7 @@ function ProjectForm(props: {
       {error ? <p className="text-[11px] text-red-500">{error}</p> : null}
       <div className="flex justify-end gap-2">
         <button type="button" className="rounded-md border border-zinc-200 px-3 py-1 text-xs text-tx-secondary dark:border-zinc-700" onClick={onClose}>
-          取消
+          {t("pmUi.cancel")}
         </button>
         <button
           type="button"
@@ -958,14 +979,14 @@ function ProjectForm(props: {
             try {
               await onSubmit(name.trim(), description, color);
             } catch (err: any) {
-              setError(err?.message || "保存失败");
+              setError(err?.message || t("pmUi.saveFailed"));
               setBusy(false);
               return;
             }
             setBusy(false);
           }}
         >
-          {busy ? "保存中…" : "保存"}
+          {busy ? t("pmUi.saving") : t("pmUi.save")}
         </button>
       </div>
     </div>
@@ -981,6 +1002,7 @@ function PlatformDialog(props: {
   onDone: () => void;
 }) {
   const { mode, project, item, onClose, onDone } = props;
+  const { t } = useTranslation();
   const [sources, setSources] = useState<PmGitSource[]>([]);
   const [types, setTypes] = useState<string[]>(["github", "gitlab", "gitea"]);
   const [activeSourceId, setActiveSourceId] = useState("");
@@ -1003,16 +1025,16 @@ function PlatformDialog(props: {
   useEffect(() => { reloadSources(); }, [reloadSources]);
 
   const loadRepos = useCallback(async (sourceId: string) => {
-    setState((prev) => ({ ...prev, repos: "拉取仓库中…" }));
+    setState((prev) => ({ ...prev, repos: t("pmUi.loadingRepos") }));
     try {
       const res = await api.listPmGitRepos(sourceId);
       setRepos(res.repos);
       setState((prev) => ({ ...prev, repos: "" }));
     } catch (err: any) {
-      setState((prev) => ({ ...prev, repos: err?.message || "拉取仓库失败" }));
+      setState((prev) => ({ ...prev, repos: err?.message || t("pmUi.loadReposFailed") }));
       setRepos([]);
     }
-  }, []);
+  }, [t]);
 
   const saveSource = useCallback(async () => {
     setBusy(true);
@@ -1021,11 +1043,11 @@ function PlatformDialog(props: {
       setForm({ type: "github", name: "", apiBase: "", token: "" });
       reloadSources();
     } catch (err: any) {
-      setState((prev) => ({ ...prev, save: err?.message || "保存失败" }));
+      setState((prev) => ({ ...prev, save: err?.message || t("pmUi.saveFailed") }));
     } finally {
       setBusy(false);
     }
-  }, [form, reloadSources]);
+  }, [form, reloadSources, t]);
 
   const deleteSource = useCallback(async (id: string) => {
     await api.deletePmGitSource(id);
@@ -1037,14 +1059,14 @@ function PlatformDialog(props: {
     setBusy(true);
     try {
       const res = await api.importPmIssues(activeSourceId, { projectId: project.id, repo, state: "all" });
-      setState((prev) => ({ ...prev, import: `新增 ${res.imported} · 更新 ${res.updated}（共 ${res.total}）` }));
+      setState((prev) => ({ ...prev, import: t("pmUi.importResult", { imported: res.imported, updated: res.updated, total: res.total }) }));
       onDone();
     } catch (err: any) {
-      setState((prev) => ({ ...prev, import: err?.message || "导入失败" }));
+      setState((prev) => ({ ...prev, import: err?.message || t("pmUi.importFailed") }));
     } finally {
       setBusy(false);
     }
-  }, [activeSourceId, project, repo, onDone]);
+  }, [activeSourceId, project, repo, onDone, t]);
 
   const linkPlatform = useCallback(async () => {
     if (!item || !activeSourceId || !repo) return;
@@ -1053,12 +1075,12 @@ function PlatformDialog(props: {
       await api.createPmIssueOnPlatform(item.id, { sourceId: activeSourceId, repo });
       onDone();
     } catch (err: any) {
-      setState((prev) => ({ ...prev, link: err?.message || "关联失败" }));
+      setState((prev) => ({ ...prev, link: err?.message || t("pmUi.linkFailed") }));
       setBusy(false);
     }
-  }, [item, activeSourceId, repo, onDone]);
+  }, [item, activeSourceId, repo, onDone, t]);
 
-  const titleMap = { sources: "平台源（GitHub / GitLab / Gitea）", import: "从平台导入工单", link: "在平台创建工单并关联" };
+  const titleKeys = { sources: "pmUi.dialog.sources", import: "pmUi.dialog.import", link: "pmUi.dialog.link" };
 
   return (
     <div
@@ -1067,7 +1089,7 @@ function PlatformDialog(props: {
     >
       <div className="w-[520px] rounded-xl border border-zinc-200 bg-white p-4 shadow-2xl dark:border-zinc-700 dark:bg-zinc-900">
         <div className="flex items-center justify-between">
-          <p className="text-xs font-semibold">{titleMap[mode]}</p>
+          <p className="text-xs font-semibold">{t(titleKeys[mode])}</p>
           <button type="button" className="rounded p-1 text-zinc-400 hover:text-zinc-600" onClick={onClose}>
             <X size={14} />
           </button>
@@ -1085,19 +1107,19 @@ function PlatformDialog(props: {
                 className="rounded px-1.5 py-0.5 text-[10px] text-accent-primary hover:bg-app-hover"
                 onClick={() => { setActiveSourceId(s.id); void loadRepos(s.id); }}
               >
-                选仓库
+                {t("pmUi.selectRepo")}
               </button>
               <button type="button" className="text-[10px] text-red-400 hover:text-red-500" onClick={() => void deleteSource(s.id)}>
-                删除
+                {t("pmUi.delete")}
               </button>
             </div>
           ))}
-          {sources.length === 0 ? <p className="py-2 text-center text-[11px] text-zinc-400">尚未配置平台源，在下方添加。</p> : null}
+          {sources.length === 0 ? <p className="py-2 text-center text-[11px] text-zinc-400">{t("pmUi.noSources")}</p> : null}
         </div>
 
         {/* 添加源表单 */}
         <details className="mt-2 rounded border border-zinc-200 px-2 py-1 text-[11px] dark:border-zinc-700" open={sources.length === 0}>
-          <summary className="cursor-pointer select-none text-zinc-500">添加平台源</summary>
+          <summary className="cursor-pointer select-none text-zinc-500">{t("pmUi.addSource")}</summary>
           <div className="mt-1.5 space-y-1.5">
             <div className="flex gap-2">
               <select
@@ -1111,21 +1133,21 @@ function PlatformDialog(props: {
               </select>
               <input
                 className="h-7 min-w-0 flex-1 rounded border border-zinc-200 bg-transparent px-2 text-xs dark:border-zinc-700"
-                placeholder="源名称（如 公司 GitLab）"
+                placeholder={t("pmUi.sourceNamePlaceholder")}
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
               />
             </div>
             <input
               className="h-7 w-full rounded border border-zinc-200 bg-transparent px-2 text-xs dark:border-zinc-700"
-              placeholder={form.type === "github" ? "API 地址（默认 https://api.github.com，可留空）" : form.type === "gitlab" ? "API 地址（默认 https://gitlab.com/api/v4，自建填实例地址）" : "API 地址（必填，如 https://git.example.com/api/v1）"}
+              placeholder={form.type === "github" ? t("pmUi.apiBaseGithub") : form.type === "gitlab" ? t("pmUi.apiBaseGitlab") : t("pmUi.apiBaseOther")}
               value={form.apiBase}
               onChange={(e) => setForm({ ...form, apiBase: e.target.value })}
             />
             <input
               type="password"
               className="h-7 w-full rounded border border-zinc-200 bg-transparent px-2 text-xs dark:border-zinc-700"
-              placeholder="访问令牌 PAT（加密存储，不下发明文）"
+              placeholder={t("pmUi.tokenPlaceholder")}
               value={form.token}
               onChange={(e) => setForm({ ...form, token: e.target.value })}
             />
@@ -1136,7 +1158,7 @@ function PlatformDialog(props: {
               className="rounded-md bg-accent-primary px-3 py-1 text-xs font-medium text-white disabled:opacity-50"
               onClick={() => void saveSource()}
             >
-              保存源
+              {t("pmUi.saveSource")}
             </button>
           </div>
         </details>
@@ -1150,9 +1172,9 @@ function PlatformDialog(props: {
                 value={activeSourceId}
                 onChange={(e) => { setActiveSourceId(e.target.value); setRepos([]); }}
               >
-                <option value="">选择平台源</option>
+                <option value="">{t("pmUi.selectSource")}</option>
                 {sources.map((s) => (
-                  <option key={s.id} value={s.id}>{s.name}（{s.type}）</option>
+                  <option key={s.id} value={s.id}>{t("pmUi.sourceOption", { name: s.name, type: s.type })}</option>
                 ))}
               </select>
               <button
@@ -1161,7 +1183,7 @@ function PlatformDialog(props: {
                 disabled={!activeSourceId}
                 onClick={() => void loadRepos(activeSourceId)}
               >
-                拉取仓库
+                {t("pmUi.fetchRepos")}
               </button>
             </div>
             {repos.length > 0 ? (
@@ -1170,7 +1192,7 @@ function PlatformDialog(props: {
                 value={repo}
                 onChange={(e) => setRepo(e.target.value)}
               >
-                <option value="">选择仓库</option>
+                <option value="">{t("pmUi.selectRepoPlaceholder")}</option>
                 {repos.map((r) => (
                   <option key={r.fullName} value={r.fullName}>{r.fullName}</option>
                 ))}
@@ -1185,9 +1207,9 @@ function PlatformDialog(props: {
                   className="mt-2 w-full rounded-md bg-accent-primary px-3 py-1 text-xs font-medium text-white disabled:opacity-50"
                   onClick={() => void importIssues()}
                 >
-                  {busy ? "导入中…" : "导入该仓库全部工单（open+closed）"}
+                  {busy ? t("pmUi.importing") : t("pmUi.importAll")}
                 </button>
-                <p className="mt-1 text-[10px] leading-4 text-zinc-400">按平台编号匹配：已存在则更新标题/描述/标签/状态，不存在则新建「任务」类型工作项。</p>
+                <p className="mt-1 text-[10px] leading-4 text-zinc-400">{t("pmUi.importHint")}</p>
               </>
             ) : (
               <>
@@ -1198,7 +1220,7 @@ function PlatformDialog(props: {
                   className="mt-2 w-full rounded-md bg-accent-primary px-3 py-1 text-xs font-medium text-white disabled:opacity-50"
                   onClick={() => void linkPlatform()}
                 >
-                  {busy ? "创建中…" : "在平台创建工单并关联"}
+                  {busy ? t("pmUi.creating") : t("pmUi.dialog.link")}
                 </button>
               </>
             )}

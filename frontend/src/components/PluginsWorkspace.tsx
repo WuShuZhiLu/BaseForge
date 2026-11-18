@@ -21,6 +21,7 @@
  * README/Changelog/Dependencies 区块在 Registry V2 索引提供数据前隐藏。
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   AlertCircle,
   ArrowLeft,
@@ -77,21 +78,25 @@ type DetailSource = "builtin" | "installed" | "catalog";
 type GroupKey = DetailSource | "config";
 type CatalogExtension = Awaited<ReturnType<typeof pluginApi.registryCatalog>>[number];
 
-/** 与详情页共用的一份权限中文名（工作区的权限分区不再单独维护） */
-const PERMISSION_LABELS: Record<string, string> = {
-  "notes:read": "读取笔记", "notes:write": "创建和修改笔记",
-  "notebooks:read": "读取笔记本", "notebooks:write": "创建和修改笔记本",
-  "tags:read": "读取标签", "tags:write": "创建和修改标签",
-  "tasks:read": "读取任务", "tasks:write": "创建和修改任务",
-  "attachments:read": "读取附件信息", "attachments:write": "创建和修改附件",
-  "plugin-storage:read": "读取插件自己的数据", "plugin-storage:write": "保存插件自己的数据",
-  "capture:write": "抓取公网 HTTPS 文章和图片，保存到有写入权限的笔记本",
-  "external:fetch": "访问声明的外部网络服务", "secrets:use": "使用你配置的连接密钥（插件看不到原值）",
-  "mindmaps:read": "读取思维导图", "mindmaps:write": "创建和修改思维导图",
+/** 与详情页共用的一份权限 key（工作区的权限分区不再单独维护） */
+const PERMISSION_LABEL_KEYS: Record<string, string> = {
+  "notes:read": "pluginsUi.permission.notesRead", "notes:write": "pluginsUi.permission.notesWrite",
+  "notebooks:read": "pluginsUi.permission.notebooksRead", "notebooks:write": "pluginsUi.permission.notebooksWrite",
+  "tags:read": "pluginsUi.permission.tagsRead", "tags:write": "pluginsUi.permission.tagsWrite",
+  "tasks:read": "pluginsUi.permission.tasksRead", "tasks:write": "pluginsUi.permission.tasksWrite",
+  "attachments:read": "pluginsUi.permission.attachmentsRead", "attachments:write": "pluginsUi.permission.attachmentsWrite",
+  "plugin-storage:read": "pluginsUi.permission.pluginStorageRead", "plugin-storage:write": "pluginsUi.permission.pluginStorageWrite",
+  "capture:write": "pluginsUi.permission.captureWrite",
+  "external:fetch": "pluginsUi.permission.externalFetch", "secrets:use": "pluginsUi.permission.secretsUse",
+  "mindmaps:read": "pluginsUi.permission.mindmapsRead", "mindmaps:write": "pluginsUi.permission.mindmapsWrite",
 };
 
-const INSTALLED_STATUS_LABELS: Record<InstalledPlugin["status"], string> = {
-  quarantined: "待确认", disabled: "已禁用", enabled: "已启用", error: "运行错误", incompatible: "不兼容",
+const INSTALLED_STATUS_LABEL_KEYS: Record<InstalledPlugin["status"], string> = {
+  quarantined: "pluginsUi.status.quarantined",
+  disabled: "pluginsUi.status.disabled",
+  enabled: "pluginsUi.status.enabled",
+  error: "pluginsUi.status.error",
+  incompatible: "pluginsUi.status.incompatible",
 };
 
 const GROUP_TABS: Array<[GroupKey, string]> = [
@@ -101,31 +106,31 @@ const GROUP_TABS: Array<[GroupKey, string]> = [
 ];
 
 /** 头部行标题：分组即当前范围，与分享中心「头部行 = 当前分类」同一读法 */
-const GROUP_TITLES: Record<GroupKey, string> = {
-  installed: "插件",
-  catalog: "插件市场",
-  config: "插件配置",
-  builtin: "插件",
+const GROUP_TITLE_KEYS: Record<GroupKey, string> = {
+  installed: "pluginsUi.groupTitle.installed",
+  catalog: "pluginsUi.groupTitle.catalog",
+  config: "pluginsUi.groupTitle.config",
+  builtin: "pluginsUi.groupTitle.builtin",
 };
 
 type InstalledFilter = "all" | "enabled" | "disabled";
 type InstalledSort = "recent" | "name";
 type CatalogSort = "recent" | "name";
 
-const INSTALLED_FILTER_CHIPS: Array<{ value: InstalledFilter; label: string }> = [
-  { value: "all", label: "全部" },
-  { value: "enabled", label: "已启用" },
-  { value: "disabled", label: "已停用" },
+const INSTALLED_FILTER_CHIPS: Array<{ value: InstalledFilter; labelKey: string }> = [
+  { value: "all", labelKey: "pluginsUi.filter.all" },
+  { value: "enabled", labelKey: "pluginsUi.filter.enabled" },
+  { value: "disabled", labelKey: "pluginsUi.filter.disabled" },
 ];
 
-const INSTALLED_SORT_OPTIONS: Array<{ value: InstalledSort; label: string }> = [
-  { value: "recent", label: "最近更新" },
-  { value: "name", label: "名称 A-Z" },
+const INSTALLED_SORT_OPTIONS: Array<{ value: InstalledSort; labelKey: string }> = [
+  { value: "recent", labelKey: "pluginsUi.sort.recentUpdated" },
+  { value: "name", labelKey: "pluginsUi.sort.nameAsc" },
 ];
 
-const CATALOG_SORT_OPTIONS: Array<{ value: CatalogSort; label: string }> = [
-  { value: "recent", label: "最近发布" },
-  { value: "name", label: "名称 A-Z" },
+const CATALOG_SORT_OPTIONS: Array<{ value: CatalogSort; labelKey: string }> = [
+  { value: "recent", labelKey: "pluginsUi.sort.recentPublished" },
+  { value: "name", labelKey: "pluginsUi.sort.nameAsc" },
 ];
 
 /** 「最近更新」取最新版本的安装时间；缺失时排到最后，而不是让空串混进比较 */
@@ -149,8 +154,8 @@ function formatDay(iso?: string | null): string {
   return iso ? iso.slice(0, 10) : "";
 }
 
-function permissionLabel(permission: string): string {
-  return PERMISSION_LABELS[permission] || permission;
+function permissionLabelKey(permission: string): string | null {
+  return PERMISSION_LABEL_KEYS[permission] || null;
 }
 
 /** 权限行归一：列表只关心"名字 / 是否已授予 / 附带的外网域名" */
@@ -233,9 +238,10 @@ function ToolbarSearch({ label, value, placeholder, onChange }: {
 /** 快捷筛选 chips：11px 圆角胶囊，选中 accent/10 + accent 文字 */
 function FilterChips<T extends string>({ value, options, onChange }: {
   value: T;
-  options: Array<{ value: T; label: string }>;
+  options: Array<{ value: T; labelKey: string }>;
   onChange: (value: T) => void;
 }) {
+  const { t } = useTranslation();
   return (
     <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
       {options.map((option) => (
@@ -251,7 +257,7 @@ function FilterChips<T extends string>({ value, options, onChange }: {
               : "border-app-border bg-app-bg text-tx-secondary hover:bg-app-hover",
           )}
         >
-          {option.label}
+          {t(option.labelKey)}
         </button>
       ))}
     </div>
@@ -261,11 +267,13 @@ function FilterChips<T extends string>({ value, options, onChange }: {
 /** 排序下拉：与分享中心的「排序：xxx ▾」同一交互与尺寸 */
 function SortMenu({ value, options, onChange }: {
   value: string;
-  options: Array<{ value: string; label: string }>;
+  options: Array<{ value: string; labelKey: string }>;
   onChange: (value: string) => void;
 }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const currentOption = options.find((option) => option.value === value);
 
   useEffect(() => {
     if (!open) return;
@@ -285,7 +293,7 @@ function SortMenu({ value, options, onChange }: {
         onClick={() => setOpen((current) => !current)}
         className="inline-flex items-center gap-1 rounded-md border border-app-border bg-app-bg px-2 py-1 text-[11px] text-tx-secondary transition-colors hover:bg-app-hover"
       >
-        排序：<span className="font-medium text-tx-primary">{options.find((option) => option.value === value)?.label}</span>
+        {t("pluginsUi.sortLabel")}<span className="font-medium text-tx-primary">{currentOption ? t(currentOption.labelKey) : ""}</span>
         <ChevronDown size={12} />
       </button>
       {open && (
@@ -302,7 +310,7 @@ function SortMenu({ value, options, onChange }: {
                 value === option.value ? "text-accent-primary" : "text-tx-secondary",
               )}
             >
-              {option.label}
+              {t(option.labelKey)}
             </button>
           ))}
         </div>
@@ -468,13 +476,14 @@ function OverviewSection({ description, repository, homepage, license, published
   license?: string;
   publishedAt?: string;
 }) {
+  const { t } = useTranslation();
   const links: Array<[string, string]> = [];
-  if (repository) links.push(["仓库", repository]);
-  if (homepage) links.push(["主页", homepage]);
-  if (license) links.push(["许可证", license]);
+  if (repository) links.push([t("pluginsUi.overview.repository"), repository]);
+  if (homepage) links.push([t("pluginsUi.overview.homepage"), homepage]);
+  if (license) links.push([t("pluginsUi.overview.license"), license]);
   return (
-    <SectionCard title="概述">
-      <p className="mt-1 text-[11.5px] leading-relaxed text-tx-secondary">{description || "暂无说明"}</p>
+    <SectionCard title={t("pluginsUi.section.overview")}>
+      <p className="mt-1 text-[11.5px] leading-relaxed text-tx-secondary">{description || t("pluginsUi.noDescription")}</p>
       {(links.length > 0 || publishedAt) && (
         <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-tx-tertiary">
           {links.map(([label, href]) => (
@@ -482,7 +491,7 @@ function OverviewSection({ description, repository, homepage, license, published
               {label}<ExternalLink size={11} />
             </a>
           ))}
-          {publishedAt && <span>发布于 {formatDay(publishedAt)}</span>}
+          {publishedAt && <span>{t("pluginsUi.overview.publishedAt", { date: formatDay(publishedAt) })}</span>}
         </div>
       )}
     </SectionCard>
@@ -490,28 +499,33 @@ function OverviewSection({ description, repository, homepage, license, published
 }
 
 function PermissionList({ items, emptyText }: { items: PermissionItem[]; emptyText: string }) {
+  const { t } = useTranslation();
   if (!items.length) return <p className="mt-2 text-xs text-tx-tertiary">{emptyText}</p>;
   return (
     <ul className="mt-2 space-y-1">
-      {items.map((item) => (
-        <li key={item.permission}>
-          <div className="flex items-baseline gap-2 text-xs text-tx-secondary">
-            <ShieldCheck size={12} className={cn("mt-0.5 shrink-0", item.granted ? "text-emerald-500" : "text-amber-500")} />
-            <span>{permissionLabel(item.permission)}</span>
-            <span className="ml-auto shrink-0 font-mono text-[10px] text-tx-tertiary">{item.permission}</span>
-          </div>
-          {/* external:fetch 直接列出会访问的外部域名，缺数据时只显示上面的权限名 */}
-          {item.hosts && item.hosts.length > 0 && <ExternalHostList hosts={item.hosts} />}
-        </li>
-      ))}
+      {items.map((item) => {
+        const labelKey = permissionLabelKey(item.permission);
+        return (
+          <li key={item.permission}>
+            <div className="flex items-baseline gap-2 text-xs text-tx-secondary">
+              <ShieldCheck size={12} className={cn("mt-0.5 shrink-0", item.granted ? "text-emerald-500" : "text-amber-500")} />
+              <span>{labelKey ? t(labelKey) : item.permission}</span>
+              <span className="ml-auto shrink-0 font-mono text-[10px] text-tx-tertiary">{item.permission}</span>
+            </div>
+            {/* external:fetch 直接列出会访问的外部域名，缺数据时只显示上面的权限名 */}
+            {item.hosts && item.hosts.length > 0 && <ExternalHostList hosts={item.hosts} />}
+          </li>
+        );
+      })}
     </ul>
   );
 }
 
 function VersionHistory({ versions, current }: { versions: Array<{ version: string; date?: string; note?: string }>; current: string }) {
+  const { t } = useTranslation();
   if (!versions.length) return null;
   return (
-    <SectionCard title="版本历史">
+    <SectionCard title={t("pluginsUi.section.versionHistory")}>
       <ul className="mt-2 space-y-1">
         {versions.map((item) => (
           <li
@@ -524,7 +538,7 @@ function VersionHistory({ versions, current }: { versions: Array<{ version: stri
             <span className="font-mono">v{item.version}</span>
             {item.date && <span className="text-tx-tertiary">{formatDay(item.date)}</span>}
             {item.note && <span className="truncate text-tx-tertiary">{item.note}</span>}
-            {item.version === current && <span className="ml-auto text-[10px]">当前版本</span>}
+            {item.version === current && <span className="ml-auto text-[10px]">{t("pluginsUi.currentVersion")}</span>}
           </li>
         ))}
       </ul>
@@ -533,6 +547,7 @@ function VersionHistory({ versions, current }: { versions: Array<{ version: stri
 }
 
 function BuiltinDetail({ plug }: { plug: BuiltinPluginDef }) {
+  const { t } = useTranslation();
   const actions = useAppActions();
   const enabled = isBuiltinPluginEnabled(plug.id);
 
@@ -546,13 +561,13 @@ function BuiltinDetail({ plug }: { plug: BuiltinPluginDef }) {
       <DetailHeader
         icon={iconFor(plug, 22)}
         name={plug.name}
-        uniqueId={`内置插件 · ${plug.id}`}
+        uniqueId={t("pluginsUi.builtinUniqueId", { id: plug.id })}
         version={plug.version}
         description={plug.description}
         badges={
           <>
             <Badge tone="info">{BUILTIN_ORIGIN_LABEL[plug.origin]}</Badge>
-            <Badge tone={enabled ? "ok" : "neutral"}>{enabled ? "已启用" : "已停用"}</Badge>
+            <Badge tone={enabled ? "ok" : "neutral"}>{enabled ? t("pluginsUi.status.enabled") : t("pluginsUi.status.inactive")}</Badge>
           </>
         }
       />
@@ -567,19 +582,19 @@ function BuiltinDetail({ plug }: { plug: BuiltinPluginDef }) {
               : "bg-accent-primary text-white hover:opacity-90",
           )}
         >
-          {enabled ? "停用" : "启用"}
+          {enabled ? t("pluginsUi.disable") : t("pluginsUi.enable")}
         </button>
         {enabled && (
           <span className="text-xs text-tx-tertiary">
-            入口：{plug.entryHint}
+            {t("pluginsUi.entry", { hint: plug.entryHint })}
           </span>
         )}
       </div>
-      <SectionCard title="功能与贡献">
+      <SectionCard title={t("pluginsUi.section.contributions")}>
         <ul className="mt-2 space-y-1 text-xs text-tx-secondary">
-          <li>· 侧栏迷你面板：{plug.sidebarPanel.title}（知识库视图内嵌）</li>
-          <li>· 主区视图：{plug.viewMode}</li>
-          <li>· 停用后入口消失，数据始终保留</li>
+          <li>{t("pluginsUi.builtin.sidebarPanel", { title: plug.sidebarPanel.title })}</li>
+          <li>{t("pluginsUi.builtin.mainView", { mode: plug.viewMode })}</li>
+          <li>{t("pluginsUi.builtin.disableHint")}</li>
         </ul>
       </SectionCard>
     </div>
@@ -590,14 +605,14 @@ function BuiltinDetail({ plug }: { plug: BuiltinPluginDef }) {
 function installedContributionGroups(plugin: InstalledPlugin): Array<[string, string[]]> {
   const c = plugin.contributes || {};
   const groups: Array<[string, string[]]> = [
-    ["命令", (c.commands || []).map((item) => item.title || item.id)],
-    ["设置项", (c.settings || []).map((item) => item.title || item.key)],
-    ["菜单", (c.menus || []).map((item) => `${item.location} → ${item.command}`)],
-    ["Automation 模板", (c.automationTemplates || []).map((item) => item.title || item.id)],
-    ["笔记模板", (c.noteTemplates || []).map((item) => item.name || item.id)],
-    ["提示词包", (c.promptPacks || []).map((item) => item.name || item.id)],
-    ["笔记主题", (c.noteThemes || []).map((item) => item.name || item.id)],
-    ["UI 组件", (c.uiComponents || []).map((item) => item.label || item.id)],
+    ["pluginsUi.contribution.commands", (c.commands || []).map((item) => item.title || item.id)],
+    ["pluginsUi.contribution.settings", (c.settings || []).map((item) => item.title || item.key)],
+    ["pluginsUi.contribution.menus", (c.menus || []).map((item) => `${item.location} → ${item.command}`)],
+    ["pluginsUi.contribution.automationTemplates", (c.automationTemplates || []).map((item) => item.title || item.id)],
+    ["pluginsUi.contribution.noteTemplates", (c.noteTemplates || []).map((item) => item.name || item.id)],
+    ["pluginsUi.contribution.promptPacks", (c.promptPacks || []).map((item) => item.name || item.id)],
+    ["pluginsUi.contribution.noteThemes", (c.noteThemes || []).map((item) => item.name || item.id)],
+    ["pluginsUi.contribution.uiComponents", (c.uiComponents || []).map((item) => item.label || item.id)],
   ];
   return groups.filter(([, items]) => items.length > 0);
 }
@@ -612,6 +627,7 @@ function InstalledDetail({ plugin, isAdmin, busy, actionError, onToggle, onRollb
   onUninstall: (plugin: InstalledPlugin) => void;
   onChanged: () => Promise<void>;
 }) {
+  const { t } = useTranslation();
   const presentation = getPluginRuntimePresentation(plugin);
   const groups = installedContributionGroups(plugin);
   const currentVersion = plugin.versions?.find((item) => item.version === plugin.version);
@@ -626,10 +642,10 @@ function InstalledDetail({ plugin, isAdmin, busy, actionError, onToggle, onRollb
         badges={
           <>
             <Badge tone={plugin.status === "enabled" ? "ok" : plugin.status === "error" ? "bad" : "warn"}>
-              {INSTALLED_STATUS_LABELS[plugin.status]}
+              {t(INSTALLED_STATUS_LABEL_KEYS[plugin.status])}
             </Badge>
             <Badge tone="neutral">{plugin.trustLevel}</Badge>
-            {plugin.signatureState === "verified" && <Badge tone="ok">签名已验证</Badge>}
+            {plugin.signatureState === "verified" && <Badge tone="ok">{t("pluginsUi.signatureVerified")}</Badge>}
             <Badge tone="neutral">{presentation.runtimeLabel} · {presentation.executionLabel}</Badge>
           </>
         }
@@ -643,33 +659,33 @@ function InstalledDetail({ plugin, isAdmin, busy, actionError, onToggle, onRollb
           publishedAt={currentVersion?.installedAt}
         />
       )}
-      <SectionCard title="功能与贡献">
+      <SectionCard title={t("pluginsUi.section.contributions")}>
         {groups.length ? (
           <ul className="mt-2 space-y-2 text-xs text-tx-secondary">
-            {groups.map(([label, items]) => (
-              <li key={label}>
-                <span className="font-medium text-tx-primary">{label}（{items.length}）</span>
-                <span className="ml-2">{items.join("、")}</span>
+            {groups.map(([labelKey, items]) => (
+              <li key={labelKey}>
+                <span className="font-medium text-tx-primary">{t("pluginsUi.groupCount", { label: t(labelKey), count: items.length })}</span>
+                <span className="ml-2">{items.join(t("pluginsUi.listSeparator"))}</span>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="mt-2 text-xs text-tx-tertiary">未声明功能贡献</p>
+          <p className="mt-2 text-xs text-tx-tertiary">{t("pluginsUi.noContributions")}</p>
         )}
       </SectionCard>
-      <SectionCard title="权限">
+      <SectionCard title={t("pluginsUi.section.permissions")}>
         <PermissionList
           items={plugin.permissions.map((row) => ({
             permission: row.permission,
             granted: Boolean(row.granted),
             hosts: permissionHosts(row),
           }))}
-          emptyText={presentation.declarative ? "零数据权限（Manifest 安装阶段强制）" : "不请求数据权限"}
+          emptyText={presentation.declarative ? t("pluginsUi.zeroPermissions") : t("pluginsUi.noPermissions")}
         />
       </SectionCard>
       {/* 插件自有设置项 / 连接密钥 / Actions 试跑 / Inbound / 执行记录：
           原先在 设置 → 插件 的卡片里，现在就在这里配 */}
-      <SectionCard title="设置与运行">
+      <SectionCard title={t("pluginsUi.section.settingsAndRuntime")}>
         <div className="mt-3">
           <PluginConfigSections plugin={plugin} onChanged={onChanged} />
         </div>
@@ -678,7 +694,7 @@ function InstalledDetail({ plugin, isAdmin, busy, actionError, onToggle, onRollb
         versions={(plugin.versions || []).map((item) => ({ version: item.version, date: item.installedAt, note: item.trustLevel }))}
         current={plugin.version}
       />
-      <SectionCard title="操作">
+      <SectionCard title={t("pluginsUi.section.actions")}>
         <div className="mt-2 flex flex-wrap items-center gap-2">
           {isAdmin ? (
             <>
@@ -689,7 +705,7 @@ function InstalledDetail({ plugin, isAdmin, busy, actionError, onToggle, onRollb
                   onClick={() => onToggle(plugin)}
                   className="rounded-md border border-app-border bg-app-surface px-2.5 py-1 text-[11.5px] text-tx-primary transition-colors hover:bg-app-hover disabled:opacity-50"
                 >
-                  禁用
+                  {t("pluginsUi.disable")}
                 </button>
               ) : (
                 <button
@@ -708,7 +724,7 @@ function InstalledDetail({ plugin, isAdmin, busy, actionError, onToggle, onRollb
                   onClick={() => onRollback(plugin)}
                   className="inline-flex items-center gap-1 rounded-md border border-app-border bg-app-surface px-2.5 py-1 text-[11.5px] text-tx-primary transition-colors hover:bg-app-hover disabled:opacity-50"
                 >
-                  <RotateCcw size={13} />回滚到 v{plugin.previousVersion}
+                  <RotateCcw size={13} />{t("pluginsUi.rollbackTo", { version: plugin.previousVersion })}
                 </button>
               )}
               <button
@@ -717,11 +733,11 @@ function InstalledDetail({ plugin, isAdmin, busy, actionError, onToggle, onRollb
                 onClick={() => onUninstall(plugin)}
                 className="inline-flex items-center gap-1 rounded-md border border-red-200 px-2.5 py-1 text-[11.5px] text-red-600 transition-colors hover:bg-red-500/10 disabled:opacity-50"
               >
-                <Trash2 size={13} />卸载
+                <Trash2 size={13} />{t("pluginsUi.uninstall")}
               </button>
             </>
           ) : (
-            <p className="text-xs text-tx-tertiary">启停 / 回滚 / 卸载为管理员操作。</p>
+            <p className="text-xs text-tx-tertiary">{t("pluginsUi.adminOnlyInstalled")}</p>
           )}
         </div>
         {actionError && <p role="alert" className="mt-2 text-xs text-red-600">{actionError}</p>}
@@ -738,6 +754,7 @@ function CatalogDetail({ extension, isAdmin, nodeRuntimeAllowed, busy, actionErr
   actionError: string;
   onInstall: (extension: CatalogExtension) => void;
 }) {
+  const { t } = useTranslation();
   const latest = sortVersionsDesc(extension.versions)[0];
   // 与插件市场的安装门槛一致：Node Runtime 插件需管理员先在「配置」分组放行
   const needsPolicy = extension.runtime === "node-action" && nodeRuntimeAllowed !== true;
@@ -751,10 +768,10 @@ function CatalogDetail({ extension, isAdmin, nodeRuntimeAllowed, busy, actionErr
         name={extension.name}
         uniqueId={extension.id}
         version={extension.latestVersion}
-        description={extension.description || "暂无说明"}
+        description={extension.description || t("pluginsUi.noDescription")}
         badges={
           <>
-            <Badge tone="info">市场</Badge>
+            <Badge tone="info">{t("pluginsUi.marketBadge")}</Badge>
             <Badge tone="neutral">{extension.trustLevel || "community"}</Badge>
             {latest?.runtime && <Badge tone="neutral">{latest.runtime}</Badge>}
           </>
@@ -768,14 +785,14 @@ function CatalogDetail({ extension, isAdmin, nodeRuntimeAllowed, busy, actionErr
         />
       )}
       {permissions.length > 0 && (
-        <SectionCard title="权限">
+        <SectionCard title={t("pluginsUi.section.permissions")}>
           <PermissionList
             items={permissions.map((permission) => ({
               permission,
               granted: true,
               hosts: permission === "external:fetch" ? externalHosts : [],
             }))}
-            emptyText="不请求数据权限"
+            emptyText={t("pluginsUi.noPermissions")}
           />
         </SectionCard>
       )}
@@ -783,7 +800,7 @@ function CatalogDetail({ extension, isAdmin, nodeRuntimeAllowed, busy, actionErr
         versions={sortVersionsDesc(extension.versions).map((item) => ({ version: item.version, date: item.publishedAt }))}
         current={extension.latestVersion}
       />
-      <SectionCard title="操作">
+      <SectionCard title={t("pluginsUi.section.actions")}>
         <div className="mt-2 flex flex-wrap items-center gap-2">
           {isAdmin ? (
             <button
@@ -792,14 +809,14 @@ function CatalogDetail({ extension, isAdmin, nodeRuntimeAllowed, busy, actionErr
               onClick={() => onInstall(extension)}
               className="inline-flex items-center gap-1 rounded-md bg-accent-primary px-2.5 py-1 text-[11.5px] text-white transition-colors hover:opacity-90 disabled:opacity-50"
             >
-              <Download size={13} />{busy ? "正在安装" : "安装"}
+              <Download size={13} />{busy ? t("pluginsUi.installing") : t("pluginsUi.install")}
             </button>
           ) : (
-            <p className="text-xs text-tx-tertiary">安装为管理员操作。</p>
+            <p className="text-xs text-tx-tertiary">{t("pluginsUi.adminOnlyInstall")}</p>
           )}
           {isAdmin && needsPolicy && (
             <p className="text-xs text-amber-600">
-              {nodeRuntimeAllowed === null ? "正在读取 Runtime 策略" : "此插件需要 Node Runtime，请先到本页「配置」分组放行"}
+              {nodeRuntimeAllowed === null ? t("pluginsUi.readingRuntimePolicy") : t("pluginsUi.nodeRuntimeRequired")}
             </p>
           )}
         </div>
@@ -810,6 +827,7 @@ function CatalogDetail({ extension, isAdmin, nodeRuntimeAllowed, busy, actionErr
 }
 
 export default function PluginsWorkspace() {
+  const { t } = useTranslation();
   // /plugins 语义上默认进列表；选中态只由显式事件（侧栏点击 / 行点击）设置，不持久化
   const [selectedId, setSelectedId] = useState<BuiltinPluginId | null>(null);
   // 分组（侧栏事件驱动）+ 非内置插件选中态（不持久化；侧栏仅联动内置插件）
@@ -1009,12 +1027,12 @@ export default function PluginsWorkspace() {
   };
 
   const rollbackInstalled = (plugin: InstalledPlugin) => {
-    if (!window.confirm(`回滚到 ${plugin.previousVersion}？插件数据不会回滚。`)) return;
+    if (!window.confirm(t("pluginsUi.rollbackConfirm", { version: plugin.previousVersion }))) return;
     void runInstalledAction(plugin, () => pluginApi.rollback(plugin.id, plugin.previousVersion || undefined));
   };
 
   const uninstallInstalled = (plugin: InstalledPlugin) => {
-    if (!window.confirm(`确定卸载 ${plugin.name}？`)) return;
+    if (!window.confirm(t("pluginsUi.uninstallConfirm", { name: plugin.name }))) return;
     void runInstalledAction(plugin, async () => {
       await pluginApi.uninstall(plugin.id);
       if (installedSelection === plugin.id) setInstalledSelection(null);
@@ -1050,17 +1068,17 @@ export default function PluginsWorkspace() {
       <header className="flex h-12 shrink-0 items-center gap-3 border-b border-app-border px-4">
         <h1 className="flex min-w-0 items-center gap-2 text-[15px] font-semibold text-tx-primary">
           <Puzzle size={18} className="shrink-0 text-accent-primary" />
-          <span className="truncate">{GROUP_TITLES[group]}</span>
+          <span className="truncate">{t(GROUP_TITLE_KEYS[group])}</span>
           {headerCount !== null && (
             <span className="shrink-0 rounded-full border border-app-border px-2 py-0.5 text-[11px] font-normal tabular-nums text-tx-tertiary">
-              {headerCount} 个
+              {t("pluginsUi.countBadge", { count: headerCount })}
             </span>
           )}
         </h1>
         <div className="ml-auto flex shrink-0 items-center gap-2">
           {detail ? (
             <Button size="sm" variant="outline" onClick={backToList}>
-              <ArrowLeft size={14} className="mr-1" />返回列表
+              <ArrowLeft size={14} className="mr-1" />{t("pluginsUi.backToList")}
             </Button>
           ) : group === "installed" && isAdmin ? (
             <>
@@ -1073,7 +1091,7 @@ export default function PluginsWorkspace() {
               />
               <Button size="sm" disabled={checking} onClick={() => void checkUpdates()}>
                 <RotateCcw size={14} className={cn("mr-1", checking && "animate-spin")} />
-                {checking ? "检查中…" : "检查更新"}
+                {checking ? t("pluginsUi.checking") : t("pluginsUi.checkUpdates")}
               </Button>
             </>
           ) : null}
@@ -1086,9 +1104,9 @@ export default function PluginsWorkspace() {
           {group === "installed" ? (
             <>
               <ToolbarSearch
-                label="搜索已安装插件"
+                label={t("pluginsUi.searchInstalledLabel")}
                 value={installedQuery}
-                placeholder="搜索插件名称 / ID"
+                placeholder={t("pluginsUi.searchPlaceholder")}
                 onChange={setInstalledQuery}
               />
               <FilterChips value={installedFilter} options={INSTALLED_FILTER_CHIPS} onChange={setInstalledFilter} />
@@ -1097,13 +1115,13 @@ export default function PluginsWorkspace() {
           ) : (
             <>
               <ToolbarSearch
-                label="搜索市场插件"
+                label={t("pluginsUi.searchMarketLabel")}
                 value={catalogQuery}
-                placeholder="搜索插件名称 / ID"
+                placeholder={t("pluginsUi.searchPlaceholder")}
                 onChange={setCatalogQuery}
               />
               <span className="flex min-w-0 flex-1 flex-wrap items-center gap-1 truncate text-[11px] text-tx-tertiary">
-                公开 Registry 上的社区插件，安装后进入「管理」
+                {t("pluginsUi.marketHint")}
               </span>
               <SortMenu value={catalogSort} options={CATALOG_SORT_OPTIONS} onChange={(value) => setCatalogSort(value as CatalogSort)} />
             </>
@@ -1163,30 +1181,30 @@ export default function PluginsWorkspace() {
 
             {group === "installed" && (
               installed === null ? (
-                <div className="flex items-center gap-2 py-8 text-[12px] text-tx-tertiary"><Loader2 size={14} className="animate-spin" />正在加载社区插件</div>
+                <div className="flex items-center gap-2 py-8 text-[12px] text-tx-tertiary"><Loader2 size={14} className="animate-spin" />{t("pluginsUi.loadingInstalled")}</div>
               ) : (
                 /* ③ 内容容器：社区插件行与内置插件分区同在一个面板里，行之间只用细线分隔 */
                 <ListPanel empty={installed.length === 0}>
                   {installed.length === 0 ? (
                     <EmptyPanel
                       icon={<PackageOpen size={32} />}
-                      title="尚未安装社区插件"
-                      description="到市场浏览公开 Registry，安装后会出现在这里"
+                      title={t("pluginsUi.emptyInstalledTitle")}
+                      description={t("pluginsUi.emptyInstalledDesc")}
                       action={(
                         <button
                           type="button"
                           onClick={() => goGroup("catalog")}
                           className="rounded-full border border-app-border bg-app-bg px-2.5 py-[3px] text-[11px] text-tx-secondary transition-colors hover:bg-app-hover"
                         >
-                          去市场看看
+                          {t("pluginsUi.goToMarket")}
                         </button>
                       )}
                     />
                   ) : installedRows.length === 0 ? (
                     <EmptyPanel
                       icon={<Search size={32} />}
-                      title="没有匹配的插件"
-                      description="换个关键词，或把筛选切回「全部」"
+                      title={t("pluginsUi.emptySearchTitle")}
+                      description={t("pluginsUi.emptySearchDesc")}
                     />
                   ) : (
                     installedRows.map((item) => {
@@ -1199,22 +1217,22 @@ export default function PluginsWorkspace() {
                           name={item.name}
                           meta={`${item.publisher || item.id} · v${item.version}`}
                           state={{
-                            label: INSTALLED_STATUS_LABELS[item.status],
+                            label: t(INSTALLED_STATUS_LABEL_KEYS[item.status]),
                             tone: enabled ? "ok" : item.status === "error" ? "bad" : "warn",
                           }}
                           controls={isAdmin ? (
                             <RowSwitch
                               checked={enabled}
                               disabled={busy}
-                              label={enabled ? "停用插件" : "启用插件"}
+                              label={enabled ? t("pluginsUi.disablePlugin") : t("pluginsUi.enablePlugin")}
                               onToggle={() => toggleInstalled(item)}
                             />
                           ) : null}
                           hoverActions={isAdmin ? (
                             <button
                               type="button"
-                              title="卸载插件"
-                              aria-label={`卸载 ${item.name}`}
+                              title={t("pluginsUi.uninstallPlugin")}
+                              aria-label={t("pluginsUi.uninstallPluginNamed", { name: item.name })}
                               disabled={busy}
                               onClick={() => uninstallInstalled(item)}
                               className="flex h-6 w-6 items-center justify-center rounded-md text-tx-tertiary transition-colors hover:bg-app-border/60 hover:text-red-600 disabled:opacity-50"
@@ -1240,9 +1258,9 @@ export default function PluginsWorkspace() {
                       size={12}
                       className={cn("shrink-0 text-tx-tertiary transition-transform", builtinExpanded && "rotate-90")}
                     />
-                    <span className="text-[11.5px] font-medium text-tx-secondary group-hover:text-tx-primary">内置插件</span>
-                    <span className="text-[11px] text-tx-tertiary">· {BUILTIN_PLUGINS.length} 个</span>
-                    <span className="ml-auto text-[11px] text-tx-tertiary">随应用内置，可启停</span>
+                    <span className="text-[11.5px] font-medium text-tx-secondary group-hover:text-tx-primary">{t("pluginsUi.builtinSection")}</span>
+                    <span className="text-[11px] text-tx-tertiary">{t("pluginsUi.builtinSectionCount", { count: BUILTIN_PLUGINS.length })}</span>
+                    <span className="ml-auto text-[11px] text-tx-tertiary">{t("pluginsUi.builtinSectionHint")}</span>
                   </button>
                   {builtinExpanded && BUILTIN_PLUGINS.map((item) => {
                     const itemEnabled = isBuiltinPluginEnabled(item.id);
@@ -1253,11 +1271,11 @@ export default function PluginsWorkspace() {
                         icon={iconFor(item, 14)}
                         name={item.name}
                         meta={item.description}
-                        state={{ label: itemEnabled ? "已启用" : "已停用", tone: itemEnabled ? "ok" : "neutral" }}
+                        state={{ label: itemEnabled ? t("pluginsUi.status.enabled") : t("pluginsUi.status.inactive"), tone: itemEnabled ? "ok" : "neutral" }}
                         controls={(
                           <RowSwitch
                             checked={itemEnabled}
-                            label={itemEnabled ? "停用插件" : "启用插件"}
+                            label={itemEnabled ? t("pluginsUi.disablePlugin") : t("pluginsUi.enablePlugin")}
                             onToggle={() => setBuiltinPluginDisabled(item.id, itemEnabled)}
                           />
                         )}
@@ -1271,12 +1289,12 @@ export default function PluginsWorkspace() {
 
             {group === "catalog" && (
               catalogLoading ? (
-                <div className="flex items-center gap-2 py-8 text-[12px] text-tx-tertiary"><Loader2 size={14} className="animate-spin" />正在加载市场目录</div>
+                <div className="flex items-center gap-2 py-8 text-[12px] text-tx-tertiary"><Loader2 size={14} className="animate-spin" />{t("pluginsUi.loadingCatalog")}</div>
               ) : catalogError ? (
                 <ListPanel empty>
                   <EmptyPanel
                     icon={<AlertCircle size={32} />}
-                    title="市场目录加载失败"
+                    title={t("pluginsUi.catalogErrorTitle")}
                     description={catalogError}
                   />
                 </ListPanel>
@@ -1297,10 +1315,10 @@ export default function PluginsWorkspace() {
                   )) : (
                     <EmptyPanel
                       icon={<Store size={32} />}
-                      title={catalog && catalog.length ? "没有匹配的插件" : "市场暂无可显示的插件"}
+                      title={catalog && catalog.length ? t("pluginsUi.emptySearchTitle") : t("pluginsUi.emptyCatalogTitle")}
                       description={catalog && catalog.length
-                        ? "换个关键词，或清掉搜索再试"
-                        : "Registry 暂无条目，可在「配置」中检查安装源或稍后重试"}
+                        ? t("pluginsUi.emptyCatalogSearchDesc")
+                        : t("pluginsUi.emptyCatalogDesc")}
                     />
                   )}
                 </ListPanel>

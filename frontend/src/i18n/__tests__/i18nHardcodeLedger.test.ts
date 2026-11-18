@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { countUiChineseLines } from "../uiChineseScan";
+import { isOutOfI18nScope } from "../i18nScope";
 
 /**
  * 「不许新增中文 UI 硬编码」护栏（I18N-GOVERNANCE 批次 I）。
@@ -44,10 +45,13 @@ const ledger = JSON.parse(
   readFileSync(join(root, "src/i18n/legacyHardcodedUi.json"), "utf8"),
 ) as Record<string, number>;
 
-const rows = sourceFiles(join(root, "src")).map((abs) => ({
-  file: abs.slice(root.length + 1).replaceAll("\\", "/").replace(/^src\//, ""),
-  chineseLines: countUiChineseLines(abs, readFileSync(abs, "utf8")),
-}));
+const rows = sourceFiles(join(root, "src"))
+  .map((abs) => ({
+    file: abs.slice(root.length + 1).replaceAll("\\", "/").replace(/^src\//, ""),
+    chineseLines: countUiChineseLines(abs, readFileSync(abs, "utf8")),
+  }))
+  // 移动端不在本期范围：不统计也不检查（见 i18nScope.ts）
+  .filter((row) => !isOutOfI18nScope(row.file));
 
 describe("i18n 硬编码护栏：文件级基线", () => {
   it("基线之外的文件不得含中文 UI 文案", () => {

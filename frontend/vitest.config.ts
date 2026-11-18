@@ -42,6 +42,8 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     globals: true,
+    // 测试默认语言锁 zh-CN：断言写的是中文文案，不能被 jsdom 的 en-US 检测带偏
+    setupFiles: ["./src/test/setupLanguage.ts"],
     include: ["src/**/__tests__/**/*.{test,spec}.{ts,tsx}"],
     // 切换相关测试都是纯计算 / DOM，单跑 < 2s 足够
     testTimeout: 10_000,
