@@ -4988,5 +4988,823 @@
       "downloadFailed": "Download failed: {{message}}",
       "unknownError": "Unknown error"
     }
+  },
+  "treeMenuUi": {
+    "markdownZip": "Markdown + attachments ZIP",
+    "newDocument": "Document",
+    "newMarkdownDocument": "Markdown document",
+    "newFolder": "Folder",
+    "importWord": "Word document",
+    "importWechatArticle": "WeChat article",
+    "favorite": "Add to favorites",
+    "unfavorite": "Remove from favorites",
+    "lock": "Lock",
+    "unlock": "Unlock",
+    "convertToRichText": "Convert to rich text",
+    "convertToMarkdown": "Convert to Markdown",
+    "rename": "Rename",
+    "move": "Move",
+    "export": "Export",
+    "share": "Share",
+    "saveAsTemplate": "Save as template",
+    "permissions": "Members and permissions",
+    "open": "Open",
+    "splitRight": "Open in right split",
+    "splitDown": "Open in bottom split",
+    "duplicate": "Duplicate",
+    "deleteReference": "Remove this path",
+    "moveToTrash": "Move to trash",
+    "create": "New",
+    "import": "Import",
+    "changeIcon": "Change icon",
+    "changePassword": "Change password",
+    "setPassword": "Set password",
+    "shareAndPublish": "Share and publish",
+    "searchScopeLoading": "Reading search scope…",
+    "searchInclude": "Include in global search again",
+    "searchScopeInherited": "Excluded by a parent folder",
+    "searchExclude": "Exclude from global search",
+    "duplicateSuccess": "Duplicated. The copy shares the same content as the original.",
+    "duplicating": "Duplicating “{{title}}”…",
+    "duplicatedWithSkipped": "Duplicated as “{{title}}”, skipped {{count}} items that could not be copied",
+    "duplicated": "Duplicated as “{{title}}”",
+    "richText": "rich text",
+    "convertConfirmTitle": "Convert to {{target}}?",
+    "convertConfirmDescription": "The note switches editors in place. Complex layouts may shift slightly when converting between the two formats.",
+    "convertConfirmOk": "Convert",
+    "convertSuccess": "Converted to {{target}}",
+    "saveAsTemplateDescription": "Templates keep an independent snapshot of the current note content and local attachments.",
+    "save": "Save",
+    "templateNameEmpty": "Template name cannot be empty",
+    "templateNameTooLong": "Template name cannot exceed 200 characters",
+    "templateSaved": "Saved as template",
+    "exporting": "Exporting “{{title}}”…",
+    "exportDone": "Export complete",
+    "exportFailed": "Export failed",
+    "untitledNote": "Untitled note",
+    "favorited": "Added to favorites",
+    "unfavorited": "Removed from favorites",
+    "searchExcludedToast": "“{{title}}” is now excluded from global search",
+    "searchIncludedToast": "“{{title}}” is back in global search",
+    "actionFailed": "Action failed",
+    "coverUpdated": "Cover updated",
+    "coverUpdateFailed": "Failed to change cover"
+  },
+  "shortcutUi": {
+    "category": {
+      "global": "Global",
+      "navigation": "Navigation and layout",
+      "richText": "Rich text",
+      "markdown": "Markdown",
+      "desktop": "Desktop"
+    },
+    "newNote": {
+      "label": "New note",
+      "description": "Create a new note"
+    },
+    "openSettings": {
+      "label": "Open settings",
+      "description": "Open the app settings"
+    },
+    "globalSearch": {
+      "label": "Search notes",
+      "description": "Open the global search entry point on desktop"
+    },
+    "commandPalette": {
+      "label": "Command palette",
+      "description": "Open the search and workspace command palette; Ctrl/Cmd+K stays reserved for links inside the editor"
+    },
+    "shortcutHelp": {
+      "label": "Keyboard shortcuts",
+      "description": "Open the keyboard shortcut center"
+    },
+    "toggleEditorFullscreen": {
+      "label": "Enter/exit editor fullscreen",
+      "description": "Temporarily hide or restore the outer navigation"
+    },
+    "splitRight": {
+      "label": "Split right",
+      "description": "Open a reference editor on the right"
+    },
+    "splitDown": {
+      "label": "Split down",
+      "description": "Open a reference editor below"
+    },
+    "closeSplit": {
+      "label": "Close split",
+      "description": "Close the current secondary editor"
+    },
+    "exitMindmapView": {
+      "label": "Exit mind map",
+      "description": "Return from the mind map module to the note view (works when the map has no temporary state; same as the close button in the top-right)"
+    },
+    "undo": {
+      "label": "Undo",
+      "description": "Undo the last edit"
+    },
+    "redo": {
+      "label": "Redo",
+      "description": "Restore the last undone edit"
+    },
+    "heading1": {
+      "label": "Heading 1",
+      "description": "Switch to heading level 1"
+    },
+    "heading2": {
+      "label": "Heading 2",
+      "description": "Switch to heading level 2"
+    },
+    "heading3": {
+      "label": "Heading 3",
+      "description": "Switch to heading level 3"
+    },
+    "heading4": {
+      "label": "Heading 4",
+      "description": "Switch to heading level 4"
+    },
+    "heading5": {
+      "label": "Heading 5",
+      "description": "Switch to heading level 5"
+    },
+    "heading6": {
+      "label": "Heading 6",
+      "description": "Switch to heading level 6"
+    },
+    "paragraph": {
+      "label": "Body text",
+      "description": "Switch to a normal paragraph"
+    },
+    "bold": {
+      "label": "Bold",
+      "description": "Toggle bold"
+    },
+    "italic": {
+      "label": "Italic",
+      "description": "Toggle italic"
+    },
+    "underline": {
+      "label": "Underline",
+      "description": "Toggle underline"
+    },
+    "strikethrough": {
+      "label": "Strikethrough",
+      "description": "Toggle strikethrough"
+    },
+    "inlineCode": {
+      "label": "Inline code",
+      "description": "Toggle inline code style"
+    },
+    "link": {
+      "label": "Insert link",
+      "description": "Insert or edit a link for the selected text"
+    },
+    "clearFormat": {
+      "label": "Clear formatting",
+      "description": "Remove inline styles from the selected text"
+    },
+    "editorSearch": {
+      "label": "Search and replace in note",
+      "description": "Search or replace within the current note"
+    },
+    "bulletList": {
+      "label": "Bullet list",
+      "description": "Toggle bulleted list"
+    },
+    "orderedList": {
+      "label": "Numbered list",
+      "description": "Toggle numbered list"
+    },
+    "taskList": {
+      "label": "Task list",
+      "description": "Toggle task list"
+    },
+    "blockquote": {
+      "label": "Blockquote",
+      "description": "Toggle blockquote"
+    },
+    "codeBlock": {
+      "label": "Code block",
+      "description": "Toggle code block"
+    },
+    "help": {
+      "title": "Keyboard shortcuts",
+      "subtitle": "Showing {{surface}} shortcuts for {{platform}}",
+      "close": "Close keyboard shortcut help",
+      "searchPlaceholder": "Search commands or categories…",
+      "conflictWarning": "Detected {{count}} shortcut conflict(s). Fix the registry before merging.",
+      "conflictWarning_one": "Detected {{count}} shortcut conflict. Fix the registry before merging.",
+      "conflictWarning_other": "Detected {{count}} shortcut conflicts. Fix the registry before merging.",
+      "empty": "No matching shortcuts",
+      "footerTooltip": "Toolbar hover hints use the same key bindings as the current surface",
+      "footerEsc": "Esc to close",
+      "surfaceDesktop": "desktop",
+      "surfaceWeb": "web"
+    },
+    "settings": {
+      "title": "Shortcuts",
+      "description": "Editing {{platform}} {{surface}} key bindings. Settings are stored on this device only and isolated per platform.",
+      "searchPlaceholder": "Search commands or categories…",
+      "export": "Export",
+      "import": "Import",
+      "resetAll": "All defaults",
+      "resetConfirm": "Restore all default shortcuts for {{platform}}?",
+      "resetSuccess": "Restored all default shortcuts for the current platform.",
+      "saved": "Shortcut saved. It applies to this device and platform only.",
+      "missingModifier": "Press a full key combination that includes Ctrl/Cmd, Alt, or Shift.",
+      "systemConflict": "This combination conflicts with a system command that cannot be changed. Choose another one.",
+      "importSuccess": "Imported {{count}} shortcut setting(s).",
+      "importSuccess_one": "Imported {{count}} shortcut setting.",
+      "importSuccess_other": "Imported {{count}} shortcut settings.",
+      "importFailed": "Failed to import shortcut settings",
+      "dismissMessage": "Dismiss message",
+      "electronNotice": "The Electron native menu is still clickable, but keyboard triggers for customizable commands are handled by the app registry and apply without a restart.",
+      "unbound": "Not bound",
+      "noDefault": "No default keys",
+      "defaultPrefix": "Default: {{keys}}",
+      "surfaceDesktop": "desktop",
+      "surfaceWeb": "web",
+      "modifiedBadge": "Modified",
+      "capture": "Press a key combination…",
+      "record": "Record",
+      "cancelRecording": "Cancel",
+      "clear": "Clear",
+      "restoreDefault": "Restore default",
+      "systemReserved": "Reserved by system",
+      "noMatch": "No matching commands",
+      "conflictTitle": "Shortcut conflict",
+      "conflictBody": "{{keys}} is already used by:",
+      "conflictApply": "Unbind old shortcuts and apply",
+      "cancel": "Cancel",
+      "invalid": {
+        "missingPrimary": "That combination has no primary key",
+        "missingModifier": "Shortcuts must include Ctrl/Cmd or Alt so normal typing and IME keep working",
+        "reservedKey": "That key is reserved by the browser or developer tools",
+        "altF4": "Alt+F4 closes the window at the system level",
+        "platformBasics": "Copy, paste, cut, select-all and undo cannot be overridden",
+        "devtools": "That combination is usually reserved by browser developer tools",
+        "windowControls": "Refresh, close-tab and quit shortcuts cannot be overridden"
+      }
+    }
+  },
+  "kbDetailUi": {
+    "loading": "Loading…",
+    "notFound": "This knowledge base does not exist or has been deleted",
+    "docCountUnit": "docs",
+    "charCountUnit": "words",
+    "updatedAt": "Updated {{time}}",
+    "contributorTitle": "{{name}} · {{count}} docs",
+    "contributorsMultiple": "{{count}} contributors",
+    "contributorsSingle": "Contributed",
+    "favorite": "Favorite",
+    "favorited": "Favorited",
+    "share": "Share",
+    "create": "New",
+    "moreActions": "More actions",
+    "rename": "Rename",
+    "editOverview": "Edit overview",
+    "coverColor": "Cover color",
+    "deleteKb": "Delete knowledge base",
+    "createFolder": "Folder",
+    "createRichText": "Rich text document",
+    "createMarkdown": "Markdown document",
+    "createMindmap": "Mind map",
+    "createSheet": "Lightweight sheet",
+    "createBoard": "Whiteboard document",
+    "createPlain": "Plain text",
+    "bold": "Bold",
+    "italic": "Italic",
+    "strikethrough": "Strikethrough",
+    "orderedList": "Numbered list",
+    "bulletList": "Bullet list",
+    "link": "Link",
+    "code": "Code",
+    "placeholderBold": "bold text",
+    "placeholderItalic": "italic text",
+    "placeholderStrikethrough": "strikethrough text",
+    "placeholderLink": "link text",
+    "placeholderCode": "code",
+    "descriptionPlaceholder": "Write something to introduce this knowledge base…",
+    "saveHint": "Ctrl + Enter to save",
+    "cancel": "Cancel",
+    "save": "Save",
+    "collapse": "Collapse",
+    "expand": "Expand",
+    "emptyTitle": "This knowledge base is still empty",
+    "emptyHint": "Imported content will show up here",
+    "tocTitle": "Contents",
+    "tocCount": "{{count}} docs",
+    "tocHint": "Click to jump · last updated on the right",
+    "referencePathTitle": "Another path to the same content",
+    "remoteNoteTitle": "Backed by a remote file; saving writes back to it",
+    "remoteNoteAria": "From a remote file",
+    "openFileInSidebar": "Open file nodes from the sidebar",
+    "favoriteFailed": "Failed to add to favorites",
+    "unfavoriteFailed": "Failed to remove from favorites",
+    "createFailed": "Failed to create",
+    "renameFailed": "Failed to rename",
+    "coverFailed": "Failed to change cover",
+    "deleteFailed": "Failed to delete the knowledge base",
+    "descriptionFailed": "Failed to save the description"
+  },
+  "folderSyncUi": {
+    "title": "Local folder sync",
+    "description": "Project a local or mounted folder one-way into a personal space or workspace notebook. Incremental scans, rename detection, exclusion rules, deletion policies, and edit-conflict protection are supported.",
+    "addFolder": "Add folder",
+    "securityNote": "Safety limits: system roots, the user home directory, symlinks/junctions, and out-of-scope paths are rejected. A single file is capped at 50MB; one run scans at most 10,000 files and reads at most 1GB in total. When a limit is reached the run stops and keeps the previous index, so large batches are never mistaken for deletions.",
+    "loading": "Loading sync settings…",
+    "emptyTitle": "No synced folders yet",
+    "emptyBody": "Automatic sync stays off until you confirm the target and safety policies.",
+    "desktopOnly": {
+      "title": "Folder sync is only available in the Electron desktop app",
+      "body": "The web and mobile builds cannot access the local file system."
+    },
+    "scope": {
+      "personal": "Personal space",
+      "current": "Current space"
+    },
+    "interval": {
+      "manual": "Manual only",
+      "everyMinutes": "Every {{count}} minutes",
+      "hourly": "Hourly",
+      "everyHours": "Every {{count}} hours",
+      "daily": "Daily",
+      "custom": "Custom"
+    },
+    "card": {
+      "target": "Target: {{name}}",
+      "targetNone": "Not selected",
+      "enabled": "Enabled",
+      "disabled": "Disabled",
+      "conflict": "Conflict: {{policy}}",
+      "deletion": "Deletion: {{policy}}",
+      "scanNow": "Scan and sync now",
+      "editConfig": "Edit settings",
+      "removeFolder": "Remove synced folder",
+      "lastScan": "Scanned: {{time}}",
+      "lastSync": "Synced: {{time}}"
+    },
+    "stats": {
+      "total": "Files",
+      "added": "Added",
+      "changed": "Changed",
+      "deleted": "Deleted",
+      "skipped": "Skipped",
+      "errors": "Errors"
+    },
+    "details": {
+      "expand": "View scan report and errors",
+      "collapse": "Hide scan report",
+      "loading": "Loading scan report…",
+      "statusTitle": "File status ({{count}})",
+      "filterAll": "All",
+      "noMatch": "No matching records",
+      "openNote": "Open note",
+      "logs": "Recent log",
+      "noLogs": "No log entries"
+    },
+    "policyBanner": {
+      "title": "One-way sync and conflict protection",
+      "body": "The local folder is the source of truth. BaseForge never writes back to local files. If a synced note is edited inside BaseForge, overwriting stops by default and the conflict is flagged in the report."
+    },
+    "form": {
+      "targetNotebook": "Target space / notebook",
+      "targetNotebookPlaceholder": "Select a target notebook",
+      "interval": "Scan frequency",
+      "conflictPolicy": "BaseForge edit conflicts",
+      "conflictPolicyOption": {
+        "protect": "Stop overwriting and warn (recommended)",
+        "copy": "Keep a BaseForge copy, then update from the source file",
+        "overwrite": "Always overwrite from the source file",
+        "detach": "Keep the BaseForge edit and stop tracking this file"
+      },
+      "deletionPolicy": "After the source file is deleted",
+      "deletionPolicyOption": {
+        "keep": "Keep the BaseForge note",
+        "trash": "Move to BaseForge trash",
+        "detach": "Keep the content and stop tracking"
+      },
+      "includeSubfolders": "Scan subfolders",
+      "extractText": "Extract PDF / DOCX text for search",
+      "autoSync": "Enable automatic sync",
+      "fileTypes": "File types",
+      "excludePatterns": "Exclusion rules",
+      "excludePlaceholder": "One per line, for example:\n**/draft/**\n*.tmp\nprivate-*",
+      "excludeHint": "Supports *, **, and ?. You can also add a .baseforgeignore file at the sync root. Up to 10 custom rules. After you choose \"stop tracking\", the exact paths of conflicting files are added here automatically.",
+      "save": "Save sync policy"
+    },
+    "status": {
+      "new": "New",
+      "changed": "Changed",
+      "renamed": "Renamed",
+      "synced": "Synced",
+      "unchanged": "Unchanged",
+      "deleted": "Source file deleted",
+      "skipped": "Skipped",
+      "error": "Failed",
+      "conflict": "Conflict protected"
+    },
+    "conflictPolicyLabel": {
+      "copy": "Keep copy",
+      "overwrite": "Overwrite from source",
+      "detach": "Keep edit and stop tracking",
+      "protect": "Stop overwriting"
+    },
+    "deletionLabel": {
+      "keep": "Keep note",
+      "trash": "Move to trash",
+      "detach": "Stop tracking"
+    },
+    "confirmRemove": {
+      "title": "Remove this synced folder?",
+      "description": "Only the local sync configuration and index are removed. Local files and notes already imported into BaseForge are kept."
+    },
+    "toast": {
+      "noWritableNotebook": "Create a notebook with write access first",
+      "alreadyConfigured": "This folder is already synced",
+      "createFailed": "Failed to create the sync configuration",
+      "created": "Sync folder added. Review the policy, then enable it.",
+      "syncFailed": "Sync failed",
+      "syncDone": "Sync complete: {{imported}} added, {{updated}} updated, {{deleted}} deletion processed, {{detached}} untracked, {{skipped}} skipped, {{conflicts}} conflicts, {{failed}} failed",
+      "saveFailed": "Failed to save",
+      "saved": "Sync policy saved",
+      "removed": "Sync configuration removed"
+    }
+  },
+  "conflictUi": {
+    "title": "Conflicts",
+    "checking": "Checking…",
+    "heading": "Conflicts ({{count}})",
+    "empty": "No conflicts to resolve.",
+    "hint": "The same content was modified in two places. Both versions are kept in full — choose which one to use.",
+    "selectAllAria": "Select all conflicts",
+    "selectAll": "Select all",
+    "clearAll": "Clear selection",
+    "selectionSummary": "{{action}} · {{count}} selected",
+    "autoMergeTitle": "Only auto-merge conflicts whose changed fields do not overlap",
+    "processing": "Working…",
+    "autoMerge": "Smart-merge selected",
+    "keepLocalAll": "Use local for all",
+    "keepRemoteAll": "Use cloud for all",
+    "selectItemAria": "Select conflict {{title}}",
+    "itemMeta": "{{type}} · Local v{{local}} · Cloud v{{remote}}",
+    "itemDiff": " · Diff: {{fields}}",
+    "view": "View",
+    "keepLocal": "Keep local version",
+    "keepRemote": "Keep cloud version",
+    "manualMerge": "Merge manually",
+    "forkTitle": "Save the cloud version as a new note, keeping both versions",
+    "fork": "Save cloud version",
+    "source": {
+      "local": "local",
+      "remote": "cloud"
+    },
+    "confirmBulk": {
+      "title": "Use the {{source}} version for all {{count}} selected conflicts?",
+      "description": "The other version is still kept in the conflict record.",
+      "confirm": "Use {{source}} version"
+    },
+    "bulkPartialError": "Resolved {{resolved}}, {{failed}} failed: {{detail}}",
+    "bulkDone": "Used the {{source}} version for {{count}} conflicts.",
+    "confirmMerge": {
+      "title": "Smart-merge the {{count}} selected conflicts?",
+      "description": "Only fields changed on one side are merged; same-field conflicts are kept.",
+      "confirm": "Start merging"
+    },
+    "mergeReason": {
+      "missingBase": "Missing common base",
+      "encrypted": "Choose the local or cloud version",
+      "missingSide": "Incomplete version content",
+      "overlap": "Overlapping fields: {{fields}}"
+    },
+    "mergeBlocked": "Smart-merged {{merged}}; {{blocked}} still need manual handling: {{sample}}{{more}}",
+    "mergeBlockedMore": "; {{count}} more",
+    "mergeDone": "Smart-merged {{count}} conflicts.",
+    "mergeFailed": "{{count}} merges failed: {{detail}}",
+    "reopen": {
+      "title": "Undo the resolved status of \"{{title}}\"?",
+      "description": "It returns to the pending list. The current content is not rolled back.",
+      "confirm": "Undo resolution"
+    },
+    "history": {
+      "heading": "Resolved conflicts ({{total}})",
+      "collapse": "Collapse",
+      "expand": "Expand",
+      "hint": "Undoing only returns the record to the pending list. It does not roll back current content or discard later edits.",
+      "typeLabel": "Type",
+      "typeFilterAria": "Filter resolved conflicts by type",
+      "allTypes": "All types",
+      "empty": "No resolved conflicts match the current filter.",
+      "resolvedAt": "{{type}} · Resolved at {{time}}",
+      "view": "View record",
+      "loadingMore": "Loading…",
+      "loadMore": "Load more ({{shown}}/{{total}} shown)"
+    },
+    "diff": {
+      "title": "Diff",
+      "collapse": "Collapse",
+      "local": "Local version",
+      "remote": "Cloud version",
+      "encryptedTitle": "Encrypted note",
+      "encryptedBody": "🔒 Encrypted content",
+      "same": "Both sides are identical; only the version number may differ.",
+      "field": "Field",
+      "resolvedNote": "This is a resolved conflict record. To choose a version again, undo the resolution first.",
+      "encryptedNote": "Choose the local or cloud version. The other version is kept in the history.",
+      "editTitle": "Edit the final merged result",
+      "editHint": "Local fields were copied over server fields as a starting point. Edit any field; saving syncs it as a new version.",
+      "saving": "Saving…",
+      "save": "Save merged result",
+      "cancel": "Cancel",
+      "manualEdit": "Edit and merge manually",
+      "invalidJson": "Invalid JSON"
+    },
+    "entity": {
+      "notebook": "Notebook",
+      "note": "Note",
+      "tag": "Tag",
+      "noteTag": "Note tag",
+      "favorite": "Favorite",
+      "attachment": "Attachment",
+      "task": "Task",
+      "taskReminder": "Task reminder",
+      "mindmap": "Mind map"
+    }
+  },
+  "mcpUi": {
+    "title": "MCP connection",
+    "intro": "Your BaseForge knowledge base can act as a retrieval source (retrieval-augmented / RAG) for external AI tools. The local <code>baseforge-mcp</code> MCP server runs over stdio, letting AI clients such as Claude Code, Cursor, and VS Code search, read, and maintain notes within their authorized scope.",
+    "statusNote": "Only the local stdio server built from source is officially supported today. Remote connectors in Claude.ai / Claude Desktop cannot connect to this local stdio script directly; remote MCP requires a separate HTTP transport and authentication implementation.",
+    "section": {
+      "howItWorks": "How it works and prerequisites",
+      "clientConfig": "Client configuration",
+      "accessToken": "Access tokens",
+      "tools": "Available tools",
+      "security": "Security recommendations"
+    },
+    "how": {
+      "singleFile": "The MCP server is a single file, <code>baseforge-mcp.mjs</code> (published as a release asset; run <code>npm run mcp:build</code> in the repository to generate <code>packages/baseforge-mcp/dist/baseforge-mcp.mjs</code>). All dependencies are bundled, so consumers only need Node.js 20+.",
+      "stdio": "The MCP server is launched by external AI clients over local stdio. stdout carries only the MCP stdio protocol; diagnostic logs go to stderr.",
+      "buildHint": "If the repository has no build output (or it needs updating), run this in <code>packages/baseforge-mcp</code>:",
+      "quickCheckBefore": "Quick check: run",
+      "quickCheckAfter": " on the command line. A missing <code>BASEFORGE_API_TOKEN</code> means the file runs (press <code>Ctrl+C</code> to stop).",
+      "permissions": "Permissions are determined entirely by <code>BASEFORGE_API_TOKEN</code>: the effective permission is the intersection of the user ACL, token scopes, and the token's notebook resource grants, all enforced server-side."
+    },
+    "client": {
+      "intro": "Generic clients (Cursor, Claude Desktop, and others) use <code>mcpServers</code>; VS Code's <code>.vscode/mcp.json</code> uses a top-level <code>servers</code> key. Minimal configuration:",
+      "paths": "Replace the absolute path of the single file in <code>args</code>, plus <code>BASEFORGE_URL</code> and <code>BASEFORGE_API_TOKEN</code>. The path must be absolute; in Windows JSON, backslashes must be doubled; Linux, macOS, and WSL paths must start with /. If the server runs on a NAS, set <code>BASEFORGE_URL</code> to an address reachable from this computer, for example <code>http://192.168.1.20:3001</code>."
+    },
+    "env": {
+      "title": "Environment variables",
+      "baseforgeUrl": "BaseForge server URL",
+      "apiToken": "Personal API token, required; startup fails when missing",
+      "defaultValue": "Defaults to"
+    },
+    "token": {
+      "createHint": "Create the token under Access tokens.",
+      "perClient": "Create a separate token for each AI client and enable only the scopes it actually needs, such as <code>notes:read</code> and <code>notes:write</code>.",
+      "scope": "Set the resource scope to <code>restricted</code> (limited to notebooks), pick the accessible notebooks, set each to read-only or read-write, and enable \"include child notebooks\" when needed.",
+      "plaintext": "The plaintext token is shown only once, in the form <code>nkn_xxxxxxxxxxxxxxxxx</code> — copy and store it immediately.",
+      "scopes": "Grant scopes by tool group: <code>notes:read</code> / <code>notes:write</code> for documents, <code>remote_files:read</code> / <code>remote_files:write</code> for remote files, <code>shares:read</code> / <code>shares:write</code> for sharing, and <code>tasks:read</code> / <code>tasks:write</code> for the task API.",
+      "failClosed": "A <code>restricted</code> token with an empty notebook resource list fails closed — all notebook access is denied. Legacy tokens stay <code>unrestricted</code> by default."
+    },
+    "toolGroup": {
+      "notebooks": "Notebooks",
+      "notesSearch": "Notes and search",
+      "attachmentsTags": "Attachments and tags",
+      "remoteFiles": "Remote files (kernel capability)",
+      "exportShare": "Export and sharing",
+      "blocksBacklinks": "Blocks and backlinks",
+      "systemOps": "System operations (unrestricted tokens only)"
+    },
+    "tools": {
+      "intro": "After restarting the client, first check that the tool list includes <code>baseforge_list_notebooks</code>, <code>baseforge_list_notes</code>, <code>baseforge_read_note</code>, and <code>baseforge_search</code>. Common tool groups:",
+      "deprecated": "In-product AI chat has been removed, and MCP no longer exposes AI tools. The old <code>baseforge_ai_ask</code>, <code>baseforge_ai_process</code>, and <code>baseforge_knowledge_stats</code> tools are retired — do not use them. Knowledge base content reaches external AI through retrieval, read, and export tools; the product itself does not run AI chat.",
+      "search": "<code>baseforge_search</code> performs full-text search, and results are automatically limited to the token's authorized scope."
+    },
+    "security": {
+      "perClient": "Use a dedicated token for each AI client. Validate with a read-only token first, then add write access as needed.",
+      "noCommit": "Never commit tokens to Git, and never commit configs such as <code>.cursor/mcp.json</code> or <code>.vscode/mcp.json</code> that contain real tokens.",
+      "nasUrl": "When <code>BASEFORGE_URL</code> points to a NAS, first verify from the client computer's browser that the address is reachable.",
+      "statusCodes": "A 401 means the token is wrong, expired, or revoked; a 403 means scopes, the user ACL, or notebook grants rejected the request. Do not work around it with an admin password."
+    }
+  },
+  "taskTransferUi": {
+    "title": "Import & export task data",
+    "subtitle": "JSON is for structured backups, CSV for bulk editing in Excel. Importing never overwrites existing tasks by default.",
+    "subtitleV2": "A full backup can migrate task images too; JSON / CSV remain for structured data and spreadsheet work.",
+    "close": "Close",
+    "cancel": "Cancel",
+    "launcherLabel": "Import / Export",
+    "warningsTitle": "Import notes",
+    "error": {
+      "export": "Export failed. Please try again later.",
+      "import": "Import failed. Please try again later.",
+      "readFile": "Unable to read this file"
+    },
+    "export": {
+      "section": "Export current space",
+      "hint": "Saves tasks, projects, hierarchy, recurrence, dependencies and reminders; task attachments, habits and templates are not included.",
+      "hintV2": "The ZIP keeps task images; JSON / CSV contain no image binaries.",
+      "localOnly": "Generated locally",
+      "zipTitle": "Full backup ZIP",
+      "recommended": "Recommended",
+      "zipDescription": "Saves tasks, projects, hierarchy, recurrence, dependencies, reminders and task images — ideal for switching devices or migrating instances.",
+      "jsonTitle": "JSON structured backup",
+      "jsonDescription": "Keeps task hierarchy, recurrence settings, dependencies and reminders.",
+      "jsonDescriptionV2": "Keeps all task relations but does not bundle image files.",
+      "csvTitle": "CSV / Excel",
+      "csvDescription": "UTF‑8 spreadsheet for bulk editing and third-party migration.",
+      "csvDescriptionV2": "Good for bulk editing basic fields; no image files."
+    },
+    "import": {
+      "section": "Import task data",
+      "hint": "Supports BaseForge JSON and CSV, up to 10MB per file, with a safety precheck before writing.",
+      "hintV2": "Supports full backup ZIP, BaseForge JSON and CSV; a safety precheck runs before writing.",
+      "dropTitle": "Click to choose, or drop JSON / CSV here",
+      "dropHint": "Before importing you will see counts, missing relations and note-link risks",
+      "dropTitleV2": "Click to choose, or drop ZIP / JSON / CSV here",
+      "dropHintV2": "For ZIP files the precheck also covers task count, image count, total size and archive paths",
+      "precheckDone": "Safety precheck complete",
+      "reselect": "Choose again",
+      "attachmentsHint": "{{count}} image files, about {{size}}; they will be re-uploaded and bound to the new tasks on import.",
+      "duplicateTitle": "Duplicate handling",
+      "skipDuplicates": "Skip duplicates safely (recommended)",
+      "appendAll": "Append everything as copies",
+      "skipDuplicatesHint": "Tasks skipped as duplicates do not re-import images, so existing tasks stay untouched."
+    },
+    "metric": {
+      "createdTasks": "Tasks created",
+      "skippedTasks": "Tasks skipped",
+      "createdProjects": "Projects created",
+      "reusedProjects": "Projects reused",
+      "createdDependencies": "Dependencies created",
+      "skippedDependencies": "Dependencies skipped",
+      "createdReminders": "Reminders created",
+      "skippedReminders": "Reminders skipped",
+      "restoredAttachments": "Images restored",
+      "skippedAttachments": "Images skipped",
+      "projects": "Projects",
+      "tasks": "Tasks",
+      "subtasks": "Subtasks",
+      "completed": "Completed",
+      "dependencies": "Dependencies",
+      "reminders": "Reminders",
+      "attachments": "Images"
+    },
+    "result": {
+      "title": "Task data imported",
+      "summary": "{{created}} items added, {{skipped}} duplicates or existing items skipped.",
+      "attachmentsRestored": " {{count}} images restored."
+    },
+    "footer": {
+      "continueImport": "Import more",
+      "doneReload": "Done, reload tasks",
+      "safeNote": "User, workspace and source-note IDs are not imported; existing tasks are never silently overwritten",
+      "importing": "Importing",
+      "confirmImport": "Confirm import"
+    }
+  },
+  "dataManagerUi": {
+    "cancel": "Cancel",
+    "sync": {
+      "localFirst": "Local-first sync",
+      "pending": "{{count}} pending",
+      "lastSyncAt": "Last synced {{time}}",
+      "never": "Not synced yet",
+      "syncNow": "Sync now",
+      "done": "Sync complete",
+      "failed": "Sync failed: {{error}}",
+      "lastError": "Last error: {{error}}"
+    },
+    "taskData": {
+      "title": "Task data",
+      "description": "Import or export tasks, projects, hierarchy, reminders and task images for the selected space.",
+      "manage": "Manage import & export"
+    },
+    "zipHint": {
+      "matched": "✓ Original notebook auto-selected from backup metadata:",
+      "otherInstance": "ⓘ This backup comes from another instance or workspace",
+      "rootNotebookPrefix": " (original notebook: ",
+      "rootNotebookSuffix": ")",
+      "unmatchedTail": "; no notebook with the same ID exists in this space. Pick a target manually or keep \"Auto-create\"."
+    },
+    "dataFile": {
+      "loadFailed": "Failed to load"
+    },
+    "storage": {
+      "title": "Attachment storage",
+      "refresh": "Refresh",
+      "currentMode": "Current mode",
+      "modeS3": "Object storage",
+      "modeLocal": "Local storage",
+      "dbAttachments": "DB attachments",
+      "localFiles": "Local files",
+      "itemCount": "{{count}} items · {{size}}",
+      "localDir": "Local directory",
+      "configTitle": "Object storage config",
+      "source": "Source: {{source}}",
+      "sourceSettings": "System settings",
+      "sourceEnv": "Environment variables",
+      "sourceDefaultLocal": "Default local",
+      "enable": "Enabled",
+      "secretSaved": "Secret saved — leave blank to keep it",
+      "secretPlaceholder": "Secret Access Key",
+      "saveConfig": "Save config",
+      "saveAndTest": "Save & test",
+      "resetConfirm": "Restore default source",
+      "migrationCheck": "Migration check",
+      "remoteCheckTitle": "Remote object check",
+      "remoteCheckHint": "Samples 50 database attachment paths by default",
+      "checkRemote": "Check remote",
+      "remoteCheckSummary": "Checked {{checked}}/{{total}} — {{exists}} present, {{missing}} missing, {{errors}} errors",
+      "missingItem": "Missing: {{path}}",
+      "errorItem": "Error: {{path}}",
+      "loadingStatus": "Reading attachment storage status…",
+      "sudoTitle": "Admin verification",
+      "sudoDescription": "Enter the current admin password to save or test the object storage configuration.",
+      "sudoConfirm": "Continue",
+      "currentPassword": "Current password",
+      "savedAndTested": "Configuration saved and connection test passed.",
+      "saved": "Configuration saved.",
+      "testFailed": "Connection test failed",
+      "saveFailed": "Failed to save",
+      "resetTitle": "Restore default attachment storage source",
+      "resetDescription": "This deletes the object storage configuration stored in the database. The system then falls back to environment variables, and to local attachment storage when none are set.",
+      "resetDone": "Default source restored. Environment variables are used when present, otherwise local storage.",
+      "resetFailed": "Failed to restore the default source",
+      "remoteCheckFailed": "Remote check failed"
+    }
+  },
+  "noteTransferUi": {
+    "title": "Copy & move across spaces",
+    "subtitle": "Personal ↔ team spaces: precheck first, then run atomically",
+    "close": "Close",
+    "launcher": {
+      "label": "Cross-space",
+      "hint": "Copy or move notes between personal and team spaces",
+      "ariaLabel": "Transfer notes across spaces"
+    },
+    "sourceWorkspace": "Source space",
+    "targetWorkspace": "Target space",
+    "targetNotebook": "Target notebook",
+    "searchPlaceholder": "Search notes or notebooks",
+    "selectedCount": "{{selected}} / {{total}} selected",
+    "selectAllVisible": "Select all results",
+    "loading": "Loading…",
+    "emptyNotes": "No notes available",
+    "untitledNote": "Untitled note",
+    "unknownNotebook": "Unknown notebook",
+    "locked": "Locked",
+    "mode": {
+      "label": "Action",
+      "copy": "Copy",
+      "move": "Safe move"
+    },
+    "noWritableNotebook": "No notebook available for writing",
+    "includeAttachments": "Copy attachments",
+    "includeTags": "Map tags",
+    "moveWarning": "Source notes move to trash only after the target copies, attachments and references all pass validation; any failure rolls everything back.",
+    "precheck": {
+      "passed": "Precheck passed",
+      "failed": "Precheck failed",
+      "notes": "Notes: {{notes}}",
+      "tags": "Tags: {{tags}}",
+      "attachments": "Attachments: {{attachments}}",
+      "size": "Size: {{size}}"
+    },
+    "result": {
+      "title": "Done",
+      "summary": "Created {{notes}} target notes and copied {{attachments}} attachments;",
+      "moved": " {{notes}} source notes moved to trash.",
+      "kept": " source notes left unchanged."
+    },
+    "footer": {
+      "linkHint": "Internal note links in the same batch are rewritten automatically; external links are kept and flagged",
+      "precheck": "Precheck",
+      "executeCopy": "Copy now",
+      "executeMove": "Move now"
+    },
+    "confirmMove": {
+      "title": "Move {{count}} selected notes?",
+      "description": "Copies are created and validated in the target space first, then the selected notes in the source space are moved to trash.",
+      "confirm": "Move"
+    },
+    "toast": {
+      "precheckPassed": "Precheck passed — ready to run",
+      "precheckBlocked": "Precheck found blocking issues; fix them and try again",
+      "moved": "Safely moved {{count}} notes",
+      "copied": "Copied {{count}} notes"
+    },
+    "warning": {
+      "selectAtLeastOne": "Select at least one note",
+      "selectTargetNotebook": "Select a target notebook"
+    },
+    "error": {
+      "load": "Unable to load transfer data",
+      "loadSource": "Failed to load the source space",
+      "loadTargetNotebooks": "Failed to load target notebooks",
+      "precheck": "Precheck failed",
+      "execute": "Transfer failed"
+    }
   }
 }

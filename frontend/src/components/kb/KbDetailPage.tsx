@@ -10,6 +10,7 @@
  * - 空库 = 空态引导新建第一篇文档
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { FaStar, FaRegStar } from "react-icons/fa";
 import { Bold, ChevronRight, Cloud, Code as CodeIcon, Folder, Italic, Link as LinkIcon, List, ListOrdered, MoreHorizontal, NotebookPen, Palette, Pencil, Plus, Strikethrough, Trash2 } from "lucide-react";
 
@@ -52,14 +53,14 @@ const fmtTs = (ts: string) => {
 const isFolderNode = (node: KnowledgeTreeNode) => node.nodeType === "folder";
 
 /** Overview「新建」可选的内容类型（与侧栏创建菜单同语义）。 */
-const CREATE_DOC_ITEMS: Array<{ kind: KnowledgeTreeInlineCreateKind; label: string }> = [
-  { kind: "folder", label: "文件夹" },
-  { kind: "note", label: "富文本文档" },
-  { kind: "markdown", label: "Markdown 文档" },
-  { kind: "mindmap", label: "思维导图" },
-  { kind: "sheet", label: "轻量表格" },
-  { kind: "board", label: "画板文档" },
-  { kind: "plain", label: "纯文本" },
+const CREATE_DOC_ITEMS: Array<{ kind: KnowledgeTreeInlineCreateKind; labelKey: string }> = [
+  { kind: "folder", labelKey: "kbDetailUi.createFolder" },
+  { kind: "note", labelKey: "kbDetailUi.createRichText" },
+  { kind: "markdown", labelKey: "kbDetailUi.createMarkdown" },
+  { kind: "mindmap", labelKey: "kbDetailUi.createMindmap" },
+  { kind: "sheet", labelKey: "kbDetailUi.createSheet" },
+  { kind: "board", labelKey: "kbDetailUi.createBoard" },
+  { kind: "plain", labelKey: "kbDetailUi.createPlain" },
 ];
 
 /** 「新建」菜单的图标：与树节点共用同一套彩色线性图标。 */
@@ -71,6 +72,7 @@ const createKindIcon = (kind: KnowledgeTreeInlineCreateKind) => {
 };
 
 export default function KbDetailPage({ kbId }: { kbId: string }) {
+  const { t } = useTranslation();
   const [nodes, setNodes] = useState<KnowledgeTreeNode[] | null>(null);
   const [notebooks, setNotebooks] = useState<Notebook[] | null>(null);
   // 统计走服务端聚合（文档数/字数/最近更新/贡献者）：不再全量拉 notes 本地累加。
@@ -200,11 +202,11 @@ export default function KbDetailPage({ kbId }: { kbId: string }) {
       return;
     }
     if (node.resourceType === "file") {
-      toast.info("文件节点请在侧栏中打开");
+      toast.info(t("kbDetailUi.openFileInSidebar"));
       return;
     }
     pushAppPathState(kbNoteAppPath(ws, kbId, node.resourceId));
-  }, [kbId]);
+  }, [kbId, t]);
 
   // 收藏/取消收藏知识库（树节点的 isFavorite，与侧栏收藏区共用一份数据）
   const toggleFavorite = useCallback(async () => {
@@ -215,9 +217,9 @@ export default function KbDetailPage({ kbId }: { kbId: string }) {
       window.dispatchEvent(new CustomEvent("baseforge:knowledge-tree-changed"));
     } catch (err) {
       console.error("[KbDetailPage] toggle favorite failed:", err);
-      toast.error(next === 1 ? "收藏失败" : "取消收藏失败");
+      toast.error(next === 1 ? t("kbDetailUi.favoriteFailed") : t("kbDetailUi.unfavoriteFailed"));
     }
-  }, [kbNode]);
+  }, [kbNode, t]);
 
   // 目录点文件夹：目录内展开 + 侧栏树 reveal（不离开 Overview）
   const toggleToc = useCallback((id: string) => {
@@ -247,11 +249,11 @@ export default function KbDetailPage({ kbId }: { kbId: string }) {
       setRenamingValue(created.title);
     } catch (err) {
       console.error("[KbDetailPage] create doc failed:", err);
-      toast.error("新建失败");
+      toast.error(t("kbDetailUi.createFailed"));
     } finally {
       setCreating(false);
     }
-  }, [kbNode, creating, openDoc]);
+  }, [kbNode, creating, openDoc, t]);
 
   // 目录行内命名提交：Esc / 清空 = 保留默认名
   const commitNodeRename = useCallback(async () => {
@@ -265,9 +267,9 @@ export default function KbDetailPage({ kbId }: { kbId: string }) {
       window.dispatchEvent(new CustomEvent("baseforge:knowledge-tree-changed"));
     } catch (err) {
       console.error("[KbDetailPage] rename node failed:", err);
-      toast.error("重命名失败");
+      toast.error(t("kbDetailUi.renameFailed"));
     }
-  }, [renamingNodeId, renamingValue]);
+  }, [renamingNodeId, renamingValue, t]);
 
   // 换封面：把色键（cover:<key>）写进 notebooks.icon，侧栏与总览同步生效
   const updateCover = useCallback(async (key: NotebookCoverKey) => {
@@ -278,9 +280,9 @@ export default function KbDetailPage({ kbId }: { kbId: string }) {
       window.dispatchEvent(new CustomEvent("baseforge:knowledge-tree-changed"));
     } catch (err) {
       console.error("[KbDetailPage] update cover failed:", err);
-      toast.error("更换封面失败");
+      toast.error(t("kbDetailUi.coverFailed"));
     }
-  }, [kbId]);
+  }, [kbId, t]);
 
   // 行内重命名：提交后由树变更事件刷新侧栏与本页标题
   const commitRename = useCallback(async () => {
@@ -293,9 +295,9 @@ export default function KbDetailPage({ kbId }: { kbId: string }) {
       window.dispatchEvent(new CustomEvent("baseforge:knowledge-tree-changed"));
     } catch (err) {
       console.error("[KbDetailPage] rename kb failed:", err);
-      toast.error("重命名失败");
+      toast.error(t("kbDetailUi.renameFailed"));
     }
-  }, [kbNode, renaming]);
+  }, [kbNode, renaming, t]);
 
   // 删除知识库：删除后退出 Overview（去掉 ?tree= 进入态，与侧栏 exitKb 同语义）
   const deleteKb = useCallback(async () => {
@@ -309,9 +311,9 @@ export default function KbDetailPage({ kbId }: { kbId: string }) {
       pushAppPathState(`${resolveCurrentAppPathname()}${qs ? `?${qs}` : ""}`);
     } catch (err) {
       console.error("[KbDetailPage] delete kb failed:", err);
-      toast.error("删除知识库失败");
+      toast.error(t("kbDetailUi.deleteFailed"));
     }
-  }, [kbNode]);
+  }, [kbNode, t]);
 
   // 编辑总览：保存知识库描述（notebooks.description）
   const commitDescription = useCallback(async () => {
@@ -323,9 +325,9 @@ export default function KbDetailPage({ kbId }: { kbId: string }) {
       setNotebooks((current) => (current ?? []).map((nb) => (nb.id === kbId ? { ...nb, description: trimmed } : nb)));
     } catch (err) {
       console.error("[KbDetailPage] update description failed:", err);
-      toast.error("保存简介失败");
+      toast.error(t("kbDetailUi.descriptionFailed"));
     }
-  }, [descDraft, kbId]);
+  }, [descDraft, kbId, t]);
 
   // 简介编辑工具条：把选中文本包上 Markdown 标记（加粗/斜体/删除线/链接/代码）
   const wrapDescSelection = useCallback((before: string, after = before, placeholder = "") => {
@@ -455,9 +457,17 @@ export default function KbDetailPage({ kbId }: { kbId: string }) {
           ) : (
             <>
               <span className="max-w-[70%] shrink-0 truncate whitespace-nowrap">{node.title}</span>
-              {node.isReference && <span className="ml-1 inline-flex shrink-0 align-[-1px]" title="同一份内容的另一条路径">{referenceNodeIcon(10)}</span>}
+              {node.isReference && (
+                <span className="ml-1 inline-flex shrink-0 align-[-1px]" title={t("kbDetailUi.referencePathTitle")}>
+                  {referenceNodeIcon(10)}
+                </span>
+              )}
               {remoteLinkedNoteIds.has(node.resourceId) && (
-                <span className="ml-1 inline-flex shrink-0 align-[-1px] text-sky-500" title="来自远程文件，保存会写回远程" aria-label="来自远程文件">
+                <span
+                  className="ml-1 inline-flex shrink-0 align-[-1px] text-sky-500"
+                  title={t("kbDetailUi.remoteNoteTitle")}
+                  aria-label={t("kbDetailUi.remoteNoteAria")}
+                >
                   <Cloud size={10} />
                 </span>
               )}
@@ -471,14 +481,18 @@ export default function KbDetailPage({ kbId }: { kbId: string }) {
   };
 
   if (nodes === null) {
-    return <div className="flex flex-1 items-center justify-center text-[12px] text-tx-tertiary">加载中…</div>;
+    return (
+      <div className="flex flex-1 items-center justify-center text-[12px] text-tx-tertiary">
+        {t("kbDetailUi.loading")}
+      </div>
+    );
   }
 
   if (!kbNode) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-2 text-tx-tertiary">
         <span className="text-[28px] leading-none opacity-40">📗</span>
-        <p className="text-[13px]">知识库不存在或已被删除</p>
+        <p className="text-[13px]">{t("kbDetailUi.notFound")}</p>
       </div>
     );
   }
@@ -519,9 +533,16 @@ export default function KbDetailPage({ kbId }: { kbId: string }) {
               <h1 className="truncate text-[22px] font-semibold text-tx-primary">{kbNode.title}</h1>
             )}
             <p className="mt-1.5 text-[12.5px] text-tx-tertiary">
-              <b className="text-tx-secondary">{docCount}</b> 文档
-              {charCount !== null && <> <span className="mx-1 text-app-border">·</span> <b className="text-tx-secondary">{charCount}</b> 字</>}
-              <span className="mx-1 text-app-border">·</span> 更新于 {fmtTs(updatedAt) || "—"}
+              <b className="text-tx-secondary">{docCount}</b> {t("kbDetailUi.docCountUnit")}
+              {charCount !== null && (
+                <>
+                  {" "}
+                  <span className="mx-1 text-app-border">·</span>{" "}
+                  <b className="text-tx-secondary">{charCount}</b> {t("kbDetailUi.charCountUnit")}
+                </>
+              )}
+              <span className="mx-1 text-app-border">·</span>{" "}
+              {t("kbDetailUi.updatedAt", { time: fmtTs(updatedAt) || "—" })}
             </p>
             {contributors.length > 0 && (
               <div className="mt-3 flex items-center gap-2 text-[12px] text-tx-tertiary">
@@ -529,7 +550,10 @@ export default function KbDetailPage({ kbId }: { kbId: string }) {
                   {contributors.map((contributor, index) => (
                     <span
                       key={contributor.userId}
-                      title={`${contributor.displayName || contributor.username} · ${contributor.docCount} 篇`}
+                      title={t("kbDetailUi.contributorTitle", {
+                        name: contributor.displayName || contributor.username,
+                        count: contributor.docCount,
+                      })}
                       className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-app-bg text-[10px] font-medium text-white"
                       style={{
                         marginLeft: index === 0 ? 0 : -7,
@@ -540,7 +564,12 @@ export default function KbDetailPage({ kbId }: { kbId: string }) {
                     </span>
                   ))}
                 </div>
-                <span>{contributors.length > 1 ? `等 ${contributors.length} 人` : ""} 参与编写</span>
+                <span>
+                  {t(
+                    contributors.length > 1 ? "kbDetailUi.contributorsMultiple" : "kbDetailUi.contributorsSingle",
+                    { count: contributors.length },
+                  )}
+                </span>
               </div>
             )}
           </div>
@@ -551,14 +580,14 @@ export default function KbDetailPage({ kbId }: { kbId: string }) {
               className={`flex items-center gap-1.5 rounded-full border border-app-border bg-app-elevated px-3.5 py-1.5 text-[12.5px] hover:bg-app-hover ${isFavorite ? "text-amber-500" : "text-tx-secondary"}`}
             >
               {isFavorite ? <FaStar size={12} /> : <FaRegStar size={12} />}
-              {isFavorite ? "已收藏" : "收藏"}
+              {isFavorite ? t("kbDetailUi.favorited") : t("kbDetailUi.favorite")}
             </button>
             <button
               type="button"
               onClick={() => setSharing(true)}
               className="rounded-full border border-app-border bg-app-elevated px-3.5 py-1.5 text-[12.5px] text-tx-secondary hover:bg-app-hover"
             >
-              分享
+              {t("kbDetailUi.share")}
             </button>
             <div className="relative" ref={createRef}>
               <button
@@ -568,7 +597,7 @@ export default function KbDetailPage({ kbId }: { kbId: string }) {
                 className="flex items-center gap-1.5 rounded-full bg-accent-primary px-4 py-1.5 text-[12.5px] font-medium text-white hover:opacity-90 disabled:opacity-60"
               >
                 <Plus size={14} />
-                新建
+                {t("kbDetailUi.create")}
               </button>
               {createOpen && (
                 <div className="absolute right-0 top-9 z-10 w-44 rounded-xl border border-app-border bg-app-bg p-1 shadow-lg">
@@ -582,7 +611,7 @@ export default function KbDetailPage({ kbId }: { kbId: string }) {
                       <span className="flex w-4 shrink-0 justify-center">
                         {createKindIcon(item.kind)}
                       </span>
-                      {item.label}
+                      {t(item.labelKey)}
                     </button>
                   ))}
                 </div>
@@ -593,7 +622,7 @@ export default function KbDetailPage({ kbId }: { kbId: string }) {
                 type="button"
                 onClick={() => { setMoreOpen((open) => !open); setCoverOpen(false); }}
                 className="flex h-8 w-8 items-center justify-center rounded-full border border-app-border bg-app-elevated text-tx-secondary hover:bg-app-hover"
-                aria-label="更多操作"
+                aria-label={t("kbDetailUi.moreActions")}
               >
                 <MoreHorizontal size={14} />
               </button>
@@ -605,7 +634,7 @@ export default function KbDetailPage({ kbId }: { kbId: string }) {
                     className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[13px] text-tx-primary hover:bg-app-hover"
                   >
                     <Pencil size={13} className="text-tx-tertiary" />
-                    重命名
+                    {t("kbDetailUi.rename")}
                   </button>
                   <button
                     type="button"
@@ -613,7 +642,7 @@ export default function KbDetailPage({ kbId }: { kbId: string }) {
                     className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[13px] text-tx-primary hover:bg-app-hover"
                   >
                     <NotebookPen size={13} className="text-tx-tertiary" />
-                    编辑总览
+                    {t("kbDetailUi.editOverview")}
                   </button>
                   <div>
                     <button
@@ -622,7 +651,7 @@ export default function KbDetailPage({ kbId }: { kbId: string }) {
                       className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[13px] text-tx-primary hover:bg-app-hover"
                     >
                       <Palette size={13} className="text-tx-tertiary" />
-                      <span className="min-w-0 flex-1">封面颜色</span>
+                      <span className="min-w-0 flex-1">{t("kbDetailUi.coverColor")}</span>
                       <span className="shrink-0 leading-none">{notebookCoverIcon(kbNode.icon, 13)}</span>
                       <ChevronRight size={12} className={`shrink-0 text-tx-tertiary transition-transform ${coverOpen ? "rotate-90" : ""}`} />
                     </button>
@@ -649,7 +678,7 @@ export default function KbDetailPage({ kbId }: { kbId: string }) {
                     className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[13px] text-red-600 hover:bg-red-500/10 dark:text-red-400"
                   >
                     <Trash2 size={13} />
-                    删除知识库
+                    {t("kbDetailUi.deleteKb")}
                   </button>
                 </div>
               )}
@@ -663,21 +692,21 @@ export default function KbDetailPage({ kbId }: { kbId: string }) {
             {/* 语雀式总览编辑卡：工具条在卡内顶部，编辑区无边框，底部为动作区 */}
             <div className="rounded-xl border border-app-border bg-app-elevated transition-colors focus-within:border-accent-primary/60">
               <div className="flex items-center gap-0.5 px-2.5 pt-2">
-                <button type="button" title="加粗" onMouseDown={(event) => event.preventDefault()} onClick={() => wrapDescSelection("**", "**", "加粗文字")}
+                <button type="button" title={t("kbDetailUi.bold")} onMouseDown={(event) => event.preventDefault()} onClick={() => wrapDescSelection("**", "**", t("kbDetailUi.placeholderBold"))}
                   className="flex h-7 w-7 items-center justify-center rounded-md text-tx-secondary hover:bg-app-hover"><Bold size={14} /></button>
-                <button type="button" title="斜体" onMouseDown={(event) => event.preventDefault()} onClick={() => wrapDescSelection("*", "*", "斜体文字")}
+                <button type="button" title={t("kbDetailUi.italic")} onMouseDown={(event) => event.preventDefault()} onClick={() => wrapDescSelection("*", "*", t("kbDetailUi.placeholderItalic"))}
                   className="flex h-7 w-7 items-center justify-center rounded-md text-tx-secondary hover:bg-app-hover"><Italic size={14} /></button>
-                <button type="button" title="删除线" onMouseDown={(event) => event.preventDefault()} onClick={() => wrapDescSelection("~~", "~~", "删除文字")}
+                <button type="button" title={t("kbDetailUi.strikethrough")} onMouseDown={(event) => event.preventDefault()} onClick={() => wrapDescSelection("~~", "~~", t("kbDetailUi.placeholderStrikethrough"))}
                   className="flex h-7 w-7 items-center justify-center rounded-md text-tx-secondary hover:bg-app-hover"><Strikethrough size={14} /></button>
                 <span className="mx-1 h-4 w-px bg-app-border" />
-                <button type="button" title="有序列表" onMouseDown={(event) => event.preventDefault()} onClick={() => toggleDescListPrefix(true)}
+                <button type="button" title={t("kbDetailUi.orderedList")} onMouseDown={(event) => event.preventDefault()} onClick={() => toggleDescListPrefix(true)}
                   className="flex h-7 w-7 items-center justify-center rounded-md text-tx-secondary hover:bg-app-hover"><ListOrdered size={14} /></button>
-                <button type="button" title="无序列表" onMouseDown={(event) => event.preventDefault()} onClick={() => toggleDescListPrefix(false)}
+                <button type="button" title={t("kbDetailUi.bulletList")} onMouseDown={(event) => event.preventDefault()} onClick={() => toggleDescListPrefix(false)}
                   className="flex h-7 w-7 items-center justify-center rounded-md text-tx-secondary hover:bg-app-hover"><List size={14} /></button>
                 <span className="mx-1 h-4 w-px bg-app-border" />
-                <button type="button" title="链接" onMouseDown={(event) => event.preventDefault()} onClick={() => wrapDescSelection("[", "](https://)", "链接文字")}
+                <button type="button" title={t("kbDetailUi.link")} onMouseDown={(event) => event.preventDefault()} onClick={() => wrapDescSelection("[", "](https://)", t("kbDetailUi.placeholderLink"))}
                   className="flex h-7 w-7 items-center justify-center rounded-md text-tx-secondary hover:bg-app-hover"><LinkIcon size={14} /></button>
-                <button type="button" title="代码" onMouseDown={(event) => event.preventDefault()} onClick={() => wrapDescSelection("`", "`", "代码")}
+                <button type="button" title={t("kbDetailUi.code")} onMouseDown={(event) => event.preventDefault()} onClick={() => wrapDescSelection("`", "`", t("kbDetailUi.placeholderCode"))}
                   className="flex h-7 w-7 items-center justify-center rounded-md text-tx-secondary hover:bg-app-hover"><CodeIcon size={14} /></button>
               </div>
               <textarea
@@ -690,24 +719,24 @@ export default function KbDetailPage({ kbId }: { kbId: string }) {
                   if (event.key === "Escape") setDescEditing(false);
                 }}
                 rows={4}
-                placeholder="写点什么介绍这个知识库…"
+                placeholder={t("kbDetailUi.descriptionPlaceholder")}
                 className="w-full resize-none border-0 bg-transparent px-4 pb-2 pt-1.5 text-[13.5px] leading-relaxed text-tx-primary outline-none no-focus-ring focus:ring-0"
               />
               <div className="flex items-center justify-end gap-3 border-t border-app-border/60 px-3 py-2">
-                <span className="mr-auto text-[11px] text-tx-tertiary">Ctrl + Enter 保存</span>
+                <span className="mr-auto text-[11px] text-tx-tertiary">{t("kbDetailUi.saveHint")}</span>
                 <button
                   type="button"
                   onClick={() => setDescEditing(false)}
                   className="text-[12px] text-tx-tertiary hover:text-tx-secondary"
                 >
-                  取消
+                  {t("kbDetailUi.cancel")}
                 </button>
                 <button
                   type="button"
                   onClick={() => void commitDescription()}
                   className="rounded-full bg-accent-primary px-3.5 py-1 text-[12px] font-medium text-white hover:opacity-90"
                 >
-                  保存
+                  {t("kbDetailUi.save")}
                 </button>
               </div>
             </div>
@@ -730,7 +759,7 @@ export default function KbDetailPage({ kbId }: { kbId: string }) {
                 onClick={() => setDescriptionExpanded((expanded) => !expanded)}
                 className="mt-0.5 text-[12px] text-accent-primary hover:opacity-80"
               >
-                {descriptionExpanded ? "收起" : "展开"}
+                {descriptionExpanded ? t("kbDetailUi.collapse") : t("kbDetailUi.expand")}
               </button>
             )}
           </div>
@@ -739,15 +768,17 @@ export default function KbDetailPage({ kbId }: { kbId: string }) {
         {isEmpty ? (
           <div className="mt-14 rounded-xl border-[1.5px] border-dashed border-app-border bg-app-elevated px-6 py-12 text-center">
             <span className="mx-auto block leading-none opacity-40">{notebookCoverIcon(kbNode.icon, 30)}</span>
-            <h3 className="mt-3 text-[15px] font-medium text-tx-primary">这个知识库还没有内容</h3>
-            <p className="mt-1 text-[12.5px] text-tx-tertiary">导入的内容会显示在这里</p>
+            <h3 className="mt-3 text-[15px] font-medium text-tx-primary">{t("kbDetailUi.emptyTitle")}</h3>
+            <p className="mt-1 text-[12.5px] text-tx-tertiary">{t("kbDetailUi.emptyHint")}</p>
           </div>
         ) : (
           <>
             <div className="mb-2 mt-9 flex items-baseline gap-2.5">
-              <h3 className="text-[12px] font-semibold text-tx-secondary">目录</h3>
-              <span className="rounded-full bg-app-panel px-2 py-0.5 text-[11px] text-tx-tertiary">{docCount} 篇</span>
-              <span className="text-[11.5px] text-tx-tertiary">点击直达 · 右侧为最近更新时间</span>
+              <h3 className="text-[12px] font-semibold text-tx-secondary">{t("kbDetailUi.tocTitle")}</h3>
+              <span className="rounded-full bg-app-panel px-2 py-0.5 text-[11px] text-tx-tertiary">
+                {t("kbDetailUi.tocCount", { count: docCount })}
+              </span>
+              <span className="text-[11.5px] text-tx-tertiary">{t("kbDetailUi.tocHint")}</span>
             </div>
             <div className="pb-4">
               {renderTocRows(kbNode.id, 0)}

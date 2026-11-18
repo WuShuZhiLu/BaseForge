@@ -4995,5 +4995,823 @@
       "downloadFailed": "下载失败: {{message}}",
       "unknownError": "未知错误"
     }
+  },
+  "treeMenuUi": {
+    "markdownZip": "Markdown + 附件 ZIP",
+    "newDocument": "文档",
+    "newMarkdownDocument": "Markdown 文档",
+    "newFolder": "文件夹",
+    "importWord": "Word 文档",
+    "importWechatArticle": "公众号文章",
+    "favorite": "收藏",
+    "unfavorite": "取消收藏",
+    "lock": "锁定",
+    "unlock": "解锁",
+    "convertToRichText": "转换为富文本",
+    "convertToMarkdown": "转换为 Markdown",
+    "rename": "重命名",
+    "move": "移动",
+    "export": "导出",
+    "share": "分享",
+    "saveAsTemplate": "保存为模板",
+    "permissions": "成员与权限",
+    "open": "打开",
+    "splitRight": "在右侧分屏打开",
+    "splitDown": "在下方分屏打开",
+    "duplicate": "复制",
+    "deleteReference": "删除这条路径",
+    "moveToTrash": "移到回收站",
+    "create": "新建",
+    "import": "导入",
+    "changeIcon": "修改图标",
+    "changePassword": "修改密码",
+    "setPassword": "设置密码",
+    "shareAndPublish": "分享与发布",
+    "searchScopeLoading": "正在读取搜索范围…",
+    "searchInclude": "重新纳入全局搜索",
+    "searchScopeInherited": "已被上级目录排除",
+    "searchExclude": "从全局搜索中排除",
+    "duplicateSuccess": "已复制，副本与原文档共用同一份内容",
+    "duplicating": "正在复制“{{title}}”…",
+    "duplicatedWithSkipped": "已复制为“{{title}}”，跳过 {{count}} 项无法复制的内容",
+    "duplicated": "已复制为“{{title}}”",
+    "richText": "富文本",
+    "convertConfirmTitle": "转换为{{target}}？",
+    "convertConfirmDescription": "笔记会在原位置切换编辑器。复杂排版在两种格式之间转换时可能略有差异。",
+    "convertConfirmOk": "转换",
+    "convertSuccess": "已转换为{{target}}",
+    "saveAsTemplateDescription": "模板会保存当前笔记内容和本地附件的独立快照。",
+    "save": "保存",
+    "templateNameEmpty": "模板名称不能为空",
+    "templateNameTooLong": "模板名称不能超过 200 个字符",
+    "templateSaved": "已保存为模板",
+    "exporting": "正在导出“{{title}}”…",
+    "exportDone": "导出完成",
+    "exportFailed": "导出失败",
+    "untitledNote": "未命名笔记",
+    "favorited": "已收藏",
+    "unfavorited": "已取消收藏",
+    "searchExcludedToast": "“{{title}}”已从全局搜索中排除",
+    "searchIncludedToast": "“{{title}}”已重新纳入全局搜索",
+    "actionFailed": "操作失败",
+    "coverUpdated": "封面已更新",
+    "coverUpdateFailed": "修改封面失败"
+  },
+  "shortcutUi": {
+    "category": {
+      "global": "全局",
+      "navigation": "导航与布局",
+      "richText": "富文本编辑",
+      "markdown": "Markdown 编辑",
+      "desktop": "桌面端"
+    },
+    "newNote": {
+      "label": "新建笔记",
+      "description": "创建一篇新笔记"
+    },
+    "openSettings": {
+      "label": "打开设置",
+      "description": "打开应用设置"
+    },
+    "globalSearch": {
+      "label": "搜索笔记",
+      "description": "在桌面端打开全局搜索入口"
+    },
+    "commandPalette": {
+      "label": "命令面板",
+      "description": "打开搜索与工作台命令面板；编辑器内 Ctrl/Cmd+K 保留给链接"
+    },
+    "shortcutHelp": {
+      "label": "键盘快捷键",
+      "description": "打开快捷键帮助中心"
+    },
+    "toggleEditorFullscreen": {
+      "label": "进入/退出编辑器全屏",
+      "description": "临时隐藏或恢复外侧导航"
+    },
+    "splitRight": {
+      "label": "在右侧分屏",
+      "description": "在右侧打开参考编辑区"
+    },
+    "splitDown": {
+      "label": "在下方分屏",
+      "description": "在下方打开参考编辑区"
+    },
+    "closeSplit": {
+      "label": "关闭分屏",
+      "description": "关闭当前副编辑区"
+    },
+    "exitMindmapView": {
+      "label": "退出思维导图",
+      "description": "从思维导图模块返回笔记视图（导图内无临时状态时生效，等价于右上角关闭按钮）"
+    },
+    "undo": {
+      "label": "撤销",
+      "description": "撤销上一步编辑"
+    },
+    "redo": {
+      "label": "重做",
+      "description": "恢复上一步撤销"
+    },
+    "heading1": {
+      "label": "标题 1",
+      "description": "切换为 1 级标题"
+    },
+    "heading2": {
+      "label": "标题 2",
+      "description": "切换为 2 级标题"
+    },
+    "heading3": {
+      "label": "标题 3",
+      "description": "切换为 3 级标题"
+    },
+    "heading4": {
+      "label": "标题 4",
+      "description": "切换为 4 级标题"
+    },
+    "heading5": {
+      "label": "标题 5",
+      "description": "切换为 5 级标题"
+    },
+    "heading6": {
+      "label": "标题 6",
+      "description": "切换为 6 级标题"
+    },
+    "paragraph": {
+      "label": "正文",
+      "description": "切换为普通正文段落"
+    },
+    "bold": {
+      "label": "加粗",
+      "description": "切换粗体"
+    },
+    "italic": {
+      "label": "斜体",
+      "description": "切换斜体"
+    },
+    "underline": {
+      "label": "下划线",
+      "description": "切换下划线"
+    },
+    "strikethrough": {
+      "label": "删除线",
+      "description": "切换删除线"
+    },
+    "inlineCode": {
+      "label": "行内代码",
+      "description": "切换行内代码样式"
+    },
+    "link": {
+      "label": "插入链接",
+      "description": "为选中文本插入或编辑链接"
+    },
+    "clearFormat": {
+      "label": "清除格式",
+      "description": "移除选中文本的行内样式"
+    },
+    "editorSearch": {
+      "label": "当前笔记搜索与替换",
+      "description": "在当前笔记中搜索或替换"
+    },
+    "bulletList": {
+      "label": "无序列表",
+      "description": "切换无序列表"
+    },
+    "orderedList": {
+      "label": "有序列表",
+      "description": "切换有序列表"
+    },
+    "taskList": {
+      "label": "任务列表",
+      "description": "切换任务列表"
+    },
+    "blockquote": {
+      "label": "引用",
+      "description": "切换引用块"
+    },
+    "codeBlock": {
+      "label": "代码块",
+      "description": "切换代码块"
+    },
+    "help": {
+      "title": "键盘快捷键",
+      "subtitle": "当前显示 {{platform}} {{surface}}键位",
+      "close": "关闭快捷键帮助",
+      "searchPlaceholder": "搜索命令或分类…",
+      "conflictWarning": "检测到 {{count}} 组快捷键冲突，请在合并前修复注册表。",
+      "conflictWarning_one": "检测到 {{count}} 组快捷键冲突，请在合并前修复注册表。",
+      "conflictWarning_other": "检测到 {{count}} 组快捷键冲突，请在合并前修复注册表。",
+      "empty": "没有匹配的快捷键",
+      "footerTooltip": "工具栏悬停提示与当前运行端使用同一套键位",
+      "footerEsc": "Esc 关闭",
+      "surfaceDesktop": "桌面端",
+      "surfaceWeb": "Web 端"
+    },
+    "settings": {
+      "title": "快捷键",
+      "description": "当前编辑 {{platform}} {{surface}}键位。配置仅保存在本机，并按平台隔离。",
+      "searchPlaceholder": "搜索命令或分类…",
+      "export": "导出",
+      "import": "导入",
+      "resetAll": "全部默认",
+      "resetConfirm": "恢复 {{platform}} 的全部默认快捷键？",
+      "resetSuccess": "已恢复当前平台的全部默认快捷键。",
+      "saved": "快捷键已保存，仅应用于当前设备和平台。",
+      "missingModifier": "请按下包含 Ctrl/Cmd、Alt 或 Shift 的完整组合键。",
+      "systemConflict": "该组合键与不可修改的系统命令冲突，请选择其他键位。",
+      "importSuccess": "已导入 {{count}} 项快捷键配置。",
+      "importSuccess_one": "已导入 {{count}} 项快捷键配置。",
+      "importSuccess_other": "已导入 {{count}} 项快捷键配置。",
+      "importFailed": "快捷键配置导入失败",
+      "dismissMessage": "关闭提示",
+      "electronNotice": "Electron 原生菜单仍可点击，但可自定义命令的键盘触发已统一交给应用注册表，修改后无需重启。",
+      "unbound": "未绑定",
+      "noDefault": "无默认键位",
+      "defaultPrefix": "默认：{{keys}}",
+      "surfaceDesktop": "桌面端",
+      "surfaceWeb": "Web 端",
+      "modifiedBadge": "已修改",
+      "capture": "请按组合键…",
+      "record": "录制",
+      "cancelRecording": "取消",
+      "clear": "清空",
+      "restoreDefault": "恢复默认",
+      "systemReserved": "系统保留",
+      "noMatch": "没有匹配的命令",
+      "conflictTitle": "快捷键冲突",
+      "conflictBody": "{{keys}} 已被以下命令占用：",
+      "conflictApply": "解除旧绑定并应用",
+      "cancel": "取消",
+      "invalid": {
+        "missingPrimary": "组合键缺少主按键",
+        "missingModifier": "快捷键必须包含 Ctrl/Cmd 或 Alt，避免影响普通输入和 IME",
+        "reservedKey": "该按键由浏览器或开发者工具保留",
+        "altF4": "Alt+F4 为系统关闭窗口快捷键",
+        "platformBasics": "复制、粘贴、剪切、全选和撤销等平台基础快捷键不可覆盖",
+        "devtools": "该组合键通常由浏览器开发者工具保留",
+        "windowControls": "刷新、关闭标签页或退出应用的系统快捷键不可覆盖"
+      }
+    }
+  },
+  "kbDetailUi": {
+    "loading": "加载中…",
+    "notFound": "知识库不存在或已被删除",
+    "docCountUnit": "文档",
+    "charCountUnit": "字",
+    "updatedAt": "更新于 {{time}}",
+    "contributorTitle": "{{name}} · {{count}} 篇",
+    "contributorsMultiple": "等 {{count}} 人 参与编写",
+    "contributorsSingle": "参与编写",
+    "favorite": "收藏",
+    "favorited": "已收藏",
+    "share": "分享",
+    "create": "新建",
+    "moreActions": "更多操作",
+    "rename": "重命名",
+    "editOverview": "编辑总览",
+    "coverColor": "封面颜色",
+    "deleteKb": "删除知识库",
+    "createFolder": "文件夹",
+    "createRichText": "富文本文档",
+    "createMarkdown": "Markdown 文档",
+    "createMindmap": "思维导图",
+    "createSheet": "轻量表格",
+    "createBoard": "画板文档",
+    "createPlain": "纯文本",
+    "bold": "加粗",
+    "italic": "斜体",
+    "strikethrough": "删除线",
+    "orderedList": "有序列表",
+    "bulletList": "无序列表",
+    "link": "链接",
+    "code": "代码",
+    "placeholderBold": "加粗文字",
+    "placeholderItalic": "斜体文字",
+    "placeholderStrikethrough": "删除文字",
+    "placeholderLink": "链接文字",
+    "placeholderCode": "代码",
+    "descriptionPlaceholder": "写点什么介绍这个知识库…",
+    "saveHint": "Ctrl + Enter 保存",
+    "cancel": "取消",
+    "save": "保存",
+    "collapse": "收起",
+    "expand": "展开",
+    "emptyTitle": "这个知识库还没有内容",
+    "emptyHint": "导入的内容会显示在这里",
+    "tocTitle": "目录",
+    "tocCount": "{{count}} 篇",
+    "tocHint": "点击直达 · 右侧为最近更新时间",
+    "referencePathTitle": "同一份内容的另一条路径",
+    "remoteNoteTitle": "来自远程文件，保存会写回远程",
+    "remoteNoteAria": "来自远程文件",
+    "openFileInSidebar": "文件节点请在侧栏中打开",
+    "favoriteFailed": "收藏失败",
+    "unfavoriteFailed": "取消收藏失败",
+    "createFailed": "新建失败",
+    "renameFailed": "重命名失败",
+    "coverFailed": "更换封面失败",
+    "deleteFailed": "删除知识库失败",
+    "descriptionFailed": "保存简介失败"
+  },
+  "folderSyncUi": {
+    "title": "本地文件夹同步",
+    "description": "把本地或已挂载目录安全地单向投影到个人空间或工作区笔记本。支持增量扫描、重命名识别、排除规则、删除策略和编辑冲突保护。",
+    "addFolder": "添加文件夹",
+    "securityNote": "安全边界：拒绝系统根目录、用户主目录、符号链接/目录联接和越界路径；单文件最多 50MB，单轮最多 10,000 个文件、累计读取最多 1GB。达到限制时会停止本轮并保留旧索引，不会误判大批文件已删除。",
+    "loading": "正在加载同步配置…",
+    "emptyTitle": "尚未配置同步文件夹",
+    "emptyBody": "添加后默认关闭自动同步，确认目标与安全策略后再启用。",
+    "desktopOnly": {
+      "title": "文件夹同步仅支持 Electron 桌面端",
+      "body": "Web 与移动端不会获得本机文件系统访问权限。"
+    },
+    "scope": {
+      "personal": "个人空间",
+      "current": "当前空间"
+    },
+    "interval": {
+      "manual": "仅手动",
+      "everyMinutes": "每 {{count}} 分钟",
+      "hourly": "每小时",
+      "everyHours": "每 {{count}} 小时",
+      "daily": "每天",
+      "custom": "自定义"
+    },
+    "card": {
+      "target": "目标：{{name}}",
+      "targetNone": "未选择",
+      "enabled": "已启用",
+      "disabled": "已停用",
+      "conflict": "冲突：{{policy}}",
+      "deletion": "删除：{{policy}}",
+      "scanNow": "立即扫描并同步",
+      "editConfig": "编辑配置",
+      "removeFolder": "移除同步目录",
+      "lastScan": "扫描：{{time}}",
+      "lastSync": "同步：{{time}}"
+    },
+    "stats": {
+      "total": "文件",
+      "added": "新增",
+      "changed": "变更",
+      "deleted": "删除",
+      "skipped": "跳过",
+      "errors": "错误"
+    },
+    "details": {
+      "expand": "查看扫描报告与错误",
+      "collapse": "收起扫描报告",
+      "loading": "正在加载扫描报告…",
+      "statusTitle": "文件状态（{{count}}）",
+      "filterAll": "全部",
+      "noMatch": "暂无匹配记录",
+      "openNote": "打开对应笔记",
+      "logs": "最近日志",
+      "noLogs": "暂无日志"
+    },
+    "policyBanner": {
+      "title": "单向同步与冲突保护",
+      "body": "本地文件夹是数据源。BaseForge 不会反向修改本地文件；检测到同步笔记在 BaseForge 内被编辑时，默认停止覆盖并在报告中标记冲突。"
+    },
+    "form": {
+      "targetNotebook": "目标空间 / 笔记本",
+      "targetNotebookPlaceholder": "请选择目标笔记本",
+      "interval": "扫描频率",
+      "conflictPolicy": "BaseForge 编辑冲突",
+      "conflictPolicyOption": {
+        "protect": "停止覆盖并提示（推荐）",
+        "copy": "先保留 BaseForge 副本，再用源文件更新",
+        "overwrite": "始终由源文件覆盖",
+        "detach": "保留 BaseForge 编辑，并停止跟踪该文件"
+      },
+      "deletionPolicy": "源文件删除后",
+      "deletionPolicyOption": {
+        "keep": "保留 BaseForge 笔记",
+        "trash": "移入 BaseForge 回收站",
+        "detach": "保留内容并停止跟踪"
+      },
+      "includeSubfolders": "扫描子文件夹",
+      "extractText": "提取 PDF / DOCX 文本用于搜索",
+      "autoSync": "启用自动同步",
+      "fileTypes": "文件类型",
+      "excludePatterns": "排除规则",
+      "excludePlaceholder": "每行一条，例如：\n**/draft/**\n*.tmp\nprivate-*",
+      "excludeHint": "支持 *、**、?；也可在同步根目录创建 .baseforgeignore。最多 10 条自定义规则。选择“停止跟踪”后，发生冲突的精确路径会自动加入此列表。",
+      "save": "保存同步策略"
+    },
+    "status": {
+      "new": "新增",
+      "changed": "变更",
+      "renamed": "重命名",
+      "synced": "已同步",
+      "unchanged": "未变化",
+      "deleted": "源文件已删除",
+      "skipped": "已跳过",
+      "error": "失败",
+      "conflict": "冲突保护"
+    },
+    "conflictPolicyLabel": {
+      "copy": "保留副本",
+      "overwrite": "源文件覆盖",
+      "detach": "保留编辑并停止跟踪",
+      "protect": "停止覆盖"
+    },
+    "deletionLabel": {
+      "keep": "保留笔记",
+      "trash": "移入回收站",
+      "detach": "停止跟踪"
+    },
+    "confirmRemove": {
+      "title": "移除该同步文件夹？",
+      "description": "只删除本机同步配置和索引，不会删除本地文件，也不会自动删除已导入的 BaseForge 笔记。"
+    },
+    "toast": {
+      "noWritableNotebook": "请先创建一个有写入权限的笔记本",
+      "alreadyConfigured": "该文件夹已经配置过同步",
+      "createFailed": "创建同步配置失败",
+      "created": "已添加同步文件夹，请确认策略后启用",
+      "syncFailed": "同步失败",
+      "syncDone": "同步完成：新增 {{imported}}，更新 {{updated}}，删除处理 {{deleted}}，停止跟踪 {{detached}}，跳过 {{skipped}}，冲突 {{conflicts}}，失败 {{failed}}",
+      "saveFailed": "保存失败",
+      "saved": "同步策略已保存",
+      "removed": "同步配置已移除"
+    }
+  },
+  "conflictUi": {
+    "title": "冲突",
+    "checking": "正在检查…",
+    "heading": "冲突（{{count}}）",
+    "empty": "没有需要处理的冲突。",
+    "hint": "同一条内容在两处被分别修改。两个版本都完整保留，请选择要采用哪一个。",
+    "selectAllAria": "全选冲突",
+    "selectAll": "全选",
+    "clearAll": "取消全选",
+    "selectionSummary": "{{action}} · 已选 {{count}} 项",
+    "autoMergeTitle": "只自动合并双方修改字段不重叠的冲突",
+    "processing": "处理中…",
+    "autoMerge": "智能合并选中项",
+    "keepLocalAll": "一键采用本机",
+    "keepRemoteAll": "一键采用云端",
+    "selectItemAria": "选择冲突 {{title}}",
+    "itemMeta": "{{type}} · 本机 v{{local}} · 云端 v{{remote}}",
+    "itemDiff": " · 差异：{{fields}}",
+    "view": "查看",
+    "keepLocal": "保留本机版本",
+    "keepRemote": "保留云端版本",
+    "manualMerge": "手动合并",
+    "forkTitle": "把云端版本另存为一条新笔记，两个版本都保留",
+    "fork": "另存云端版本",
+    "source": {
+      "local": "本机",
+      "remote": "云端"
+    },
+    "confirmBulk": {
+      "title": "将已选 {{count}} 条冲突全部采用{{source}}版本？",
+      "description": "另一方版本仍会保留在冲突记录中。",
+      "confirm": "采用{{source}}版本"
+    },
+    "bulkPartialError": "已处理 {{resolved}} 条，{{failed}} 条失败：{{detail}}",
+    "bulkDone": "已将 {{count}} 条冲突批量采用{{source}}版本。",
+    "confirmMerge": {
+      "title": "将已选 {{count}} 条冲突智能合并？",
+      "description": "只处理双方修改字段不重叠的内容，同字段冲突会继续保留。",
+      "confirm": "开始合并"
+    },
+    "mergeReason": {
+      "missingBase": "缺少共同基线",
+      "encrypted": "请选择保留本机版本或云端版本",
+      "missingSide": "版本内容不完整",
+      "overlap": "重叠字段：{{fields}}"
+    },
+    "mergeBlocked": "已智能合并 {{merged}} 条，{{blocked}} 条仍需手动处理：{{sample}}{{more}}",
+    "mergeBlockedMore": "；另有 {{count}} 条",
+    "mergeDone": "已智能合并 {{count}} 条冲突。",
+    "mergeFailed": "智能合并有 {{count}} 条执行失败：{{detail}}",
+    "reopen": {
+      "title": "撤销“{{title}}”的已处理状态？",
+      "description": "它会重新出现在待处理列表中，但不会自动回滚当前内容。",
+      "confirm": "撤销处理"
+    },
+    "history": {
+      "heading": "已解决冲突（{{total}}）",
+      "collapse": "收起",
+      "expand": "展开",
+      "hint": "撤销处理只会把记录重新放回待处理列表，不会自动回滚当前内容，也不会删除之后的新修改。",
+      "typeLabel": "类型",
+      "typeFilterAria": "筛选已解决冲突类型",
+      "allTypes": "全部类型",
+      "empty": "没有符合当前筛选条件的已解决冲突。",
+      "resolvedAt": "{{type}} · 已处理于 {{time}}",
+      "view": "查看记录",
+      "loadingMore": "正在加载…",
+      "loadMore": "加载更多（已显示 {{shown}}/{{total}}）"
+    },
+    "diff": {
+      "title": "差异对照",
+      "collapse": "收起",
+      "local": "本机版本",
+      "remote": "云端版本",
+      "encryptedTitle": "加密笔记",
+      "encryptedBody": "🔒 加密内容",
+      "same": "两侧内容一致，可能只是版本号不同。",
+      "field": "字段",
+      "resolvedNote": "这是已解决冲突的历史记录。如需重新选择版本，请先点击“撤销处理”。",
+      "encryptedNote": "请选择保留本机版本或云端版本。另一个版本会保留在历史记录中。",
+      "editTitle": "编辑最终合并结果",
+      "editHint": "已用本机字段覆盖服务器字段作为初稿。可直接修改任意字段，保存后会作为一个新版本同步。",
+      "saving": "正在保存…",
+      "save": "保存合并结果",
+      "cancel": "取消",
+      "manualEdit": "手动编辑并合并",
+      "invalidJson": "JSON 格式不正确"
+    },
+    "entity": {
+      "notebook": "笔记本",
+      "note": "笔记",
+      "tag": "标签",
+      "noteTag": "笔记标签",
+      "favorite": "收藏",
+      "attachment": "附件",
+      "task": "任务",
+      "taskReminder": "任务提醒",
+      "mindmap": "思维导图"
+    }
+  },
+  "mcpUi": {
+    "title": "MCP 连接",
+    "intro": "BaseForge 的知识库可作为外部 AI 的检索来源（检索增强 / RAG）。本地 MCP Server <code>baseforge-mcp</code> 以 stdio 方式运行，让 Claude Code、Cursor、VS Code 等 AI 客户端在授权范围内搜索、读取和维护笔记。",
+    "statusNote": "当前正式可用的是本地源码 stdio Server；Claude.ai / Claude Desktop 的远程 Connector 不能直接连接这个本地 stdio 脚本，远程 MCP 需要单独的 HTTP 传输和认证实现。",
+    "section": {
+      "howItWorks": "运作方式与准备",
+      "clientConfig": "客户端配置",
+      "accessToken": "访问令牌",
+      "tools": "可用工具",
+      "security": "安全建议"
+    },
+    "how": {
+      "singleFile": "MCP Server 是单文件 <code>baseforge-mcp.mjs</code>（发布时作为 Release 附件提供；仓库内执行 <code>npm run mcp:build</code> 生成 <code>packages/baseforge-mcp/dist/baseforge-mcp.mjs</code>），依赖已全部打进文件，使用方只需 Node.js 20+。",
+      "stdio": "MCP Server 由外部 AI 客户端以本地 stdio 方式启动；stdout 仅用于 MCP stdio 协议，诊断日志写入 stderr。",
+      "buildHint": "若仓库中没有构建产物（或需要更新），在 <code>packages/baseforge-mcp</code> 目录执行：",
+      "quickCheckBefore": "快速检查：命令行运行",
+      "quickCheckAfter": "，提示缺少 <code>BASEFORGE_API_TOKEN</code> 即表示文件可执行（按 <code>Ctrl+C</code> 结束）。",
+      "permissions": "权限完全由 <code>BASEFORGE_API_TOKEN</code> 决定：最终权限是用户 ACL、Token scopes 与 Token 笔记本资源授权的交集，全部由服务端执行。"
+    },
+    "client": {
+      "intro": "通用客户端（Cursor、Claude Desktop 等）使用 <code>mcpServers</code>；VS Code 的 <code>.vscode/mcp.json</code> 使用顶层 <code>servers</code>。最小配置：",
+      "paths": "需要替换 <code>args</code> 中单文件的绝对路径、<code>BASEFORGE_URL</code> 与 <code>BASEFORGE_API_TOKEN</code>。路径必须是绝对路径；Windows JSON 路径中的反斜杠需写成双反斜杠；Linux、macOS 和 WSL 路径必须以 / 开头。若服务部署在 NAS，<code>BASEFORGE_URL</code> 填写能从当前电脑访问的地址，例如 <code>http://192.168.1.20:3001</code>。"
+    },
+    "env": {
+      "title": "环境变量",
+      "baseforgeUrl": "BaseForge 服务地址",
+      "apiToken": "Personal API Token，必填，缺失时启动即报错",
+      "defaultValue": "默认"
+    },
+    "token": {
+      "createHint": "在『访问令牌』中创建令牌。",
+      "perClient": "为每个 AI 客户端创建独立令牌，只开启实际需要的 scopes，例如 <code>notes:read</code>、<code>notes:write</code>。",
+      "scope": "资源范围选择 <code>restricted</code>（限定笔记本），并指定可访问的笔记本，逐项设置「只读」或「读写」，按需开启「自动包含子笔记本」。",
+      "plaintext": "令牌明文只显示一次，形如 <code>nkn_xxxxxxxxxxxxxxxxx</code>，请立即复制保存。",
+      "scopes": "按工具组授予 scope：文档用 <code>notes:read</code> / <code>notes:write</code>，远程文件用 <code>remote_files:read</code> / <code>remote_files:write</code>，分享用 <code>shares:read</code> / <code>shares:write</code>，任务接口用 <code>tasks:read</code> / <code>tasks:write</code>。",
+      "failClosed": "<code>restricted</code> 令牌的笔记本资源列表为空时采用 fail-closed，所有笔记本访问都会被拒绝；历史令牌默认保持 <code>unrestricted</code>。"
+    },
+    "toolGroup": {
+      "notebooks": "笔记本",
+      "notesSearch": "笔记与搜索",
+      "attachmentsTags": "附件与标签",
+      "remoteFiles": "远程文件（内核能力）",
+      "exportShare": "导出与分享",
+      "blocksBacklinks": "块与双链",
+      "systemOps": "系统运维（仅 unrestricted 令牌）"
+    },
+    "tools": {
+      "intro": "重启客户端后，可先确认工具列表中出现 <code>baseforge_list_notebooks</code>、<code>baseforge_list_notes</code>、<code>baseforge_read_note</code>、<code>baseforge_search</code>。常用工具分组如下：",
+      "deprecated": "项目内 AI 问答已移除，MCP 也不再提供 AI 类工具；旧的 <code>baseforge_ai_ask</code>、<code>baseforge_ai_process</code> 与 <code>baseforge_knowledge_stats</code> 已下线，请勿使用。知识库内容通过检索、读取与导出工具提供给外部 AI，不在产品内做 AI 问答。",
+      "search": "<code>baseforge_search</code> 为全文搜索，结果自动限定在 Token 授权范围内。"
+    },
+    "security": {
+      "perClient": "每个 AI 客户端使用独立令牌；先用只读令牌验证，再按需增加写权限。",
+      "noCommit": "不要把令牌提交到 Git 仓库，也不要把真实令牌写进 <code>.cursor/mcp.json</code>、<code>.vscode/mcp.json</code> 等配置后提交。",
+      "nasUrl": "<code>BASEFORGE_URL</code> 指向 NAS 时，先从客户端电脑浏览器验证地址可访问。",
+      "statusCodes": "返回 401 表示令牌错误、过期或已撤销；403 表示 scope、用户 ACL 或笔记本授权拒绝了请求，不要改用管理员密码绕过。"
+    }
+  },
+  "taskTransferUi": {
+    "title": "待办数据导入导出",
+    "subtitle": "JSON 用于结构化备份，CSV 用于 Excel 批量整理。导入默认不会覆盖现有任务。",
+    "subtitleV2": "完整备份可连同任务图片一起迁移；JSON / CSV 继续用于结构化数据与表格整理。",
+    "close": "关闭",
+    "cancel": "取消",
+    "launcherLabel": "导入 / 导出",
+    "warningsTitle": "导入提示",
+    "error": {
+      "export": "导出失败，请稍后重试",
+      "import": "导入失败，请稍后重试",
+      "readFile": "无法读取该文件"
+    },
+    "export": {
+      "section": "导出当前空间",
+      "hint": "保存任务、项目、层级、循环、依赖和提醒；不包含任务附件文件、习惯与模板。",
+      "hintV2": "ZIP 完整保存任务图片；JSON / CSV 不包含图片二进制文件。",
+      "localOnly": "本地生成文件",
+      "zipTitle": "完整备份 ZIP",
+      "recommended": "推荐",
+      "zipDescription": "保存任务、项目、层级、循环、依赖、提醒及任务图片，适合换设备和迁移实例。",
+      "jsonTitle": "JSON 结构化备份",
+      "jsonDescription": "保留任务层级、循环配置、依赖关系与提醒。",
+      "jsonDescriptionV2": "保留完整任务关系，但不打包图片文件。",
+      "csvTitle": "CSV / Excel",
+      "csvDescription": "UTF‑8 表格，适合批量编辑与第三方迁移。",
+      "csvDescriptionV2": "适合批量编辑基础字段，不承载图片文件。"
+    },
+    "import": {
+      "section": "导入待办数据",
+      "hint": "支持 BaseForge JSON 和 CSV，单文件最大 10MB，写入前先预检。",
+      "hintV2": "支持完整备份 ZIP、BaseForge JSON 和 CSV；写入前会先进行安全预检。",
+      "dropTitle": "点击选择，或把 JSON / CSV 拖到这里",
+      "dropHint": "导入前会展示数量、缺失关系与笔记关联风险",
+      "dropTitleV2": "点击选择，或把 ZIP / JSON / CSV 拖到这里",
+      "dropHintV2": "ZIP 会同时预检任务数量、图片数量、总大小及压缩包路径",
+      "precheckDone": "已完成安全预检",
+      "reselect": "重选",
+      "attachmentsHint": "图片文件共 {{count}} 张，约 {{size}}，导入时会重新上传并绑定到新任务。",
+      "duplicateTitle": "重复数据处理",
+      "skipDuplicates": "安全跳过重复（推荐）",
+      "appendAll": "全部追加为副本",
+      "skipDuplicatesHint": "被判定为重复而跳过的任务不会重复导入图片，避免修改现有任务。"
+    },
+    "metric": {
+      "createdTasks": "新增任务",
+      "skippedTasks": "跳过任务",
+      "createdProjects": "新增项目",
+      "reusedProjects": "复用项目",
+      "createdDependencies": "新增依赖",
+      "skippedDependencies": "跳过依赖",
+      "createdReminders": "新增提醒",
+      "skippedReminders": "跳过提醒",
+      "restoredAttachments": "恢复图片",
+      "skippedAttachments": "跳过图片",
+      "projects": "项目",
+      "tasks": "任务",
+      "subtasks": "子任务",
+      "completed": "已完成",
+      "dependencies": "依赖",
+      "reminders": "提醒",
+      "attachments": "图片"
+    },
+    "result": {
+      "title": "待办数据导入完成",
+      "summary": "新增 {{created}} 项数据，安全跳过 {{skipped}} 项重复或已存在数据。",
+      "attachmentsRestored": " 已恢复 {{count}} 张图片。"
+    },
+    "footer": {
+      "continueImport": "继续导入",
+      "doneReload": "完成并刷新待办",
+      "safeNote": "不导入用户、工作区及源笔记 ID，不静默覆盖现有任务",
+      "importing": "正在导入",
+      "confirmImport": "确认导入"
+    }
+  },
+  "dataManagerUi": {
+    "cancel": "取消",
+    "sync": {
+      "localFirst": "本地优先同步",
+      "pending": "待同步 {{count}} 条",
+      "lastSyncAt": "上次同步 {{time}}",
+      "never": "尚未同步",
+      "syncNow": "立即同步",
+      "done": "同步完成",
+      "failed": "同步失败：{{error}}",
+      "lastError": "最近错误：{{error}}"
+    },
+    "taskData": {
+      "title": "任务数据",
+      "description": "导入或导出所选空间的待办、项目、层级、提醒和任务图片。",
+      "manage": "管理导入与导出"
+    },
+    "zipHint": {
+      "matched": "✓ 已根据备份元数据自动选中原笔记本：",
+      "otherInstance": "ⓘ 备份来自其他实例或工作区",
+      "rootNotebookPrefix": "（原笔记本：",
+      "rootNotebookSuffix": "）",
+      "unmatchedTail": "；当前空间未找到同 id 的笔记本，可手动选择目标或保持「自动创建」。"
+    },
+    "dataFile": {
+      "loadFailed": "加载失败"
+    },
+    "storage": {
+      "title": "附件存储",
+      "refresh": "刷新",
+      "currentMode": "当前模式",
+      "modeS3": "对象存储",
+      "modeLocal": "本地存储",
+      "dbAttachments": "数据库附件",
+      "localFiles": "本地文件",
+      "itemCount": "{{count}} 个 · {{size}}",
+      "localDir": "本地目录",
+      "configTitle": "对象存储配置",
+      "source": "来源：{{source}}",
+      "sourceSettings": "系统设置",
+      "sourceEnv": "环境变量",
+      "sourceDefaultLocal": "默认本地",
+      "enable": "启用",
+      "secretSaved": "Secret 已保存，留空不修改",
+      "secretPlaceholder": "Secret Access Key",
+      "saveConfig": "保存配置",
+      "saveAndTest": "保存并测试",
+      "resetConfirm": "恢复默认来源",
+      "migrationCheck": "迁移检查",
+      "remoteCheckTitle": "远端对象检查",
+      "remoteCheckHint": "默认抽样检查 50 个数据库附件路径",
+      "checkRemote": "检查远端",
+      "remoteCheckSummary": "已检查 {{checked}}/{{total}} 个，存在 {{exists}} 个，缺失 {{missing}} 个，错误 {{errors}} 个",
+      "missingItem": "缺失: {{path}}",
+      "errorItem": "错误: {{path}}",
+      "loadingStatus": "正在读取附件存储状态...",
+      "sudoTitle": "管理员验证",
+      "sudoDescription": "保存或测试对象存储配置需要输入当前管理员密码。",
+      "sudoConfirm": "继续",
+      "currentPassword": "当前密码",
+      "savedAndTested": "配置已保存，连接测试通过。",
+      "saved": "配置已保存。",
+      "testFailed": "连接测试失败",
+      "saveFailed": "保存失败",
+      "resetTitle": "恢复附件存储默认来源",
+      "resetDescription": "这会删除保存在数据库里的对象存储配置。之后系统会重新使用环境变量配置；如果没有环境变量，则回到本地附件存储。",
+      "resetDone": "已恢复默认来源。当前会使用环境变量配置；未配置环境变量时使用本地存储。",
+      "resetFailed": "恢复默认来源失败",
+      "remoteCheckFailed": "远端检查失败"
+    }
+  },
+  "noteTransferUi": {
+    "title": "跨空间复制与移动",
+    "subtitle": "个人空间 ↔ 团队空间，先预检、再原子执行",
+    "close": "关闭",
+    "launcher": {
+      "label": "跨空间",
+      "hint": "个人空间与团队空间之间复制或移动笔记",
+      "ariaLabel": "跨空间转移笔记"
+    },
+    "sourceWorkspace": "源空间",
+    "targetWorkspace": "目标空间",
+    "targetNotebook": "目标笔记本",
+    "searchPlaceholder": "搜索笔记或笔记本",
+    "selectedCount": "已选择 {{selected}} / {{total}}",
+    "selectAllVisible": "全选当前结果",
+    "loading": "加载中…",
+    "emptyNotes": "没有可选笔记",
+    "untitledNote": "无标题笔记",
+    "unknownNotebook": "未知笔记本",
+    "locked": "已锁定",
+    "mode": {
+      "label": "操作方式",
+      "copy": "复制",
+      "move": "安全移动"
+    },
+    "noWritableNotebook": "没有可写入的笔记本",
+    "includeAttachments": "复制附件",
+    "includeTags": "映射标签",
+    "moveWarning": "目标副本、附件和引用全部校验成功后，源笔记才会进入回收站；任一步失败都会整体回滚。",
+    "precheck": {
+      "passed": "预检通过",
+      "failed": "预检未通过",
+      "notes": "笔记：{{notes}}",
+      "tags": "标签：{{tags}}",
+      "attachments": "附件：{{attachments}}",
+      "size": "体积：{{size}}"
+    },
+    "result": {
+      "title": "操作完成",
+      "summary": "已创建 {{notes}} 篇目标笔记，复制 {{attachments}} 个附件；",
+      "moved": " {{notes}} 篇源笔记已放入回收站。",
+      "kept": " 源笔记保持不变。"
+    },
+    "footer": {
+      "linkHint": "同批次内部笔记链接会自动重写；外部链接保留并提示",
+      "precheck": "预检",
+      "executeCopy": "执行复制",
+      "executeMove": "执行安全移动"
+    },
+    "confirmMove": {
+      "title": "移动已选 {{count}} 篇笔记？",
+      "description": "会先在目标空间创建副本并校验，然后把源空间中的这些笔记放入回收站。",
+      "confirm": "移动"
+    },
+    "toast": {
+      "precheckPassed": "预检通过，可以执行转移",
+      "precheckBlocked": "预检发现阻断项，请处理后重试",
+      "moved": "已安全移动 {{count}} 篇笔记",
+      "copied": "已复制 {{count}} 篇笔记"
+    },
+    "warning": {
+      "selectAtLeastOne": "请至少选择一篇笔记",
+      "selectTargetNotebook": "请选择目标笔记本"
+    },
+    "error": {
+      "load": "无法加载转移数据",
+      "loadSource": "加载源空间失败",
+      "loadTargetNotebooks": "加载目标笔记本失败",
+      "precheck": "预检失败",
+      "execute": "执行转移失败"
+    }
   }
 }
