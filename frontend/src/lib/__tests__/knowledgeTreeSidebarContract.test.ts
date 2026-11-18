@@ -73,15 +73,18 @@ describe("knowledge tree sidebar contract", () => {
   });
 
   // 用户实际点开的是侧栏的树；文档的复制/移动/导出/分享必须写在这里。
+  // S5d 后菜单 JSX 搬到 sidebar/KbRowMenu.tsx（面板职责），挂载点仍是 SidebarDesktop——
+  // 所以「有这几项」扫行菜单、「谁承载移动面板」仍扫主文件。
   it("exposes copy-as-link and move on the desktop sidebar row menu", () => {
     const sidebar = source("../../components/SidebarDesktop.tsx");
-    expect(sidebar).toContain('label="复制"');
+    const rowMenu = source("../../components/sidebar/KbRowMenu.tsx");
+    expect(rowMenu).toContain('label="复制"');
     expect(sidebar).toContain("knowledgeTreeApi.createReference");
     expect(sidebar).not.toContain("api.duplicateNote");
-    expect(sidebar).toContain('label="移动到…"');
+    expect(rowMenu).toContain('label="移动到…"');
     expect(sidebar).toContain("KnowledgeTreeBatchMovePanel");
-    expect(sidebar).toContain('label="导出"');
-    expect(sidebar).toContain('label="分享"');
+    expect(rowMenu).toContain('label="导出"');
+    expect(rowMenu).toContain('label="分享"');
   });
 
   it("updates tree note status immediately after a successful menu action", () => {

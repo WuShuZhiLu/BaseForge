@@ -15,28 +15,14 @@ import {
   ChevronDown,
   ChevronsDownUp,
   ChevronsUpDown,
-  Copy,
-  Download,
-  FileArchive,
-  FileType2,
-  FolderInput,
-  Image as ImageIcon,
-  Printer,
-  Share2,
   Ellipsis,
-  Columns2,
-  FilePlus2,
-  FileText,
   Home,
   Link2,
-  Locate,
   ListTodo,
-  Pencil,
   Plus,
   RefreshCw,
   Search,
   Sparkles,
-  Trash2,
   KanbanSquare,
   Users,
   X,
@@ -76,7 +62,6 @@ import {
   exportSingleNoteAsPDF,
 } from "@/lib/exportService";
 import {
-  NOTEBOOK_EXPORT_FORMAT_ITEMS,
   exportNotebookAsFormat,
   type NotebookExportFormat,
 } from "@/lib/notebookFormatExport";
@@ -118,6 +103,7 @@ import PluginsSidePanel from "@/components/sidebar/PluginsSidePanel";
 import TrashSidePanel from "@/components/sidebar/TrashSidePanel";
 import KbBatchBar from "@/components/sidebar/KbBatchBar";
 import KbSearchPopup from "@/components/sidebar/KbSearchPopup";
+import KbRowMenu from "@/components/sidebar/KbRowMenu";
 import SectionHeader from "@/components/sidebar/SectionHeader";
 import OpenEditorsPanel, { CloseAllTabsButton } from "@/components/sidebar/DesktopOpenEditorsPanel";
 import DesktopFavoritesPanel, { ClearAllFavoritesButton } from "@/components/sidebar/DesktopFavoritesPanel";
@@ -2141,138 +2127,31 @@ export default function SidebarDesktop() {
 
       {/* ===== 行级 ⋮ 菜单（fixed 挂 body 语义，此处挂 aside 根部 fixed 等价） ===== */}
       {rowMenu && (
-        <MenuSurface
-          ref={menuRef}
-          className="fixed z-[100]"
+        <KbRowMenu
+          rowMenu={rowMenu}
+          nodes={nodes}
+          tags={tags}
+          tagDocs={tagDocs}
+          notebooks={state.notebooks ?? []}
+          menuRef={menuRef}
           style={menuStyle}
-        >
-          {rowMenu.kind === "sec-kb" && (
-            <>
-              <MenuLabel>知识库</MenuLabel>
-              <MenuItem icon={ChevronsUpDown} label="全部展开" onClick={() => { setRowMenu(null); expandAllFolders(); }} />
-              <MenuItem icon={ChevronsDownUp} label="全部折叠" onClick={() => { setRowMenu(null); collapseAllFolders(); }} />
-            </>
-          )}
-          {rowMenu.kind === "kb-folder" && (() => {
-            const node = nodes.find((n) => n.id === rowMenu.nodeId);
-            if (!node) return null;
-            return (
-              <>
-                {/* 与区块头 ＋ 同一个菜单：列出全部新建格式（富文本/Markdown/纯文本/
-                    画板/导图/模板/文件夹/表格/加密/导入），不再另写一套简化版 */}
-                <MenuItem
-                  icon={FilePlus2}
-                  label="新建…"
-                  onClick={() => {
-                    const anchor = new DOMRect(rowMenu.x, rowMenu.y, 0, 0);
-                    setRowMenu(null);
-                    setCreateMenuState({ parentId: node.id, anchor });
-                  }}
-                />
-                <MenuSeparator />
-                {/* 与文档菜单对齐：复制 / 移动 / 导出 / 分享 都是目录的一级动作 */}
-                <MenuItem icon={Copy} label="复制" onClick={() => { setRowMenu(null); void duplicateFolderNode(node); }} />
-                <MenuItem icon={FolderInput} label="移动到…" onClick={() => { setRowMenu(null); setMoveNodeId(node.id); }} />
-                <MenuItem
-                  icon={Download}
-                  label="导出"
-                  children={NOTEBOOK_EXPORT_FORMAT_ITEMS.map((item) => ({
-                    id: `export_folder_${item.id}`,
-                    label: item.label,
-                    onClick: () => { setRowMenu(null); void exportFolderNode(node, item.id); },
-                  }))}
-                />
-                {(() => {
-                  const notebook = (state.notebooks ?? []).find((nb) => nb.id === node.resourceId);
-                  return notebook ? (
-                    <MenuItem
-                      icon={Share2}
-                      label="分享与发布"
-                      onClick={() => { setRowMenu(null); setShareNotebook(notebook); }}
-                    />
-                  ) : null;
-                })()}
-                <MenuSeparator />
-                <MenuItem icon={Pencil} label="重命名" hint="F2" onClick={() => { setRowMenu(null); setRenaming({ kind: "kb", id: node.id, value: node.title }); }} />
-                <MenuItem icon={Trash2} label="删除" hint="Del" danger onClick={() => { setRowMenu(null); void deleteNode(node.id); }} />
-              </>
-            );
-          })()}
-          {rowMenu.kind === "kb-note" && (() => {
-            const node = nodes.find((n) => n.id === rowMenu.nodeId);
-            if (!node) return null;
-            return (
-              <>
-                {/* 分屏入口：从侧栏直接打开第二篇文档（等宽左右分屏，点哪栏哪栏成为主编辑栏） */}
-                <MenuItem
-                  icon={Columns2}
-                  label="在右侧分屏打开"
-                  onClick={() => {
-                    setRowMenu(null);
-                    actions.splitEditor({ noteId: node.resourceId, direction: "right" });
-                  }}
-                />
-                <MenuSeparator />
-                {/* 语雀式文档菜单：复制 / 移动 / 导出 / 分享 都在一级，不再埋进“更多”。
-                    文件节点（resourceType=file）不参与这三类文档动作。 */}
-                {node.resourceType === "note" && !node.isReference && (
-                  <MenuItem icon={Copy} label="复制" onClick={() => { setRowMenu(null); void duplicateNoteNode(node); }} />
-                )}
-                <MenuItem icon={FolderInput} label="移动到…" onClick={() => { setRowMenu(null); setMoveNodeId(node.id); }} />
-                {node.resourceType === "note" && (
-                  <>
-                    <MenuItem
-                      icon={Download}
-                      label="导出"
-                      children={[
-                        { id: "export_note_md", label: "Markdown", icon: FileText, onClick: () => { setRowMenu(null); void exportNoteNode(node, "export_note_md"); } },
-                        { id: "export_note_md_zip", label: "Markdown + 附件 ZIP", icon: FileArchive, onClick: () => { setRowMenu(null); void exportNoteNode(node, "export_note_md_zip"); } },
-                        { id: "export_note_pdf", label: "PDF", icon: Printer, onClick: () => { setRowMenu(null); void exportNoteNode(node, "export_note_pdf"); } },
-                        { id: "export_note_png", label: "PNG", icon: ImageIcon, onClick: () => { setRowMenu(null); void exportNoteNode(node, "export_note_png"); } },
-                        { id: "export_note_jpg", label: "JPG", icon: ImageIcon, onClick: () => { setRowMenu(null); void exportNoteNode(node, "export_note_jpg"); } },
-                        { id: "export_note_word", label: "Word", icon: FileType2, onClick: () => { setRowMenu(null); void exportNoteNode(node, "export_note_word"); } },
-                      ]}
-                    />
-                    <MenuItem icon={Share2} label="分享" onClick={() => { setRowMenu(null); setShareNote({ id: node.resourceId, title: node.title }); }} />
-                  </>
-                )}
-                <MenuSeparator />
-                <MenuItem icon={Pencil} label="重命名" hint="F2" onClick={() => { setRowMenu(null); setRenaming({ kind: "kb", id: node.id, value: node.title }); }} />
-                <MenuSeparator />
-                <MenuItem
-                  icon={Trash2}
-                  label={node.isReference ? "删除这条路径" : "删除"}
-                  hint="Del"
-                  danger
-                  onClick={() => { setRowMenu(null); void deleteNode(node.id); }}
-                />
-              </>
-            );
-          })()}
-          {rowMenu.kind === "tag-group" && (() => {
-            const tag = tags.find((tg) => tg.id === rowMenu.tagId);
-            if (!tag) return null;
-            return (
-              <>
-                <MenuItem icon={Pencil} label="重命名" onClick={() => { setRowMenu(null); setRenaming({ kind: "tag", id: tag.id, value: tag.name }); }} />
-                <MenuSeparator />
-                <MenuItem icon={Trash2} label="删除标签" danger onClick={() => { setRowMenu(null); void deleteTag(tag.id); }} />
-              </>
-            );
-          })()}
-          {rowMenu.kind === "tag-doc" && (() => {
-            const doc = (tagDocs[rowMenu.tagId ?? ""] ?? []).find((d) => d.id === rowMenu.docId);
-            if (!doc) return null;
-            return (
-              <>
-                <MenuItem icon={Locate} label="在树中定位" onClick={() => void locateDoc(doc.title)} />
-                <MenuItem icon={Pencil} label="重命名" hint="F2" onClick={() => { setRowMenu(null); setRenaming({ kind: "kb", id: doc.id, value: doc.title }); }} />
-                <MenuSeparator />
-                <MenuItem icon={Trash2} label="删除" hint="Del" danger onClick={() => { setRowMenu(null); void deleteNode(doc.id); }} />
-              </>
-            );
-          })()}
-        </MenuSurface>
+          onClose={() => setRowMenu(null)}
+          onExpandAll={expandAllFolders}
+          onCollapseAll={collapseAllFolders}
+          onCreateUnder={(parentId) => setCreateMenuState({ parentId, anchor: new DOMRect(rowMenu.x, rowMenu.y, 0, 0) })}
+          onDuplicateFolder={(node) => void duplicateFolderNode(node)}
+          onDuplicateNote={(node) => void duplicateNoteNode(node)}
+          onMoveNode={setMoveNodeId}
+          onExportFolder={(node, format) => void exportFolderNode(node, format)}
+          onExportNote={(node, actionId) => void exportNoteNode(node, actionId)}
+          onShareNotebook={setShareNotebook}
+          onShareNote={setShareNote}
+          onRename={setRenaming}
+          onDeleteNode={(nodeId) => void deleteNode(nodeId)}
+          onDeleteTag={(tagId) => void deleteTag(tagId)}
+          onLocateDoc={(title) => void locateDoc(title)}
+          onSplitOpen={(noteId) => actions.splitEditor({ noteId, direction: "right" })}
+        />
       )}
 
       {/* ===== 行菜单触发的移动面板（侧栏内直接选目标目录，支持文档与文件夹） ===== */}
