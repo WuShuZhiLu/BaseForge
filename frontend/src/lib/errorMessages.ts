@@ -30,6 +30,78 @@ const CJK_PATTERN = /[\u3400-\u9fff]/u;
 const GENERIC_KEY = "errors.generic";
 const REFERENCE_KEY = "errors.reference";
 
+/**
+ * 批次 III 的覆盖清单：认证/权限/校验/不存在/冲突/限流/备份/分享/上传。
+ *
+ * 放进这里等于承诺"这个词有中英两份译文"——`errorMessages.test.ts` 会逐个验。
+ * 后端共 402 个不同 code、870 次出现，不追求全覆盖：长尾一律走 `errors.generic`
+ * （英文界面不会漏中文），等真实用户报障时再往里加，避免为了覆盖率写 400 条
+ * 没人会读的文案。
+ */
+export const CORE_ERROR_CODES = [
+  "UNAUTHENTICATED",
+  "UNAUTHORIZED",
+  "LOGIN_REQUIRED",
+  "INTERACTIVE_LOGIN_REQUIRED",
+  "ACCOUNT_DISABLED",
+  "ACCOUNT_LOCKED",
+  "TOKEN_INVALID",
+  "TOKEN_REVOKED",
+  "SESSION_EXPIRED",
+  "SESSION_REVOKED",
+  "REFRESH_TOKEN_INVALID",
+  "SUDO_PASSWORD_WRONG",
+  "FORBIDDEN",
+  "SCOPE_FORBIDDEN",
+  "RESOURCE_FORBIDDEN",
+  "KNOWLEDGE_CAPABILITY_FORBIDDEN",
+  "NOTEBOOK_FORBIDDEN",
+  "WORKSPACE_REQUIRED",
+  "DEMO_LOCKED",
+  "BAD_REQUEST",
+  "INVALID_PAYLOAD",
+  "INVALID_BODY",
+  "INVALID_DATE_RANGE",
+  "INVALID_REPEAT_RULE",
+  "INVALID_SIGNATURE",
+  "NOT_FOUND",
+  "NOTE_NOT_FOUND",
+  "NOTEBOOK_NOT_FOUND",
+  "BLOCK_NOT_FOUND",
+  "FILE_NOT_FOUND",
+  "USER_NOT_FOUND",
+  "TASK_NOT_FOUND",
+  "JOB_NOT_FOUND",
+  "BACKUP_NOT_FOUND",
+  "BACKUP_JOB_NOT_FOUND",
+  "PLUGIN_NOT_FOUND",
+  "VERSION_CONFLICT",
+  "NOTE_LOCKED",
+  "NOTEBOOK_TRASHED",
+  "FILE_EXISTS",
+  "RATE_LIMITED",
+  "SHARE_LINK_USE_LIMIT",
+  "SHARE_VIEW_LIMIT",
+  "SHARE_TOKEN_REQUIRED",
+  "SHARE_CREDENTIAL_RATE_LIMIT",
+  "SHARE_NOT_FOUND",
+  "FILE_SHARE_FAILED",
+  "FILE_TOO_LARGE",
+  "UNSUPPORTED_FILE_TYPE",
+  "EMPTY_EXPORT_FILE",
+  "NO_FILE",
+  "UPLOAD_TOO_LARGE",
+  "QUOTA_EXCEEDED",
+  "WEBHOOK_PAYLOAD_TOO_LARGE",
+  "BACKUP_INVALID_FORMAT",
+  "BACKUP_RESTORE_VALIDATION_FAILED",
+  "FEATURE_DISABLED",
+  "SUBDOCUMENTS_DISABLED",
+  "SERVER_ERROR",
+  "INTERNAL",
+  "NETWORK_ERROR",
+] as const;
+
 /** i18n 实例在本模块需要的最小面（只用于解耦，避免 lib 层依赖 react-i18next）。 */
 export interface ErrorTranslator {
   language: string;

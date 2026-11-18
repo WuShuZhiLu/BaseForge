@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import i18n from "@/i18n";
 import {
+  CORE_ERROR_CODES,
   bindErrorTranslator,
   describeError,
   hasErrorText,
@@ -70,6 +71,18 @@ describe("errorMessages", () => {
     expect(isEnglishUi()).toBe(false);
     expect(resolveErrorMessage({ backendMessage: "中文原文" })).toBe("中文原文");
     expect(english).not.toBe("中文原文");
+  });
+
+  it("CORE_ERROR_CODES 里每个 code 都有中英两份译文，且英文不含中文", async () => {
+    for (const code of CORE_ERROR_CODES) {
+      expect(hasErrorText(code), `${code} 缺中文译文`).toBe(true);
+      await i18n.changeLanguage("en");
+      const english = i18n.t(`errors.${code}`) as string;
+      expect(english, `${code} 英文译文不应等于 key`).not.toBe(`errors.${code}`);
+      expect(english, `${code} 英文译文含中文`).not.toMatch(/[\u3400-\u9fff]/u);
+      await i18n.changeLanguage("zh-CN");
+      expect((i18n.t(`errors.${code}`) as string)).toMatch(/[\u3400-\u9fff]/u);
+    }
   });
 
   it("hasErrorText 只对已建译文的 code 为真", () => {
