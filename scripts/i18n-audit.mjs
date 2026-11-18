@@ -6,10 +6,17 @@
  * 中文判据为 [\u3400-\u9fff]（含扩展 A 区）。注释先剥掉——1.8 万行命中里 58% 是注释，
  * 不剥会把"注释多"误判成"没改"。
  *
- * 产出：docs/i18n-audit.csv（执行台账，按建议批次 + 中文行数排序），
- * 控制台打印按批次汇总。批次 II–V 直接照表做，不靠人工找文件。
+ * 产出：
+ *   - docs/i18n-audit.csv：执行台账（按批次 + 中文行数排序），批次 II–V 照表做；
+ *   - `--write-ledger`：额外写 frontend/src/i18n/legacyHardcodedUi.json，
+ *     作为「不许新增硬编码」护栏的基线（文件 → 当前 UI 中文行数）。
  *
- * 用法：cd frontend && npm run i18n:audit
+ * 用法：
+ *   cd frontend && npm run i18n:audit            # 只出 CSV
+ *   cd frontend && npm run i18n:audit -- --write-ledger   # 顺带刷新护栏基线
+ *
+ * 注意：台账口径会**剔掉注释、console.* 与 throw new Error 的中文**——这三类不进 UI。
+ * 护栏基线必须和护栏测试用同一口径，否则永远对不上。
  */
 
 import { readFileSync, readdirSync, statSync, writeFileSync, mkdirSync } from "node:fs";
@@ -56,7 +63,11 @@ const MODULE_TABLE = /^(?:export )?const [A-Z][A-Z0-9_]*\s*(?::[^=]+)?=\s*[[{]/;
 function analyse(abs) {
   const rel = relative(join(root, "frontend"), abs).replaceAll("\\", "/");
   const source = stripComments(readFileSync(abs, "utf8"));
-  const lines = source.split("\n");
+  // 开发者内部字符串不是 UI：console 日志与 throw 的错误消息按 C 类放过
+  const uiLines = source
+    .split("\n")
+    .filter((line) => !/^\s*console\./.test(line) && !/\bthrow\s+new\s+\w*Error\b/.test(line));
+  const lines = uiLines;
   const chineseLines = lines.filter((line) => CJK.test(line)).length;
   if (chineseLines === 0) return null;
 
@@ -127,6 +138,20 @@ const csv = [
 
 mkdirSync(dirname(OUT), { recursive: true });
 writeFileSync(OUT, `${csv}\n`, "utf8");
+
+// 护栏基线：只有"确实还有中文 UI"的文件才进基线；已清完的文件不在里面，
+// 一旦有人再往这些文件写中文，测试会以「不在基线里」直接失败。
+if (process.argv.includes("--write-ledger")) {
+  const ledger = Object.fromEntries(
+    rows
+      .filter((row) => row.chineseLines > 0)
+      .map((row) => [row.file, row.chineseLines])
+      .sort(([a], [b]) => a.localeCompare(b)),
+  );
+  const ledgerPath = join(root, "frontend", "src", "i18n", "legacyHardcodedUi.json");
+  writeFileSync(ledgerPath, `${JSON.stringify(ledger, null, 2)}\n`, "utf8");
+  console.log(`护栏基线已更新 ${relative(root, ledgerPath)}（${Object.keys(ledger).length} 个文件）`);
+}
 
 const byBatch = rows.reduce((acc, row) => {
   const slot = (acc[row.batch] ??= { files: 0, lines: 0 });
