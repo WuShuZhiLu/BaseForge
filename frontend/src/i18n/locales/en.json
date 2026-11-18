@@ -3402,5 +3402,21 @@
     "newKnowledgeBase": "New Knowledge Base",
     "createUnder": "Create under current node",
     "createAtRoot": "Create at root"
+  },
+  "errors": {
+    "generic": "Operation failed. Please try again.",
+    "reference": "Reference: {{id}}",
+    "UNAUTHENTICATED": "Your session has expired. Please sign in again.",
+    "FORBIDDEN": "You do not have permission to do that.",
+    "NOT_FOUND": "The requested item does not exist.",
+    "BAD_REQUEST": "The request was invalid.",
+    "RATE_LIMITED": "Too many requests. Please try again later.",
+    "NETWORK_ERROR": "Network error. Please check your connection.",
+    "INTERNAL": "Something went wrong on the server. Please try again.",
+    "BACKUP_NOT_FOUND": "Backup not found.",
+    "WEBHOOK_PAYLOAD_TOO_LARGE": "Webhook payload is too large.",
+    "UPLOAD_TOO_LARGE": "The file is too large to upload.",
+    "QUOTA_EXCEEDED": "Not enough storage space.",
+    "SHARE_NOT_FOUND": "This share link does not exist or has expired."
   }
 }

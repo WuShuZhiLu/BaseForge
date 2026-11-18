@@ -12,6 +12,7 @@
     "build:web": "npm run build && node ../scripts/precompress-frontend.mjs",
     "analyze:bundle": "node ../scripts/analyze-frontend-bundle.mjs",
     "verify:bundle": "node ../scripts/analyze-frontend-bundle.mjs --enforce",
+    "i18n:audit": "node ../scripts/i18n-audit.mjs",
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest",

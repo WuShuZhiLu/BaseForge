@@ -3409,5 +3409,21 @@
     "newKnowledgeBase": "新建知识库",
     "createUnder": "在当前节点下新建",
     "createAtRoot": "在根目录新建"
+  },
+  "errors": {
+    "generic": "操作失败，请稍后重试",
+    "reference": "参考编号：{{id}}",
+    "UNAUTHENTICATED": "登录状态已失效，请重新登录",
+    "FORBIDDEN": "没有权限执行该操作",
+    "NOT_FOUND": "请求的内容不存在",
+    "BAD_REQUEST": "请求参数有误",
+    "RATE_LIMITED": "操作太频繁，请稍后再试",
+    "NETWORK_ERROR": "网络连接失败，请检查网络",
+    "INTERNAL": "服务器出错了，请稍后重试",
+    "BACKUP_NOT_FOUND": "找不到该备份",
+    "WEBHOOK_PAYLOAD_TOO_LARGE": "Webhook 数据过大",
+    "UPLOAD_TOO_LARGE": "文件太大，无法上传",
+    "QUOTA_EXCEEDED": "存储空间不足",
+    "SHARE_NOT_FOUND": "分享链接不存在或已失效"
   }
 }
