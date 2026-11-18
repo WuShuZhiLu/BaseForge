@@ -41,7 +41,6 @@ import {
 type NavItem = {
   mode: ViewMode;
   titleKey: string;
-  titleDefault: string;
   icon: (size: number) => React.ReactNode;
 };
 
@@ -49,7 +48,6 @@ function navItemFromDef(def: ViewDefinition & { rail: ViewRailDefinition }): Nav
   return {
     mode: def.id,
     titleKey: def.rail.titleKey,
-    titleDefault: def.rail.titleDefault,
     icon: def.rail.icon,
   };
 }
@@ -334,7 +332,7 @@ export default function NavRailDesktop({ notificationCount = 0 }: { notification
   }, []);
 
   const user = me;
-  const displayName = user?.displayName || user?.username || "用户";
+  const displayName = user?.displayName || user?.username || t("navRailUi.userFallback");
   const initials = initialsOf(user?.displayName || user?.username);
 
   const renderItem = (item: NavItem, group: "core" | "plugins" = "core") => {
@@ -347,8 +345,8 @@ export default function NavRailDesktop({ notificationCount = 0 }: { notification
           type="button"
           onClick={() => (railCustom.pluginGroupCollapsed ? setPluginGroupMenuOpen(true) : navigate("plugins"))}
           onContextMenu={(e) => { e.preventDefault(); setBadgeMenu({ x: e.clientX, y: e.clientY, item }); }}
-          aria-label={t(item.titleKey, { defaultValue: item.titleDefault })}
-          title={showLabel ? undefined : t(item.titleKey, { defaultValue: item.titleDefault })}
+          aria-label={t(item.titleKey)}
+          title={showLabel ? undefined : t(item.titleKey)}
           className={cn(
             "group relative flex h-11 shrink-0 items-center justify-center rounded-md transition-colors",
             plugActive
@@ -360,7 +358,7 @@ export default function NavRailDesktop({ notificationCount = 0 }: { notification
           {item.icon(showLabel ? 19 : 21)}
           {showLabel && (
             <span className="max-w-full truncate text-[11px] leading-none text-tx-secondary">
-              {t(item.titleKey, { defaultValue: item.titleDefault })}
+              {t(item.titleKey)}
             </span>
           )}
         </button>
@@ -388,8 +386,8 @@ export default function NavRailDesktop({ notificationCount = 0 }: { notification
         onClick={() => navigate(navMode)}
         onContextMenu={(e) => { e.preventDefault(); setBadgeMenu({ x: e.clientX, y: e.clientY, item }); }}
         aria-current={active ? "page" : undefined}
-        aria-label={t(item.titleKey, { defaultValue: item.titleDefault })}
-        title={showLabel ? undefined : t(item.titleKey, { defaultValue: item.titleDefault })}
+        aria-label={t(item.titleKey)}
+        title={showLabel ? undefined : t(item.titleKey)}
         className={cn(
           "group relative flex h-11 shrink-0 items-center justify-center rounded-md transition-colors",
           dropShadowClass,
@@ -408,7 +406,7 @@ export default function NavRailDesktop({ notificationCount = 0 }: { notification
               active && "font-medium text-accent-primary",
             )}
           >
-            {t(item.titleKey, { defaultValue: item.titleDefault })}
+            {t(item.titleKey)}
           </span>
         )}
       </button>
@@ -495,8 +493,8 @@ export default function NavRailDesktop({ notificationCount = 0 }: { notification
                     onClick={() => { setRailCustom({ ...railCustom, pluginGroupCollapsed: !railCustom.pluginGroupCollapsed }); setBadgeMenu(null); }}
                   >
                     {railCustom.pluginGroupCollapsed
-                      ? t("railCustom.expandGroup", { defaultValue: "展开插件组" })
-                      : t("railCustom.collapseGroup", { defaultValue: "折叠插件组" })}
+                      ? t("railCustom.expandGroup")
+                      : t("railCustom.collapseGroup")}
                   </button>
                 ) : null}
                 {badgeMenu.item.mode === "tasks" ? (
@@ -505,7 +503,7 @@ export default function NavRailDesktop({ notificationCount = 0 }: { notification
                     className="flex w-full items-center px-3 py-1.5 text-left hover:bg-app-hover"
                     onClick={() => { setPluginDetail(badgeMenu.item); setBadgeMenu(null); }}
                   >
-                    {t("railCustom.pluginDetails", { defaultValue: "插件详情" })}
+                    {t("railCustom.pluginDetails")}
                   </button>
                 ) : null}
                 <button
@@ -513,7 +511,7 @@ export default function NavRailDesktop({ notificationCount = 0 }: { notification
                   className="flex w-full items-center px-3 py-1.5 text-left hover:bg-app-hover"
                   onClick={() => { setBadgeManagerOpen(true); setBadgeMenu(null); }}
                 >
-                  {t("railCustom.manageBadges", { defaultValue: "徽章管理…" })}
+                  {t("railCustom.manageBadges")}
                 </button>
                 <button
                   type="button"
@@ -521,8 +519,7 @@ export default function NavRailDesktop({ notificationCount = 0 }: { notification
                   onClick={() => { toggleBadge(badgeMenu.item!.mode, true); setBadgeMenu(null); }}
                 >
                   {t("railCustom.hide", {
-                    defaultValue: "隐藏“{{name}}”",
-                    name: t(badgeMenu.item.titleKey, { defaultValue: badgeMenu.item.titleDefault }),
+                    name: t(badgeMenu.item.titleKey),
                   })}
                 </button>
               </>
@@ -532,7 +529,7 @@ export default function NavRailDesktop({ notificationCount = 0 }: { notification
                 className="flex w-full items-center px-3 py-1.5 text-left hover:bg-app-hover"
                 onClick={() => { setBadgeManagerOpen(true); setBadgeMenu(null); }}
               >
-                {t("railCustom.addBadges", { defaultValue: "添加徽章…" })}
+                {t("railCustom.addBadges")}
               </button>
             )}
           </div>
@@ -547,7 +544,7 @@ export default function NavRailDesktop({ notificationCount = 0 }: { notification
             onMouseDown={(e) => e.stopPropagation()}
           >
             <p className="px-1 pb-1.5 text-[11px] font-semibold text-tx-secondary">
-              {t("railCustom.manageBadges", { defaultValue: "徽章管理" })}
+              {t("railCustom.manageBadges")}
             </p>
             <div className="max-h-72 overflow-y-auto">
               {[...CORE_BADGES, ...PLUGIN_HEAD_BADGES, ...PLUGIN_BADGES].map((item) => {
@@ -564,10 +561,10 @@ export default function NavRailDesktop({ notificationCount = 0 }: { notification
                   >
                     <span className="w-4 shrink-0 text-center text-accent-primary">{shown ? "✓" : ""}</span>
                     <span className="shrink-0 text-tx-secondary">{item.icon(14)}</span>
-                    <span className="min-w-0 flex-1 truncate">{t(item.titleKey, { defaultValue: item.titleDefault })}</span>
+                    <span className="min-w-0 flex-1 truncate">{t(item.titleKey)}</span>
                     {gate ? (
                       <span className="shrink-0 text-[10px] text-tx-tertiary">
-                        {t("railCustom.pluginDisabled", { defaultValue: "插件已停用" })}
+                        {t("railCustom.pluginDisabled")}
                       </span>
                     ) : null}
                   </button>
@@ -580,10 +577,10 @@ export default function NavRailDesktop({ notificationCount = 0 }: { notification
                 className="flex w-full items-center rounded-md px-2 py-1.5 text-left text-xs text-tx-secondary hover:bg-app-hover"
                 onClick={() => setRailCustom({ hiddenModes: [], pluginGroupCollapsed: false, coreOrder: [], pluginOrder: [] })}
               >
-                {t("railCustom.restoreDefaults", { defaultValue: "恢复默认" })}
+                {t("railCustom.restoreDefaults")}
               </button>
               <p className="px-2 pt-1 text-[10px] leading-4 text-tx-tertiary">
-                {t("railCustom.badgeHint", { defaultValue: "右键徽章可隐藏；右键空白处可重新添加" })}
+                {t("railCustom.badgeHint")}
               </p>
             </div>
           </div>
@@ -607,7 +604,7 @@ export default function NavRailDesktop({ notificationCount = 0 }: { notification
                 onClick={() => { setPluginGroupMenuOpen(false); navigate(item.mode); }}
               >
                 <span className="shrink-0 text-tx-secondary">{item.icon(15)}</span>
-                <span className="min-w-0 flex-1 truncate">{t(item.titleKey, { defaultValue: item.titleDefault })}</span>
+                <span className="min-w-0 flex-1 truncate">{t(item.titleKey)}</span>
               </button>
             ))}
             <button
@@ -615,7 +612,7 @@ export default function NavRailDesktop({ notificationCount = 0 }: { notification
               className="flex w-full items-center rounded-md px-2 py-1.5 text-left text-xs text-tx-secondary hover:bg-app-hover"
               onClick={() => { setPluginGroupMenuOpen(false); navigate("plugins"); }}
             >
-              {t("railCustom.managePlugins", { defaultValue: "管理插件" })}
+              {t("railCustom.managePlugins")}
             </button>
           </div>
         </div>
@@ -635,11 +632,11 @@ export default function NavRailDesktop({ notificationCount = 0 }: { notification
                 onMouseDown={(e) => e.stopPropagation()}
               >
                 <p className="text-sm font-semibold text-tx-primary">
-                  {def?.name ?? t(pluginDetail.titleKey, { defaultValue: pluginDetail.titleDefault })}
+                  {def?.name ?? t(pluginDetail.titleKey)}
                 </p>
                 <p className="mt-1 text-xs leading-5 text-tx-secondary">{def?.description ?? ""}</p>
                 <p className="mt-2 text-[11px] text-tx-tertiary">
-                  {t("railCustom.version", { defaultValue: "版本" })} {def?.version ?? "—"}
+                  {t("railCustom.version")} {def?.version ?? "—"}
                 </p>
                 <div className="mt-3 flex justify-end gap-2">
                   <button
@@ -647,14 +644,14 @@ export default function NavRailDesktop({ notificationCount = 0 }: { notification
                     className="rounded-md border border-app-border px-2.5 py-1 text-xs text-tx-secondary hover:bg-app-hover"
                     onClick={() => setPluginDetail(null)}
                   >
-                    {t("railCustom.close", { defaultValue: "关闭" })}
+                    {t("railCustom.close")}
                   </button>
                   <button
                     type="button"
                     className="rounded-md bg-accent-primary px-2.5 py-1 text-xs font-medium text-white"
                     onClick={() => { setPluginDetail(null); navigate(pluginDetail.mode); }}
                   >
-                    {t("railCustom.openPlugin", { defaultValue: "进入插件" })}
+                    {t("railCustom.openPlugin")}
                   </button>
                 </div>
               </div>
@@ -672,7 +669,7 @@ export default function NavRailDesktop({ notificationCount = 0 }: { notification
           type="button"
           onClick={() => setPopupOpen((v) => !v)}
           aria-expanded={popupOpen}
-          title={t("sidebarNext.nav.account", { defaultValue: "账户菜单" })}
+          title={t("sidebarNext.nav.account")}
           className="flex h-11 w-full shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-[rgba(17,24,39,0.06)] dark:hover:bg-[rgba(255,255,255,0.07)]"
         >
           {me?.avatarUrl ? (
@@ -714,7 +711,7 @@ export default function NavRailDesktop({ notificationCount = 0 }: { notification
 
             <div className="my-1 border-t border-app-border" />
             <div className="px-2.5 pb-0.5 pt-2 text-[11px] font-medium text-tx-tertiary">
-              {t("sidebarNext.nav.accountSection", { defaultValue: "账号" })}
+              {t("sidebarNext.nav.accountSection")}
             </div>
             <button
               type="button"
@@ -723,7 +720,7 @@ export default function NavRailDesktop({ notificationCount = 0 }: { notification
               className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs text-tx-primary transition-colors hover:bg-app-hover"
             >
               <Bell size={14} className="shrink-0 text-tx-tertiary" />
-              {t("sidebarNext.nav.notifications", { defaultValue: "消息通知" })}
+              {t("sidebarNext.nav.notifications")}
               {notificationCount > 0 && (
                 <span className="ml-auto rounded-full bg-accent-danger px-1.5 py-0.5 text-[9px] leading-none text-white">
                   {notificationCount > 99 ? "99+" : notificationCount}
@@ -737,7 +734,7 @@ export default function NavRailDesktop({ notificationCount = 0 }: { notification
               className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs text-tx-primary transition-colors hover:bg-app-hover"
             >
               <UserRound size={14} className="shrink-0 text-tx-tertiary" />
-              {t("sidebarNext.nav.switchAccount", { defaultValue: "切换账号" })}
+              {t("sidebarNext.nav.switchAccount")}
             </button>
             <button
               type="button"
@@ -746,19 +743,19 @@ export default function NavRailDesktop({ notificationCount = 0 }: { notification
               className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs text-accent-danger transition-colors hover:bg-app-hover"
             >
               <LogIn size={14} className="shrink-0 rotate-180" />
-              {t("sidebarNext.nav.logout", { defaultValue: "登出" })}
+              {t("sidebarNext.nav.logout")}
             </button>
 
             <div className="my-1 border-t border-app-border" />
             <div className="px-2.5 pb-0.5 pt-2 text-[11px] font-medium text-tx-tertiary">
-              {t("sidebarNext.nav.appearance", { defaultValue: "外观" })}
+              {t("sidebarNext.nav.appearance")}
             </div>
             <div className="flex items-center justify-between gap-2 px-2.5 py-1">
-              <span className="text-xs text-tx-primary">{t("sidebarNext.nav.theme", { defaultValue: "主题" })}</span>
+              <span className="text-xs text-tx-primary">{t("sidebarNext.nav.theme")}</span>
               <div className="inline-flex shrink-0 gap-0.5 rounded-md bg-app-hover p-0.5">
                 {([
-                  ["light", t("sidebarNext.nav.themeLight", { defaultValue: "白天" })],
-                  ["dark", t("sidebarNext.nav.themeDark", { defaultValue: "黑夜" })],
+                  ["light", t("sidebarNext.nav.themeLight")],
+                  ["dark", t("sidebarNext.nav.themeDark")],
                 ] as Array<["light" | "dark", string]>).map(([value, label]) => (
                   <button
                     key={value}
@@ -775,11 +772,11 @@ export default function NavRailDesktop({ notificationCount = 0 }: { notification
               </div>
             </div>
             <div className="flex items-center justify-between gap-2 px-2.5 py-1">
-              <span className="text-xs text-tx-primary">{t("sidebarNext.nav.railStyle", { defaultValue: "导航栏样式" })}</span>
+              <span className="text-xs text-tx-primary">{t("sidebarNext.nav.railStyle")}</span>
               <div className="inline-flex shrink-0 gap-0.5 rounded-md bg-app-hover p-0.5">
                 {([
-                  ["icon", t("sidebarNext.nav.railIcon", { defaultValue: "纯图标" })],
-                  ["label", t("sidebarNext.nav.railLabel", { defaultValue: "图标+文字" })],
+                  ["icon", t("sidebarNext.nav.railIcon")],
+                  ["label", t("sidebarNext.nav.railLabel")],
                 ] as Array<[RailMode, string]>).map(([value, label]) => (
                   <button
                     key={value}
@@ -803,8 +800,8 @@ export default function NavRailDesktop({ notificationCount = 0 }: { notification
       <button
         type="button"
         onClick={openSettings}
-        aria-label={t("sidebarNext.nav.settings", { defaultValue: "设置" })}
-        title={showLabel ? undefined : t("sidebarNext.nav.settings", { defaultValue: "设置" })}
+        aria-label={t("sidebarNext.nav.settings")}
+        title={showLabel ? undefined : t("sidebarNext.nav.settings")}
         className={cn(
           "group relative mx-auto flex h-11 shrink-0 items-center justify-center rounded-md text-tx-secondary transition-colors",
           "hover:bg-[rgba(17,24,39,0.06)] hover:text-tx-primary dark:hover:bg-[rgba(255,255,255,0.07)]",
@@ -815,7 +812,7 @@ export default function NavRailDesktop({ notificationCount = 0 }: { notification
           <svg width={showLabel ? 19 : 21} height={showLabel ? 19 : 21} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 7h-9"/><path d="M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg>
           {showLabel && (
             <span className="max-w-full truncate text-[11px] leading-none text-tx-secondary">
-              {t("sidebarNext.nav.settings", { defaultValue: "设置" })}
+              {t("sidebarNext.nav.settings")}
             </span>
           )}
         </span>

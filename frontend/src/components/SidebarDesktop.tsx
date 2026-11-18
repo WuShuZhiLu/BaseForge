@@ -328,12 +328,12 @@ export default function SidebarDesktop() {
   const handleCreate = useCallback(async (parentId: string | null, kind: "folder" | "note" | "markdown" | "mindmap" | "sheet" | "plain" | "board") => {
     setCreateMenuState(null);
     try {
-      const titles: Record<string, string> = {
-        folder: "新建文件夹", note: "新建文档", markdown: "新建 Markdown",
-        mindmap: "新建思维导图", sheet: "新建表格", plain: "新建纯文本", board: "新建画板",
+      const titleKeys: Record<string, string> = {
+        folder: "sidebarShellUi.newFolder", note: "sidebarShellUi.newDocument", markdown: "sidebarShellUi.newMarkdown",
+        mindmap: "sidebarShellUi.newMindmap", sheet: "sidebarShellUi.newSheet", plain: "sidebarShellUi.newPlainText", board: "sidebarShellUi.newBoard",
       };
       // 根级新建的 folder 即知识库（新建菜单根级只有「新建知识库」一项），默认名不能是「新建文件夹」
-      const title = kind === "folder" && parentId === null ? "新建知识库" : titles[kind];
+      const title = kind === "folder" && parentId === null ? t("sidebarShellUi.newKnowledgeBase") : t(titleKeys[kind]);
       const created = await knowledgeTreeApi.create({ parentId, nodeType: kind, title });
       window.dispatchEvent(new CustomEvent("baseforge:knowledge-tree-changed"));
       if (parentId) setExpanded((cur) => new Set(cur).add(parentId));
@@ -343,7 +343,7 @@ export default function SidebarDesktop() {
     } catch (error) {
       console.error("[SidebarDesktop] create node failed:", error);
     }
-  }, []);
+  }, [t]);
 
   // 知识树「导入」：与 KnowledgeTreePanel 的导入 effect 同一套实现（文件选择器 + 入库 + 刷新）。
   // 此前桌面树这里被接成 onImport={() => setCreateMenuState(null)} 的空壳——点导入只关菜单，什么都不发生。
@@ -385,9 +385,9 @@ export default function SidebarDesktop() {
       actions.refreshNotes();
       actions.refreshNotebooks();
     } catch (error) {
-      toast.error((error as Error)?.message || "导入失败，请重试");
+      toast.error((error as Error)?.message || t("sidebarShellUi.importFailed"));
     }
-  }, [nodes, openNoteFromTab, actions, state.activeNote?.notebookId, state.selectedNotebookId, state.notebooks]);
+  }, [nodes, openNoteFromTab, actions, state.activeNote?.notebookId, state.selectedNotebookId, state.notebooks, t]);
 
   const spaceRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -1306,24 +1306,24 @@ export default function SidebarDesktop() {
       if (reference.parentId) setExpanded((cur) => new Set(cur).add(reference.parentId!));
       await reload();
       actions.refreshNotes();
-      toast.success("已复制，副本与原文档共用同一份内容");
+      toast.success(t("sidebarShellUi.copyNoteDone"));
     } catch (error) {
       console.error("[SidebarDesktop] copy note reference failed:", error);
-      toast.error(error instanceof Error ? error.message : "复制失败");
+      toast.error(error instanceof Error ? error.message : t("sidebarShellUi.copyFailed"));
     }
-  }, [actions, reload]);
+  }, [actions, reload, t]);
 
   /** 复制文件夹/知识库：整棵子树（子目录、文档、附件）深拷贝到同级。 */
   const duplicateFolderNode = useCallback(async (node: KnowledgeTreeNode) => {
     if (node.resourceType !== "notebook") return;
-    const toastId = toast.info(`正在复制“${node.title}”…`, 0);
+    const toastId = toast.info(t("sidebarShellUi.copyingFolder", { name: node.title }), 0);
     try {
       const result = await knowledgeTreeApi.duplicateFolder(node.id);
       toast.dismiss(toastId);
       const skipped = result.skippedNoteCount + result.skippedFileCount;
       toast.success(skipped > 0
-        ? `已复制为“${result.title}”，跳过 ${skipped} 项无法复制的内容`
-        : `已复制为“${result.title}”`);
+        ? t("sidebarShellUi.copiedWithSkipped", { title: result.title, count: skipped })
+        : t("sidebarShellUi.copiedAs", { title: result.title }));
       if (node.parentId) setExpanded((cur) => new Set(cur).add(node.parentId!));
       await reload();
       actions.refreshNotes();
@@ -1331,14 +1331,14 @@ export default function SidebarDesktop() {
     } catch (error) {
       toast.dismiss(toastId);
       console.error("[SidebarDesktop] duplicate folder failed:", error);
-      toast.error(error instanceof Error ? error.message : "复制文件夹失败");
+      toast.error(error instanceof Error ? error.message : t("sidebarShellUi.copyFolderFailed"));
     }
-  }, [actions, reload]);
+  }, [actions, reload, t]);
 
   /** 导出单篇文档：与知识库面板同一套格式。 */
   const exportNoteNode = useCallback(async (node: KnowledgeTreeNode, actionId: string) => {
     if (node.resourceType !== "note") return;
-    const toastId = toast.info(`正在导出“${node.title}”…`, 0);
+    const toastId = toast.info(t("sidebarShellUi.exporting", { name: node.title }), 0);
     try {
       if (actionId === "export_note_md" || actionId === "export_note_md_zip") {
         const ok = await exportSingleNote(node.resourceId, { forceZip: actionId === "export_note_md_zip" });
@@ -1362,23 +1362,23 @@ export default function SidebarDesktop() {
       } else if (actionId === "export_note_word") {
         const fresh = await api.getNote(node.resourceId);
         const { exportNoteAsDocx, downloadDocxBlob } = await import("@/lib/wordNoteService");
-        const blob = await exportNoteAsDocx(fresh.content || "", fresh.title || "未命名笔记");
-        await downloadDocxBlob(blob, fresh.title || "未命名笔记");
+        const blob = await exportNoteAsDocx(fresh.content || "", fresh.title || t("sidebarShellUi.untitledNote"));
+        await downloadDocxBlob(blob, fresh.title || t("sidebarShellUi.untitledNote"));
       }
       toast.dismiss(toastId);
-      toast.success("导出完成");
+      toast.success(t("sidebarShellUi.exportDone"));
     } catch (error) {
       toast.dismiss(toastId);
       console.error("[SidebarDesktop] export note failed:", error);
-      toast.error(error instanceof Error ? error.message : "导出失败");
+      toast.error(error instanceof Error ? error.message : t("sidebarShellUi.exportFailed"));
     }
-  }, []);
+  }, [t]);
 
   /** 导出目录（含子目录）：与文档一致，可选 Markdown / PDF / PNG / JPG / Word。 */
   const exportFolderNode = useCallback(async (node: KnowledgeTreeNode, format: NotebookExportFormat) => {
     if (node.resourceType !== "notebook") return;
     const { ids, names } = descendantNotebookResources(node, nodes);
-    let toastId = toast.info(`正在导出“${node.title}”…`, 0);
+    let toastId = toast.info(t("sidebarShellUi.exporting", { name: node.title }), 0);
     try {
       const ok = await exportNotebookAsFormat({
         notebookId: node.resourceId,
@@ -1393,16 +1393,16 @@ export default function SidebarDesktop() {
       });
       toast.dismiss(toastId);
       if (ok) {
-        toast.success("导出完成");
+        toast.success(t("sidebarShellUi.exportDone"));
       } else {
-        toast.error("导出失败");
+        toast.error(t("sidebarShellUi.exportFailed"));
       }
     } catch (error) {
       toast.dismiss(toastId);
       console.error("[SidebarDesktop] export folder failed:", error);
-      toast.error(error instanceof Error ? error.message : "导出失败");
+      toast.error(error instanceof Error ? error.message : t("sidebarShellUi.exportFailed"));
     }
-  }, [nodes]);
+  }, [nodes, t]);
 
   // 选中节点的键盘快捷键：F2 重命名 / Delete 删除（与行菜单右侧提示一致）。
   // 必须放在 deleteNode 声明之后——依赖数组在渲染期求值，提前引用即 TDZ。
@@ -1426,11 +1426,11 @@ export default function SidebarDesktop() {
       event.preventDefault();
       void (async () => {
         const ok = await confirm({
-          title: `删除「${node.title}」`,
+          title: t("sidebarShellUi.deleteTitle", { name: node.title }),
           description: node.nodeType === "folder"
-            ? "该文件夹（知识库）下的子文件夹与文档会一起删除。"
-            : "删除后可在回收站恢复。",
-          confirmText: "删除",
+            ? t("sidebarShellUi.deleteFolderDesc")
+            : t("sidebarShellUi.deleteNoteDesc"),
+          confirmText: t("sidebarShellUi.delete"),
           danger: true,
         });
         if (ok) await deleteNode(node.id);
@@ -1438,7 +1438,7 @@ export default function SidebarDesktop() {
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [selectedNodeIds, nodes, deleteNode]);
+  }, [selectedNodeIds, nodes, deleteNode, t]);
 
   const deleteTag = useCallback(async (tagId: string) => {
     try {
@@ -1616,7 +1616,7 @@ export default function SidebarDesktop() {
             aria-expanded={!collapsedSections.has("tags")}
           >
             <ChevronDown size={12} className={cn("shrink-0 transition-transform", collapsedSections.has("tags") && "-rotate-90")} />
-            <span className="shrink-0">{t("sidebarNext.tags", { defaultValue: "标签" })}</span>
+            <span className="shrink-0">{t("sidebarNext.tags")}</span>
           </button>
           {!collapsedSections.has("tags") && (
             <>
@@ -1626,7 +1626,7 @@ export default function SidebarDesktop() {
                   const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
                   setTagsMoreOpen({ x: rect.left, y: rect.bottom + 4 });
                 }}
-                title={t("sidebarNext.more", { defaultValue: "更多操作" })}
+                title={t("sidebarNext.more")}
                 className="flex h-[22px] w-[22px] items-center justify-center rounded text-tx-tertiary hover:bg-app-active hover:text-tx-primary"
               >
                 <Ellipsis size={15} strokeWidth={2} />
@@ -1656,7 +1656,7 @@ export default function SidebarDesktop() {
     editors: (
       <section key="editors" className="shrink-0" data-next-section="editors">
         <SectionHeader
-          title={t("sidebarNext.openEditors", { defaultValue: "打开的编辑器" })}
+          title={t("sidebarNext.openEditors")}
           count={openTabs.length}
           collapsed={collapsedSections.has("editors")}
           dragging={reorderActive === "editors"}
@@ -1664,7 +1664,7 @@ export default function SidebarDesktop() {
           onDragStart={onSectionDragStart("editors")}
           onDragEnd={onSectionDragEnd}
           actions={openTabs.length > 0
-            ? <CloseAllTabsButton onCloseAll={() => actions.clearNoteTabs()} title={t("sidebarNext.closeAll", { defaultValue: "全部关闭" })} />
+            ? <CloseAllTabsButton onCloseAll={() => actions.clearNoteTabs()} title={t("sidebarNext.closeAll")} />
             : undefined}
         />
         {!collapsedSections.has("editors") && (
@@ -1687,7 +1687,7 @@ export default function SidebarDesktop() {
     star: (
       <section key="star" className="shrink-0" data-next-section="star">
         <SectionHeader
-          title="收藏"
+          title={t("sidebarShellUi.favorites")}
           count={starTotal}
           collapsed={collapsedSections.has("star")}
           dragging={reorderActive === "star"}
@@ -1740,7 +1740,7 @@ export default function SidebarDesktop() {
             type="button"
             onClick={() => setSpaceOpen((v) => !v)}
             aria-expanded={spaceOpen}
-            title={t("sidebarNext.switchSpace", { defaultValue: "切换空间" })}
+            title={t("sidebarNext.switchSpace")}
             className="flex h-8 max-w-[104px] items-center gap-1.5 rounded-md px-1.5 text-xs font-medium text-tx-primary transition-colors hover:bg-app-hover"
           >
             {activeWorkspace?.avatarUrl ? (
@@ -1755,8 +1755,8 @@ export default function SidebarDesktop() {
             )}
             <span className="min-w-0 truncate">
               {currentWs && currentWs !== "personal"
-                ? workspaces.find((w) => w.id === currentWs)?.name ?? "团队空间"
-                : "个人空间"}
+                ? workspaces.find((w) => w.id === currentWs)?.name ?? t("sidebarShellUi.teamSpace")
+                : t("sidebarShellUi.personalSpace")}
             </span>
             <ChevronDown
               size={11}
@@ -1772,7 +1772,7 @@ export default function SidebarDesktop() {
                 className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs hover:bg-app-hover"
               >
                 <Home size={13} className="shrink-0 text-tx-tertiary" />
-                <span className="flex-1">个人空间</span>
+                <span className="flex-1">{t("sidebarShellUi.personalSpace")}</span>
                 {(!currentWs || currentWs === "personal") && <Check size={12} className="text-accent-primary" />}
               </button>
               {workspaces.filter((w) => w.id !== "personal").map((w) => (
@@ -1802,7 +1802,7 @@ export default function SidebarDesktop() {
                 className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs hover:bg-app-hover"
               >
                 <Plus size={13} className="shrink-0 text-tx-tertiary" />
-                <span className="flex-1">创建空间</span>
+                <span className="flex-1">{t("sidebarShellUi.createSpace")}</span>
               </button>
               {canManageActiveWorkspace && (
                 <button
@@ -1811,7 +1811,7 @@ export default function SidebarDesktop() {
                   className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs hover:bg-app-hover"
                 >
                   <Users size={13} className="shrink-0 text-tx-tertiary" />
-                  <span className="flex-1">空间管理</span>
+                  <span className="flex-1">{t("sidebarShellUi.manageSpace")}</span>
                 </button>
               )}
               <button
@@ -1820,7 +1820,7 @@ export default function SidebarDesktop() {
                 className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs hover:bg-app-hover"
               >
                 <Plus size={13} className="shrink-0 text-tx-tertiary" />
-                <span className="flex-1">加入空间</span>
+                <span className="flex-1">{t("sidebarShellUi.joinSpace")}</span>
               </button>
             </div>
           )}
@@ -1850,9 +1850,9 @@ export default function SidebarDesktop() {
               }
             }}
             placeholder={focusRoot
-              ? t("sidebarNext.searchInKb", { defaultValue: `在「${focusRoot.title}」内搜索` })
-              : t("sidebarNext.searchPlaceholder", { defaultValue: "搜索" })}
-            aria-label={t("sidebarNext.searchLabel", { defaultValue: "搜索知识库" })}
+              ? t("sidebarShellUi.searchInKbNamed", { name: focusRoot.title })
+              : t("sidebarNext.searchPlaceholder")}
+            aria-label={t("sidebarNext.searchLabel")}
             className="no-focus-ring min-w-0 flex-1 bg-transparent text-xs text-tx-primary outline-none placeholder:text-tx-tertiary"
           />
         </div>
@@ -1994,7 +1994,7 @@ export default function SidebarDesktop() {
           <div>
             <div className="flex h-12 shrink-0 items-center gap-1.5 border-b border-app-border pl-3 pr-2 text-xs">
               <span className="flex h-4 w-4 shrink-0 items-center justify-center text-tx-tertiary"><KanbanSquare size={13} /></span>
-              <span className="min-w-0 truncate text-[12px] font-medium text-tx-primary">项目管理</span>
+              <span className="min-w-0 truncate text-[12px] font-medium text-tx-primary">{t("sidebarShellUi.projectManagement")}</span>
             </div>
             <ProjectsSidePanel />
           </div>
@@ -2005,7 +2005,7 @@ export default function SidebarDesktop() {
           <div>
             <div className="flex h-12 shrink-0 items-center gap-1.5 border-b border-app-border pl-3 pr-2 text-xs">
               <span className="flex h-4 w-4 shrink-0 items-center justify-center text-tx-tertiary"><Link2 size={13} /></span>
-              <span className="min-w-0 truncate text-[12px] font-medium text-tx-primary">分享中心</span>
+              <span className="min-w-0 truncate text-[12px] font-medium text-tx-primary">{t("sidebarNext.nav.shares")}</span>
             </div>
             <SharesSidePanel />
           </div>
@@ -2042,7 +2042,7 @@ export default function SidebarDesktop() {
         >
           <div className="w-full max-w-lg max-h-[82vh] overflow-y-auto rounded-xl border border-app-border bg-app-elevated p-5 shadow-2xl">
             <div className="mb-3 flex items-center justify-between gap-3">
-              <span className="text-sm font-medium text-tx-primary">从 Yuque 导入</span>
+              <span className="text-sm font-medium text-tx-primary">{t("treeUi.importFromYuque")}</span>
               <button
                 type="button"
                 onClick={() => setYuqueImportNotebookId(null)}

@@ -51,7 +51,6 @@ export interface ViewRailDefinition {
   /** 组内默认顺序（用户自定义顺序优先，缺失项按此顺序追加在末尾） */
   order: number;
   titleKey: string;
-  titleDefault: string;
   icon: (size: number) => ReactNode;
   /** 插件徽章的门控：内置插件启停 + 工作区 feature flag 双条件 */
   featureGate?: { pluginId: BuiltinPluginId; workspaceFeature: "tasks" | "notes" };
@@ -86,7 +85,6 @@ export const VIEW_REGISTRY: Record<ViewMode, ViewDefinition> = {
       group: "core",
       order: 0,
       titleKey: "sidebarNext.nav.kb",
-      titleDefault: "知识库",
       icon: (size) => <Layers size={size} strokeWidth={2} />,
     },
   },
@@ -108,7 +106,6 @@ export const VIEW_REGISTRY: Record<ViewMode, ViewDefinition> = {
       group: "core",
       order: 1,
       titleKey: "sidebarNext.nav.trash",
-      titleDefault: "回收站",
       icon: (size) => <Trash2 size={size} strokeWidth={2} />,
     },
   },
@@ -137,7 +134,6 @@ export const VIEW_REGISTRY: Record<ViewMode, ViewDefinition> = {
       group: "plugin",
       order: 1,
       titleKey: "sidebarNext.nav.tasks",
-      titleDefault: "待办事项",
       icon: (size) => <ListTodo size={size} strokeWidth={2} />,
       featureGate: { pluginId: "tasks", workspaceFeature: "tasks" },
     },
@@ -166,7 +162,6 @@ export const VIEW_REGISTRY: Record<ViewMode, ViewDefinition> = {
       group: "core",
       order: 2,
       titleKey: "sidebarNext.nav.files",
-      titleDefault: "文件",
       icon: (size) => <FolderOpen size={size} strokeWidth={2} />,
     },
   },
@@ -180,7 +175,6 @@ export const VIEW_REGISTRY: Record<ViewMode, ViewDefinition> = {
       group: "core",
       order: 3,
       titleKey: "sidebarNext.nav.shares",
-      titleDefault: "分享中心",
       icon: (size) => <Link2 size={size} strokeWidth={2} />,
     },
   },
@@ -203,7 +197,6 @@ export const VIEW_REGISTRY: Record<ViewMode, ViewDefinition> = {
       group: "plugin",
       order: 2,
       titleKey: "sidebarNext.nav.projects",
-      titleDefault: "项目管理",
       icon: (size) => <ClipboardList size={size} strokeWidth={2} />,
       featureGate: { pluginId: "pm", workspaceFeature: "notes" },
     },
@@ -218,7 +211,6 @@ export const VIEW_REGISTRY: Record<ViewMode, ViewDefinition> = {
       group: "plugin-head",
       order: 0,
       titleKey: "sidebarNext.nav.plugins",
-      titleDefault: "插件",
       icon: (size) => (
         <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <rect x="4" y="4" width="7" height="7" rx="1.5" />
