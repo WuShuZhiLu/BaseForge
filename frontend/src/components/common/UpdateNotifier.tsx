@@ -39,6 +39,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Trans, useTranslation } from "react-i18next";
 import { api } from "@/lib/api";
 import { PROJECT_LATEST_RELEASE_URL } from "@/lib/projectLinks";
 import { RefreshCw, X, AlertTriangle, ExternalLink } from "lucide-react";
@@ -157,6 +158,7 @@ function isAndroidNative(): boolean {
 }
 
 export default function UpdateNotifier() {
+  const { t } = useTranslation();
   const [serverInfo, setServerInfo] = useState<{
     appVersion: string;
     frontendBuildId?: string;
@@ -200,7 +202,8 @@ export default function UpdateNotifier() {
   // 用 useMemo 保证 serverInfo / dismissed 变化时 O(1) 重算，避免渲染里写大量三元。
   const state = useMemo((): {
     kind: "none" | "soft" | "hard-android";
-    serverDisplay: string; // 横幅里显示用的"目标版本"字符串
+    // 横幅里显示用的"目标版本"字符串
+    serverDisplay: string;
   } => {
     if (!serverInfo) return { kind: "none", serverDisplay: "" };
 
@@ -333,13 +336,18 @@ export default function UpdateNotifier() {
               <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400" />
             </div>
             <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
-              需要更新应用
+              {t("updateNotice.hardTitle")}
             </h2>
           </div>
           <p className="text-sm text-zinc-600 dark:text-zinc-300 leading-relaxed">
-            当前版本 <span className="font-mono">v{CLIENT_VERSION}</span> 已不兼容服务端
-            （需 <span className="font-mono">v{state.serverDisplay}</span> 或更高）。请
-            下载并安装新版本 APK 后继续使用。
+            <Trans
+              i18nKey="updateNotice.hardBody"
+              values={{ current: CLIENT_VERSION, required: state.serverDisplay }}
+              components={{
+                version: <span className="font-mono" />,
+                required: <span className="font-mono" />,
+              }}
+            />
           </p>
           <button
             type="button"
@@ -347,10 +355,10 @@ export default function UpdateNotifier() {
             className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-accent-primary text-white text-sm font-medium hover:opacity-90 active:opacity-80 transition-opacity"
           >
             <ExternalLink className="w-4 h-4" />
-            前往下载页
+            {t("updateNotice.hardDownload")}
           </button>
           <p className="text-xs text-zinc-400 dark:text-zinc-500 text-center">
-            GitHub Releases · 请选择最新的 Android APK 资源
+            {t("updateNotice.hardHint")}
           </p>
         </div>
       </div>
@@ -366,20 +374,26 @@ export default function UpdateNotifier() {
       <div className="pointer-events-auto max-w-md w-[min(92vw,28rem)] mx-auto flex items-center gap-2 px-3 py-2 rounded-lg bg-blue-600/95 text-white text-sm shadow-lg backdrop-blur-sm">
         <RefreshCw className="w-4 h-4 flex-shrink-0" />
         <span className="flex-1 min-w-0 truncate">
-          有新版本 <span className="font-mono font-semibold">v{state.serverDisplay}</span>
-          ，当前 <span className="font-mono opacity-80">v{CLIENT_VERSION}</span>
+          <Trans
+            i18nKey="updateNotice.softBanner"
+            values={{ version: state.serverDisplay, current: CLIENT_VERSION }}
+            components={{
+              version: <span className="font-mono font-semibold" />,
+              current: <span className="font-mono opacity-80" />,
+            }}
+          />
         </span>
         <button
           onClick={handleReload}
           className="flex-shrink-0 px-2.5 py-1 rounded-md bg-white/20 hover:bg-white/30 transition-colors text-xs font-medium"
         >
-          刷新
+          {t("updateNotice.refresh")}
         </button>
         <button
           onClick={handleDismiss}
           className="flex-shrink-0 p-1 rounded-md hover:bg-white/20 transition-colors"
-          aria-label="稍后再说"
-          title="稍后再说"
+          aria-label={t("updateNotice.dismiss")}
+          title={t("updateNotice.dismiss")}
         >
           <X className="w-3.5 h-3.5" />
         </button>

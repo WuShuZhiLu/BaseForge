@@ -225,6 +225,13 @@ describe("release i18n coverage", () => {
       "components/BackupWebDavBridge.tsx",
       "components/ShareModal.tsx",
       "components/CodeBlockView.tsx",
+      // 批次 II 已清完（分享页 / 2FA / 更新提示）
+      "components/SharedNoteView.tsx",
+      "components/PublicNotebookView.tsx",
+      "components/TwoFactorLoginChallengeCenter.tsx",
+      "components/common/UpdateNotifier.tsx",
+      "components/NotebookShareDialog.tsx",
+      "components/ShareManagementPage.tsx",
     ];
 
     // 已清完的整个目录：批次 II/IV/V 每清完一个目录就加一行，覆盖范围即可被机械证明。
@@ -266,7 +273,12 @@ describe("release i18n coverage", () => {
       const source = readFileSync(join(process.cwd(), "src", path), "utf8");
       const withoutComments = source
         .replace(/\/\*[\s\S]*?\*\//g, "")
-        .replace(/^\s*\/\/.*$/gm, "");
+        .replace(/^\s*\/\/.*$/gm, "")
+        // 开发者日志不是 UI：console.* 的参数按 C 类放过（否则每清完一个文件，
+        // 都会因为一行 console.error("…失败") 卡在护栏外，逼人删日志或翻成英文）
+        .split("\n")
+        .filter((line) => !/^\s*console\./.test(line))
+        .join("\n");
       expect(withoutComments.match(/[\u3400-\u9fff]/u), path).toBeNull();
     }
   });

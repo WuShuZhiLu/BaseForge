@@ -3474,5 +3474,631 @@
     "SERVER_ERROR": "服务器出错了，请稍后重试",
     "INTERNAL": "服务器内部错误",
     "NETWORK_ERROR": "网络连接失败，请检查网络"
+  },
+  "sharePublic": {
+    "loadingContent": "加载分享内容…",
+    "loadFailed": "加载失败",
+    "errorTitle": "无法访问",
+    "backHome": "返回首页",
+    "passwordRequired": "需要密码访问",
+    "sharedByPrefix": "由 ",
+    "sharedBySuffix": " 分享的笔记",
+    "noteTitleQuoted": "「{{title}}」",
+    "passwordPlaceholder": "输入访问密码",
+    "verifying": "验证中…",
+    "confirmAccess": "确认访问",
+    "verifyFailed": "验证失败",
+    "untitledNote": "无标题笔记",
+    "updatedAt": "更新于 {{date}}",
+    "newVersionRefresh": "有新版本，点击刷新",
+    "outline": "大纲",
+    "collapse": "收起",
+    "collapseOutline": "收起大纲",
+    "expandOutline": "展开大纲",
+    "closeOutline": "关闭大纲",
+    "author": "作者",
+    "authorBadge": "{{name}}（作者）",
+    "youAreAuthor": "你是这条笔记的作者",
+    "editNickname": "点击可修改昵称",
+    "startEditing": "开始编辑",
+    "nicknameTitle": "请填写昵称",
+    "nicknameDescription": "在开始编辑之前，请留下一个昵称，方便笔记作者知道是谁做的改动。",
+    "nicknamePlaceholder": "例如：张三",
+    "nicknameRequired": "请输入昵称",
+    "nicknameTooLong": "昵称过长，最多 32 个字符",
+    "nicknameStoredNote": "昵称会保存在本机浏览器中，下次访问自动填入。",
+    "cancel": "取消",
+    "saving": "保存中",
+    "saved": "已保存",
+    "saveFailedShort": "保存失败",
+    "ready": "已就绪",
+    "saveFailed": "保存失败",
+    "noteLocked": "笔记已被所有者锁定，无法继续编辑",
+    "noteLockedNoEdit": "笔记已被所有者锁定，暂不可编辑",
+    "versionConflict": "内容已被其他人更新，请点击顶部「刷新」后再编辑",
+    "guestNameRequired": "请先填写访客昵称",
+    "loginRequiredEditing": "此分享需登录后才能编辑，正在跳转登录页…",
+    "permView": "仅查看",
+    "permEdit": "可编辑",
+    "permEditAuth": "可编辑（需登录）",
+    "permComment": "可评论",
+    "permEditAfterLogin": "登录后可编辑",
+    "permReadOnly": "只读",
+    "comments": "评论",
+    "commentsWithCount": "评论 ({{n}})",
+    "noComments": "暂无评论，来说点什么吧",
+    "anonymous": "匿名",
+    "commentPlaceholder": "输入评论…",
+    "commentFailed": "评论失败",
+    "yourNickname": "你的昵称",
+    "writeComment": "写下评论…",
+    "pageOutline": "本页大纲",
+    "noHeadings": "当前文档没有标题层级",
+    "dedicatedReadOnlyView": "当前资源使用专属只读视图",
+    "untitledHeading": "未命名标题",
+    "untitledContent": "无标题内容",
+    "openInNewTab": "在新标签页打开",
+    "copy": "复制",
+    "copyCode": "复制代码",
+    "jumpBack": "跳回",
+    "renderingDiagram": "渲染流程图…",
+    "mermaidSyntaxError": "Mermaid 语法错误",
+    "latexError": "LaTeX 错误",
+    "labelEmail": "邮箱",
+    "labelPhone": "电话",
+    "labelNumber": "号码",
+    "copiedContact": "已复制{{label}}：{{value}}",
+    "contactWithValue": "{{label}}：{{value}}",
+    "sharedViaBaseForge": "通过 BaseForge 分享",
+    "publicSpace": "公共空间",
+    "publicSpaceSubtitle": "无需登录即可浏览明确发布的知识库",
+    "publicSpaceLoadFailed": "公共空间加载失败",
+    "backToWorkspace": "返回工作台",
+    "loadingPublicSpace": "正在加载公共空间",
+    "noPublicNotebooks": "暂时没有公开知识库",
+    "noPublicNotebooksHint": "只有管理员明确发布的目录才会显示在这里。",
+    "publicBadge": "公开发布",
+    "notebookBy": "由 {{name}} 发布 · 多类型知识内容",
+    "publicNotebookUnavailable": "公共知识库不可用",
+    "contentLoadFailed": "内容加载失败",
+    "joinedEditable": "已加入，可在工作台编辑",
+    "joined": "已加入到共享笔记本",
+    "joinFailed": "加入失败",
+    "loadingNotebook": "正在加载知识库",
+    "cannotAccessNotebook": "无法访问公共知识库",
+    "publicationGone": "发布不存在或已被撤销",
+    "backToPublicSpace": "返回公共空间",
+    "accessCredential": "访问凭证",
+    "enterSecretHint": "请输入{{label}}后浏览目录和正文",
+    "enterAccessCode": "输入访问码",
+    "enterAccessPassword": "输入访问密码",
+    "verifyAndEnter": "验证并进入",
+    "ownerPublicNotebook": "{{name}} 的公共知识库",
+    "searchPlaceholder": "搜索笔记、脑图和表格",
+    "joinAndEdit": "登录并加入编辑",
+    "joinSharedNotebook": "加入共享笔记本",
+    "join": "加入",
+    "loadingResource": "正在加载内容",
+    "noPublicContent": "这个目录暂时没有可公开浏览的内容",
+    "published": "已发布",
+    "attachmentDownloadDisabled": "未开放附件下载",
+    "resourceMindmap": "思维导图",
+    "resourceSheet": "轻量表格",
+    "resourceDoc": "文档"
+  },
+  "shareManage": {
+    "action": {
+      "copy": "复制",
+      "cancel": "取消",
+      "save": "保存",
+      "add": "添加",
+      "adding": "添加中...",
+      "remove": "移除",
+      "retry": "重试",
+      "refresh": "刷新"
+    },
+    "toast": {
+      "linkCopied": "链接已复制",
+      "shareLinkCopied": "分享链接已复制",
+      "copyFailed": "复制失败",
+      "copyFailedManual": "复制失败，请手动复制",
+      "loadPermissionsFailed": "加载权限设置失败",
+      "linkAccessRequired": "请先在分享范围中开启链接访问",
+      "memberAdded": "协作者已添加",
+      "memberAddFailed": "添加协作者失败",
+      "memberRoleUpdated": "协作者权限已更新",
+      "permissionUpdateFailed": "权限更新失败",
+      "memberRemoved": "协作者已移除",
+      "memberRemoveFailed": "移除协作者失败",
+      "membersRoleUpdated": "已更新 {{count}} 位协作者",
+      "batchUpdateFailed": "批量更新失败",
+      "membersRemoved": "已批量移除协作者",
+      "batchRemoveFailed": "批量移除失败",
+      "ownershipTransferred": "已将所有权转交给 {{name}}",
+      "ownershipDetached": "该目录已提升为新所有者个人空间的根节点",
+      "ownershipTransferFailed": "转交所有者失败",
+      "maxUsesInvalid": "最大加入人数必须是正整数",
+      "inviteSaved": "邀请设置已保存",
+      "inviteEnabled": "邀请链接已开启",
+      "inviteSaveFailed": "邀请链接保存失败",
+      "inviteRotated": "已生成新邀请链接",
+      "inviteUsesReset": "加入人数统计已清零",
+      "inviteClosed": "邀请链接已关闭",
+      "credentialRequired": "请设置访问凭证",
+      "publicationSaved": "公开访问设置已保存",
+      "publicationSaveFailed": "公开访问设置保存失败",
+      "publicationClosed": "公开访问已关闭",
+      "privateOnly": "已改为仅协作者可访问",
+      "scopeUpdateFailed": "分享范围更新失败",
+      "commentsLoadFailed": "评论加载失败",
+      "overrideAdded": "独立权限已添加",
+      "overrideAddFailed": "权限添加失败"
+    },
+    "status": {
+      "active": "生效中",
+      "disabled": "已停用",
+      "expired": "已过期",
+      "exhausted": "次数耗尽",
+      "orphan": "原对象已失效"
+    },
+    "group": {
+      "all": "全部分享",
+      "active": "生效中",
+      "attention": "需要处理",
+      "disabled": "已停用"
+    },
+    "kind": {
+      "note": "笔记",
+      "file": "文件",
+      "notebook": "目录"
+    },
+    "risk": {
+      "open_ended": "无密码且永久",
+      "orphan": "原对象已删",
+      "unused": "从未被访问",
+      "bare": "附件裸直链"
+    },
+    "access": {
+      "link": "知道链接的人",
+      "password": "知道链接并输入密码的人",
+      "code": "持有访问码的人",
+      "public": "公开可浏览",
+      "members": "登录后持链接加入"
+    },
+    "permission": {
+      "view": "仅查看",
+      "comment": "可评论",
+      "edit": "访客可编辑",
+      "edit_auth": "登录后可编辑",
+      "download": "可下载",
+      "preview": "仅预览",
+      "member_viewer": "只读协作",
+      "member_editor": "可编辑协作"
+    },
+    "sort": {
+      "lastSeenAt": "最近访问",
+      "updatedAt": "最近更新",
+      "createdAt": "创建时间",
+      "expiresAt": "到期时间",
+      "viewCount": "访问次数",
+      "title": "标题"
+    },
+    "memberRole": {
+      "viewer": "可查看",
+      "editor": "可编辑"
+    },
+    "views": {
+      "count": "{{count}} 次",
+      "countOf": "{{count}} / {{max}}"
+    },
+    "expiry": {
+      "permanent": "永久",
+      "expired": "已过期",
+      "expiredDays": "已过期 {{days}} 天",
+      "today": "今天到期",
+      "inDays": "{{days}} 天后到期"
+    },
+    "userAgent": {
+      "unknown": "未知设备"
+    },
+    "originRisk": {
+      "verify": "公开分享地址尚未验证，建议使用无痕窗口或未登录设备测试。",
+      "localhost": "当前分享地址为 localhost，仅本机可访问。",
+      "private-network": "当前分享地址可能仅限局域网或 VPN 内访问，外部访客可能无法打开。",
+      "protected-gateway": "当前分享地址可能经过登录网关，未登录访客可能无法打开。"
+    },
+    "channel": {
+      "bare": "裸直链"
+    },
+    "confirm": {
+      "removeMember": {
+        "title": "移除 {{name}}？",
+        "description": "该协作者会立即失去当前目录及全部子目录的访问权限。"
+      },
+      "removeMembers": {
+        "title": "移除 {{count}} 位协作者？",
+        "description": "这些用户会立即失去当前目录及全部子目录的访问权限。"
+      },
+      "rotateInvite": {
+        "title": "更换邀请链接？",
+        "description": "旧链接会立即失效，已加入的协作者不受影响。"
+      },
+      "revokeInvite": {
+        "title": "关闭邀请链接？",
+        "description": "仅通过该链接加入的成员会被移除，直接添加的协作者不受影响。"
+      },
+      "revokePublication": {
+        "title": "关闭公开访问？",
+        "description": "公开链接、附件签名和通过公开发布加入的成员会立即失效。"
+      },
+      "privateScope": {
+        "title": "改为仅协作者可访问？",
+        "description": "邀请链接和公开链接都会关闭，仅保留当前协作者。"
+      },
+      "deleteComment": {
+        "title": "删除评论？",
+        "description": "该操作不可恢复。"
+      },
+      "batchDisable": {
+        "title": "停用选中的 {{count}} 项分享？",
+        "description": "访客将立即无法访问，分享记录保留，可随时重新启用（部分通道不支持）。"
+      },
+      "batchDelete": {
+        "title": "删除选中的 {{count}} 项分享？",
+        "description": "链接立即失效且不可恢复。目录邀请链接会同时移除经它加入的协作者。"
+      },
+      "disableShare": {
+        "title": "停用分享链接？",
+        "description": "访客将立即无法访问。目录邀请链接还会移除经它加入的协作者。"
+      },
+      "deleteShare": {
+        "title": "删除分享链接？",
+        "description": "链接立即失效且不可恢复，此操作不可撤销。"
+      },
+      "rotateLink": {
+        "title": "轮换分享链接？",
+        "description": "旧链接和已签发的密码访问令牌会立即失效，访问次数同时清零。"
+      }
+    },
+    "dialog": {
+      "title": {
+        "overview": "权限管理",
+        "scope": "分享范围",
+        "permissions": "权限配置"
+      },
+      "back": "返回",
+      "close": "关闭",
+      "subtitleSuffix": "权限包含全部子目录",
+      "loading": "正在加载权限信息...",
+      "sectionShareScope": "分享范围",
+      "copyLink": "复制链接",
+      "scopeTitle": {
+        "public": "通过公开链接访问",
+        "invite": "登录后持链接加入",
+        "private": "仅文档协作者可访问"
+      },
+      "scopeDesc": {
+        "publicEdit": "公开权限：登录后可编辑",
+        "publicComment": "公开权限：可评论",
+        "publicView": "公开权限：仅查看",
+        "inviteEdit": "新成员加入后可编辑",
+        "inviteView": "新成员加入后仅查看",
+        "private": "未被添加的用户无法访问此目录"
+      },
+      "memberSource": {
+        "invite": "通过邀请链接加入",
+        "publication": "通过公开发布加入",
+        "direct": "直接添加"
+      },
+      "memberDisabled": {
+        "alreadyCollaborator": "已是协作者",
+        "self": "你自己",
+        "hasOverride": "已设置独立权限"
+      },
+      "allCollaborators": "所有协作者",
+      "addCollaborator": "添加协作者",
+      "searchUserPlaceholder": "搜索用户名、显示名或邮箱",
+      "selectAllCollaboratorsAria": "全选协作者",
+      "selectAll": "全选",
+      "searchCollaboratorPlaceholder": "搜索协作者",
+      "selectedMembers": "已选择 {{count}} 人",
+      "setViewer": "设为可查看",
+      "setEditor": "设为可编辑",
+      "owner": {
+        "label": "所有者",
+        "lockedAria": "所有者不可选择",
+        "me": "我自己",
+        "badge": "所有者",
+        "desc": "拥有全部权限，可管理协作者与分享范围",
+        "transfer": "转交所有者",
+        "canManage": "可管理"
+      },
+      "collaborators": {
+        "label": "协作者",
+        "emptyNone": "暂时没有其他协作者",
+        "emptyNoMatch": "没有匹配的协作者"
+      },
+      "selectMemberAria": "选择 {{name}}",
+      "removeCollaborator": "移除协作者",
+      "permissionEntry": "权限配置",
+      "permissionEntryDesc": "设置目录继承、用户覆盖、下载与二次分享权限",
+      "privateCard": {
+        "title": "仅协作者可访问",
+        "desc": "只有协作者列表中的用户可以打开，安全性最高。",
+        "useThis": "设为当前范围"
+      },
+      "invite": {
+        "title": "登录后持链接加入",
+        "desc": "适合团队内部快速加入，加入后会出现在协作者列表。",
+        "role": "加入权限",
+        "maxUses": "最大加入人数",
+        "maxUsesPlaceholder": "不限",
+        "expires": "有效期",
+        "used": "已加入 {{used}} 人",
+        "usedWithMax": "已加入 {{used}} / {{max}} 人",
+        "reset": "清零",
+        "rotate": "换链接",
+        "close": "关闭",
+        "saveExisting": "保存邀请设置",
+        "enable": "开启邀请链接"
+      },
+      "publish": {
+        "title": "通过公开链接访问",
+        "desc": "适合对外发布，可设置访问凭证和细粒度能力。",
+        "accessMode": "访问方式",
+        "accessAnyone": "任何人可访问",
+        "accessLink": "持链接访问",
+        "accessCode": "访问码",
+        "accessPassword": "密码保护",
+        "basePermission": "基础权限",
+        "permRead": "可查看",
+        "permComment": "可查看、评论",
+        "permWrite": "登录后可编辑",
+        "secretCode": "访问码",
+        "secretPassword": "密码",
+        "secretKeepPlaceholder": "留空保持原凭证",
+        "secretSetPlaceholder": "设置访问凭证",
+        "expires": "有效期",
+        "allowDownload": "允许附件下载",
+        "allowComment": "允许游客评论",
+        "allowEdit": "登录后加入编辑",
+        "allowReshare": "允许二次分享",
+        "revoke": "关闭公开访问",
+        "saveExisting": "保存公开设置",
+        "enable": "开启公开访问"
+      },
+      "comments": {
+        "title": "公开评论管理",
+        "empty": "点击刷新加载公开评论",
+        "resolve": "标记解决",
+        "unresolve": "取消解决",
+        "hide": "隐藏",
+        "restore": "恢复显示"
+      },
+      "inherit": {
+        "title": "目录级权限继承",
+        "base": "最近的显式规则优先，并向全部子目录继承。",
+        "hasParent": "当前存在父级规则，可添加覆盖或删除覆盖恢复继承。",
+        "isRoot": "当前目录是权限树根节点。"
+      },
+      "acl": {
+        "none": "不可见",
+        "read": "可查看",
+        "comment": "可评论",
+        "write": "可编辑",
+        "manage": "可管理",
+        "searchPlaceholder": "搜索要设置独立权限的用户",
+        "allowDownload": "允许下载",
+        "allowReshare": "允许二次分享",
+        "rulesTitle": "独立权限规则",
+        "empty": "没有显式覆盖，当前完全继承上级权限",
+        "downloadable": "可下载",
+        "notDownloadable": "不可下载",
+        "reshareable": "可二次分享",
+        "notReshareable": "不可二次分享"
+      },
+      "transfer": {
+        "title": "转交所有者",
+        "desc": "接收人将获得当前目录及全部子目录的所有权。你会保留可编辑权限，但不再能管理其他协作者。",
+        "target": "选择接收人",
+        "confirm": "确认转交",
+        "submitting": "正在转交..."
+      }
+    },
+    "list": {
+      "totalCount": "{{count}} 条",
+      "searchAria": "搜索分享",
+      "clearSearchAria": "清除搜索",
+      "sortTitle": "排序：{{label}}",
+      "enterSelection": "进入多选",
+      "exitSelection": "退出多选（Esc）",
+      "moreActions": "更多操作",
+      "loading": "正在加载分享链接…",
+      "emptyTitle": "还没有符合条件的分享链接",
+      "emptyDesc": "笔记、附件、目录三条线都收在这里了。若确实分享过文件却看不到，换个分类或清掉搜索与快捷筛选。",
+      "selectAllPageAria": "全选本页",
+      "bareNotSelectableTitle": "附件裸直链不是分享记录，不可批量处置",
+      "unnamed": "未命名",
+      "unnamedNote": "未命名笔记",
+      "unnamedShare": "未命名分享",
+      "createdSuffix": " 创建",
+      "stableLinkSuffix": " · 稳定直链，不计数",
+      "channelNotCounted": "此通道不计数",
+      "lastSeenAt": "最近 {{time}}",
+      "noVisits": "尚无访问记录",
+      "column": {
+        "object": "对象 / 链接",
+        "status": "状态",
+        "access": "谁可以访问",
+        "views": "访问",
+        "expiry": "有效期",
+        "actions": "操作"
+      },
+      "selectItemAria": "选择 {{name}}",
+      "footer": {
+        "summary": "共 {{total}} 条，第 {{page}} / {{pages}} 页",
+        "openEnded": " · 其中 {{count}} 条无密码且永久",
+        "prev": "上一页",
+        "next": "下一页"
+      },
+      "batch": {
+        "doneDisable": "已停用",
+        "doneDelete": "已删除",
+        "doneExpire": "已设置过期时间",
+        "partial": "{{done}} {{succeeded}} 项，{{failed}} 项无权限或已不存在",
+        "all": "{{done}} {{succeeded}} 项",
+        "copied": "已复制 {{count}} 条链接"
+      },
+      "access": {
+        "anyoneNoLogin": "任何人可见 · 无需登录",
+        "bareDesc": "知道地址即可永久访问，不可撤销",
+        "bareHint": "笔记插图自带直链，关掉会让笔记里的图裂开",
+        "anyonePermanent": "任何人可见 · 无密码 · 永久",
+        "addPasswordHint": "建议加密码或设有效期",
+        "hasPassword": "已设密码",
+        "maxViews": "上限 {{count}} 会话",
+        "fileShareSource": "来源：复制内容时自动升级的稳定链接",
+        "capDownloadAllowed": "允许下载",
+        "capDownloadDenied": "禁止下载",
+        "capCommentAllowed": "允许游客评论",
+        "capCommentDenied": "禁止评论",
+        "capReshareAllowed": "允许二次分享",
+        "capReshareDenied": "禁止二次分享",
+        "trashed": "原笔记在回收站，访客仍可能看到缓存",
+        "missing": "原对象已删除，建议立即清理"
+      },
+      "rowAction": {
+        "copyBare": "复制直链",
+        "openBare": "打开直链",
+        "copyLink": "复制链接",
+        "openVisitor": "打开访客页",
+        "openOrigin": "打开原笔记",
+        "editSettings": "编辑分享设置",
+        "disable": "停用分享",
+        "enable": "启用分享",
+        "delete": "删除分享"
+      },
+      "focusMissing": "这条分享已不存在，可能刚被删除或停用",
+      "focusFailed": "无法定位这条分享",
+      "loadFailed": "加载分享列表失败",
+      "batchFailed": "批量操作失败",
+      "channelNoEnable": "该通道暂不支持重新启用，请到来源界面重新创建分享",
+      "shareEnabled": "分享已启用",
+      "noActiveNote": "先在编辑器里打开要分享的笔记",
+      "originalMissing": "原笔记已不存在",
+      "originalTrashed": "原笔记位于回收站中",
+      "openOriginalFailed": "无法打开原笔记"
+    },
+    "drawer": {
+      "title": "分享详情 · {{title}}",
+      "closeAria": "关闭分享详情",
+      "riskBanner": "无密码 + 永久有效 + 无访问上限",
+      "riskBannerRest": "任何拿到链接的人都能反复访问。建议加密码，或改成 {{days}} 天过期（新建分享的默认值）。",
+      "orphanBanner": "原对象已删除或在回收站，建议直接停用 / 删除这条分享。",
+      "sectionLink": "分享链接",
+      "sectionAccessControl": "访问控制",
+      "sectionDanger": "危险操作",
+      "copy": "复制",
+      "previewVisitor": "预览访客页",
+      "label": {
+        "status": "状态",
+        "visibility": "可见范围",
+        "permission": "权限",
+        "password": "访问密码",
+        "expires": "有效期",
+        "maxViews": "会话上限",
+        "object": "原对象",
+        "capabilities": "开放能力",
+        "views": "访问量",
+        "lastSeen": "最近访问",
+        "createdAt": "创建时间",
+        "updatedAt": "更新时间",
+        "failedAttempts": "失败尝试"
+      },
+      "password": {
+        "set": "已设置",
+        "unset": "未设置",
+        "unsetAction": "未设置 · 设置",
+        "clear": "清除",
+        "placeholder": "4 位以上密码",
+        "aria": "访问密码",
+        "saved": "访问密码已更新",
+        "cleared": "已取消访问密码"
+      },
+      "maxViews": {
+        "unlimited": "不限",
+        "unlimitedAction": "不限 · 限制",
+        "edit": "修改",
+        "placeholder": "留空 = 不限",
+        "aria": "会话上限",
+        "removed": "已取消会话上限",
+        "setValue": "会话上限已设为 {{count}}",
+        "invalid": "会话上限需为正整数"
+      },
+      "capability": {
+        "download": "下载",
+        "comment": "评论",
+        "edit": "编辑",
+        "reshare": "二次分享",
+        "browseOnly": "仅浏览"
+      },
+      "expireInDays": "设 {{days}} 天过期",
+      "editInDialog": "在分享对话框里改密码 / 权限 / 轮换链接",
+      "hint": {
+        "attachment": "密码与会话上限在上面直接改；过期时间用上方按钮，停用与删除在危险操作里。",
+        "notebookInvite": "角色与使用次数上限在目录分享对话框里调整；撤销会同时移除经链接加入的协作者。",
+        "notebookPublication": "访问方式与开放能力在目录分享对话框里调整。",
+        "fileShare": "稳定直链由「复制内容时自动升级」产生，这里只能停用或删除。"
+      },
+      "visits": {
+        "title": "访问记录",
+        "count": "（近 {{shown}} 条 / 共 {{total}} 个会话）",
+        "empty": "访客打开链接后才会记录会话，目前还没有明细。",
+        "unsupported": "该通道只提供累计次数，不提供逐次明细。",
+        "failedTimes": "{{count}} 次",
+        "rateLimitNote": "（密码爆破会自动限频）"
+      },
+      "notCounted": "此通道不计数",
+      "none": "尚无",
+      "shareGone": "该分享已无权限或已被删除，请刷新列表",
+      "expiryUpdated": "有效期已更新",
+      "shareDeleted": "分享已删除",
+      "shareDisabled": "分享已停用",
+      "actionFailed": "操作失败",
+      "saveFailed": "保存失败",
+      "viewsReset": "访问次数已重置",
+      "resetFailed": "重置失败",
+      "linkRotated": "已生成新的分享链接",
+      "rotateFailed": "轮换失败",
+      "rotateLink": "轮换链接",
+      "resetViews": "重置访问次数",
+      "disable": "停用",
+      "deleteShare": "删除分享"
+    }
+  },
+  "signIn": {
+    "title": "完成二步验证",
+    "prompt": "请输入身份验证器中的 6 位验证码，或使用一次性恢复码。",
+    "accountLabel": "正在登录",
+    "codeLabel": "验证码或恢复码",
+    "codePlaceholder": "123456 / xxxxx-xxxxx",
+    "verify": "验证并登录",
+    "back": "返回账号密码登录",
+    "secureHint": "验证码不会被保存",
+    "errors": {
+      "required": "请输入验证码或恢复码",
+      "invalid": "验证码或恢复码不正确，请重试",
+      "expired": "登录验证已过期，请重新输入账号密码",
+      "failed": "验证失败，请稍后重试"
+    }
+  },
+  "updateNotice": {
+    "hardTitle": "需要更新应用",
+    "hardBody": "当前版本 <version>v{{current}}</version> 已不兼容服务端（需 <required>v{{required}}</required> 或更高）。请下载并安装新版本 APK 后继续使用。",
+    "hardDownload": "前往下载页",
+    "hardHint": "GitHub Releases · 请选择最新的 Android APK 资源",
+    "softBanner": "有新版本 <version>v{{version}}</version>，当前 <current>v{{current}}</current>",
+    "refresh": "刷新",
+    "dismiss": "稍后再说"
   }
 }

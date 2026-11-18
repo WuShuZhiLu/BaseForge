@@ -3467,5 +3467,631 @@
     "SERVER_ERROR": "Something went wrong on the server. Please try again.",
     "INTERNAL": "Internal server error.",
     "NETWORK_ERROR": "Network error. Please check your connection."
+  },
+  "sharePublic": {
+    "loadingContent": "Loading shared note…",
+    "loadFailed": "Couldn't load this note",
+    "errorTitle": "Can't open this page",
+    "backHome": "Back to home",
+    "passwordRequired": "Password required",
+    "sharedByPrefix": "Shared by ",
+    "sharedBySuffix": "",
+    "noteTitleQuoted": "“{{title}}”",
+    "passwordPlaceholder": "Enter access password",
+    "verifying": "Verifying…",
+    "confirmAccess": "Open note",
+    "verifyFailed": "Verification failed",
+    "untitledNote": "Untitled note",
+    "updatedAt": "Updated {{date}}",
+    "newVersionRefresh": "New version available — refresh",
+    "outline": "Outline",
+    "collapse": "Collapse",
+    "collapseOutline": "Collapse outline",
+    "expandOutline": "Expand outline",
+    "closeOutline": "Close outline",
+    "author": "Author",
+    "authorBadge": "{{name}} (author)",
+    "youAreAuthor": "You are the author of this note",
+    "editNickname": "Click to change your nickname",
+    "startEditing": "Start editing",
+    "nicknameTitle": "Add your nickname",
+    "nicknameDescription": "Leave a nickname so the author knows who made these changes.",
+    "nicknamePlaceholder": "e.g. Alex Chen",
+    "nicknameRequired": "Enter a nickname",
+    "nicknameTooLong": "That nickname is too long — 32 characters max",
+    "nicknameStoredNote": "Your nickname is saved in this browser and filled in next time.",
+    "cancel": "Cancel",
+    "saving": "Saving",
+    "saved": "Saved",
+    "saveFailedShort": "Not saved",
+    "ready": "Ready",
+    "saveFailed": "Couldn't save your changes",
+    "noteLocked": "The owner locked this note, so editing is turned off",
+    "noteLockedNoEdit": "The owner locked this note, so it can't be edited right now",
+    "versionConflict": "Someone else updated this note. Use Refresh at the top, then edit again.",
+    "guestNameRequired": "Add your nickname first",
+    "loginRequiredEditing": "Editing this share requires signing in. Taking you to the sign-in page…",
+    "permView": "View only",
+    "permEdit": "Can edit",
+    "permEditAuth": "Can edit (sign-in)",
+    "permComment": "Can comment",
+    "permEditAfterLogin": "Sign in to edit",
+    "permReadOnly": "Read only",
+    "comments": "Comments",
+    "commentsWithCount": "Comments ({{n}})",
+    "noComments": "No comments yet — start the conversation",
+    "anonymous": "Anonymous",
+    "commentPlaceholder": "Write a comment…",
+    "commentFailed": "Couldn't post your comment",
+    "yourNickname": "Your nickname",
+    "writeComment": "Write a comment…",
+    "pageOutline": "On this page",
+    "noHeadings": "This document has no headings",
+    "dedicatedReadOnlyView": "This item uses its own read-only view",
+    "untitledHeading": "Untitled heading",
+    "untitledContent": "Untitled item",
+    "openInNewTab": "Open in new tab",
+    "copy": "Copy",
+    "copyCode": "Copy code",
+    "jumpBack": "Jump back",
+    "renderingDiagram": "Rendering diagram…",
+    "mermaidSyntaxError": "Mermaid syntax error",
+    "latexError": "LaTeX error",
+    "labelEmail": "email",
+    "labelPhone": "phone number",
+    "labelNumber": "number",
+    "copiedContact": "Copied {{label}}: {{value}}",
+    "contactWithValue": "{{label}}: {{value}}",
+    "sharedViaBaseForge": "Shared with BaseForge",
+    "publicSpace": "Public space",
+    "publicSpaceSubtitle": "Browse libraries that were explicitly published — no sign-in needed",
+    "publicSpaceLoadFailed": "Couldn't load the public space",
+    "backToWorkspace": "Back to workspace",
+    "loadingPublicSpace": "Loading public space",
+    "noPublicNotebooks": "No public libraries yet",
+    "noPublicNotebooksHint": "Only libraries an admin explicitly publishes appear here.",
+    "publicBadge": "Public",
+    "notebookBy": "Published by {{name}} · Notes, mind maps and sheets",
+    "publicNotebookUnavailable": "This public library isn't available",
+    "contentLoadFailed": "Couldn't load this content",
+    "joinedEditable": "Joined — you can edit it in your workspace",
+    "joined": "Joined the shared notebook",
+    "joinFailed": "Couldn't join",
+    "loadingNotebook": "Loading library",
+    "cannotAccessNotebook": "Can't open this public library",
+    "publicationGone": "This publication doesn't exist or has been withdrawn",
+    "backToPublicSpace": "Back to public space",
+    "accessCredential": "access credential",
+    "enterSecretHint": "Enter the {{label}} to browse the outline and content",
+    "enterAccessCode": "Enter access code",
+    "enterAccessPassword": "Enter access password",
+    "verifyAndEnter": "Verify and open",
+    "ownerPublicNotebook": "{{name}}'s public library",
+    "searchPlaceholder": "Search notes, mind maps and sheets",
+    "joinAndEdit": "Sign in and join to edit",
+    "joinSharedNotebook": "Join shared notebook",
+    "join": "Join",
+    "loadingResource": "Loading content",
+    "noPublicContent": "Nothing in this library is publicly viewable yet",
+    "published": "Published",
+    "attachmentDownloadDisabled": "Attachments can't be downloaded",
+    "resourceMindmap": "Mind map",
+    "resourceSheet": "Light sheet",
+    "resourceDoc": "Document"
+  },
+  "shareManage": {
+    "action": {
+      "copy": "Copy",
+      "cancel": "Cancel",
+      "save": "Save",
+      "add": "Add",
+      "adding": "Adding…",
+      "remove": "Remove",
+      "retry": "Retry",
+      "refresh": "Refresh"
+    },
+    "toast": {
+      "linkCopied": "Link copied",
+      "shareLinkCopied": "Share link copied",
+      "copyFailed": "Copy failed",
+      "copyFailedManual": "Copy failed — please copy manually",
+      "loadPermissionsFailed": "Failed to load permission settings",
+      "linkAccessRequired": "Turn on link access in Sharing scope first",
+      "memberAdded": "Collaborator added",
+      "memberAddFailed": "Failed to add collaborator",
+      "memberRoleUpdated": "Collaborator permission updated",
+      "permissionUpdateFailed": "Failed to update permission",
+      "memberRemoved": "Collaborator removed",
+      "memberRemoveFailed": "Failed to remove collaborator",
+      "membersRoleUpdated": "Updated {{count}} collaborators",
+      "batchUpdateFailed": "Failed to update in bulk",
+      "membersRemoved": "Collaborators removed in bulk",
+      "batchRemoveFailed": "Failed to remove in bulk",
+      "ownershipTransferred": "Ownership transferred to {{name}}",
+      "ownershipDetached": "This directory is now the root of the new owner's personal space",
+      "ownershipTransferFailed": "Failed to transfer ownership",
+      "maxUsesInvalid": "Maximum joins must be a positive integer",
+      "inviteSaved": "Invite settings saved",
+      "inviteEnabled": "Invite link enabled",
+      "inviteSaveFailed": "Failed to save invite link",
+      "inviteRotated": "New invite link generated",
+      "inviteUsesReset": "Join count reset",
+      "inviteClosed": "Invite link turned off",
+      "credentialRequired": "Set an access credential first",
+      "publicationSaved": "Public access settings saved",
+      "publicationSaveFailed": "Failed to save public access settings",
+      "publicationClosed": "Public access turned off",
+      "privateOnly": "Now restricted to collaborators",
+      "scopeUpdateFailed": "Failed to update sharing scope",
+      "commentsLoadFailed": "Failed to load comments",
+      "overrideAdded": "Custom permission added",
+      "overrideAddFailed": "Failed to add permission"
+    },
+    "status": {
+      "active": "Active",
+      "disabled": "Disabled",
+      "expired": "Expired",
+      "exhausted": "Uses exhausted",
+      "orphan": "Source gone"
+    },
+    "group": {
+      "all": "All shares",
+      "active": "Active",
+      "attention": "Needs attention",
+      "disabled": "Disabled"
+    },
+    "kind": {
+      "note": "Note",
+      "file": "File",
+      "notebook": "Folder"
+    },
+    "risk": {
+      "open_ended": "No password, never expires",
+      "orphan": "Source deleted",
+      "unused": "Never visited",
+      "bare": "Bare direct link"
+    },
+    "access": {
+      "link": "Anyone with the link",
+      "password": "Anyone with the link and password",
+      "code": "Anyone with the access code",
+      "public": "Publicly browsable",
+      "members": "Join with link after sign-in"
+    },
+    "permission": {
+      "view": "View only",
+      "comment": "Can comment",
+      "edit": "Guests can edit",
+      "edit_auth": "Edit after sign-in",
+      "download": "Can download",
+      "preview": "Preview only",
+      "member_viewer": "Read-only collaborator",
+      "member_editor": "Editing collaborator"
+    },
+    "sort": {
+      "lastSeenAt": "Last visited",
+      "updatedAt": "Last updated",
+      "createdAt": "Date created",
+      "expiresAt": "Expiry date",
+      "viewCount": "Views",
+      "title": "Title"
+    },
+    "memberRole": {
+      "viewer": "Can view",
+      "editor": "Can edit"
+    },
+    "views": {
+      "count": "{{count}} views",
+      "countOf": "{{count}} / {{max}}"
+    },
+    "expiry": {
+      "permanent": "Never",
+      "expired": "Expired",
+      "expiredDays": "Expired {{days}} days ago",
+      "today": "Expires today",
+      "inDays": "Expires in {{days}} days"
+    },
+    "userAgent": {
+      "unknown": "Unknown device"
+    },
+    "originRisk": {
+      "verify": "This public share address hasn't been verified. Try it in a private window or on a signed-out device.",
+      "localhost": "The share address is localhost, so it's only reachable on this machine.",
+      "private-network": "The share address may only be reachable on your LAN or VPN, so outside visitors may not be able to open it.",
+      "protected-gateway": "The share address may sit behind a sign-in gateway, so signed-out visitors may not be able to open it."
+    },
+    "channel": {
+      "bare": "Bare link"
+    },
+    "confirm": {
+      "removeMember": {
+        "title": "Remove {{name}}?",
+        "description": "This collaborator loses access to this directory and all its subdirectories immediately."
+      },
+      "removeMembers": {
+        "title": "Remove {{count}} collaborators?",
+        "description": "These people lose access to this directory and all its subdirectories immediately."
+      },
+      "rotateInvite": {
+        "title": "Replace the invite link?",
+        "description": "The old link stops working immediately. People who already joined are unaffected."
+      },
+      "revokeInvite": {
+        "title": "Turn off the invite link?",
+        "description": "Only members who joined through this link are removed. Directly added collaborators are unaffected."
+      },
+      "revokePublication": {
+        "title": "Turn off public access?",
+        "description": "The public link, attachment signatures, and members who joined via publishing stop working immediately."
+      },
+      "privateScope": {
+        "title": "Restrict access to collaborators only?",
+        "description": "Both the invite link and the public link will be turned off, keeping only current collaborators."
+      },
+      "deleteComment": {
+        "title": "Delete this comment?",
+        "description": "This can't be undone."
+      },
+      "batchDisable": {
+        "title": "Disable {{count}} selected shares?",
+        "description": "Visitors lose access immediately. The shares are kept and can be re-enabled anytime (some channels don't support this)."
+      },
+      "batchDelete": {
+        "title": "Delete {{count}} selected shares?",
+        "description": "Links stop working immediately and can't be restored. Folder invite links also remove the collaborators who joined through them."
+      },
+      "disableShare": {
+        "title": "Disable this share link?",
+        "description": "Visitors lose access immediately. Folder invite links also remove collaborators who joined through them."
+      },
+      "deleteShare": {
+        "title": "Delete this share link?",
+        "description": "The link stops working immediately and can't be restored. This can't be undone."
+      },
+      "rotateLink": {
+        "title": "Rotate the share link?",
+        "description": "The old link and any issued password tokens stop working immediately, and the view count resets."
+      }
+    },
+    "dialog": {
+      "title": {
+        "overview": "Permissions",
+        "scope": "Sharing scope",
+        "permissions": "Permission settings"
+      },
+      "back": "Back",
+      "close": "Close",
+      "subtitleSuffix": "permissions apply to all subdirectories",
+      "loading": "Loading permissions…",
+      "sectionShareScope": "Sharing scope",
+      "copyLink": "Copy link",
+      "scopeTitle": {
+        "public": "Anyone with the public link",
+        "invite": "Join with link after sign-in",
+        "private": "Only collaborators can access"
+      },
+      "scopeDesc": {
+        "publicEdit": "Public permission: can edit after sign-in",
+        "publicComment": "Public permission: can comment",
+        "publicView": "Public permission: view only",
+        "inviteEdit": "New members can edit after joining",
+        "inviteView": "New members can only view after joining",
+        "private": "People who aren't added can't access this directory"
+      },
+      "memberSource": {
+        "invite": "Joined via invite link",
+        "publication": "Joined via public publishing",
+        "direct": "Added directly"
+      },
+      "memberDisabled": {
+        "alreadyCollaborator": "Already a collaborator",
+        "self": "You",
+        "hasOverride": "Custom permission set"
+      },
+      "allCollaborators": "All collaborators",
+      "addCollaborator": "Add collaborator",
+      "searchUserPlaceholder": "Search by username, display name, or email",
+      "selectAllCollaboratorsAria": "Select all collaborators",
+      "selectAll": "Select all",
+      "searchCollaboratorPlaceholder": "Search collaborators",
+      "selectedMembers": "{{count}} selected",
+      "setViewer": "Set to view",
+      "setEditor": "Set to edit",
+      "owner": {
+        "label": "Owner",
+        "lockedAria": "The owner can't be selected",
+        "me": "You",
+        "badge": "Owner",
+        "desc": "Full access — can manage collaborators and sharing scope",
+        "transfer": "Transfer ownership",
+        "canManage": "Can manage"
+      },
+      "collaborators": {
+        "label": "Collaborators",
+        "emptyNone": "No other collaborators yet",
+        "emptyNoMatch": "No matching collaborators"
+      },
+      "selectMemberAria": "Select {{name}}",
+      "removeCollaborator": "Remove collaborator",
+      "permissionEntry": "Permission settings",
+      "permissionEntryDesc": "Configure inheritance, per-user overrides, download and resharing permissions",
+      "privateCard": {
+        "title": "Collaborators only",
+        "desc": "Only people in the collaborator list can open this. Most secure.",
+        "useThis": "Use this scope"
+      },
+      "invite": {
+        "title": "Join with link after sign-in",
+        "desc": "Great for quick internal onboarding — new members appear in the collaborator list.",
+        "role": "Join permission",
+        "maxUses": "Maximum joins",
+        "maxUsesPlaceholder": "Unlimited",
+        "expires": "Expires",
+        "used": "{{used}} joined",
+        "usedWithMax": "{{used}} / {{max}} joined",
+        "reset": "Reset",
+        "rotate": "New link",
+        "close": "Turn off",
+        "saveExisting": "Save invite settings",
+        "enable": "Enable invite link"
+      },
+      "publish": {
+        "title": "Anyone with the public link",
+        "desc": "For publishing outside your team, with access credentials and fine-grained capabilities.",
+        "accessMode": "Access",
+        "accessAnyone": "Anyone",
+        "accessLink": "Link holders",
+        "accessCode": "Access code",
+        "accessPassword": "Password",
+        "basePermission": "Base permission",
+        "permRead": "Can view",
+        "permComment": "Can view and comment",
+        "permWrite": "Can edit after sign-in",
+        "secretCode": "Access code",
+        "secretPassword": "Password",
+        "secretKeepPlaceholder": "Leave blank to keep the current one",
+        "secretSetPlaceholder": "Set an access credential",
+        "expires": "Expires",
+        "allowDownload": "Allow attachment downloads",
+        "allowComment": "Allow guest comments",
+        "allowEdit": "Allow editing after sign-in",
+        "allowReshare": "Allow resharing",
+        "revoke": "Turn off public access",
+        "saveExisting": "Save public settings",
+        "enable": "Enable public access"
+      },
+      "comments": {
+        "title": "Public comments",
+        "empty": "Refresh to load public comments",
+        "resolve": "Mark resolved",
+        "unresolve": "Reopen",
+        "hide": "Hide",
+        "restore": "Show again"
+      },
+      "inherit": {
+        "title": "Directory permission inheritance",
+        "base": "The nearest explicit rule wins and cascades to all subdirectories.",
+        "hasParent": "A parent rule exists — add an override, or remove overrides to restore inheritance.",
+        "isRoot": "This directory is the root of the permission tree."
+      },
+      "acl": {
+        "none": "Hidden",
+        "read": "Can view",
+        "comment": "Can comment",
+        "write": "Can edit",
+        "manage": "Can manage",
+        "searchPlaceholder": "Search for a user to give custom access",
+        "allowDownload": "Allow download",
+        "allowReshare": "Allow resharing",
+        "rulesTitle": "Custom permission rules",
+        "empty": "No overrides — permissions are fully inherited",
+        "downloadable": "Download allowed",
+        "notDownloadable": "Download blocked",
+        "reshareable": "Resharing allowed",
+        "notReshareable": "Resharing blocked"
+      },
+      "transfer": {
+        "title": "Transfer ownership",
+        "desc": "The recipient gets ownership of this directory and all its subdirectories. You keep edit access, but you can no longer manage other collaborators.",
+        "target": "Choose recipient",
+        "confirm": "Transfer",
+        "submitting": "Transferring…"
+      }
+    },
+    "list": {
+      "totalCount": "{{count}} items",
+      "searchAria": "Search shares",
+      "clearSearchAria": "Clear search",
+      "sortTitle": "Sort: {{label}}",
+      "enterSelection": "Select multiple",
+      "exitSelection": "Exit multi-select (Esc)",
+      "moreActions": "More actions",
+      "loading": "Loading share links…",
+      "emptyTitle": "No share links match these filters",
+      "emptyDesc": "Notes, attachments, and folders are all collected here. If you shared a file but don't see it, try another category or clear the search and quick filters.",
+      "selectAllPageAria": "Select all on this page",
+      "bareNotSelectableTitle": "A bare attachment link isn't a share record and can't be handled in bulk",
+      "unnamed": "Untitled",
+      "unnamedNote": "Untitled note",
+      "unnamedShare": "Untitled share",
+      "createdSuffix": " created",
+      "stableLinkSuffix": " · Permanent direct link, not counted",
+      "channelNotCounted": "Not counted on this channel",
+      "lastSeenAt": "Last {{time}}",
+      "noVisits": "No visits yet",
+      "column": {
+        "object": "Item / link",
+        "status": "Status",
+        "access": "Who can access",
+        "views": "Views",
+        "expiry": "Expiry",
+        "actions": "Actions"
+      },
+      "selectItemAria": "Select {{name}}",
+      "footer": {
+        "summary": "{{total}} items — page {{page}} of {{pages}}",
+        "openEnded": " · {{count}} of them have no password and never expire",
+        "prev": "Previous",
+        "next": "Next"
+      },
+      "batch": {
+        "doneDisable": "Disabled",
+        "doneDelete": "Deleted",
+        "doneExpire": "Expiry set for",
+        "partial": "{{done}} {{succeeded}} items; {{failed}} lacked permission or no longer exist",
+        "all": "{{done}} {{succeeded}} items",
+        "copied": "Copied {{count}} links"
+      },
+      "access": {
+        "anyoneNoLogin": "Anyone can view · no sign-in",
+        "bareDesc": "Anyone with the address can visit forever — can't be revoked",
+        "bareHint": "Images embedded in notes use these links; disabling it breaks those images",
+        "anyonePermanent": "Anyone can view · no password · never expires",
+        "addPasswordHint": "Add a password or an expiry date",
+        "hasPassword": "Password set",
+        "maxViews": "Limit {{count}} sessions",
+        "fileShareSource": "Source: permanent link auto-upgraded when copying content",
+        "capDownloadAllowed": "Download allowed",
+        "capDownloadDenied": "Download blocked",
+        "capCommentAllowed": "Guest comments allowed",
+        "capCommentDenied": "Comments blocked",
+        "capReshareAllowed": "Resharing allowed",
+        "capReshareDenied": "Resharing blocked",
+        "trashed": "Original note is in the trash; visitors may still see a cached copy",
+        "missing": "Original item deleted — clean this up now"
+      },
+      "rowAction": {
+        "copyBare": "Copy direct link",
+        "openBare": "Open direct link",
+        "copyLink": "Copy link",
+        "openVisitor": "Open visitor page",
+        "openOrigin": "Open original note",
+        "editSettings": "Edit share settings",
+        "disable": "Disable share",
+        "enable": "Enable share",
+        "delete": "Delete share"
+      },
+      "focusMissing": "This share no longer exists — it may have just been deleted or disabled",
+      "focusFailed": "Couldn't locate this share",
+      "loadFailed": "Failed to load shares",
+      "batchFailed": "Bulk action failed",
+      "channelNoEnable": "This channel can't be re-enabled here — recreate the share from where it was created",
+      "shareEnabled": "Sharing enabled",
+      "noActiveNote": "Open a note in the editor first",
+      "originalMissing": "The original note no longer exists",
+      "originalTrashed": "The original note is in the trash",
+      "openOriginalFailed": "Couldn't open the original note"
+    },
+    "drawer": {
+      "title": "Share details · {{title}}",
+      "closeAria": "Close share details",
+      "riskBanner": "No password + never expires + no visit limit",
+      "riskBannerRest": "Anyone with the link can come back again and again. Add a password, or set it to expire in {{days}} days (the default for new shares).",
+      "orphanBanner": "The original item was deleted or is in the trash — disable or delete this share.",
+      "sectionLink": "Share link",
+      "sectionAccessControl": "Access control",
+      "sectionDanger": "Danger zone",
+      "copy": "Copy",
+      "previewVisitor": "Preview visitor page",
+      "label": {
+        "status": "Status",
+        "visibility": "Visible to",
+        "permission": "Permission",
+        "password": "Access password",
+        "expires": "Expires",
+        "maxViews": "Session limit",
+        "object": "Original item",
+        "capabilities": "Capabilities",
+        "views": "Views",
+        "lastSeen": "Last visit",
+        "createdAt": "Created",
+        "updatedAt": "Updated",
+        "failedAttempts": "Failed attempts"
+      },
+      "password": {
+        "set": "Set",
+        "unset": "Not set",
+        "unsetAction": "Not set · Set",
+        "clear": "Clear",
+        "placeholder": "At least 4 characters",
+        "aria": "Access password",
+        "saved": "Access password updated",
+        "cleared": "Access password removed"
+      },
+      "maxViews": {
+        "unlimited": "Unlimited",
+        "unlimitedAction": "Unlimited · Limit",
+        "edit": "Change",
+        "placeholder": "Blank = unlimited",
+        "aria": "Session limit",
+        "removed": "Session limit removed",
+        "setValue": "Session limit set to {{count}}",
+        "invalid": "Session limit must be a positive integer"
+      },
+      "capability": {
+        "download": "Download",
+        "comment": "Comment",
+        "edit": "Edit",
+        "reshare": "Reshare",
+        "browseOnly": "View only"
+      },
+      "expireInDays": "Expire in {{days}} days",
+      "editInDialog": "Change password, permissions, or rotate the link in the share dialog",
+      "hint": {
+        "attachment": "Change the password and session limit above; use the buttons for expiry, and disable or delete under danger zone.",
+        "notebookInvite": "Adjust the role and usage limit in the folder share dialog; revoking also removes collaborators who joined via the link.",
+        "notebookPublication": "Adjust access mode and capabilities in the folder share dialog.",
+        "fileShare": "Permanent links come from auto-upgrading copied content; here you can only disable or delete them."
+      },
+      "visits": {
+        "title": "Visit log",
+        "count": "(last {{shown}} of {{total}} sessions)",
+        "empty": "Sessions are recorded once a visitor opens the link — nothing yet.",
+        "unsupported": "This channel only reports a total count, not per-visit details.",
+        "failedTimes": "{{count}} times",
+        "rateLimitNote": "(password guessing is rate-limited automatically)"
+      },
+      "notCounted": "Not counted on this channel",
+      "none": "None",
+      "shareGone": "You no longer have access to this share or it was deleted — please refresh",
+      "expiryUpdated": "Expiry updated",
+      "shareDeleted": "Share deleted",
+      "shareDisabled": "Share disabled",
+      "actionFailed": "Action failed",
+      "saveFailed": "Failed to save",
+      "viewsReset": "View count reset",
+      "resetFailed": "Failed to reset",
+      "linkRotated": "New share link generated",
+      "rotateFailed": "Failed to rotate",
+      "rotateLink": "Rotate link",
+      "resetViews": "Reset view count",
+      "disable": "Disable",
+      "deleteShare": "Delete share"
+    }
+  },
+  "signIn": {
+    "title": "Two-factor verification",
+    "prompt": "Enter the 6-digit code from your authenticator app, or use a recovery code.",
+    "accountLabel": "Signing in as",
+    "codeLabel": "Code or recovery code",
+    "codePlaceholder": "123456 / xxxxx-xxxxx",
+    "verify": "Verify and sign in",
+    "back": "Back to password sign-in",
+    "secureHint": "Your code is never stored",
+    "errors": {
+      "required": "Enter a code or recovery code",
+      "invalid": "That code isn't valid. Try again.",
+      "expired": "This sign-in request expired. Enter your password again.",
+      "failed": "Verification failed. Please try again."
+    }
+  },
+  "updateNotice": {
+    "hardTitle": "Update required",
+    "hardBody": "This app <version>v{{current}}</version> is no longer compatible with the server, which requires <required>v{{required}}</required> or newer. Download and install the latest APK to continue.",
+    "hardDownload": "Go to downloads",
+    "hardHint": "GitHub Releases · pick the latest Android APK",
+    "softBanner": "A new version <version>v{{version}}</version> is available — you're on <current>v{{current}}</current>",
+    "refresh": "Refresh",
+    "dismiss": "Later"
   }
 }
