@@ -22,6 +22,7 @@
 import { readFileSync, readdirSync, statSync, writeFileSync, mkdirSync } from "node:fs";
 import { join, resolve, dirname, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import { countUiChineseLines } from "../frontend/src/i18n/uiChineseScan.ts";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SRC = join(root, "frontend", "src");
@@ -72,6 +73,8 @@ function analyse(abs) {
   if (chineseLines === 0) return null;
 
   const cjkChars = (source.match(CJK_GLOBAL) ?? []).length;
+  // 真正会上屏的中文（AST 判定），与护栏基线同一判据
+  const uiChineseLines = countUiChineseLines(abs, readFileSync(abs, "utf8"));
   const hasI18n = /useTranslation|\bi18n\.|\bt\(/.test(source);
   const defaultValues = lines.filter((line) => {
     const at = line.indexOf("defaultValue");
@@ -90,6 +93,7 @@ function analyse(abs) {
   return {
     file: rel.replace(/^src\//, ""),
     chineseLines,
+    uiChineseLines,
     cjkChars,
     totalLines: lines.length,
     hasI18n: hasI18n ? "yes" : "no",
@@ -104,12 +108,13 @@ function analyse(abs) {
 const rows = walk(SRC)
   .map(analyse)
   .filter(Boolean)
-  .sort((a, b) => (a.batch === b.batch ? b.chineseLines - a.chineseLines : a.batch.localeCompare(b.batch)));
+  .sort((a, b) => (a.batch === b.batch ? b.uiChineseLines - a.uiChineseLines : a.batch.localeCompare(b.batch)));
 
 const header = [
   "batch",
   "file",
   "chinese_lines",
+  "ui_chinese_lines",
   "cjk_chars",
   "total_lines",
   "has_i18n",
@@ -125,6 +130,7 @@ const csv = [
       row.batch,
       row.file,
       row.chineseLines,
+      row.uiChineseLines,
       row.cjkChars,
       row.totalLines,
       row.hasI18n,
@@ -156,7 +162,7 @@ if (process.argv.includes("--write-ledger")) {
 const byBatch = rows.reduce((acc, row) => {
   const slot = (acc[row.batch] ??= { files: 0, lines: 0 });
   slot.files += 1;
-  slot.lines += row.chineseLines;
+  slot.lines += row.uiChineseLines;
   return acc;
 }, {});
 const mixedCount = rows.filter((row) => row.mixed === "mixed").length;
@@ -166,6 +172,7 @@ const tableTotal = rows.reduce((n, row) => n + row.moduleLevelTables, 0);
 
 console.log(`台账已写入 ${relative(root, OUT)}`);
 console.log(`含中文文件 ${rows.length} 个（纯硬编码 ${pureCount} / 混血 ${mixedCount}），共 ${rows.reduce((n, r) => n + r.chineseLines, 0)} 行`);
+console.log(`其中会显示在界面上的：${rows.reduce((n, r) => n + r.uiChineseLines, 0)} 行（护栏口径）`);
 console.log(`中文 defaultValue ${dvTotal} 处；模块级中文常量表 ${tableTotal} 处`);
 for (const batch of Object.keys(byBatch).sort()) {
   const slot = byBatch[batch];

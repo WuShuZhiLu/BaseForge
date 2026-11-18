@@ -1,36 +1,27 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { countUiChineseLines } from "../uiChineseScan";
 
 /**
  * 「不许新增中文 UI 硬编码」护栏（I18N-GOVERNANCE 批次 I）。
  *
- * 判据：文件 → 当前 UI 中文行数。**不在基线里的文件必须是 0 行**，
- * 在基线里的文件不得超过记录值。所以：
+ * 判据：文件 → 当前「会显示在界面上的中文」行数（AST 判定，见 uiChineseScan.ts）。
+ * **不在基线里的文件必须是 0 行**，在基线里的文件不得超过记录值。所以：
  *   - 新建组件写中文 UI → 直接红（这是本条护栏存在的唯一理由）；
  *   - 老文件继续堆中文 → 超基线，红；
  *   - 清掉一些 → 允许（基线在每批次收尾用 `npm run i18n:ledger` 收紧）。
  *
- * 口径必须和 `scripts/i18n-audit.mjs` 一致，否则基线永远对不上：
- *   剥块注释与整行 `//` 注释；放过 `console.*` 与 `throw new Error(...)`（C 类，
- *   不进 UI）；放过整个 `src/i18n/`（译文资源本来就该是中文）。
+ * 口径口径由 uiChineseScan.ts 单点定义，台账脚本 import 同一份实现：
+ *   只认 JSX 文本、UI 属性、toast/alert/confirm/setXxxError 参数、中文 defaultValue、
+ *   以及 label/text/title/desc 这类会显示的对象字段；注释、console、throw、裸词表
+ *   一律不算，`src/i18n/` 不参与扫描（译文资源本该是中文）。
  *
  * 基线不是"白名单"：它记录的是**存量欠账**，每批次只能变小。改基线必须是一次
  * 可审阅的 diff（`npm run i18n:ledger`），不要手改单个数字来绕过。
  */
 
-const CJK = /[\u3400-\u9fff]/u;
 const SKIP_DIRS = new Set(["__tests__", "node_modules", "dist", "locales"]);
-
-/** UI 中文行数：剥注释、剔 console 与 throw 之后，仍含中文的行数。 */
-function uiChineseLines(source: string): number {
-  return source
-    .replace(/\/\*[\s\S]*?\*\//g, "")
-    .replace(/^\s*\/\/.*$/gm, "")
-    .split("\n")
-    .filter((line) => !/^\s*console\./.test(line) && !/\bthrow\s+new\s+\w*Error\b/.test(line))
-    .filter((line) => CJK.test(line)).length;
-}
 
 function sourceFiles(dir: string, acc: string[] = []): string[] {
   for (const entry of readdirSync(dir)) {
@@ -55,7 +46,7 @@ const ledger = JSON.parse(
 
 const rows = sourceFiles(join(root, "src")).map((abs) => ({
   file: abs.slice(root.length + 1).replaceAll("\\", "/").replace(/^src\//, ""),
-  chineseLines: uiChineseLines(readFileSync(abs, "utf8")),
+  chineseLines: countUiChineseLines(abs, readFileSync(abs, "utf8")),
 }));
 
 describe("i18n 硬编码护栏：文件级基线", () => {
