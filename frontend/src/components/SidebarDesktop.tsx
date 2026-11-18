@@ -11,7 +11,6 @@
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  ArrowUpDown,
   Check,
   ChevronDown,
   ChevronsDownUp,
@@ -25,21 +24,17 @@ import {
   Printer,
   Share2,
   Ellipsis,
-  ExternalLink,
   Columns2,
   FilePlus2,
   FileText,
   Focus,
-  Folder,
   Home,
   Link2,
   Locate,
   ListTodo,
   Pencil,
-  Pin,
   Plus,
   RefreshCw,
-  RotateCcw,
   Search,
   Sparkles,
   Star,
@@ -247,22 +242,6 @@ export default function SidebarDesktop() {
   useEffect(() => {
     try { localStorage.setItem(SECTION_COLLAPSED_KEY, Array.from(collapsedSections).join(",")); } catch { /* ignore */ }
   }, [collapsedSections]);
-  // 模块侧栏面板折叠状态（projects/files/shares 等单块面板，同样持久化）
-  const SIDEBAR_PANEL_COLLAPSED_KEY = "baseforge-next-sidebar-panel-collapsed";
-  // 文件面板的来源/筛选状态（filesUi）：订阅保证侧栏 chips 即时反映选择
-  const [panelCollapsed, setPanelCollapsed] = useState<Record<string, boolean>>(() => {
-    try {
-      const saved = localStorage.getItem(SIDEBAR_PANEL_COLLAPSED_KEY);
-      if (saved) return JSON.parse(saved) as Record<string, boolean>;
-    } catch { /* ignore */ }
-    return {};
-  });
-  useEffect(() => {
-    try { localStorage.setItem(SIDEBAR_PANEL_COLLAPSED_KEY, JSON.stringify(panelCollapsed)); } catch { /* ignore */ }
-  }, [panelCollapsed]);
-  const togglePanelCollapsed = useCallback((key: string) => {
-    setPanelCollapsed((cur) => ({ ...cur, [key]: !cur[key] }));
-  }, []);
   const [sectionOrder, setSectionOrder] = useState<SectionId[]>(() => {
     try {
       const saved = localStorage.getItem(SECTION_ORDER_KEY);
@@ -1307,32 +1286,6 @@ export default function SidebarDesktop() {
   });
 
   // ---- 行级菜单动作 ----
-  const startCreateFolder = useCallback(async (parentId: string | null) => {
-    try {
-      const created = await knowledgeTreeApi.create({ parentId, nodeType: "folder", title: parentId === null ? "新建知识库" : "新建文件夹" });
-      window.dispatchEvent(new CustomEvent("baseforge:knowledge-tree-changed"));
-      if (parentId) {
-        // 父折叠则展开
-        const parent = nodes.find((n) => n.id === parentId);
-        if (parent) setExpanded((cur) => new Set(cur).add(parentId));
-      }
-      setRenaming({ kind: "kb", id: created.id, value: created.title });
-    } catch (error) {
-      console.error("[SidebarDesktop] create folder failed:", error);
-    }
-  }, [nodes]);
-
-  const startCreateNote = useCallback(async (parentId: string | null) => {
-    try {
-      const created = await knowledgeTreeApi.create({ parentId, nodeType: "note", title: "新建文档" });
-      window.dispatchEvent(new CustomEvent("baseforge:knowledge-tree-changed"));
-      if (parentId) setExpanded((cur) => new Set(cur).add(parentId));
-      setRenaming({ kind: "kb", id: created.id, value: created.title });
-    } catch (error) {
-      console.error("[SidebarDesktop] create note failed:", error);
-    }
-  }, []);
-
   const commitRename = useCallback(async () => {
     if (!renaming) return;
     const { kind, id, value, isNew } = renaming;
@@ -2757,7 +2710,7 @@ export default function SidebarDesktop() {
               <span className="flex h-4 w-4 shrink-0 items-center justify-center text-tx-tertiary"><KanbanSquare size={13} /></span>
               <span className="min-w-0 truncate text-[12px] font-medium text-tx-primary">项目管理</span>
             </div>
-            {!panelCollapsed.projects && <ProjectsSidePanel />}
+            <ProjectsSidePanel />
           </div>
         )}
 
@@ -2768,7 +2721,7 @@ export default function SidebarDesktop() {
               <span className="flex h-4 w-4 shrink-0 items-center justify-center text-tx-tertiary"><Link2 size={13} /></span>
               <span className="min-w-0 truncate text-[12px] font-medium text-tx-primary">分享中心</span>
             </div>
-            {!panelCollapsed.shares && <SharesSidePanel />}
+            <SharesSidePanel />
           </div>
         )}
 
