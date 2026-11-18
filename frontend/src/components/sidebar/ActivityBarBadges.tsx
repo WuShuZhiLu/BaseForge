@@ -1,14 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
-  BookOpen,
   Check,
   CheckSquare,
   ChevronDown,
-  Clock,
   FolderTree,
   LayoutGrid,
   Link2,
-  ListTree,
   Paperclip,
   Plus,
   Star,

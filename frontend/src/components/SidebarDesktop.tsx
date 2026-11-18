@@ -27,7 +27,6 @@ import {
   Columns2,
   FilePlus2,
   FileText,
-  Focus,
   Home,
   Link2,
   Locate,
@@ -123,6 +122,8 @@ import SharesSidePanel from "@/components/sidebar/SharesSidePanel";
 import SidebarSpaceDialogs, { type SpaceDialogKind } from "@/components/sidebar/SidebarSpaceDialogs";
 import PluginsSidePanel from "@/components/sidebar/PluginsSidePanel";
 import TrashSidePanel from "@/components/sidebar/TrashSidePanel";
+import KbTreeRows from "@/components/sidebar/KbTreeRows";
+import type { RenamingState, RowMenuState } from "@/components/sidebar/sidebarPanelTypes";
 import { getNextTabAfterClose, useTabNoteOpener } from "@/hooks/useTabNoteOpener";
 import { useNoteLoader } from "@/hooks/useNoteLoader";
 import { useSortableDrag } from "@/hooks/useSortableDrag";
@@ -136,26 +137,12 @@ import { useSortableDrag } from "@/hooks/useSortableDrag";
 // 拖拽落点正确性一条测试都没有。本文件只保留会返回 JSX 的那几个工具。
 
 
-function fileIconFor(node: KnowledgeTreeNode, isRoot = false) {
-  // 与总览页共用一套 emoji 图标（见 knowledgeTreeIcons.ts），两处类型视觉一致
-  return <span className="shrink-0 text-[13px] leading-none">{knowledgeTreeIconFor(node, isRoot)}</span>;
-}
-
 const TAG_DOT_COLORS = ["#3b82f6", "#8b5cf6", "#10b981", "#f59e0b", "#f43f5e", "#06b6d4"];
 
 interface TagNodeRow {
   tag: Tag;
   expanded: boolean;
   docs: NoteListItem[];
-}
-
-interface RowMenuState {
-  kind: "kb-folder" | "kb-note" | "tag-group" | "tag-doc" | "sec-kb";
-  nodeId?: string;
-  tagId?: string;
-  docId?: string;
-  x: number;
-  y: number;
 }
 
 export default function SidebarDesktop() {
@@ -228,7 +215,7 @@ export default function SidebarDesktop() {
 
   // 重命名（行内 input）。isNew = 刚新建、正处于"先建后改名"流程：
   // 这种情况下取消/清空名字要真正把节点删掉，否则"取消"只是个装饰按钮。
-  const [renaming, setRenaming] = useState<{ kind: "kb" | "tag"; id: string; value: string; isNew?: boolean } | null>(null);
+  const [renaming, setRenaming] = useState<RenamingState>(null);
 
   // 区段折叠 + 排序（折叠状态持久化）
   const SECTION_COLLAPSED_KEY = "baseforge-next-sidebar-sections-collapsed";
@@ -1699,167 +1686,28 @@ export default function SidebarDesktop() {
         )}
 
         {!collapsedSections.has("kb") && (
-          <div className="pb-2 pl-2.5 pr-1">
-            {loading ? (
-              <p className="px-2 py-2 text-[11px] text-tx-tertiary">加载中…</p>
-            ) : rows.length === 0 ? (
-              <div className="px-2 py-2 text-[11px] text-tx-tertiary">
-                <p>
-                  {searching
-                    ? t("sidebarNext.noMatch", { defaultValue: "无匹配的文件夹或笔记" })
-                    : focusRoot
-                      ? t("sidebarNext.emptyKb", { defaultValue: "这个知识库还没有内容" })
-                      : t("sidebarNext.empty", { defaultValue: "暂无内容" })}
-                </p>
-              </div>
-            ) : (
-              // 空白区 = 根层末尾（行上的 dragOver/drop 已 stopPropagation，不会冒泡到这里）
-              <div
-                ref={treeRootRef}
-                {...treeDrag.getContainerProps()}
-              >
-                {rows.map((row) => {
-                  const { node, depth, hasChildren, expanded: isExpanded } = row;
-                  const isFolder = node.nodeType === "folder";
-                  const isKbRoot = node.parentId === null && node.resourceType === "notebook";
-                  const isSelected = selectedNodeIds.has(node.id);
-                  const isFlash = flashId === node.id;
-                  const isRenaming = renaming?.kind === "kb" && renaming.id === node.id;
-                  return (
-                    <div
-                      key={node.id}
-                      {...treeDrag.getDragProps(row)}
-                      onDoubleClick={() => {
-                        // 双击库根 = 折叠/展开（Overview 导航只跟单击）
-                        if (isKbRoot) toggleNode(node);
-                      }}
-                      className={cn(
-                        "group flex h-8 items-center gap-1 rounded-md pr-1 text-xs transition-colors",
-                        // 重命名时不要蓝色选中底：会和输入框边框叠成一坨蓝色
-                        isSelected && !isRenaming ? "bg-accent-primary/20 font-medium text-tx-primary" : "text-tx-primary hover:bg-app-hover",
-                        // 选中标（左侧内阴影）；放在落点视觉之前，让落点阴影在悬停时覆盖它
-                        isSelected && "shadow-[inset_2px_0_0_var(--color-accent-primary)]",
-                        isFlash && "animate-pulse bg-accent-primary/25",
-                        // 拿起半透明 / 上·下内阴影 / 拖入高亮
-                        treeDrag.visualFor(node.id),
-                      )}
-                      style={{ paddingLeft: 2 + depth * 16 }}
-                      data-next-row={node.id}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => hasChildren && toggleNode(node)}
-                        aria-label={isExpanded ? "折叠" : "展开"}
-                        className={cn(
-                          "flex h-5 w-5 shrink-0 items-center justify-center rounded text-tx-tertiary hover:text-tx-primary",
-                          !hasChildren && "invisible",
-                        )}
-                      >
-                        <ChevronDown size={13} className={cn("transition-transform", !isExpanded && "-rotate-90")} />
-                      </button>
-
-                      {isRenaming ? (
-                        <>
-                          <input
-                            ref={renameInputRef}
-                            value={renaming.value}
-                            onChange={(e) => setRenaming({ ...renaming, value: e.target.value })}
-                            onKeyDown={(e) => {
-                              if (e.key === "Enter") { e.preventDefault(); void commitRename(); }
-                              if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); cancelRename(); }
-                            }}
-                            onBlur={() => void commitRename()}
-                            className="no-focus-ring h-[26px] min-w-0 flex-1 rounded-lg border border-accent-primary bg-app-bg px-2 text-[12px] text-tx-primary outline-none transition-colors"
-                            autoFocus
-                          />
-                          {/* 确认/取消按钮 onMouseDown 阻止默认，避免 input 先失焦触发 onBlur 提交 */}
-                          <button
-                            type="button"
-                            onMouseDown={(e) => e.preventDefault()}
-                            onClick={() => void commitRename()}
-                            title="确认"
-                            aria-label="确认重命名"
-                            className="flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-md text-accent-primary transition-colors hover:bg-app-hover"
-                          >
-                            <Check size={13} />
-                          </button>
-                          <button
-                            type="button"
-                            onMouseDown={(e) => e.preventDefault()}
-                            onClick={cancelRename}
-                            title="取消"
-                            aria-label="取消重命名"
-                            className="flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-md text-tx-tertiary transition-colors hover:bg-app-hover hover:text-tx-primary"
-                          >
-                            <X size={13} />
-                          </button>
-                        </>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={(event) => handleRowClick(event, node)}
-                          className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
-                        >
-                          {fileIconFor(node, !focusRootId && depth === 0)}
-                          <span className="min-w-0 flex-1 truncate">{node.title}</span>
-                          {/* 复制 = 连接：同一篇文档的额外路径带一个链标，提示正文只有一份 */}
-                          {node.isReference && (
-                            <span className="shrink-0 text-tx-tertiary" title="同一份内容的另一条路径">
-                              <Link2 size={10} />
-                            </span>
-                          )}
-                          {!isFolder && remoteLinkedNoteIds.has(node.resourceId) && (
-                            <span className="shrink-0 text-sky-500" title="来自远程文件，保存会写回远程" aria-label="来自远程文件">
-                              <Cloud size={11} />
-                            </span>
-                          )}
-                          {isFolder && (
-                            <span className="shrink-0 text-[11px] tabular-nums text-tx-tertiary">
-                              {docCountMap.get(node.id) ?? 0}
-                            </span>
-                          )}
-                        </button>
-                      )}
-
-                      {!isRenaming && (
-                        <>
-                          {isKbRoot && (
-                            <button
-                              type="button"
-                              onClick={(e) => { e.stopPropagation(); focusKb(node.resourceId); }}
-                              title="聚焦此知识库"
-                              className={cn(
-                                "h-5 w-5 shrink-0 items-center justify-center rounded text-tx-tertiary hover:bg-app-hover hover:text-accent-primary group-hover:flex",
-                                isSelected && "flex",
-                              )}
-                            >
-                              <Focus size={11} />
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setRowMenu({
-                                kind: isFolder ? "kb-folder" : "kb-note",
-                                nodeId: node.id,
-                                x: e.clientX,
-                                y: e.clientY,
-                              });
-                            }}
-                            title={t("sidebarNext.more", { defaultValue: "更多操作" })}
-                            className="hidden h-5 w-5 items-center justify-center rounded text-tx-tertiary hover:bg-app-hover hover:text-tx-primary group-hover:flex"
-                          >
-                            <Ellipsis size={15} strokeWidth={2} />
-                          </button>
-                        </>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
+          <KbTreeRows
+            loading={loading}
+            rows={rows}
+            searching={searching}
+            focusRoot={focusRoot}
+            focusRootId={focusRootId}
+            selectedNodeIds={selectedNodeIds}
+            renaming={renaming}
+            flashId={flashId}
+            docCountMap={docCountMap}
+            remoteLinkedNoteIds={remoteLinkedNoteIds}
+            treeDrag={treeDrag}
+            treeRootRef={treeRootRef}
+            renameInputRef={renameInputRef}
+            onRowClick={handleRowClick}
+            onToggleNode={toggleNode}
+            onRenameChange={(value) => setRenaming((current) => (current ? { ...current, value } : current))}
+            onRenameCommit={commitRename}
+            onRenameCancel={cancelRename}
+            onFocusKb={focusKb}
+            onOpenRowMenu={setRowMenu}
+          />
         )}
       </section>
     ),

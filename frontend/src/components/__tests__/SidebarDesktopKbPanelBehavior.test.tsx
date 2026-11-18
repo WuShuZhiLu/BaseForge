@@ -229,7 +229,7 @@ describe("kb 面板：行内重命名", () => {
     await flush(2);
   }
 
-  function findMenuItem(label: string): HTMLElement {
+  function findMenuItem(label: string | RegExp): HTMLElement {
     return menuItem(label);
   }
 
