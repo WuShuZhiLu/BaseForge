@@ -4248,6 +4248,7 @@
     "dismiss": "Later"
   },
   "editorUi": {
+    "mdAutoUpgradedToRichText": "This note has been upgraded to rich text for richer editing (original Markdown content preserved)",
     "aiFlowchartTitle": "AI flowchart",
     "aiGenerateFailed": "AI generation failed",
     "aiGeneratedMindMapTitle": "AI-generated mind map",

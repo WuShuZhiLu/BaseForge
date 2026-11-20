@@ -56,7 +56,11 @@ describe("EditorPane save safety", () => {
       "return api.updateNote(currentNote.id, payload);",
     );
 
-    expect(sendOnce).toContain("payload.contentFormat = currentNote.contentFormat");
+    // EDITOR-UNIFICATION (6.1): 普通保存保持原格式，首次编辑 markdown 笔记时
+    // 同一次 PUT 升级为 tiptap-json（content 与 contentFormat 一起提交）。
+    expect(sendOnce).toContain(
+      'payload.contentFormat = upgradingThisSave ? "tiptap-json" : currentNote.contentFormat',
+    );
   });
 
   it("keeps contentFormat in all offline fallback payloads", () => {
@@ -72,7 +76,9 @@ describe("EditorPane save safety", () => {
     );
 
     expect(pageHideFallback).toContain("contentFormat: note.contentFormat");
-    expect(saveFailureFallback).toContain("contentFormat: currentNote.contentFormat");
+    expect(saveFailureFallback).toContain(
+      'contentFormat: upgradingThisSave ? "tiptap-json" : currentNote.contentFormat',
+    );
   });
 
   it("manually syncs the live editor snapshot with the latest server version", () => {
@@ -86,9 +92,9 @@ describe("EditorPane save safety", () => {
     expect(manualSync).toContain("editorHandleRef.current?.discardPending?.()");
     expect(manualSync).toContain("const persisted = await api.getNote(currentNote.id)");
     expect(manualSync).toContain("api.updateNoteConfirmed(currentNote.id");
-    expect(manualSync).toContain("contentFormat: currentNote.contentFormat");
+    expect(manualSync).toContain("contentFormat: manualFormat");
     expect(manualSync).toContain("version: persisted.version");
-    expect(manualSync).toContain("syncToYjs: true");
+    expect(manualSync).toContain("syncToYjs: !manualUpgrading");
   });
 
   it("does not replay normalized content with a newer version after a 409", () => {

@@ -463,6 +463,11 @@ function EditorPaneCore({
    */
   const saveInflightRef = useRef<Promise<void> | null>(null);
 
+  // EDITOR-UNIFICATION (6.1): 记录「当前这篇 markdown 笔记本次保存是否升级为
+  // tiptap-json」。首帧为 null；handleUpdate 里判定后写入，sendOnce 与成功回写
+  // 共用，笔记切换时重置，避免提示/格式迁移串到别的笔记。
+  const mdUpgradeRef = useRef<{ noteId: string; active: boolean } | null>(null);
+
   /**
    * �л� MD ? Tiptap��
    *
@@ -1462,10 +1467,15 @@ function EditorPaneCore({
    * ע�����˳�����Ҳ���á�������ֻһ�� client��y-collab �൱�ڿղ������������
    * ����������־û��������������Զ��ϲ���
    */
-  const collabReady = !!(activeNote && !activeNote.isLocked && selfUser && editorMode === "md"
-    && !containsEncryptedBlockMarker(activeNote.content));
+  // EDITOR-UNIFICATION (docs/product/EDITOR-UNIFICATION.md 6.2):
+  // 编辑器统一后所有正文都由单一 Tiptap + REST PUT 保存。原 CodeMirror/Markdown
+  // 编辑器走 Y.Text("content") 协作，本次统一暂不接协作（推迟到独立任务），故
+  // 前端不再建立 Yjs 房间；旧笔记的 content 读时 parse 成 JSON 编辑，首次保存
+  // 显式升级为 tiptap-json（见 handleUpdate）。注意保留 useYDoc 调用位置与结构，
+  // 仅将 enabled 置 false，方便后续协作任务重新接入。
+  const collabReady = false;
   const { doc: collabYDoc, provider: collabProvider, synced: collabSynced } = useYDoc({
-    noteId: collabReady ? (activeNote?.id ?? null) : null,
+    noteId: null,
     user: selfUser,
     enabled: collabReady,
   });
@@ -1794,6 +1804,19 @@ function EditorPaneCore({
     //
     //   ���� data.content !== undefined������ CRDT-only ������ʱ�Ÿ��ǣ�
     //   CRDT ģʽ data ���� content���� yjs ͨ��д�أ�������������͵͵����
+    // EDITOR-UNIFICATION (6.1): markdown 笔记由 Tiptap 编辑后，content 已是 JSON
+    // 字符串。首次保存必须把 contentFormat 一并改成 tiptap-json，否则后端会按
+    // markdown 规则稳定化这段 JSON -> 数据损坏。只在首次编辑时升级，只读不碰库。
+    const isMdNote = currentNote.contentFormat === "markdown";
+    const contentIsJson = typeof data.content === "string"
+      && detectFormat(data.content) === "tiptap-json";
+    if (isMdNote && contentIsJson) {
+      mdUpgradeRef.current = { noteId: currentNote.id, active: true };
+    } else if (mdUpgradeRef.current?.noteId !== currentNote.id) {
+      mdUpgradeRef.current = null;
+    }
+    const upgradingThisSave = isMdNote && contentIsJson;
+
     let attemptCount = 0;
     // ʵ�ʷ��͵����һ�� payload�������� 409 �طű��������� snapshot����
     // �·� setActiveNote ���� content ʱ���������ǳ�ʼ data������ activeNote
@@ -1821,7 +1844,9 @@ function EditorPaneCore({
       // ���� REST PUT ������ yjs ��д notes.content ������̬����
       const payload: any = { title: effectiveData.title, version };
       payload.writeSource = "live-autosave";
-      payload.contentFormat = currentNote.contentFormat;
+      // EDITOR-UNIFICATION (6.1): 首次编辑 markdown 笔记时，content 与
+      // contentFormat 必须在同一次 PUT 里提交，保证后端按 tiptap-json 稳定化。
+      payload.contentFormat = upgradingThisSave ? "tiptap-json" : currentNote.contentFormat;
       if (effectiveData.content !== undefined) payload.content = effectiveData.content;
       if (effectiveData.contentText !== undefined) payload.contentText = effectiveData.contentText;
       return api.updateNote(currentNote.id, payload);
@@ -1966,6 +1991,11 @@ function EditorPaneCore({
             preserveLocalEditor,
           });
         }
+        // EDITOR-UNIFICATION (6.1): 升级成功后同步本地 contentFormat，
+        // 否则界面仍按 markdown 路由，下一次编辑会重复触发升级。
+        const didUpgrade = mdUpgradeRef.current?.noteId === currentNote.id
+          && mdUpgradeRef.current.active;
+        const savedFormat = didUpgrade ? "tiptap-json" : currentNote.contentFormat;
         actions.setActiveNote({
           ...activeNoteForAck,
           version: updated.version,
@@ -1973,16 +2003,21 @@ function EditorPaneCore({
           title: data.title,
           content: nextContent,
           contentText: nextContentText,
+          contentFormat: savedFormat,
         });
-        actions.updateNoteInList({ id: updated.id, title: updated.title, contentText: updated.contentText, updatedAt: updated.updatedAt });
+        actions.updateNoteInList({ id: updated.id, title: updated.title, contentText: updated.contentText, updatedAt: updated.updatedAt, contentFormat: savedFormat });
         actions.updateNoteTab({
           id: updated.id,
           title: updated.title,
           updatedAt: updated.updatedAt,
-          contentFormat: currentNote.contentFormat,
+          contentFormat: savedFormat,
           isLocked: currentNote.isLocked,
           isTrashed: currentNote.isTrashed,
         });
+        if (didUpgrade) {
+          mdUpgradeRef.current = null;
+          try { toast.info(t("editorUi.mdAutoUpgradedToRichText")); } catch { /* ignore */ }
+        }
         actions.setSyncStatus("saved");
         actions.setLastSynced(new Date().toISOString());
         // PUT 成功 → 服务器已知内容前移（flush 去重的新基准）
@@ -2021,7 +2056,7 @@ function EditorPaneCore({
               title: data.title,
               content: snap.content,
               contentText: snap.contentText,
-              contentFormat: currentNote.contentFormat,
+              contentFormat: upgradingThisSave ? "tiptap-json" : currentNote.contentFormat,
               version: currentNote.version,
             },
           });
@@ -2073,6 +2108,11 @@ function EditorPaneCore({
     const title = snapshot?.title ?? currentNote.title;
     const content = snapshot?.content ?? currentNote.content;
     const contentText = snapshot?.contentText ?? currentNote.contentText;
+    // EDITOR-UNIFICATION (6.1): 手动同步同样承担首次编辑升级。
+    const manualUpgrading = currentNote.contentFormat === "markdown"
+      && typeof content === "string"
+      && detectFormat(content) === "tiptap-json";
+    const manualFormat = manualUpgrading ? "tiptap-json" : currentNote.contentFormat;
 
     actions.setSyncStatus("saving");
     try {
@@ -2083,16 +2123,17 @@ function EditorPaneCore({
       const alreadyPersisted = persisted.title === title
         && persisted.content === content
         && persisted.contentText === contentText
-        && persisted.contentFormat === currentNote.contentFormat;
+        && persisted.contentFormat === manualFormat;
       const updated = alreadyPersisted
         ? persisted
         : await api.updateNoteConfirmed(currentNote.id, {
           title,
           content,
           contentText,
-          contentFormat: currentNote.contentFormat,
+          contentFormat: manualFormat,
           version: persisted.version,
-          syncToYjs: true,
+          // 升级后的 JSON 笔记不再走 markdown 的 Y.Text 同步。
+          syncToYjs: !manualUpgrading,
           writeSource: "manual-save",
         } as any);
       activeNoteRef.current = updated;
@@ -4173,22 +4214,6 @@ const moveToTrash = useCallback(async () => {
               onUpdate={handleUpdate}
               editable={canEditActiveNote && !effectiveLocked && !modeSwitching}
             />
-          ) : activeNote.contentFormat === "markdown" ? (
-            <MarkdownEditor
-              // useYDoc only exposes the document after y:sync. Remount at that point so
-              // CodeMirror gains yCollab without disabling normal saves while unsynced.
-              key={collabYDoc ? `md-native-y-${activeNote.id}-r${contentRevision}` : `md-native-${activeNote.id}-r${contentRevision}`}
-              ref={editorHandleRef}
-              note={activeNote}
-              onUpdate={handleUpdate}
-              onLocalUpdate={handleLocalMirrorUpdate}
-              onTagsChange={handleTagsChange}
-              onHeadingsChange={setHeadings}
-              onEditorReady={handleEditorReady}
-              editable={canEditActiveNote && !effectiveLocked && !modeSwitching}
-              yDoc={collabYDoc}
-              awareness={collabProvider?.awareness ?? null}
-            />
           ) : shouldRenderHtmlPreview ? (
             <HtmlPreviewPane
               key={`html-${activeNote.id}-r${contentRevision}`}
@@ -4200,23 +4225,6 @@ const moveToTrash = useCallback(async () => {
               onHeadingsChange={setHeadings}
               onEditorReady={handleEditorReady}
               editable={false}
-            />
-          ) : editorMode === "md" ? (
-            <MarkdownEditor
-              // Phase 3: key �� CRDT ����̬���л� provider ʱǿ���ؽ��༭����
-              // ���� yCollab ��չ������ʱ���� yText ������״̬����
-              key={collabYDoc ? `md-y-${activeNote.id}-r${contentRevision}` : `md-${activeNote.id}-r${contentRevision}`}
-              ref={editorHandleRef}
-              note={activeNote}
-              onUpdate={handleUpdate}
-              onTagsChange={handleTagsChange}
-              onHeadingsChange={setHeadings}
-              onEditorReady={handleEditorReady}
-              // UX3��ģʽ�л��ڼ䶳��༭�������û��� mount��unmount ��������֣�
-              // ��������������һ�༭����������������"�ڶ�����"����
-              editable={canEditActiveNote && !effectiveLocked && !modeSwitching}
-              yDoc={collabYDoc}
-              awareness={collabProvider?.awareness ?? null}
             />
           ) : (
             <PhaseAPerfProfiler>
