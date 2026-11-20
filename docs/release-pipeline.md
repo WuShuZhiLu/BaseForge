@@ -12,7 +12,7 @@
 
 | 产物 | 需要的能力 | 只能在 |
 |---|---|---|
-| Windows 安装包（含签名） | Windows 进程 + SignPath/codesign | GitHub 托管 `windows-latest` |
+| Windows 安装包（未签名） | Windows 进程 | GitHub 托管 `windows-latest` |
 | macOS 安装包（含公证） | macOS + Xcode + 公证凭据 | GitHub 托管 `macos-*` |
 | Linux AppImage/deb | Linux | GitHub 托管 `ubuntu-latest`（`release.yml` 矩阵内一并构建） |
 | Docker 多架构镜像 | Linux + Docker + buildx | Gitea act_runner（`docker-image.yml`）；NAS 包（fpk、upk）暂无 CI |
@@ -58,8 +58,8 @@ GitHub（主仓，唯一真相；issue / PR / review 都在这里）
 
 | 平台 | Full（含本地后端/数据库） | Lite（只连远程，无本地库） |
 |---|---|---|
-| Windows | `BaseForge-<v>-setup.exe`、`-portable.exe`（SignPath 签名） | `BaseForge-<v>-lite-setup.exe`、`-lite-portable.exe`（同一套签名） |
-| macOS | `BaseForge-<v>-x64/-arm64.dmg`、`.zip`（公证） | `BaseForge-<v>-lite-x64/-arm64.dmg`、`.zip` |
+| Windows | `BaseForge-<v>-setup.exe`、`-portable.exe`（未签名） | `BaseForge-<v>-lite-setup.exe`、`-lite-portable.exe`（未签名） |
+| macOS | `BaseForge-<v>-x64/-arm64.dmg`（公证） | `BaseForge-<v>-lite-x64/-arm64.dmg` |
 | Linux | `BaseForge-<v>-x64.AppImage`、`.deb` | `BaseForge-<v>-lite.AppImage`、`-lite.deb` |
 | 更新元数据 | `latest.yml`、`latest-mac.yml`、`latest-linux.yml` | `latest-lite*.yml`（独立 channel） |
 | 校验和 | `SHA256SUMS.txt`（publish 阶段对全部资产生成） | — |
@@ -153,7 +153,6 @@ node scripts/sync-release-assets.mjs --tag <TAG> --dry-run            # 指定 t
 **GitHub 仓库**（构建侧）
 | 名称 | 类型 | 用途 |
 |---|---|---|
-| `SIGNPATH_*` | Secret | Windows 签名（沿用现有） |
 | `APPLE_*` | Secret | macOS 公证 / iOS 上传 |
 | `GITEA_DISPATCH_TOKEN` | Secret | 仅够触发 Gitea workflow（不要复用 Gitea/Gitee 写 token） |
 | `GITEA_URL` | Variable | Gitea 站点根地址 |
@@ -219,8 +218,8 @@ develop ──► feat/*       开 PR 回 develop，ci-gate 跑全量测试
    - `version-guard` 校验 tag ↔ `package.json` 版本，并确认 `CHANGELOG.md` 已有 `## vX.Y.Z` 段落；
    - `prepare-release` 先建 **draft** GitHub Release，正文由 `build-release-notes.mjs` 生成
      （英文概述 + 中文折叠；此时没有下载表，见 §3.2）；
-   - 矩阵构建 win / mac / linux，**每平台同时出 Full 与 Lite**（Windows 的 Full/Lite 分别经
-     SignPath `release-signing` 签名）；
+   - 矩阵构建 win / mac / linux，**每平台同时出 Full 与 Lite**（Windows 未签名，产物完整性
+     由 `SHA256SUMS.txt` 保证；首次运行会触发 SmartScreen，需用户点"更多信息→仍要运行"）；
    - `publish` 汇总资产 → `assert-release-matrix` 校验六套产物齐全 → `verify-release-update-assets`
      校验元数据 → 生成 `SHA256SUMS.txt` → 带真实资产**重新生成正文**（这次含下载表）
      → **在 GitHub 转正式**；

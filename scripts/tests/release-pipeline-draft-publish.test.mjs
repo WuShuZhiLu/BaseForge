@@ -25,11 +25,11 @@ test("GitHub Release 先建 draft、校验资产后才转正", async () => {
   assert.match(workflow, /assert-release-matrix\.mjs/);
 });
 
-test("GitHub Release 只汇总已签名 Windows，不带签名前候选", async () => {
+test("GitHub Release 只汇总明确的三个平台 artifact，不用通配符", async () => {
   const workflow = await readRepoFile(".github/workflows/release.yml");
-  assert.match(workflow, /name:\s*baseforge-win-signed/);
-  assert.match(workflow, /name:\s*baseforge-mac/);
-  assert.match(workflow, /name:\s*baseforge-linux/);
+  assert.match(workflow, /name:\s*baseforge-win$/m);
+  assert.match(workflow, /name:\s*baseforge-mac$/m);
+  assert.match(workflow, /name:\s*baseforge-linux$/m);
   assert.doesNotMatch(workflow, /pattern:\s*baseforge-\*/);
 });
 
@@ -102,7 +102,9 @@ test("资产矩阵断言与 electron-builder 的 Lite 命名保持一致", async
   assert.doesNotMatch(script, /BaseForge-Lite-\$\{version\}/);
   assert.match(script, /`BaseForge-\$\{version\}-lite-setup\.exe`/);
   assert.match(script, /`BaseForge-\$\{version\}-lite-portable\.exe`/);
-  assert.match(script, /`BaseForge-\$\{version\}-lite-\$\{arch\}\.\$\{ext\}`/);
+  // macOS 只发 dmg（无 zip 压缩包）
+  assert.match(script, /`BaseForge-\$\{version\}-lite-\$\{arch\}\.dmg`/);
+  assert.doesNotMatch(script, /\["dmg",\s*"zip"\]/);
 });
 
 test("Gitea dispatch 脚本只接受 workflow_dispatch 输入且不打印 token", async () => {
