@@ -15,7 +15,7 @@ import { MenuSurface, MenuItem } from "@/components/ui/menu";
 import { useTranslation } from "react-i18next";
 import { exportAllNotes, ExportProgress } from "@/lib/exportService";
 import {
-  readMarkdownFiles, readMarkdownFromZipWithMeta, importNotes,
+  readMarkdownFiles, readMarkdownFromZipWithMeta, readBfnoteFile, importNotes,
   ImportFileInfo, ImportProgress,
   type ImportTargetContentFormat,
   PDF_NO_TEXT_LAYER_FLAG, PDF_TOO_LARGE_FLAG, MAX_PDF_SIZE,
@@ -756,8 +756,21 @@ export default function DataManager() {
     let result: ImportFileInfo[] = [];
     const fileArray = Array.from(files);
     const zipFile = fileArray.find((f) => f.name.toLowerCase().endsWith(".zip"));
+    // EDITOR-UNIFICATION: .bfnote 专有无损格式（本质是 ZIP，但扩展名不是 .zip，
+    // 需单独识别）。逐个解析，content.json 原文导入，不经过 Markdown 往返。
+    const bfnoteFiles = fileArray.filter((f) => f.name.toLowerCase().endsWith(".bfnote"));
 
     try {
+      if (bfnoteFiles.length > 0) {
+        const parsed = await Promise.all(bfnoteFiles.map((f) => readBfnoteFile(f)));
+        result = parsed;
+        setHasZip(false);
+        setPerFileNotebook(true);
+        setZipMetaHint(null);
+        setServerSiyuanFile(null);
+        setImportFiles(result);
+        return;
+      }
       if (zipFile) {
         const isSiyuanSyZip = isSiyuanNativePackageFilename(zipFile.name);
         if (activeImportMethod === "siyuan" && isSiyuanSyZip) {
@@ -1767,7 +1780,7 @@ export default function DataManager() {
                         ref={fileInputRef}
                         type="file"
                         multiple
-                        accept=".md,.txt,.markdown,.html,.htm,.pdf,.zip,.png,.jpg,.jpeg,.gif,.webp,.svg,.bmp"
+                        accept=".md,.txt,.markdown,.html,.htm,.pdf,.zip,.bfnote,.png,.jpg,.jpeg,.gif,.webp,.svg,.bmp"
                         onChange={handleFileSelect}
                         disabled={personalImportLocked}
                         className="hidden"

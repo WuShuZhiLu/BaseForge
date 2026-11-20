@@ -1305,6 +1305,10 @@ function textToHtml(text: string): string {
 export function convertToTiptapJson(fileInfo: ImportFileInfo): string {
   const { content, source, imageMap } = fileInfo;
 
+  // EDITOR-UNIFICATION (.bfnote): 专有格式的 content 已是 Tiptap JSON 原文，
+  // 绝不能经过 Markdown 往返（否则颜色/分栏/blockId 等语义永久丢失）。
+  if (source === "bfnote") return content;
+
   let html: string;
   switch (source) {
     case "pdf":

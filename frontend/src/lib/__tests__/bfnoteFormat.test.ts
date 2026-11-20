@@ -114,6 +114,20 @@ describe("bfnote 无损往返", () => {
     await expect(parseBfnote(await z.generateAsync({ type: "blob" }))).rejects.toThrow(/size mismatch/);
   });
 
+  it("导入链路：readBfnoteFile → convertToTiptapJson 保持 JSON 原文（不经 MD 往返）", async () => {
+    const note = makeNote(RICH_JSON);
+    const blob = await serializeBfnote(await buildBfnoteBundle(note));
+    const file = new File([blob], "测试笔记.bfnote", { type: "application/zip" });
+    const { readBfnoteFile } = await import("@/lib/importService");
+    const { convertToTiptapJson } = await import("@/lib/importService.base");
+
+    const info = await readBfnoteFile(file);
+    expect(info.source).toBe("bfnote");
+    expect(info.contentFormat).toBe("tiptap-json");
+    // 关键：转换器对 bfnote 原样返回，绝不走 markdown→HTML→JSON
+    expect(convertToTiptapJson(info)).toBe(RICH_JSON);
+  });
+
   it("附件 URL 下载失败时保留原引用，不静默删除（第 4 节红线）", async () => {
     const contentWithAttachment = JSON.stringify({
       type: "doc",
