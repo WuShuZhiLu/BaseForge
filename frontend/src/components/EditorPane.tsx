@@ -1460,9 +1460,20 @@ function EditorPaneCore({
   // 前端不再建立 Yjs 房间；旧笔记的 content 读时 parse 成 JSON 编辑，首次保存
   // 显式升级为 tiptap-json（见 handleUpdate）。注意保留 useYDoc 调用位置与结构，
   // 仅将 enabled 置 false，方便后续协作任务重新接入。
-  const collabReady = false;
+  // 协作按正文格式分流：tiptap-json 笔记走 Y.XmlFragment（服务端不再播种，
+  // 由客户端用 note.content 初始化）；markdown 笔记的旧 Y.Text 房间不再连接，
+  // 它会在首次编辑升级为 tiptap-json 后自动进入协作路径（见 handleUpdate）。
+  const collabReady = !!(
+    activeNote
+    && activeNote.contentFormat === "tiptap-json"
+    && !activeNote.isLocked
+    && !activeNote.isTrashed
+    && selfUser
+    && !containsEncryptedBlockMarker(activeNote.content)
+    && canEditActiveNote
+  );
   const { doc: collabYDoc, provider: collabProvider, synced: collabSynced } = useYDoc({
-    noteId: null,
+    noteId: collabReady ? (activeNote?.id ?? null) : null,
     user: selfUser,
     enabled: collabReady,
   });
@@ -4174,9 +4185,12 @@ const moveToTrash = useCallback(async () => {
           ) : (
             <PhaseAPerfProfiler>
               <TiptapEditor
-                key={`tiptap-${activeNote.id}-r${contentRevision}`}
+                // 协作就绪（已 sync）时按 yDoc 重建一次，让 Collaboration 拿到完整文档
+                key={collabYDoc ? `tiptap-y-${activeNote.id}-r${contentRevision}` : `tiptap-${activeNote.id}-r${contentRevision}`}
                 ref={editorHandleRef}
                 note={activeNote}
+                yDoc={collabYDoc}
+                awareness={collabProvider?.awareness ?? null}
                 onUpdate={handleEditorUpdate}
                 onTagsChange={handleEditorTagsChange}
                 onHeadingsChange={setHeadings}

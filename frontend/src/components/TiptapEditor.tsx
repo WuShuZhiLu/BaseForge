@@ -21,6 +21,7 @@ import AttachmentDetailDrawer from "@/components/attachmentDetail/AttachmentDeta
 import AttachmentLibraryPicker from "@/components/AttachmentLibraryPicker";
 import { posToDOMRect, type Content } from "@tiptap/core";
 import { AnimatePresence, motion } from "framer-motion";import StarterKit from "@tiptap/starter-kit";
+import Collaboration from "@tiptap/extension-collaboration";
 import Placeholder from "@tiptap/extension-placeholder";
 import Image from "@tiptap/extension-image";
 import ResizableImageView from "./ResizableImageView";
@@ -598,7 +599,7 @@ const WordStatsDisplay = React.memo(forwardRef<WordStatsHandle, {
 }));
 
 const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function TiptapEditor(
-  { note, onUpdate, onTagsChange, onHeadingsChange, onEditorReady, onOpenNote, editable = true, isGuest = false, presentationMode = false, windowedSection = false, useParentScrollContainer = false, searchQuery },
+  { note, onUpdate, onTagsChange, onHeadingsChange, onEditorReady, onOpenNote, editable = true, isGuest = false, presentationMode = false, windowedSection = false, useParentScrollContainer = false, searchQuery, yDoc, awareness },
   ref,
 ) {
   const scrollLayout = resolveTiptapEditorScrollLayout(
@@ -980,6 +981,12 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
     }
   }
   const initialEditorContent = initialEditorContentRef.current.content;
+  // 客户端播种：服务端没有前端 schema，无法把 JSON 写进 XmlFragment，
+  // 所以房间里没有内容时由首个客户端用 note.content 初始化；
+  // 已有内容时不能再传 content，否则会用落盘旧值覆盖协作文档。
+  const collabFragment = yDoc ? yDoc.getXmlFragment("content") : null;
+  const collabContent: Content | undefined =
+    collabFragment && collabFragment.length === 0 ? initialEditorContent : undefined;
 
   const editor: Editor | null = useEditor({
     // 首挂载必须延后初始化：在 React render 期间同步构造编辑器会触发
@@ -989,6 +996,9 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
     extensions: [
       keyboardExtension.current,
       StarterKit.configure({
+        // 协作模式下撤销栈必须由 Collaboration(Yjs UndoManager) 接管，
+        // 否则本地历史与远端更新混在一起会产生"撤销掉别人内容"的问题。
+        undoRedo: yDoc ? false : undefined,
         codeBlock: false,
         underline: false,
         // 行内代码（inline code）使用 StarterKit 默认实现：
@@ -1245,8 +1255,13 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
           render: () => createEmojiSuggestionRenderer(),
         },
       }),
+      // 协作：tiptap-json 笔记的房间用 Y.XmlFragment("content") 承载文档，
+      // 与服务端约定同名；markdown 笔记不启用（旧 Y.Text 房间不再连接）。
+      ...(yDoc
+        ? [Collaboration.configure({ document: yDoc, field: "content" })]
+        : []),
     ],
-    content: initialEditorContent,
+    content: collabContent,
     editable,
     editorProps: {
       attributes: {
@@ -2530,7 +2545,9 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
     }
     if (editor) editorRevisionGuardRef.current.reset(note.id, editor);
 
-    if (editor && note) {
+    // 协作模式下 CRDT 文档才是权威：落盘 note.content 只是它的一个快照，
+    // 若在这里 setContent 会把远端/其他协作者刚提交的内容覆盖掉，故整段跳过。
+    if (editor && note && !yDoc) {
       // 笔记切换时重置 lastEmitted 守卫（新笔记的 content 肯定要真正 setContent）
       if (noteChanged) {
         pendingSaveAckRef.current = null;
