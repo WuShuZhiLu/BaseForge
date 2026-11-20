@@ -3795,7 +3795,6 @@ const moveToTrash = useCallback(async () => {
               : <Maximize2 size={14} />}
           </Button>
 
-}
 
           {/* 大纲切换已移至 ⋯ More 二级菜单（移除操作按钮组的 ListTree 按钮） */}
 
@@ -4197,7 +4196,6 @@ const moveToTrash = useCallback(async () => {
             - pointer-events-auto �����ص��Ҳ��ֹ Tiptap/CM6 ��ѡ�����ƻ���
           */}
           <AnimatePresence>
-}
           </AnimatePresence>
         </div>
       {/* �������� */}
