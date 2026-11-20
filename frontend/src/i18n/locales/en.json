@@ -6104,11 +6104,6 @@
     "title": "Copy & move across spaces",
     "subtitle": "Personal ↔ team spaces: precheck first, then run atomically",
     "close": "Close",
-    "launcher": {
-      "label": "Cross-space",
-      "hint": "Copy or move notes between personal and team spaces",
-      "ariaLabel": "Transfer notes across spaces"
-    },
     "sourceWorkspace": "Source space",
     "targetWorkspace": "Target space",
     "targetNotebook": "Target notebook",

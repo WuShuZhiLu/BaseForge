@@ -145,6 +145,10 @@ async function withFallback<T>(
 function activeWorkspaceId(): string | null {
   try {
     const workspace = localStorage.getItem("baseforge-current-workspace") || "personal";
+    // 团队空间 id 是 uuid；误存成 username 的脏值按个人空间处理（见 api.getCurrentWorkspace）。
+    if (workspace !== "personal" && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(workspace)) {
+      return null;
+    }
     return workspace === "personal" ? null : workspace;
   } catch {
     return null;

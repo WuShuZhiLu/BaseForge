@@ -60,6 +60,18 @@ export default function KbSectionHeader({
     return new DOMRect(rect.left, rect.top, rect.width, rect.height);
   };
 
+  // 创建/导入目标：文件夹/知识库 = 其下；文档 = 其父级；多选取第一个可定位的。
+  // 打开文档会顺带设置 selectedKnowledgeTreeParentId，不算数，所以只看选中集。
+  const resolveCreateTarget = (): string | null => {
+    const selectedNode = [...selectedNodeIds]
+      .map((id) => nodes.find((x) => x.id === id && !x.isDeleted))
+      .find(Boolean);
+    return focusRootId
+      ?? (selectedNode
+        ? selectedNode.nodeType === "folder" ? selectedNode.id : selectedNode.parentId
+        : null);
+  };
+
   if (focusRoot) {
     return (
       <div
@@ -128,18 +140,7 @@ export default function KbSectionHeader({
         <>
           <button
             type="button"
-            onClick={(e) => {
-              // 创建目标：文件夹/知识库 = 其下；文档 = 其父级；多选取第一个可定位的。
-              // 打开文档会顺带设置 selectedKnowledgeTreeParentId，不算数，所以只看选中集。
-              const selectedNode = [...selectedNodeIds]
-                .map((id) => nodes.find((x) => x.id === id && !x.isDeleted))
-                .find(Boolean);
-              const targetKbId = focusRootId
-                ?? (selectedNode
-                  ? selectedNode.nodeType === "folder" ? selectedNode.id : selectedNode.parentId
-                  : null);
-              onCreate(targetKbId, anchorOf(e));
-            }}
+            onClick={(e) => onCreate(resolveCreateTarget(), anchorOf(e))}
             title={t("sidebarNext.newFolder")}
             className="flex h-[22px] w-[22px] items-center justify-center rounded text-tx-tertiary hover:bg-app-active hover:text-tx-primary"
           >

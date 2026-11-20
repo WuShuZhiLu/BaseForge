@@ -9,6 +9,8 @@ export interface EditorFocusLayout {
   showRail: boolean;
   showSidebar: boolean;
   showNoteList: boolean;
+  /** 侧栏把手（拖拽条 / 收起态展开按钮）是否挂载。全屏时不挂载，避免遮挡编辑器。 */
+  showSidebarHandle: boolean;
 }
 
 export function resolveEditorFocusLayout(input: EditorFocusLayoutInput): EditorFocusLayout {
@@ -17,6 +19,7 @@ export function resolveEditorFocusLayout(input: EditorFocusLayoutInput): EditorF
       showRail: false,
       showSidebar: false,
       showNoteList: false,
+      showSidebarHandle: false,
     };
   }
 
@@ -24,5 +27,6 @@ export function resolveEditorFocusLayout(input: EditorFocusLayoutInput): EditorF
     showRail: input.railVisible,
     showSidebar: !input.sidebarCollapsed,
     showNoteList: !input.noteListCollapsed,
+    showSidebarHandle: true,
   };
 }

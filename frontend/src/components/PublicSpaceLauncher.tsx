@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import {
@@ -12,7 +12,6 @@ import { cn } from "@/lib/utils";
 import { useKeyboardVisible } from "@/hooks/useKeyboardVisible";
 import { navigateToAppPath } from "@/lib/appPathNavigation";
 
-const LEGACY_TRANSFER_TRIGGER = 'button[aria-label="跨空间转移笔记"]';
 const RAIL_MOUNT_ATTRIBUTE = "data-baseforge-space-actions-mount";
 const RAIL_ICON_SIZE = 18;
 
@@ -78,14 +77,12 @@ function railMountsEqual(previous: RailMount[], next: RailMount[]): boolean {
  * 工具组最后一项是 AI 问答，因此视觉上稳定展示在 AI 问答下方。
  *
  * 桌面端点击后在导航栏右侧打开紧凑菜单；移动端点击后打开底部 Sheet，避免和
- * 侧栏、底部安全区及软键盘争抢位置。旧版 NoteTransferCenter 仍持有弹窗状态，
- * 这里隐藏其旧悬浮触发器并复用 click 行为，确保迁移过程不改变转移业务逻辑。
+ * 侧栏、底部安全区及软键盘争抢位置。转移中心由事件驱动打开。
  */
 export default function PublicSpaceLauncher() {
   const { t } = useTranslation();
   const [railMounts, setRailMounts] = useState<RailMount[]>([]);
   const [panel, setPanel] = useState<OpenPanel | null>(null);
-  const legacyTransferTriggerRef = useRef<HTMLButtonElement | null>(null);
   const copy = useMemo(() => resolveCopy(t), [t]);
   const { visible: keyboardVisible } = useKeyboardVisible();
 
@@ -94,13 +91,6 @@ export default function PublicSpaceLauncher() {
 
     const refresh = () => {
       frame = 0;
-
-      const trigger = document.querySelector<HTMLButtonElement>(LEGACY_TRANSFER_TRIGGER);
-      if (trigger) {
-        legacyTransferTriggerRef.current = trigger;
-        trigger.hidden = true;
-        trigger.dataset.spaceActionsManaged = "true";
-      }
 
       const mounts: RailMount[] = [];
       document.querySelectorAll<HTMLElement>(".nav-rail").forEach((rail, index) => {
@@ -144,12 +134,6 @@ export default function PublicSpaceLauncher() {
       observer.disconnect();
       if (frame) window.cancelAnimationFrame(frame);
       document.querySelectorAll<HTMLElement>(`[${RAIL_MOUNT_ATTRIBUTE}]`).forEach((mount) => mount.remove());
-
-      const trigger = legacyTransferTriggerRef.current;
-      if (trigger?.dataset.spaceActionsManaged === "true") {
-        trigger.hidden = false;
-        delete trigger.dataset.spaceActionsManaged;
-      }
     };
   }, []);
 
@@ -187,17 +171,6 @@ export default function PublicSpaceLauncher() {
     if (activePanel?.mobile) closeMobileRail(activePanel.rail);
 
     window.requestAnimationFrame(() => {
-      const cached = legacyTransferTriggerRef.current;
-      const trigger = cached?.isConnected
-        ? cached
-        : document.querySelector<HTMLButtonElement>(LEGACY_TRANSFER_TRIGGER);
-
-      if (trigger) {
-        legacyTransferTriggerRef.current = trigger;
-        trigger.click();
-        return;
-      }
-
       window.dispatchEvent(new CustomEvent("baseforge:open-note-transfer"));
     });
   };

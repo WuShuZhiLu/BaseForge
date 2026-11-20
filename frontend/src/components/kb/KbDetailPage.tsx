@@ -22,7 +22,7 @@ import {
 } from "@/lib/knowledgeTreeApi";
 import { api } from "@/lib/api";
 import { pushAppPathState, resolveCurrentAppPathname } from "@/lib/appPathNavigation";
-import { kbNoteAppPath } from "@/lib/appRoute";
+import { kbNoteAppPath, routeSegmentMatches } from "@/lib/appRoute";
 import { pushSheetAppPath } from "@/lib/sheetDeepLink";
 import { toast } from "@/lib/toast";
 import {
@@ -122,11 +122,14 @@ export default function KbDetailPage({ kbId }: { kbId: string }) {
   }, [load]);
 
   const kbNode = useMemo(
-    () => nodes?.find((n) => n.resourceId === kbId && n.resourceType === "notebook" && !n.isDeleted) ?? null,
+    () => nodes?.find((n) => routeSegmentMatches(n.resourceId, kbId) && n.resourceType === "notebook" && !n.isDeleted) ?? null,
     [nodes, kbId],
   );
 
-  const notebook = notebooks?.find((nb) => nb.id === kbId) ?? null;
+  // URL 里的 kbId 可能是 8 位短段（appRoute.toKbSegment），这里按前缀匹配。
+  const notebook = notebooks?.find((nb) => routeSegmentMatches(nb.id, kbId)) ?? null;
+  /** 接口调用与本地比较必须用完整 id；URL 段只用于定位。 */
+  const resolvedKbId = notebook?.id ?? kbNode?.resourceId ?? kbId;
   const description = notebook?.description ?? "";
 
   // 简介是否超 2 行（折叠态下 clientHeight 被裁剪，用 scrollHeight 比较）。
@@ -275,8 +278,8 @@ export default function KbDetailPage({ kbId }: { kbId: string }) {
   const updateCover = useCallback(async (key: NotebookCoverKey) => {
     const value = notebookCoverValue(key);
     try {
-      await api.updateNotebook(kbId, { icon: value });
-      setNotebooks((current) => (current ?? []).map((nb) => (nb.id === kbId ? { ...nb, icon: value } : nb)));
+      await api.updateNotebook(resolvedKbId, { icon: value });
+      setNotebooks((current) => (current ?? []).map((nb) => (nb.id === resolvedKbId ? { ...nb, icon: value } : nb)));
       window.dispatchEvent(new CustomEvent("baseforge:knowledge-tree-changed"));
     } catch (err) {
       console.error("[KbDetailPage] update cover failed:", err);
@@ -321,13 +324,13 @@ export default function KbDetailPage({ kbId }: { kbId: string }) {
     setDescEditing(false);
     setDescriptionExpanded(false);
     try {
-      await api.updateNotebook(kbId, { description: trimmed });
-      setNotebooks((current) => (current ?? []).map((nb) => (nb.id === kbId ? { ...nb, description: trimmed } : nb)));
+      await api.updateNotebook(resolvedKbId, { description: trimmed });
+      setNotebooks((current) => (current ?? []).map((nb) => (nb.id === resolvedKbId ? { ...nb, description: trimmed } : nb)));
     } catch (err) {
       console.error("[KbDetailPage] update description failed:", err);
       toast.error(t("kbDetailUi.descriptionFailed"));
     }
-  }, [descDraft, kbId, t]);
+  }, [descDraft, resolvedKbId, t]);
 
   // 简介编辑工具条：把选中文本包上 Markdown 标记（加粗/斜体/删除线/链接/代码）
   const wrapDescSelection = useCallback((before: string, after = before, placeholder = "") => {

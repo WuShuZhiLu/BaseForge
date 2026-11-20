@@ -22,6 +22,8 @@ import {
 import QRCode from "@/components/ui/QRCode";
 import FolderAutoLockSettings from "@/components/FolderAutoLockSettings";
 import AvatarCropDialog from "@/components/AvatarCropDialog";
+import { AvatarImage } from "@/components/ui/avatar-image";
+import { userAvatarSrc } from "@/lib/avatarUrl";
 import { useTranslation } from "react-i18next";
 import { api, broadcastAuthChanged, withSudo } from "@/lib/api";
 import {
@@ -200,18 +202,13 @@ function AvatarSection() {
 
   return (
     <div className="flex items-center gap-4 pb-1">
-      {user?.avatarUrl ? (
-        <img
-          key={user.avatarUrl}
-          src={api.avatarFileUrl(user.id)}
-          alt=""
-          className="h-16 w-16 shrink-0 rounded-full object-cover"
-        />
-      ) : (
-        <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-accent-primary/12 text-xl font-semibold text-accent-primary dark:bg-accent-primary/14">
-          {initials}
-        </span>
-      )}
+      <AvatarImage
+        key={user?.avatarUrl ?? ""}
+        src={userAvatarSrc(user?.id, user?.avatarUrl)}
+        fallback={initials}
+        className="h-16 w-16 shrink-0 rounded-full object-cover"
+        fallbackClassName="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-accent-primary/12 text-xl font-semibold text-accent-primary dark:bg-accent-primary/14"
+      />
       <div className="flex min-w-0 flex-col gap-1.5">
         <div className="flex items-center gap-2">
           <button

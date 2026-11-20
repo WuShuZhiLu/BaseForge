@@ -87,7 +87,8 @@ import {
   type KnowledgeTreeSortMode,
 } from "@/lib/knowledgeTreeSort";
 import { pushAppPathState, replaceAppPathState, resolveCurrentAppPathname, hasInAppForwardNavigationOccurred } from "@/lib/appPathNavigation";
-import { kbNoteAppPath, KB_ROOT_APP_PATH, moduleAppPath } from "@/lib/appRoute";
+import { kbNoteAppPath, kbOverviewAppPath, KB_ROOT_APP_PATH, moduleAppPath, routeSegmentMatches, toKbSegment, toNoteSegment } from "@/lib/appRoute";
+import { realtime } from "@/lib/realtime";
 import { sidebarPanelFor, type SidebarPanelId } from "@/lib/viewRegistry";
 import { pushSheetAppPath } from "@/lib/sheetDeepLink";
 import FilesSidePanel from "@/components/sidebar/FilesSidePanel";
@@ -241,6 +242,8 @@ export default function SidebarDesktop() {
   const [spaceDialog, setSpaceDialog] = useState<SpaceDialogKind>(null);
   // 知识库面板：+ 新建菜单（复用旧版 KnowledgeTreeCreateDropdown）与 ⋮ 更多菜单（排序/折叠/刷新）
   const [createMenuState, setCreateMenuState] = useState<KnowledgeTreeCreateMenuState | null>(null);
+  // 区段头的「导入」菜单：与新建菜单分开挂载（只列导入项），互不干扰锚点。
+  const [importMenuState, setImportMenuState] = useState<KnowledgeTreeCreateMenuState | null>(null);
   // Yuque 导入模态：null = 关闭；非 null = 目标笔记本 id（fallback 由 YuqueImport 处理）
   const [yuqueImportNotebookId, setYuqueImportNotebookId] = useState<string | null>(null);
   const [sortMode, setSortMode] = useState<KnowledgeTreeSortMode>(() => loadKnowledgeTreeSortMode());
@@ -438,10 +441,20 @@ export default function SidebarDesktop() {
     }
   }, []);
 
+  // 空间列表（头像/名称）：工作区资料被改动后由 workspace:updated 重新拉取，
+  // 否则浮层里仍是挂载时的旧快照（头像上传/移除后不刷新）。
+  const loadWorkspaces = useCallback(async () => {
+    try {
+      setWorkspaces(await api.getWorkspaces());
+    } catch {
+      // 保持现有列表：空间浮层已有兜底文案
+    }
+  }, []);
+
   useEffect(() => {
     void reload();
     void reloadTags();
-    api.getWorkspaces().then((list) => setWorkspaces(list)).catch(() => undefined);
+    void loadWorkspaces();
     const onChange = () => void reload();
     const onTagChange = () => void reloadTags();
     const onWsChange = () => setCurrentWs(getCurrentWorkspace());
@@ -455,7 +468,11 @@ export default function SidebarDesktop() {
       window.removeEventListener("baseforge:workspace-changed", onWsChange);
       window.removeEventListener("baseforge:tags-changed", onTagChange);
     };
-  }, [reload, reloadTags]);
+  }, [reload, reloadTags, loadWorkspaces]);
+
+  // 工作区资料（头像/名称）变更：后端在头像上传/移除后广播 workspace:updated。
+  // 只刷新空间列表快照，不当作切空间（baseforge:workspace-changed 才走切换语义）。
+  useEffect(() => realtime.on("workspace:updated", () => void loadWorkspaces()), [loadWorkspaces]);
 
   // 树默认全部折叠：不自动展开任何知识库。此前首次加载会把所有根层知识库
   // 一次性展开（v2 的「根层默认展开」），进来就是一大片展开状态，很吵；
@@ -655,12 +672,17 @@ export default function SidebarDesktop() {
   const docRootMap = useMemo(() => {
     const byId = new Map(nodes.map((n) => [n.id, n]));
     const map = new Map<string, string>();
+    // URL 里的短段索引：URL 存的是短段（appRoute.toKbSegment/toNoteSegment），
+    // 树里是完整 id，回灌时两种都要能查到。
+    const mapBySegment = new Map<string, string>();
     const kbNodeByResourceId = new Map<string, string>();
+    const kbNodeBySegment = new Map<string, string>();
     // 根节点自身先登记：空库（无任何文档）也要能回灌聚焦态，否则进入空库时
     // 反查落空 → focusRootId 被清成 null → 界面自动弹回列表（无法在库内新建）。
     for (const node of nodes) {
       if (!node.isDeleted && node.resourceType === "notebook" && node.parentId === null) {
         kbNodeByResourceId.set(node.resourceId, node.id);
+        kbNodeBySegment.set(toKbSegment(node.resourceId), node.id);
       }
     }
     for (const node of nodes) {
@@ -669,9 +691,13 @@ export default function SidebarDesktop() {
       while (cursor?.parentId) cursor = byId.get(cursor.parentId);
       if (!cursor) continue;
       map.set(node.resourceId, cursor.resourceId);
-      if (cursor.resourceType === "notebook") kbNodeByResourceId.set(cursor.resourceId, cursor.id);
+      mapBySegment.set(toNoteSegment(node.resourceId), cursor.resourceId);
+      if (cursor.resourceType === "notebook") {
+        kbNodeByResourceId.set(cursor.resourceId, cursor.id);
+        kbNodeBySegment.set(toKbSegment(cursor.resourceId), cursor.id);
+      }
     }
-    return { docRoot: map, kbNodeByResourceId };
+    return { docRoot: map, docRootBySegment: mapBySegment, kbNodeByResourceId, kbNodeBySegment };
   }, [nodes]);
 
   // 深链规范化（对齐语雀：文档 URL 始终携带知识库层级）：裸 /notes/:n 入口
@@ -682,7 +708,7 @@ export default function SidebarDesktop() {
     if (loading || hasInAppForwardNavigationOccurred()) return;
     const route = state.route;
     if (route.kind !== "note" || route.kbId) return;
-    const root = docRootMap.docRoot.get(route.noteId);
+    const root = docRootMap.docRoot.get(route.noteId) ?? docRootMap.docRootBySegment.get(route.noteId);
     if (!root) return;
     replaceAppPathState(kbNoteAppPath(getCurrentWorkspace(), root, route.noteId));
   }, [state.route, docRootMap, loading]);
@@ -701,7 +727,7 @@ export default function SidebarDesktop() {
   //（依赖 routeKbId，必须放在其声明之后——TDZ。）
   useEffect(() => {
     if (loading || !routeKbId) return;
-    if (!nodes.some((n) => n.resourceId === routeKbId && n.resourceType === "notebook" && !n.isDeleted)) {
+    if (!nodes.some((n) => routeSegmentMatches(n.resourceId, routeKbId) && n.resourceType === "notebook" && !n.isDeleted)) {
       const ws = getCurrentWorkspace();
       pushAppPathState(state.activeNote ? kbNoteAppPath(ws, null, state.activeNote.id) : moduleAppPath("notebook", ws) ?? KB_ROOT_APP_PATH);
     }
@@ -718,23 +744,21 @@ export default function SidebarDesktop() {
       setFocusRootId((cur) => (cur === null ? cur : null));
       return;
     }
-    setFocusRootId(docRootMap.kbNodeByResourceId.get(routeKbId) ?? null);
+    setFocusRootId(docRootMap.kbNodeByResourceId.get(routeKbId) ?? docRootMap.kbNodeBySegment.get(routeKbId) ?? null);
   }, [routeTreeFocus, routeKbId, docRootMap, loading]);
 
   /** 打开库 Overview：写 URL /kb/:space/:kbId（主区渲染 KbDetailPage，侧栏树不动）。 */
   const openKbOverview = useCallback((kbResourceId: string) => {
-    const ws = getCurrentWorkspace();
-    const target = `/kb/${encodeURIComponent(ws)}/${encodeURIComponent(kbResourceId)}`;
+    const target = kbOverviewAppPath(getCurrentWorkspace(), kbResourceId);
     if (resolveCurrentAppPathname() === target) return;
     pushAppPathState(target);
   }, []);
 
   /** 聚焦知识库（库内树空间）：该库 Overview 路径叠加 ?tree=focus，侧栏只渲染该库子树。 */
   const focusKb = useCallback((kbResourceId: string) => {
-    const ws = getCurrentWorkspace();
     const params = new URLSearchParams(window.location.search);
     params.set("tree", "focus");
-    pushAppPathState(`/kb/${encodeURIComponent(ws)}/${encodeURIComponent(kbResourceId)}?${params.toString()}`);
+    pushAppPathState(`${kbOverviewAppPath(getCurrentWorkspace(), kbResourceId)}?${params.toString()}`);
   }, []);
 
   /** 退出库内树空间（回全空间单树）：剥离 ?tree=focus，路径与主区保持不变。 */
@@ -2032,6 +2056,21 @@ export default function SidebarDesktop() {
         />
       )}
 
+      {/* 区段头「导入」按钮：只列导入项的同一菜单（锚点/定位/关闭行为一致） */}
+      {importMenuState && (
+        <KnowledgeTreeCreateDropdown
+          mode="import"
+          menu={importMenuState}
+          onClose={() => setImportMenuState(null)}
+          onCreate={(parentId, kind) => void handleCreate(parentId, kind)}
+          onCreateFromTemplate={() => setImportMenuState(null)}
+          onImport={(parentId, importKind) => {
+            setImportMenuState(null);
+            void handleImport(parentId, importKind);
+          }}
+        />
+      )}
+
       {/* 知识树触发的 Yuque 导入面板（与 KnowledgeTreePanel 同款） */}
       {yuqueImportNotebookId !== null && (
         <div
@@ -2104,6 +2143,7 @@ export default function SidebarDesktop() {
           onExpandAll={expandAllFolders}
           onCollapseAll={collapseAllFolders}
           onCreateUnder={(parentId) => setCreateMenuState({ parentId, anchor: new DOMRect(rowMenu.x, rowMenu.y, 0, 0) })}
+          onImportUnder={(_node, anchor) => setImportMenuState({ parentId: _node.id, anchor })}
           onDuplicateFolder={(node) => void duplicateFolderNode(node)}
           onDuplicateNote={(node) => void duplicateNoteNode(node)}
           onMoveNode={setMoveNodeId}

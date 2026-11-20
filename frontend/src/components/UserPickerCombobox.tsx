@@ -3,6 +3,8 @@ import { useTranslation } from "react-i18next";
 import { Loader2, Search, X } from "lucide-react";
 
 import { api } from "@/lib/api";
+import { AvatarImage } from "@/components/ui/avatar-image";
+import { userAvatarSrc } from "@/lib/avatarUrl";
 import type { UserPublicInfo } from "@/types";
 
 interface Props {
@@ -107,9 +109,12 @@ export default function UserPickerCombobox({
       {value ? (
         <div className="flex h-10 items-center gap-2 rounded-lg border border-accent-primary bg-app-bg px-2.5">
           <div className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-accent-primary/10 text-xs font-semibold text-accent-primary">
-            {value.avatarUrl
-              ? <img src={value.avatarUrl} alt="" className="h-full w-full object-cover" />
-              : userName(value).slice(0, 1).toLocaleUpperCase()}
+            <AvatarImage
+              src={userAvatarSrc(value.id, value.avatarUrl)}
+              fallback={userName(value).slice(0, 1).toLocaleUpperCase()}
+              className="h-full w-full object-cover"
+              fallbackClassName="flex h-full w-full items-center justify-center"
+            />
           </div>
           <div className="min-w-0 flex-1 truncate text-sm text-tx-primary">
             {userName(value)}
@@ -221,9 +226,12 @@ export default function UserPickerCombobox({
                 className={`flex w-full items-center gap-3 px-3 py-2.5 text-left disabled:cursor-not-allowed disabled:opacity-50 ${activeIndex === index ? "bg-app-hover" : "hover:bg-app-hover"}`}
               >
                 <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-accent-primary/10 text-xs font-semibold text-accent-primary">
-                  {user.avatarUrl
-                    ? <img src={user.avatarUrl} alt="" className="h-full w-full object-cover" />
-                    : userName(user).slice(0, 1).toLocaleUpperCase()}
+                  <AvatarImage
+                    src={userAvatarSrc(user.id, user.avatarUrl)}
+                    fallback={userName(user).slice(0, 1).toLocaleUpperCase()}
+                    className="h-full w-full object-cover"
+                    fallbackClassName="flex h-full w-full items-center justify-center"
+                  />
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm font-medium text-tx-primary">{userName(user)}</div>

@@ -15,6 +15,7 @@ import {
   Printer,
   Share2,
   Trash2,
+  Upload,
 } from "lucide-react";
 import React from "react";
 import { useTranslation } from "react-i18next";
@@ -48,6 +49,8 @@ export interface KbRowMenuProps {
   onExpandAll: () => void;
   onCollapseAll: () => void;
   onCreateUnder: (parentId: string) => void;
+  /** 目录行一级「导入」：直接展开导入格式菜单，落点就是该知识库。 */
+  onImportUnder: (node: KnowledgeTreeNode, anchor: DOMRect) => void;
   onDuplicateFolder: (node: KnowledgeTreeNode) => void;
   onDuplicateNote: (node: KnowledgeTreeNode) => void;
   onMoveNode: (nodeId: string) => void;
@@ -74,6 +77,7 @@ export default function KbRowMenu({
   onExpandAll,
   onCollapseAll,
   onCreateUnder,
+  onImportUnder,
   onDuplicateFolder,
   onDuplicateNote,
   onMoveNode,
@@ -115,6 +119,12 @@ export default function KbRowMenu({
               icon={FilePlus2}
               label={t("kbRowMenuUi.createNew")}
               onClick={act(() => onCreateUnder(node.id))}
+            />
+            {/* 导入与新建并列：从目录行直接导入到该库，不用先进新建再点导入 */}
+            <MenuItem
+              icon={Upload}
+              label={t("treeMenuUi.import")}
+              onClick={act(() => onImportUnder(node, new DOMRect(rowMenu.x, rowMenu.y, 0, 0)))}
             />
             <MenuSeparator />
             {/* 与文档菜单对齐：复制 / 移动 / 导出 / 分享 都是目录的一级动作 */}

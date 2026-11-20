@@ -116,8 +116,19 @@ const WORKSPACE_KEY = "baseforge-current-workspace";
  *   'personal' → 个人空间（默认）
  *   <workspaceId> → 指定工作区
  */
+/** 团队空间 id 是 uuid；其余非 `personal` 的值都是脏数据。 */
+const WORKSPACE_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export function getCurrentWorkspace(): string {
-  return localStorage.getItem(WORKSPACE_KEY) || "personal";
+  const stored = localStorage.getItem(WORKSPACE_KEY);
+  if (!stored) return "personal";
+  // 脏值防护：URL 空间段改用 username 后，曾把 username 误存成 workspaceId，
+  // 传给后端会 403（notebooks/notes/tags 全空）。非 uuid 一律回落个人空间。
+  if (stored !== "personal" && !WORKSPACE_UUID_RE.test(stored)) {
+    localStorage.setItem(WORKSPACE_KEY, "personal");
+    return "personal";
+  }
+  return stored;
 }
 
 export function setCurrentWorkspace(workspaceId: string) {
@@ -2325,10 +2336,15 @@ export const api = {
     const res = await request<{ success: boolean; avatarUrl: string | null }>("/auth/avatar", { method: "DELETE" });
     return res;
   },
-  /** 头像文件地址：<img> 无法带 Authorization 头，token 走查询参数 */
-  avatarFileUrl: (userId: string): string => {
+  /** 头像文件地址：<img> 无法带 Authorization 头，token 走查询参数；version 用于绕过缓存 */
+  avatarFileUrl: (userId: string, version?: string | null): string => {
+    if (!userId) return "";
     const token = getAccessToken();
-    return `${getBaseUrl()}/auth/avatar-file/${userId}${token ? `?token=${encodeURIComponent(token)}` : ""}`;
+    const params = new URLSearchParams();
+    if (token) params.set("token", token);
+    if (version) params.set("v", version);
+    const query = params.toString();
+    return `${getBaseUrl()}/auth/avatar-file/${userId}${query ? `?${query}` : ""}`;
   },
   factoryReset: async (confirmText: string, sudoToken?: string) => {
     // factory-reset 同样会 bump tokenVersion 并下发新 token，必须更新本地存储，

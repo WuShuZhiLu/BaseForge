@@ -386,7 +386,7 @@ function AppLayout() {
     noteLoadError: state.noteLoadError,
   });
   const isSheetView = mainScreen.screen === "sheet";
-  const { showRail, showSidebar } = useEditorFocusLayout();
+  const { showRail, showSidebar, showSidebarHandle } = useEditorFocusLayout();
   const sidebarBackdropPointerStart = useRef<{ x: number; y: number } | null>(null);
 
   const handleSidebarBackdropPointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
@@ -755,9 +755,9 @@ function AppLayout() {
           <PhaseAPerfProfiler id="SidebarDesktop"><SidebarDesktop /></PhaseAPerfProfiler>
         </div>
       )}
-      {showSidebar && <SidebarResizeHandle />}
-      {/* 收起态也挂载：SidebarResizeHandle 内部按 sidebarCollapsed 切换为展开按钮 */}
-      {!showSidebar && !isSheetView && <SidebarResizeHandle />}
+      {showSidebar && showSidebarHandle && <SidebarResizeHandle />}
+      {/* 非全屏才挂载把手：SidebarResizeHandle 内部按 sidebarCollapsed 切换为展开按钮 */}
+      {!showSidebar && showSidebarHandle && !isSheetView && <SidebarResizeHandle />}
 
       {/* ===== 主内容区 =====
           该渲染哪个屏由 lib/mainViewResolver 纯函数决定，外壳只剩两种

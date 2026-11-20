@@ -61,6 +61,8 @@ export interface KnowledgeTreeCreateMenuState {
 interface KnowledgeTreeCreateDropdownProps {
   menu: KnowledgeTreeCreateMenuState | null;
   onClose: () => void;
+  /** 「import」时跳过新建项与导入父项/子菜单，主弹层直接列出导入格式。 */
+  mode?: "create" | "import";
   onCreate: (parentId: string | null, kind: KnowledgeTreeInlineCreateKind) => void;
   onCreateFromTemplate: (parentId: string | null) => void;
   onImport: (parentId: string | null, kind: KnowledgeTreeImportRequest["kind"]) => void;
@@ -68,6 +70,41 @@ interface KnowledgeTreeCreateDropdownProps {
   onCreateSheet?: (parentId: string | null) => void;
   /** 新建加密笔记：由调用方弹出密码设置对话框。 */
   onCreateEncrypted?: (parentId: string | null) => void;
+}
+
+/** 导入格式列表：二级子菜单与「导入」一级入口共用。 */
+function ImportMenuItems({ onPick }: { onPick: (kind: KnowledgeTreeImportRequest["kind"]) => void }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      {IMPORT_ITEMS.map((item) => {
+        const Icon = item.icon;
+        return (
+          <button
+            key={item.kind}
+            type="button"
+            role="menuitem"
+            className="flex h-8 w-full items-center gap-2.5 rounded-lg px-2 text-left text-tx-primary transition-colors hover:bg-app-hover focus:bg-app-hover focus:outline-none"
+            onClick={() => onPick(item.kind)}
+          >
+            <Icon
+              size={14}
+              className={cn("shrink-0", item.kind === "markdown"
+                ? "text-emerald-500"
+                : item.kind === "markdown-zip"
+                  ? "text-amber-500"
+                  : item.kind === "word"
+                    ? "text-violet-500"
+                    : item.kind === "pdf"
+                      ? "text-red-500"
+                      : "text-sky-500")}
+            />
+            <span className="min-w-0 flex-1 truncate whitespace-nowrap">{t(item.labelKey)}</span>
+          </button>
+        );
+      })}
+    </>
+  );
 }
 
 function markCreateButtons(root: HTMLElement): void {
@@ -211,6 +248,7 @@ function menuPosition(anchor: DOMRect, menuHeight: number): React.CSSProperties 
 export function KnowledgeTreeCreateDropdown({
   menu,
   onClose,
+  mode = "create",
   onCreate,
   onCreateFromTemplate,
   onImport,
@@ -295,12 +333,18 @@ export function KnowledgeTreeCreateDropdown({
     <div
       ref={menuRef}
       role="menu"
-      aria-label={menu.parentId ? t("sidebarNext.createUnder") : t("sidebarNext.createAtRoot")}
+      aria-label={mode === "import" ? t("treeMenuUi.import") : menu.parentId ? t("sidebarNext.createUnder") : t("sidebarNext.createAtRoot")}
       className="fixed z-[420] overflow-y-auto overscroll-contain rounded-xl border border-app-border bg-app-elevated p-1.5 text-[12.5px] shadow-[0_12px_32px_rgba(15,23,42,0.14)]"
       style={position || { left: 8, top: 8, width: CREATE_MENU_WIDTH, visibility: "hidden" }}
       onPointerDown={(event) => event.stopPropagation()}
     >
-      {menu.parentId === null ? (
+      {mode === "import" ? (
+        /* 一级导入入口：跳过新建项与导入父项/子菜单，直接列出导入格式 */
+        <>
+          <div className="px-2 pb-1 pt-1 text-[10.5px] font-medium uppercase tracking-[0.08em] text-tx-tertiary">{t("treeMenuUi.import")}</div>
+          <ImportMenuItems onPick={(kind) => onImport(menu.parentId, kind)} />
+        </>
+      ) : menu.parentId === null ? (
         /* 根级（未选中任何节点）：只能新建知识库 */
         <>
           <div className="px-2 pb-1 pt-1 text-[10.5px] font-medium uppercase tracking-[0.08em] text-tx-tertiary">{t("treeUi.rootFolder")}</div>
@@ -410,35 +454,12 @@ export function KnowledgeTreeCreateDropdown({
           onPointerDown={(event) => event.stopPropagation()}
         >
           <div className="px-2 pb-1 pt-1 text-[10.5px] font-medium uppercase tracking-[0.08em] text-tx-tertiary">{t("treeMenuUi.import")}</div>
-          {IMPORT_ITEMS.map((item) => {
-            const Icon = item.icon;
-            return (
-              <button
-                key={item.kind}
-                type="button"
-                role="menuitem"
-                className="flex h-8 w-full items-center gap-2.5 rounded-lg px-2 text-left text-tx-primary transition-colors hover:bg-app-hover focus:bg-app-hover focus:outline-none"
-                onClick={() => {
-                  setImportSubmenu(null);
-                  onImport(menu.parentId, item.kind);
-                }}
-              >
-                <Icon
-                  size={14}
-                  className={cn("shrink-0", item.kind === "markdown"
-                    ? "text-emerald-500"
-                    : item.kind === "markdown-zip"
-                      ? "text-amber-500"
-                      : item.kind === "word"
-                        ? "text-violet-500"
-                        : item.kind === "pdf"
-                          ? "text-red-500"
-                          : "text-sky-500")}
-                />
-                <span className="min-w-0 flex-1 truncate whitespace-nowrap">{t(item.labelKey)}</span>
-              </button>
-            );
-          })}
+          <ImportMenuItems
+            onPick={(kind) => {
+              setImportSubmenu(null);
+              onImport(menu.parentId, kind);
+            }}
+          />
         </div>,
         document.body,
       )}
