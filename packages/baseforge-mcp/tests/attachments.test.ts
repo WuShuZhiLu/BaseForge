@@ -94,6 +94,76 @@ test("MCP attachToNote appends markdown link with current note version", async (
   }
 });
 
+test("MCP attachToNote appends an image node when the note is tiptap-json", async () => {
+  // 编辑器统一后 markdown 笔记首次编辑即升级为 tiptap-json，附件插入不能因此失败。
+  const calls: Array<{ url: string; init: RequestInit }> = [];
+  const originalFetch = globalThis.fetch;
+  const existingDoc = {
+    type: "doc",
+    content: [{ type: "paragraph", content: [{ type: "text", text: "正文" }] }],
+  };
+  globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
+    calls.push({ url: String(url), init: init || {} });
+    if (String(url).endsWith("/api/files/att-1")) {
+      return jsonResponse({ id: "att-1", filename: "截图.png", mimeType: "image/png", category: "image" });
+    }
+    if (String(url).endsWith("/api/notes/note-1") && (init?.method || "GET") === "GET") {
+      return jsonResponse({
+        id: "note-1",
+        content: JSON.stringify(existingDoc),
+        contentFormat: "tiptap-json",
+        version: 7,
+      });
+    }
+    return jsonResponse({ id: "note-1", version: 8 });
+  }) as typeof fetch;
+
+  try {
+    const client = new BaseForgeApiClient({
+      baseUrl: "http://example.test",
+      apiToken: "nkn_test",
+    });
+
+    await client.attachToNote({ noteId: "note-1", attachmentId: "att-1", alt: "截图" });
+
+    const update = calls[2];
+    const body = JSON.parse(String(update.init.body));
+    assert.equal(body.version, 7);
+    assert.equal(body.contentFormat, "tiptap-json");
+    assert.equal(body.contentText, undefined);
+    const doc = JSON.parse(body.content);
+    assert.equal(doc.type, "doc");
+    assert.equal(doc.content.length, 2);
+    // 原有正文原样保留，图片作为标准 image 节点追加在末尾。
+    assert.deepEqual(doc.content[0], existingDoc.content[0]);
+    assert.equal(doc.content[1].type, "image");
+    assert.equal(doc.content[1].attrs.src, "/api/attachments/att-1");
+    assert.equal(doc.content[1].attrs.alt, "截图");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("MCP attachToNote rejects replace_marker on tiptap-json notes", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = (async (url: string | URL | Request) => {
+    if (String(url).endsWith("/api/files/att-1")) {
+      return jsonResponse({ id: "att-1", filename: "a.pdf", mimeType: "application/pdf", category: "document" });
+    }
+    return jsonResponse({ id: "note-1", content: '{"type":"doc","content":[]}', contentFormat: "tiptap-json", version: 3 });
+  }) as typeof fetch;
+
+  try {
+    const client = new BaseForgeApiClient({ baseUrl: "http://example.test", apiToken: "nkn_test" });
+    await assert.rejects(
+      () => client.attachToNote({ noteId: "note-1", attachmentId: "att-1", mode: "replace_marker", marker: "X" }),
+      /replace_marker/,
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("MCP server registers attachment tools", async () => {
   const source = await readFile(path.resolve("src/index.ts"), "utf8");
 

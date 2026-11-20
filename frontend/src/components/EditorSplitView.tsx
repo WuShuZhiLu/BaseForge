@@ -21,10 +21,10 @@ import {
 import { MenuItem, MenuSeparator, MenuSurface } from "@/components/ui/menu";
 import NoteLoadingSkeleton from "@/components/NoteLoadingSkeleton";
 import TiptapEditor from "@/components/TiptapEditor";
-import MarkdownEditor from "@/components/MarkdownEditor";
 import type { NoteEditorHandle, NoteEditorUpdatePayload } from "@/components/editors/types";
 import { useApp, useAppActions, type EditorSplitState, type NoteLoadingState } from "@/store/AppContext";
 import { api } from "@/lib/api";
+import { detectFormat } from "@/lib/contentFormat";
 import { cn } from "@/lib/utils";
 import { toast } from "@/lib/toast";
 import { canWriteNote } from "@/lib/notePermissions";
@@ -896,15 +896,22 @@ function SplitEditorPaneRuntime({
       publishEditorSplitMirrorUpdate(current.id, data);
     }
     onSyncingChange(true);
+    // EDITOR-UNIFICATION (6.1): 分屏栏内的 markdown 笔记同样在首次编辑保存时
+    // 升级——content 已是 Tiptap JSON，必须同一次 PUT 里改 contentFormat，
+    // 否则后端按 markdown 稳定化这段 JSON 会损坏内容。
+    const upgrading = current.contentFormat === "markdown"
+      && typeof data.content === "string"
+      && detectFormat(data.content) === "tiptap-json";
+    const saveFormat = upgrading ? "tiptap-json" : current.contentFormat;
     try {
       const updated = await api.updateNote(current.id, {
         title: data.title,
         content: data.content ?? current.content,
         contentText: data.contentText ?? current.contentText,
-        contentFormat: current.contentFormat,
+        contentFormat: saveFormat,
         version: current.version,
       } as any);
-      setNote(updated);
+      setNote(upgrading ? { ...updated, contentFormat: saveFormat } : updated);
       onLoaded(updated);
       actions.updateNoteInList({
         id: updated.id,
@@ -922,6 +929,9 @@ function SplitEditorPaneRuntime({
       });
       if (state.activeNote?.id === updated.id) {
         actions.setActiveNote(updated);
+      }
+      if (upgrading) {
+        try { toast.info(t("editorUi.mdAutoUpgradedToRichText")); } catch { /* ignore */ }
       }
     } catch (err: any) {
       toast.error(err?.message || t("editor.saveFailed"));
@@ -980,26 +990,17 @@ function SplitEditorPaneRuntime({
           />
         )}
         {displayNote ? (
-          displayNote.contentFormat === "markdown" ? (
-            <MarkdownEditor
-              key={`split-md-${displayNote.id}`}
-              ref={editorHandleRef}
-              note={displayNote}
-              onUpdate={handleUpdate}
-              editable={editable}
-              onOpenNote={handleOpenNote}
-            />
-          ) : (
-            <TiptapEditor
-              key={`split-rte-${displayNote.id}`}
-              ref={editorHandleRef}
-              note={displayNote}
-              onUpdate={handleUpdate}
-              editable={editable}
-              onOpenNote={handleOpenNote}
-              searchQuery={state.searchQuery}
-            />
-          )
+          // EDITOR-UNIFICATION: 分屏栏同样只用单一 Tiptap 引擎；markdown 笔记
+          // 由 Tiptap 读时 parse，首次编辑保存时升级为 tiptap-json（见 handleUpdate）。
+          <TiptapEditor
+            key={`split-${displayNote.id}-r${displayNote.version}`}
+            ref={editorHandleRef}
+            note={displayNote}
+            onUpdate={handleUpdate}
+            editable={editable}
+            onOpenNote={handleOpenNote}
+            searchQuery={state.searchQuery}
+          />
         ) : (
           <div className="h-full" aria-hidden="true" />
         )}
