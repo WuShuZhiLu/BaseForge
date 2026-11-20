@@ -188,6 +188,18 @@ REGISTRY_TOKENS    = dckr_pat_xxx,anon
 内网 HTTP registry 需先在宿主 daemon 侧做好两件事：`daemon.json` 加
 `"insecure-registries": ["docker-registry:5000"]` 并重启 docker；同时确保 daemon 所在宿主能解析
 该主机名（compose 服务名在宿主上通常解析不到，改用局域网 IP 更稳）。
+注意 buildx 用的是 docker-container driver，除宿主 daemon 外，builder 侧也要允许 HTTP：
+`setup-buildx-action` 支持 `buildkitd-config-inline` 配置 `[registry."host"] insecure = true`；
+若不方便配置，优先改用 HTTPS registry。
+
+**多架构镜像**（`linux/amd64` + `linux/arm64`）：
+- Dockerfile 已用 `ARG TARGETARCH` 让 rollup 按架构装对应 musl 包，无需改 Dockerfile；
+- CI 用 `setup-qemu-action` + `setup-buildx-action` 在单个 x86 runner 上交叉构建 arm64（QEMU 模拟较慢，
+  首次十几分钟，job timeout 已放宽到 180 分钟）；
+- `vX.Y.Z` 与 `latest` 都是**同一个多架构 manifest**（含两个架构），`docker pull` 自动按本机架构拉取；
+- 手动触发勾选 `push_image=false` 时只构建并导出 OCI archive 验证，不推送；
+- `latest_only` 补救模式用 `buildx imagetools create` 在 registry 侧复制 manifest，保留两个架构，
+  不走 `docker pull + tag`（那只会拉到本机单架构）。
 
 ## 6. 一次发版的完整操作顺序
 

@@ -75,16 +75,20 @@ test("Release 正文只有单一来源（CHANGELOG），Gitea 不再单独维护
   assert.doesNotMatch(workflow, /--assets/);
 });
 
-test("Docker 镜像 tag 阶段同时推版本与 latest", async () => {
+test("Docker 镜像 tag 阶段同时推版本与 latest（多架构 buildx）", async () => {
   const workflow = await readRepoFile(".gitea/workflows/docker-image.yml");
-  // 先推版本 tag，成功后才移动 latest
-  assert.match(workflow, /if ! push_with_retry "\$ref"; then/);
-  assert.match(workflow, /echo "推送 \$\{latest_ref\}"/);
-  assert.match(workflow, /if push_with_retry "\$latest_ref"; then/);
-  // latest_only 仍保留为手动补救入口（只移动 latest，不重新构建）
+  // amd64 + arm64 交叉构建：QEMU + buildx，平台列表固定
+  assert.match(workflow, /docker\/setup-qemu-action@v3/);
+  assert.match(workflow, /docker\/setup-buildx-action@v3/);
+  assert.match(workflow, /PLATFORMS="linux\/amd64,linux\/arm64"/);
+  assert.match(workflow, /docker buildx build --platform "\$PLATFORMS"/);
+  // 一次 buildx 构建同时打版本 tag 与 latest 并推送（两个架构进同一 manifest）
+  assert.match(workflow, /if buildx_push_with_retry "\$ref" "\$latest_ref"; then/);
+  assert.match(workflow, /-t "\$ref" -t "\$latest_ref" --push/);
+  // latest_only 补救：用 imagetools 在 registry 侧复制 manifest，不用 docker pull + tag
   assert.match(workflow, /latest_only:/);
-  assert.match(workflow, /docker pull "\$ref"/);
-  assert.doesNotMatch(workflow, /latest 留到发布门禁通过后再移动/);
+  assert.match(workflow, /docker buildx imagetools create -t "\$latest_ref" "\$ref"/);
+  assert.doesNotMatch(workflow, /docker pull "\$ref"/);
 });
 
 test("publish 阶段生成 SHA256SUMS 并随 Release 发布", async () => {
