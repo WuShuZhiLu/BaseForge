@@ -386,11 +386,9 @@ const LargeMarkdownSafeEditor = forwardRef<
           spellcheck: "false",
           autocapitalize: "off",
           autocorrect: "off",
-          "aria-label": t("markdown.largeDocument.editorLabel", {
-            defaultValue: "大文档 CodeMirror 视口编辑器",
-          }),
+          "aria-label": t("markdown.largeDocument.editorLabel"),
         }),
-        placeholder(t("tiptap.placeholder", { defaultValue: "开始写点什么..." })),
+        placeholder(t("tiptap.placeholder")),
         keymap.of([
           {
             key: "Mod-s",
@@ -593,15 +591,11 @@ const LargeMarkdownSafeEditor = forwardRef<
 
   const lightweight = runtimeDecision.mode === "lightweight-edit";
   const modeTitle = lightweight
-    ? t("markdown.largeDocument.lightweightMode", { defaultValue: "大文档轻量编辑模式" })
-    : t("markdown.largeDocument.viewportMode", { defaultValue: "大文档视口优化模式" });
+    ? t("markdown.largeDocument.lightweightMode")
+    : t("markdown.largeDocument.viewportMode");
   const modeDescription = lightweight
-    ? t("markdown.largeDocument.lightweightModeDesc", {
-        defaultValue: "已关闭语法高亮和实时预览；目录、字数和搜索文本在后台线程计算。正文仍可编辑并自动保存。",
-      })
-    : t("markdown.largeDocument.viewportModeDesc", {
-        defaultValue: "CodeMirror 仅绘制可见区域，目录、字数和搜索文本在后台线程计算。",
-      });
+    ? t("markdown.largeDocument.lightweightModeDesc")
+    : t("markdown.largeDocument.viewportModeDesc");
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-app-bg">
@@ -641,7 +635,7 @@ const LargeMarkdownSafeEditor = forwardRef<
           readOnly={!editable}
           spellCheck={false}
           className="w-full bg-transparent text-2xl font-bold text-tx-primary outline-none placeholder:text-tx-tertiary/60 md:text-3xl"
-          placeholder={t("tiptap.titlePlaceholder", { defaultValue: "无标题" })}
+          placeholder={t("editor.untitled")}
         />
         {!isGuest && (
           <div className="mt-2">
@@ -662,11 +656,11 @@ const LargeMarkdownSafeEditor = forwardRef<
           </span>
           <span className="inline-flex items-center gap-1 rounded-md border border-emerald-400/30 bg-emerald-500/10 px-2 py-1 text-emerald-700 dark:text-emerald-300">
             <ShieldCheck size={12} />
-            {t("markdown.largeDocument.viewportRendering", { defaultValue: "CodeMirror 视口渲染" })}
+            {t("markdown.largeDocument.viewportRendering")}
           </span>
           {analysisPending && (
             <span className="animate-pulse">
-              {t("markdown.largeDocument.analyzing", { defaultValue: "后台分析中…" })}
+              {t("markdown.largeDocument.analyzing")}
             </span>
           )}
           <div className="ml-auto inline-flex rounded-md border border-app-border bg-app-surface p-0.5">
@@ -725,22 +719,22 @@ const LargeMarkdownSafeEditor = forwardRef<
 
       <div className="flex items-center gap-3 border-t border-app-border/60 px-4 py-1.5 text-[11px] text-tx-tertiary md:px-8">
         <span>
-          {sourceCharacters.toLocaleString()} {t("tiptap.chars", { defaultValue: "字符" })}
+          {sourceCharacters.toLocaleString()}{t("tiptap.chars")}
         </span>
         <span className="opacity-60">·</span>
         <span>
-          {stats.words.toLocaleString()} {t("tiptap.words", { defaultValue: "字词" })}
+          {stats.words.toLocaleString()}{t("tiptap.words")}
         </span>
         <span className="opacity-60">·</span>
         <span>
           {previewMarkdown === null
-            ? t("markdown.largeDocument.sourceMode", { defaultValue: "源代码" })
-            : t("markdown.largeDocument.snapshotPreview", { defaultValue: "快照预览" })}
+            ? t("markdown.largeDocument.sourceMode")
+            : t("markdown.largeDocument.snapshotPreview")}
         </span>
         <span className="ml-auto opacity-60">
           {yDoc
-            ? t("markdown.largeDocument.collaborationDebounced", { defaultValue: "协作同步（节流）" })
-            : t("markdown.largeDocument.autoSave", { defaultValue: "自动保存" })}
+            ? t("markdown.largeDocument.collaborationDebounced")
+            : t("markdown.largeDocument.autoSave")}
         </span>
       </div>
     </div>

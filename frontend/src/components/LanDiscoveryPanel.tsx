@@ -152,7 +152,7 @@ export default function LanDiscoveryPanel({
       >
         <span className="flex items-center gap-2">
           <Wifi className="w-3.5 h-3.5 text-indigo-500" />
-          {t("server.lanDiscoveryTitle", { defaultValue: "局域网发现" })}
+          {t("server.lanDiscoveryTitle")}
           {services.length > 0 && (
             <span className="text-[10px] px-1.5 py-0.5 rounded bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
               {services.length}
@@ -177,9 +177,7 @@ export default function LanDiscoveryPanel({
             <div className="px-3 pb-2 space-y-1">
               {available === false && (
                 <p className="text-[11px] text-zinc-400 dark:text-zinc-500 py-1">
-                  {t("server.lanUnavailable", {
-                    defaultValue: "当前环境不支持自动发现，请手动填写服务器地址。",
-                  })}
+                  {t("server.lanUnavailable")}
                 </p>
               )}
 
@@ -195,10 +193,7 @@ export default function LanDiscoveryPanel({
                   // 这些都不是 app 能从客户端侧自动修复的，只能告知。
                   <div className="space-y-1.5 py-1">
                     <p className="text-[11px] text-zinc-500 dark:text-zinc-400 leading-relaxed">
-                      {t("server.lanNotFound", {
-                        defaultValue:
-                          "未在当前 Wi-Fi 内发现服务器。如果服务器在公网或跨网段，请直接手动填写地址。",
-                      })}
+                      {t("server.lanNotFound")}
                     </p>
                     <button
                       type="button"
@@ -206,15 +201,13 @@ export default function LanDiscoveryPanel({
                       className="inline-flex items-center gap-1 text-[11px] text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 transition-colors"
                     >
                       <RefreshCw className="w-3 h-3" />
-                      {t("server.lanRescan", { defaultValue: "重新扫描" })}
+                      {t("server.lanRescan")}
                     </button>
                   </div>
                 ) : (
                   <div className="flex items-center gap-2 text-[11px] text-zinc-400 dark:text-zinc-500 py-1.5">
                     <Loader2 className="w-3 h-3 animate-spin" />
-                    {t("server.lanScanning", {
-                      defaultValue: "正在搜索局域网内的服务器…",
-                    })}
+                    {t("server.lanScanning")}
                   </div>
                 ))}
 
@@ -245,7 +238,7 @@ export default function LanDiscoveryPanel({
                       </div>
                     </div>
                     <span className="text-[10px] text-indigo-500 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0">
-                      {t("server.lanUseThis", { defaultValue: "使用" })}
+                      {t("server.lanUseThis")}
                     </span>
                   </button>
                 );
@@ -259,7 +252,7 @@ export default function LanDiscoveryPanel({
                   className="inline-flex items-center gap-1 text-[11px] text-zinc-500 dark:text-zinc-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors px-2 py-1"
                 >
                   <RefreshCw className="w-3 h-3" />
-                  {t("server.lanRescan", { defaultValue: "重新扫描" })}
+                  {t("server.lanRescan")}
                 </button>
               )}
             </div>

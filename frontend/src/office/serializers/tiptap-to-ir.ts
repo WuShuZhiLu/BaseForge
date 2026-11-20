@@ -28,6 +28,7 @@
 // 失败哲学：每个未知节点都走"递归取 text 当兜底"，保证导出不会因为
 // 个别奇葩节点彻底失败。
 
+import i18n from "i18next";
 import type {
   DocxIR,
   ParagraphNode,
@@ -507,7 +508,7 @@ async function imageFromTip(node: TipNode, ctx: BuildCtx): Promise<InlineNode> {
   const height = parsePx(node.attrs?.height);
 
   if (!src) {
-    return { type: "run", text: "[图片缺失]" };
+    return { type: "run", text: i18n.t("export.docxImageMissing") };
   }
 
   // data URL 直接传给序列化器
@@ -522,7 +523,7 @@ async function imageFromTip(node: TipNode, ctx: BuildCtx): Promise<InlineNode> {
   try {
     const bytes = await ctx.fetchImage(src);
     if (!bytes) {
-      return { type: "run", text: `[图片：${src}]` };
+      return { type: "run", text: i18n.t("export.docxImageUrlPlaceholder", { src }) };
     }
     const dataUrl = bytesToDataUrl(bytes, sniffMime(bytes));
     const img: ImageNode = { type: "image", src: dataUrl, alt };
@@ -530,7 +531,7 @@ async function imageFromTip(node: TipNode, ctx: BuildCtx): Promise<InlineNode> {
     if (height) img.heightPt = pxToPt(height);
     return img;
   } catch {
-    return { type: "run", text: `[图片：${src}]` };
+    return { type: "run", text: i18n.t("export.docxImageUrlPlaceholder", { src }) };
   }
 }
 

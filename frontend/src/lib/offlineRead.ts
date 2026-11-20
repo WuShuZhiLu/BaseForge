@@ -225,9 +225,9 @@ export function readNote(id: string, online: () => Promise<Note>): Promise<Note>
     online,
     async () => {
       const note = await localGetNote(id);
-      if (!note) throw new Error("笔记不在本地缓存中");
+      if (!note) throw new Error("The note is not in the local cache");
       if (!isNoteDetailCached(note)) {
-        throw new Error("该笔记尚未完成离线下载，恢复网络后会自动继续同步");
+        throw new Error("This note has not finished downloading for offline use. It will sync automatically once the network is back.");
       }
       return note;
     },

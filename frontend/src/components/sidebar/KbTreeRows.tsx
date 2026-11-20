@@ -84,10 +84,10 @@ export default function KbTreeRows({
         <div className="px-2 py-2 text-[11px] text-tx-tertiary">
           <p>
             {searching
-              ? t("sidebarNext.noMatch", { defaultValue: "无匹配的文件夹或笔记" })
+              ? t("sidebarNext.noMatch")
               : focusRoot
-                ? t("sidebarNext.emptyKb", { defaultValue: "这个知识库还没有内容" })
-                : t("sidebarNext.empty", { defaultValue: "暂无内容" })}
+                ? t("sidebarNext.emptyKb")
+                : t("sidebarNext.empty")}
           </p>
         </div>
       ) : (
@@ -225,7 +225,7 @@ export default function KbTreeRows({
                           y: e.clientY,
                         });
                       }}
-                      title={t("sidebarNext.more", { defaultValue: "更多操作" })}
+                      title={t("sidebarNext.more")}
                       className="hidden h-5 w-5 items-center justify-center rounded text-tx-tertiary hover:bg-app-hover hover:text-tx-primary group-hover:flex"
                     >
                       <Ellipsis size={15} strokeWidth={2} />

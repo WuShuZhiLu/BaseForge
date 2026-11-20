@@ -1,5 +1,6 @@
 import { LayoutGrid, Puzzle, SlidersHorizontal, Store } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { PanelSection } from "@/components/sidebar/SidebarPanelPrimitives";
 import { api } from "@/lib/api";
@@ -20,6 +21,7 @@ type PluginGroupKey = "builtin" | "installed" | "catalog" | "config";
  * 由 `isRailViewVisible` 在 Rail 那边判定，侧栏这里本来就不需要这份数据。
  */
 export default function PluginsSidePanel() {
+  const { t } = useTranslation();
   const { state } = useApp();
   const actions = useAppActions();
   const [group, setGroup] = useState<PluginGroupKey>("builtin");
@@ -62,16 +64,16 @@ export default function PluginsSidePanel() {
   }, []);
 
   const entries = [
-    { group: "浏览", key: "catalog" as const, icon: Store, label: "市场", hint: counts?.catalog ? String(counts.catalog) : "" },
-    { group: "已安装", key: "installed" as const, icon: LayoutGrid, label: "管理", hint: String(BUILTIN_PLUGINS.length + plugins.length) },
-    { group: "设置", key: "config" as const, icon: SlidersHorizontal, label: "配置", hint: "" },
+    { group: t("pluginsUi.groupBrowse"), key: "catalog" as const, icon: Store, label: t("pluginsUi.entryMarket"), hint: counts?.catalog ? String(counts.catalog) : "" },
+    { group: t("pluginsUi.groupInstalled"), key: "installed" as const, icon: LayoutGrid, label: t("pluginsUi.entryManage"), hint: String(BUILTIN_PLUGINS.length + plugins.length) },
+    { group: t("pluginsUi.groupSettings"), key: "config" as const, icon: SlidersHorizontal, label: t("pluginsUi.entryConfig"), hint: "" },
   ];
 
   return (
     <div className="sbx-view">
       <div className="flex h-12 shrink-0 items-center gap-1.5 border-b border-app-border pl-3 pr-2 text-xs">
         <span className="flex h-4 w-4 shrink-0 items-center justify-center text-tx-tertiary"><Puzzle size={13} /></span>
-        <span className="min-w-0 truncate text-[12px] font-medium text-tx-primary">插件</span>
+        <span className="min-w-0 truncate text-[12px] font-medium text-tx-primary">{t("pluginsUi.panelTitle")}</span>
       </div>
       {/* 结构与文件/回收站同源：PanelSection（12px/600 标签 + 底边线）+ 每行独立描边条 */}
       {entries.map((entry) => {

@@ -1,3 +1,4 @@
+import i18n from "i18next";
 import { useContext, useEffect, useState, useSyncExternalStore } from "react";
 import { Capacitor } from "@capacitor/core";
 import { attachmentMediaPlugin as AttachmentMedia } from "@/lib/attachmentMediaPlugin";
@@ -101,18 +102,18 @@ export function useAttachmentVideoRenderSource(
     setAccessError(null);
     if (!unsignedAttachment) return;
     if (!noteId || !getAccessToken()) {
-      setAccessError(new Error("未获取到附件授权，请重新打开笔记"));
+      setAccessError(new Error(i18n.t("mediaUi.attachmentAuthFailed")));
       return;
     }
     let cancelled = false;
     void primeNoteAttachmentAccess(noteId, getBaseUrl(), { timeoutMs: 2_500 })
       .then(() => {
         if (!cancelled && requiresVerifiedAttachmentAccess(resolveAttachmentUrl(rawSrc))) {
-          setAccessError(new Error("无法获取附件签名地址"));
+          setAccessError(new Error(i18n.t("mediaUi.attachmentSignUrlUnavailable")));
         }
       })
       .catch((error: unknown) => {
-        if (!cancelled) setAccessError(error instanceof Error ? error : new Error("附件授权失败"));
+        if (!cancelled) setAccessError(error instanceof Error ? error : new Error(i18n.t("mediaUi.attachmentAuthFailed")));
       });
     return () => { cancelled = true; };
   }, [noteId, rawSrc, unsignedAttachment]);
@@ -143,7 +144,7 @@ export function useAttachmentVideoRenderSource(
           attachmentId: preparationAttachmentId,
           error: error instanceof Error ? error.message : String(error),
         });
-        setPrepared({ key: preparationKey, src: "", error: error instanceof Error ? error : new Error("动态内容无法加载") });
+        setPrepared({ key: preparationKey, src: "", error: error instanceof Error ? error : new Error("Motion content could not be loaded") });
       });
     return () => {
       cancelled = true;

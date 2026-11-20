@@ -180,12 +180,13 @@ function PreviewRawVideo({ src, poster }: { src?: string; poster?: string }) {
 }
 
 function PreviewIframe({ src, title }: { src?: string; title?: string }) {
+  const { t } = useTranslation();
   const resolved = normalizeEmbeddableUrl(src);
   if (!resolved) {
     return (
       <div className="my-4 flex items-center gap-2 rounded-xl border border-amber-300/60 bg-amber-500/10 px-4 py-3 text-sm text-amber-700 dark:text-amber-300">
         <AlertTriangle size={16} className="shrink-0" />
-        无法预览不安全或无效的 iframe 地址
+        {t("markdown.preview.invalidIframe")}
       </div>
     );
   }
@@ -212,7 +213,7 @@ function PreviewIframe({ src, title }: { src?: string; title?: string }) {
         rel="noopener noreferrer"
         className="flex items-center justify-end gap-1 border-t border-app-border px-3 py-2 text-[11px] text-tx-tertiary hover:text-accent-primary"
       >
-        在新窗口打开 <ExternalLink size={11} />
+        {t("markdown.preview.openInNewWindow")} <ExternalLink size={11} />
       </a>
     </div>
   );
@@ -245,7 +246,7 @@ function PreviewImage({ src, alt }: { src?: string; alt?: string }) {
 
   if (!src) return null;
   if (imageRender.error) {
-    return <span className="inline-flex items-center gap-2 rounded-lg bg-app-hover px-3 py-2 text-xs text-tx-tertiary">⚠ {t("markdown.preview.imageLoadFailed")} <button type="button" className="underline" onClick={() => { void downloadAttachment(src, alt || "photo"); }}>下载原件</button></span>;
+    return <span className="inline-flex items-center gap-2 rounded-lg bg-app-hover px-3 py-2 text-xs text-tx-tertiary">⚠ {t("markdown.preview.imageLoadFailed")} <button type="button" className="underline" onClick={() => { void downloadAttachment(src, alt || "photo"); }}>{t("markdown.preview.downloadOriginal")}</button></span>;
   }
   return (
     <>

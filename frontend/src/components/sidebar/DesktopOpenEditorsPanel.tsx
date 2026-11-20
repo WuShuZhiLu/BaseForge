@@ -26,7 +26,7 @@ export default function OpenEditorsPanel({ tabs, activeNoteId, onOpenTab, onClos
   return (
     <div className="pb-2 pl-2.5 pr-1">
       {tabs.length === 0 ? (
-        <p className="px-2 py-2 text-[11px] text-tx-tertiary">没有打开的编辑器</p>
+        <p className="px-2 py-2 text-[11px] text-tx-tertiary">{t("sidebarNext.noOpenEditors")}</p>
       ) : (
         tabs.map((tab) => {
           const isActive = tab.id === activeNoteId;
@@ -49,7 +49,7 @@ export default function OpenEditorsPanel({ tabs, activeNoteId, onOpenTab, onClos
               <button
                 type="button"
                 onClick={() => onCloseTab(tab, tab.id === activeNoteId)}
-                title={t("sidebarNext.close", { defaultValue: "关闭" })}
+                title={t("sidebarNext.close")}
                 className="hidden h-5 w-5 shrink-0 items-center justify-center rounded text-tx-tertiary hover:bg-app-hover hover:text-tx-primary group-hover:flex"
               >
                 <X size={11} />

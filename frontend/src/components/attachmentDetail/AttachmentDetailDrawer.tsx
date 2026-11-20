@@ -551,7 +551,7 @@ export default function AttachmentDetailDrawer({
                     <FileText size={15} className="shrink-0 text-tx-tertiary" />
                     <div className="min-w-0 flex-1">
                       <div className="text-xs font-semibold text-tx-primary">
-                        {t("attachmentDetail.fileInfo", { defaultValue: "文件信息" })}
+                        {t("attachmentDetail.fileInfo")}
                       </div>
                       <div className="mt-0.5 truncate text-[10px] text-tx-tertiary">
                         {compactMimeLabel(detail.mimeType)} · {humanSize(detail.size)}

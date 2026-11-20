@@ -172,7 +172,7 @@ export default function RemoteImageLocalizationPanel() {
   const handleScan = useCallback(async () => {
     const scope = buildScope();
     if (!scope) {
-      setError(tr("remoteImage.scopeRequired", "请选择要处理的笔记或笔记本", "Select notes or a notebook first"));
+      setError(t("remoteImage.scopeRequired"));
       return;
     }
     setBusy(true);
@@ -185,7 +185,7 @@ export default function RemoteImageLocalizationPanel() {
     } finally {
       setBusy(false);
     }
-  }, [buildScope, tr]);
+  }, [buildScope, t]);
 
   const handleStart = useCallback(async () => {
     const scope = buildScope();
@@ -196,13 +196,13 @@ export default function RemoteImageLocalizationPanel() {
       const created = await remoteImageLocalizationApi.createJob(scope);
       setJob(created);
       setScan(null);
-      toast.success(tr("remoteImage.started", "网络图片本地化任务已启动", "Image localization job started"));
+      toast.success(t("remoteImage.started"));
     } catch (startError) {
       setError(startError instanceof Error ? startError.message : String(startError));
     } finally {
       setBusy(false);
     }
-  }, [buildScope, tr]);
+  }, [buildScope, t]);
 
   const handleCancel = useCallback(async () => {
     if (!job) return;
@@ -223,13 +223,13 @@ export default function RemoteImageLocalizationPanel() {
     try {
       const retried = await remoteImageLocalizationApi.retryJob(job.id);
       setJob(retried);
-      toast.success(tr("remoteImage.retryStarted", "失败项重试任务已启动", "Retry job started"));
+      toast.success(t("remoteImage.retryStarted"));
     } catch (retryError) {
       setError(retryError instanceof Error ? retryError.message : String(retryError));
     } finally {
       setBusy(false);
     }
-  }, [job, tr]);
+  }, [job, t]);
 
   const toggleNote = useCallback((noteId: string) => {
     setSelectedIds((current) => {
@@ -326,7 +326,7 @@ export default function RemoteImageLocalizationPanel() {
                 <input
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
-                  placeholder={tr("remoteImage.searchNotes", "搜索笔记", "Search notes")}
+                  placeholder={t("remoteImage.searchNotes")}
                   className="min-w-0 flex-1 bg-transparent text-sm text-tx-primary outline-none placeholder:text-tx-tertiary"
                 />
                 <button type="button" onClick={selectAllVisible} className="text-xs text-accent-primary hover:underline">
@@ -411,10 +411,10 @@ export default function RemoteImageLocalizationPanel() {
                 </Button>
               </div>
               <div className="grid grid-cols-2 gap-2 text-sm md:grid-cols-4">
-                <Stat label={tr("remoteImage.notes", "笔记", "Notes")} value={scan.noteCount} />
-                <Stat label={tr("remoteImage.remoteRefs", "网络图片引用", "Remote references")} value={scan.remoteReferenceCount} />
-                <Stat label={tr("remoteImage.uniqueUrls", "唯一 URL", "Unique URLs")} value={scan.uniqueRemoteUrlCount} />
-                <Stat label={tr("remoteImage.skipped", "跳过笔记", "Skipped notes")} value={scan.skippedNoteCount} />
+                <Stat label={t("remoteImage.notes")} value={scan.noteCount} />
+                <Stat label={t("remoteImage.remoteRefs")} value={scan.remoteReferenceCount} />
+                <Stat label={t("remoteImage.uniqueUrls")} value={scan.uniqueRemoteUrlCount} />
+                <Stat label={t("remoteImage.skipped")} value={scan.skippedNoteCount} />
               </div>
               {scan.uniqueRemoteUrlCount === 0 && (
                 <div className="mt-3 text-sm text-tx-tertiary">
@@ -465,10 +465,10 @@ export default function RemoteImageLocalizationPanel() {
               </div>
 
               <div className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-4">
-                <Stat label={tr("remoteImage.updatedNotes", "已更新笔记", "Updated notes")} value={job.summary.updatedNotes} />
-                <Stat label={tr("remoteImage.localizedImages", "已替换引用", "Localized references")} value={job.summary.localizedReferences} />
-                <Stat label={tr("remoteImage.deduplicated", "附件去重", "Deduplicated")} value={job.summary.deduplicatedAttachments} />
-                <Stat label={tr("remoteImage.failures", "失败 URL", "Failed URLs")} value={job.summary.failedUrls} />
+                <Stat label={t("remoteImage.updatedNotes")} value={job.summary.updatedNotes} />
+                <Stat label={t("remoteImage.localizedImages")} value={job.summary.localizedReferences} />
+                <Stat label={t("remoteImage.deduplicated")} value={job.summary.deduplicatedAttachments} />
+                <Stat label={t("remoteImage.failures")} value={job.summary.failedUrls} />
               </div>
               <div className="mt-2 text-xs text-tx-tertiary">
                 {tr("remoteImage.downloaded", "已下载", "Downloaded")}: {formatBytes(job.summary.downloadedBytes)} ·
@@ -512,7 +512,7 @@ export default function RemoteImageLocalizationPanel() {
             <div className="flex items-center gap-2 text-sm font-medium text-zinc-700 dark:text-zinc-300">
               {tr("remoteImage.trigger", "网络图片保护", "Protect remote images")}
               {job && isRemoteImageLocalizationJobActive(job) && (
-                <Loader2 size={13} className="animate-spin text-accent-primary" aria-label={tr("remoteImage.running", "任务进行中", "Job in progress")} />
+                <Loader2 size={13} className="animate-spin text-accent-primary" aria-label={t("remoteImage.running")} />
               )}
             </div>
             <p className="mt-0.5 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">

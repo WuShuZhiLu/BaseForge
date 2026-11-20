@@ -211,7 +211,7 @@ async function patchBlocks(
     return payload as unknown as BlockPatchResult;
   } catch (error) {
     if ((error as { name?: string })?.name === "AbortError") {
-      const timeoutError = new BlockPatchRequestError("块级保存超时，请检查网络后使用同一 operationId 重试");
+      const timeoutError = new BlockPatchRequestError("Block save timed out. Check your network and retry with the same operationId");
       timeoutError.code = "BLOCK_PATCH_TIMEOUT";
       throw timeoutError;
     }

@@ -68,7 +68,7 @@ export function resolveAttachmentDownloadUrl(url: string, publicOrigin = ""): st
 }
 
 export async function downloadAttachment(url: string, filename: string): Promise<void> {
-  if (!url) throw new Error("缺少下载链接");
+  if (!url) throw new Error("Download link is missing");
 
   const mobile = isMobileDevice();
   // 只使用“显式配置”的公开地址：把 currentOrigin 置空可阻止 resolvePublicWebOrigin

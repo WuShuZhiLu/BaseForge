@@ -1,4 +1,5 @@
 import { prompt } from "@/components/ui/confirm";
+import i18n from "@/i18n";
 import { knowledgeTreeApi } from "@/lib/knowledgeTreeApi";
 import { revealCreatedKnowledgeTreeNote } from "@/lib/knowledgeTreeCreateVisibility";
 import { pushSheetAppPath } from "@/lib/sheetDeepLink";
@@ -12,9 +13,9 @@ import { toast } from "@/lib/toast";
 export async function createSheetInKnowledgeTree(parentId: string | null): Promise<void> {
   try {
     const entered = await prompt({
-      title: "新建轻量表格",
-      defaultValue: "无标题表格",
-      confirmText: "创建",
+      title: i18n.t("noteListUi.newSheetTitle"),
+      defaultValue: i18n.t("noteListUi.newSheetDefaultTitle"),
+      confirmText: i18n.t("noteListUi.createAction"),
     });
     if (!entered?.trim()) return;
 
@@ -29,6 +30,6 @@ export async function createSheetInKnowledgeTree(parentId: string | null): Promi
     pushSheetAppPath(node.resourceId);
   } catch (error: any) {
     console.error("Failed to create sheet from knowledge tree:", error);
-    toast.error(error?.message || "创建表格失败，请重试");
+    toast.error(error?.message || i18n.t("noteListUi.createSheetFailed"));
   }
 }

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
 import {
   ArrowLeftRight,
   ChevronRight,
@@ -40,29 +41,16 @@ type SpaceActionCopy = {
   close: string;
 };
 
-function resolveCopy(): SpaceActionCopy {
-  const language = document.documentElement.lang || navigator.language || "zh-CN";
-  if (!language.toLowerCase().startsWith("zh")) {
-    return {
-      label: "Spaces",
-      title: "Space actions",
-      description: "Move content or browse public knowledge bases",
-      transferTitle: "Transfer across spaces",
-      transferDescription: "Copy or safely move notes between personal and team spaces",
-      publicTitle: "Public space",
-      publicDescription: "Browse publicly published knowledge bases",
-      close: "Close",
-    };
-  }
+function resolveCopy(t: (key: string) => string): SpaceActionCopy {
   return {
-    label: "空间",
-    title: "空间操作",
-    description: "管理内容流转与公开知识库",
-    transferTitle: "跨空间转移",
-    transferDescription: "在个人空间和团队空间之间复制或安全移动笔记",
-    publicTitle: "公共空间",
-    publicDescription: "浏览公开发布的知识库",
-    close: "关闭",
+    label: t("spaceActionsUi.label"),
+    title: t("spaceActionsUi.title"),
+    description: t("spaceActionsUi.description"),
+    transferTitle: t("spaceActionsUi.transferTitle"),
+    transferDescription: t("spaceActionsUi.transferDescription"),
+    publicTitle: t("sharePublic.publicSpace"),
+    publicDescription: t("spaceActionsUi.publicDescription"),
+    close: t("common.close"),
   };
 }
 
@@ -94,10 +82,11 @@ function railMountsEqual(previous: RailMount[], next: RailMount[]): boolean {
  * 这里隐藏其旧悬浮触发器并复用 click 行为，确保迁移过程不改变转移业务逻辑。
  */
 export default function PublicSpaceLauncher() {
+  const { t } = useTranslation();
   const [railMounts, setRailMounts] = useState<RailMount[]>([]);
   const [panel, setPanel] = useState<OpenPanel | null>(null);
   const legacyTransferTriggerRef = useRef<HTMLButtonElement | null>(null);
-  const copy = useMemo(resolveCopy, []);
+  const copy = useMemo(() => resolveCopy(t), [t]);
   const { visible: keyboardVisible } = useKeyboardVisible();
 
   useEffect(() => {

@@ -76,7 +76,7 @@ export default function KbSearchPopup({
   <div
     ref={popupRef}
     role="dialog"
-    aria-label={t("sidebarNext.searchLabel", { defaultValue: "搜索知识库" })}
+    aria-label={t("sidebarNext.searchLabel")}
     className="absolute inset-x-1.5 top-full z-[60] mt-1 flex max-h-[min(460px,calc(100vh-88px))] flex-col overflow-hidden rounded-lg border border-app-border bg-app-elevated text-left shadow-[0_10px_28px_rgba(15,23,42,0.14)] dark:shadow-[0_10px_28px_rgba(0,0,0,0.5)]"
   >
     {/* 筛选条：类型 chips（三列网格，窄侧栏也全部可见、不折行错位） */}

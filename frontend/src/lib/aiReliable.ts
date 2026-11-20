@@ -121,7 +121,7 @@ function scopedPath(path: string): string {
 
 async function parseError(response: Response): Promise<Error> {
   const body = await response.json().catch(() => ({}));
-  const error = new Error(body?.error || `请求失败: ${response.status}`) as Error & {
+  const error = new Error(body?.error || `Request failed: ${response.status}`) as Error & {
     code?: string;
     status?: number;
   };
@@ -216,7 +216,7 @@ export async function reliableAsk(
       try { callbacks.onDiagnostics?.(JSON.parse(item.data)); } catch { /* ignore */ }
       return false;
     }
-    if (item.event === "error") throw new Error(item.data || "AI 请求失败");
+    if (item.event === "error") throw new Error(item.data || "AI request failed");
     const text = messageText(item.data);
     if (text) {
       output += text;

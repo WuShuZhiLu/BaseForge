@@ -632,9 +632,9 @@ export default function NavRailDesktop({ notificationCount = 0 }: { notification
                 onMouseDown={(e) => e.stopPropagation()}
               >
                 <p className="text-sm font-semibold text-tx-primary">
-                  {def?.name ?? t(pluginDetail.titleKey)}
+                  {def ? t(def.nameKey) : t(pluginDetail.titleKey)}
                 </p>
-                <p className="mt-1 text-xs leading-5 text-tx-secondary">{def?.description ?? ""}</p>
+                <p className="mt-1 text-xs leading-5 text-tx-secondary">{def ? t(def.descriptionKey) : ""}</p>
                 <p className="mt-2 text-[11px] text-tx-tertiary">
                   {t("railCustom.version")} {def?.version ?? "—"}
                 </p>

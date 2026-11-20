@@ -75,7 +75,7 @@ export default function KbSectionHeader({
         <button
           type="button"
           onClick={() => onOpenKbOverview(focusRoot.resourceId)}
-          title="打开库概览"
+          title={t("sidebarNext.openKbOverview")}
           className="min-w-0 flex-1 truncate rounded px-0.5 py-0.5 text-left text-[12px] font-semibold text-accent-primary hover:bg-app-hover"
         >
           {focusRoot.title}
@@ -85,7 +85,7 @@ export default function KbSectionHeader({
             <button
               type="button"
               onClick={(e) => onCreate(focusRoot.id, anchorOf(e))}
-              title={t("sidebarNext.newFolder", { defaultValue: "新建" })}
+              title={t("sidebarNext.newFolder")}
               className="flex h-[22px] w-[22px] items-center justify-center rounded text-tx-tertiary hover:bg-app-active hover:text-tx-primary"
             >
               <Plus size={13} />
@@ -94,7 +94,7 @@ export default function KbSectionHeader({
             <button
               type="button"
               onClick={onExitFocus}
-              title={t("sidebarNext.focusExit", { defaultValue: "退出库内树空间" })}
+              title={t("sidebarNext.focusExit")}
               className="flex h-[22px] w-[22px] items-center justify-center rounded text-tx-tertiary hover:bg-app-active hover:text-tx-primary"
             >
               <X size={13} />
@@ -122,7 +122,7 @@ export default function KbSectionHeader({
         aria-expanded={!collapsed}
       >
         <ChevronDown size={12} className={cn("shrink-0 transition-transform", collapsed && "-rotate-90")} />
-        <span className="shrink-0">{t("sidebarNext.knowledgeBase", { defaultValue: "知识库" })}</span>
+        <span className="shrink-0">{t("sidebarNext.knowledgeBase")}</span>
       </button>
       {!collapsed && (
         <>
@@ -140,7 +140,7 @@ export default function KbSectionHeader({
                   : null);
               onCreate(targetKbId, anchorOf(e));
             }}
-            title={t("sidebarNext.newFolder", { defaultValue: "新建" })}
+            title={t("sidebarNext.newFolder")}
             className="flex h-[22px] w-[22px] items-center justify-center rounded text-tx-tertiary hover:bg-app-active hover:text-tx-primary"
           >
             <Plus size={13} />
@@ -151,7 +151,7 @@ export default function KbSectionHeader({
               const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
               onOpenMore(rect.left, rect.bottom + 4);
             }}
-            title={t("sidebarNext.more", { defaultValue: "更多操作" })}
+            title={t("sidebarNext.more")}
             className="flex h-[22px] w-[22px] items-center justify-center rounded text-tx-tertiary hover:bg-app-active hover:text-tx-primary"
           >
             <Ellipsis size={15} strokeWidth={2} />

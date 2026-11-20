@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { useApp, useAppActions } from "@/store/AppContext";
 import type { Note } from "@/types";
 import {
@@ -62,6 +63,7 @@ function logRuntimeDecision(note: Note): void {
 export function useNoteLoader() {
   const { state } = useApp();
   const actions = useAppActions();
+  const { t } = useTranslation();
   const stateRef = useRef(state);
   stateRef.current = state;
 
@@ -86,7 +88,7 @@ export function useNoteLoader() {
       actions.setNoteLoading(false);
       actions.setActiveNote(null);
       actions.setMobileView("list");
-      toast.info("该笔记位于回收站，恢复后即可重新查看和编辑内容");
+      toast.info(t("noteUnavailableUi.trashedNotice"));
       return Promise.resolve(undefined);
     }
 
@@ -151,7 +153,7 @@ export function useNoteLoader() {
         return prepared;
       },
     });
-  }, [actions, sink]);
+  }, [actions, sink, t]);
 
   const retryNoteLoad = useCallback(() => primaryNoteLoadCoordinator.retry(), []);
   const cancelNoteLoad = useCallback(() => {

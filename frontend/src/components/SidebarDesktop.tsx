@@ -1940,11 +1940,11 @@ export default function SidebarDesktop() {
                   {standalone ? (
                     <div className="flex h-12 shrink-0 items-center gap-1.5 border-b border-app-border pl-3 pr-2 text-xs">
                       <span className="flex h-4 w-4 shrink-0 items-center justify-center text-tx-tertiary"><PanelIcon size={13} /></span>
-                      <span className="min-w-0 truncate text-[12px] font-medium text-tx-primary">{def.sidebarPanel.title}</span>
+                      <span className="min-w-0 truncate text-[12px] font-medium text-tx-primary">{t(def.sidebarPanel.titleKey)}</span>
                     </div>
                   ) : (
                     <div className="mx-2 mb-1 mt-2 flex items-center gap-1 rounded-md bg-accent-primary/10 px-2 py-1">
-                      <span className="min-w-0 flex-1 truncate text-[11px] font-medium text-accent-primary">{def.sidebarPanel.title}</span>
+                      <span className="min-w-0 flex-1 truncate text-[11px] font-medium text-accent-primary">{t(def.sidebarPanel.titleKey)}</span>
                     </div>
                   )}
                   {def.id === "tasks" && <TasksMiniPanel />}

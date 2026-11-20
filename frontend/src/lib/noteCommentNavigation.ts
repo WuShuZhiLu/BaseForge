@@ -16,8 +16,8 @@ export async function openNoteComment(noteId: string, commentId: string, onOpenN
   const server = getServerUrl();
   // 使用当前权限重新读取原件，不能直接相信历史通知携带的工作区与标题。
   const note = await api.getNote(noteId);
-  if (token !== getAccessToken() || server !== getServerUrl()) throw new Error("账号或服务器已切换，请重新打开评论");
-  if (note.isTrashed) throw new Error("笔记已进入回收站");
+  if (token !== getAccessToken() || server !== getServerUrl()) throw new Error("The account or server has changed. Reopen the comment.");
+  if (note.isTrashed) throw new Error("This note is in the trash");
   const workspaceId = note.workspaceId || null;
   if ((getCurrentWorkspace() || null) !== workspaceId) {
     setCurrentWorkspace(workspaceId || "");

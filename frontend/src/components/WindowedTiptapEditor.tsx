@@ -8,6 +8,7 @@ import React, {
 } from "react";
 import type { NoteEditorHandle, NoteEditorHeading, NoteEditorProps, NoteEditorUpdatePayload } from "@/components/editors/types";
 import { ArrowUp } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { api } from "@/lib/api";
 import type { YjsSubdocumentUpdateResult } from "@/lib/api";
 import { analyzeTiptapDocument, type TiptapJsonNode } from "@/lib/tiptapAnalysis";
@@ -145,6 +146,7 @@ function SectionFrame({
  */
 const WindowedTiptapEditor = forwardRef<NoteEditorHandle, WindowedTiptapEditorProps>(
   function WindowedTiptapEditor(props, ref) {
+    const { t } = useTranslation();
     const { onEditorReady } = props;
     const sourceRef = useRef<{
       noteId: string;
@@ -600,8 +602,8 @@ const WindowedTiptapEditor = forwardRef<NoteEditorHandle, WindowedTiptapEditorPr
             type="button"
             data-windowed-back-to-top="true"
             onClick={scrollWindowedEditorToTop}
-            title="回到顶部"
-            aria-label="回到顶部"
+            title={t("editorUi.backToTop")}
+            aria-label={t("editorUi.backToTop")}
             className="absolute right-4 z-30 flex h-9 w-9 items-center justify-center rounded-full border border-app-border bg-app-elevated text-tx-secondary shadow-lg backdrop-blur-sm transition-colors hover:border-accent-primary/50 hover:text-accent-primary md:right-6"
             style={{ bottom: "calc(1rem + var(--keyboard-height, 0px))" }}
           >

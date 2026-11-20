@@ -1,4 +1,5 @@
 import { ChevronsDownUp, ChevronsUpDown, RefreshCw } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { MenuItem, MenuLabel, MenuSeparator, MenuSurface } from "@/components/ui/menu";
 import { KNOWLEDGE_TREE_SORT_OPTIONS, type KnowledgeTreeSortMode } from "@/lib/knowledgeTreeSort";
@@ -35,6 +36,7 @@ export function KbMoreMenu({
   onToggleFolders: () => void;
   onReload: () => void;
 }) {
+  const { t } = useTranslation();
   const act = (fn: () => void) => () => {
     fn();
     onClose();
@@ -44,7 +46,7 @@ export function KbMoreMenu({
     <>
       <div className="fixed inset-0 z-[95]" onPointerDown={onClose} />
       <MenuSurface className="fixed z-[100] w-[188px]" style={{ left: at.x, top: at.y }}>
-        <MenuLabel>排序方式</MenuLabel>
+        <MenuLabel>{t("treeUi.sortSection")}</MenuLabel>
         {KNOWLEDGE_TREE_SORT_OPTIONS.map((option) => (
           <MenuItem
             key={option.value}
@@ -56,10 +58,10 @@ export function KbMoreMenu({
         <MenuSeparator />
         <MenuItem
           icon={anyFolderExpanded ? ChevronsDownUp : ChevronsUpDown}
-          label={anyFolderExpanded ? "折叠全部" : "展开全部"}
+          label={anyFolderExpanded ? t("sidebarNext.collapseAll") : t("sidebarNext.expandAll")}
           onClick={act(onToggleFolders)}
         />
-        <MenuItem icon={RefreshCw} label="刷新" onClick={act(onReload)} />
+        <MenuItem icon={RefreshCw} label={t("sidebar.panelRefresh")} onClick={act(onReload)} />
       </MenuSurface>
     </>
   );
@@ -76,6 +78,7 @@ export function TagsMoreMenu({
   onToggleTagDocs: () => void;
   onReload: () => void;
 }) {
+  const { t } = useTranslation();
   const act = (fn: () => void) => () => {
     fn();
     onClose();
@@ -85,13 +88,13 @@ export function TagsMoreMenu({
     <>
       <div className="fixed inset-0 z-[95]" onPointerDown={onClose} />
       <MenuSurface className="fixed z-[100] w-[188px]" style={{ left: at.x, top: at.y }}>
-        <MenuLabel>标签</MenuLabel>
+        <MenuLabel>{t("sidebarNext.tags")}</MenuLabel>
         <MenuItem
           icon={anyTagExpanded ? ChevronsDownUp : ChevronsUpDown}
-          label={anyTagExpanded ? "折叠全部标签文档" : "展开全部标签文档"}
+          label={anyTagExpanded ? t("sidebarNext.foldAllTags") : t("sidebarNext.expandAllTags")}
           onClick={act(onToggleTagDocs)}
         />
-        <MenuItem icon={RefreshCw} label="刷新" onClick={act(onReload)} />
+        <MenuItem icon={RefreshCw} label={t("sidebar.panelRefresh")} onClick={act(onReload)} />
       </MenuSurface>
     </>
   );

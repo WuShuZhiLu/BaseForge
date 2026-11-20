@@ -89,7 +89,7 @@ export default function UntitledNoteTitleBridge({
   const { state } = useApp();
   const { t } = useTranslation();
   const activeNoteRef = useRef<Note | null>(state.activeNote);
-  const localizedUntitledTitle = t("common.untitledNote", { defaultValue: "无标题笔记" });
+  const localizedUntitledTitle = t("common.untitledNote");
   activeNoteRef.current = state.activeNote;
 
   const syncFields = useCallback(() => {

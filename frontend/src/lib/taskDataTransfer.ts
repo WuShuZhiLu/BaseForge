@@ -82,12 +82,12 @@ function attachCompletedAt(
 
 export function normalizeTaskBackup(input: unknown): TaskBackupPackage {
   if (!input || typeof input !== "object") {
-    throw new Error("不是有效的待办备份文件");
+    throw new Error("Not a valid task backup file");
   }
   const root = input as Record<string, unknown>;
   const version = Number(root.version);
   if (!Number.isFinite(version) || version < 1 || version > TASK_BACKUP_VERSION) {
-    throw new Error(`不支持的备份版本：${String(root.version)}`);
+    throw new Error(`Unsupported backup version: ${String(root.version)}`);
   }
   // The historical implementation validates the stable v1 shape. completedAt is
   // optional and backwards compatible, so validate through v1 then reattach it.
@@ -225,7 +225,7 @@ export function summarizeTaskBackup(pkg: TaskBackupPackage): ReturnType<typeof s
 }
 
 export async function parseTaskImportFile(file: File): Promise<TaskImportPreview> {
-  if (file.size > TASK_IMPORT_MAX_FILE_BYTES) throw new Error("文件超过 10MB，无法导入");
+  if (file.size > TASK_IMPORT_MAX_FILE_BYTES) throw new Error("The file exceeds 10MB and cannot be imported");
   const text = await file.text();
   const isCsv = /\.csv$/i.test(file.name) || /csv/i.test(file.type);
   let pkg: TaskBackupPackage;
@@ -235,7 +235,7 @@ export async function parseTaskImportFile(file: File): Promise<TaskImportPreview
     try {
       pkg = normalizeTaskBackup(JSON.parse(text));
     } catch (error) {
-      if (error instanceof SyntaxError) throw new Error("JSON 文件格式错误，无法解析");
+      if (error instanceof SyntaxError) throw new Error("Invalid JSON file; unable to parse");
       throw error;
     }
   }

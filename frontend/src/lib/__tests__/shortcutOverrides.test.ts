@@ -82,7 +82,7 @@ describe("shortcutOverrides", () => {
       validCommandIds,
       customizableCommandIds,
       validateChord: () => null,
-    })).toThrow("未知命令");
+    })).toThrow("Unknown command");
   });
 
   it("rejects dangerous or input-hostile chords", () => {

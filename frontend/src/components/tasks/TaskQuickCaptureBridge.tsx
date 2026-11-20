@@ -69,7 +69,7 @@ function titleFromText(text: string): string {
 }
 
 export default function TaskQuickCaptureBridge() {
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const chinese = i18n.language.toLowerCase().startsWith("zh");
   const lastSelectionRef = useRef<CaptureSnapshot>({
     text: "",
@@ -88,11 +88,11 @@ export default function TaskQuickCaptureBridge() {
   const [keepOpen, setKeepOpen] = useState(false);
 
   const labels = useMemo(() => chinese ? {
-    title: "快速捕获到收集箱",
+    title: t("tasks.quickCaptureToInbox"),
     subtitle: "先记下来，稍后再整理项目、日期和执行计划",
     taskTitle: "任务",
     taskPlaceholder: "输入待办，支持“明天晚上8点”等智能日期语法",
-    description: "补充说明",
+    description: t("tasks.quickCapture.description"),
     descriptionPlaceholder: "可选：上下文、下一步或原文摘录",
     source: "来源",
     priority: "优先级",
@@ -123,7 +123,7 @@ export default function TaskQuickCaptureBridge() {
     failed: "Failed to capture task",
     selected: "Selected text included",
     shortcut: "Ctrl/⌘ + Shift + A",
-  }, [chinese]);
+  }, [chinese, t]);
 
   const openDialog = useCallback((detail?: OpenCaptureDetail) => {
     const fallback = lastSelectionRef.current;

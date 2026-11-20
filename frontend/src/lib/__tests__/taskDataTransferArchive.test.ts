@@ -122,6 +122,6 @@ describe("taskDataTransferArchive", () => {
   });
 
   it("rejects unsafe image paths before importing", async () => {
-    await expect(parseTaskTransferFile(await archiveFile("../screen.png"))).rejects.toThrow("路径不安全");
+    await expect(parseTaskTransferFile(await archiveFile("../screen.png"))).rejects.toThrow("Unsafe image path");
   });
 });

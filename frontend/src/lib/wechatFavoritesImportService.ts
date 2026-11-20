@@ -92,7 +92,7 @@ async function sendPackage(
     error.status = response.status;
     throw error;
   }
-  if (!payload || typeof payload !== "object") throw new Error("服务器返回了无效的导入结果");
+  if (!payload || typeof payload !== "object") throw new Error("The server returned an invalid import result");
   return payload as WeChatFavoritesImportReport;
 }
 

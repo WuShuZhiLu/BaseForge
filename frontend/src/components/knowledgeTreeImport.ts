@@ -43,7 +43,7 @@ async function resolvePhysicalNotebookId({
   if (fallbackNotebookId) return fallbackNotebookId;
   const notebooks = await api.getNotebooks();
   if (notebooks[0]?.id) return notebooks[0].id;
-  throw new Error("请先创建一个目录，再导入内容");
+  throw new Error("Create a folder before importing content");
 }
 
 async function moveImportedNote(
@@ -109,7 +109,7 @@ export async function importExcelIntoKnowledgeTree(
   try {
     const workbook = await parseWorkbookXlsx(file);
     const sheet = workbook.sheets[0];
-    if (!sheet) throw new Error("该 XLSX 没有可导入的工作表");
+    if (!sheet) throw new Error("This XLSX file has no importable worksheet");
     const title = file.name.replace(/\.xlsx$/i, "").trim() || sheet.name || i18n.t("kbImportUi.excelTitleFallback");
     // 目标树节点：优先用 parent 本身；否则找 notebookId 对应的 notebook 节点
     const parent = options.parent
@@ -280,7 +280,7 @@ export async function importMarkdownIntoKnowledgeTree(
       throw new Error(
         result.failures.length > 0
           ? formatMarkdownImportFailures(result.failures)
-          : "Markdown 文件导入失败",
+          : "Failed to import Markdown files",
       );
     }
     if (result.failures.length > 0) {
@@ -303,7 +303,7 @@ export async function importMarkdownIntoKnowledgeTree(
   }
 
   if (importedNotes.length === 0) {
-    throw new Error("没有可导入的文件");
+    throw new Error("No files to import");
   }
   return importedNotes[0];
 }
@@ -359,7 +359,7 @@ export async function importMarkdownZipIntoKnowledgeTree(
     throw new Error(
       result.failures.length > 0
         ? formatMarkdownImportFailures(result.failures)
-        : "Markdown 附件 ZIP 导入失败",
+        : "Failed to import the Markdown attachment ZIP",
     );
   }
   if (result.failures.length > 0) {
