@@ -78,13 +78,13 @@ describe("knowledge tree sidebar contract", () => {
   it("exposes copy-as-link and move on the desktop sidebar row menu", () => {
     const sidebar = source("../../components/SidebarDesktop.tsx");
     const rowMenu = source("../../components/sidebar/KbRowMenu.tsx");
-    expect(rowMenu).toContain('label="复制"');
+    expect(rowMenu).toContain('label={t("treeMenuUi.duplicate")}');
     expect(sidebar).toContain("knowledgeTreeApi.createReference");
     expect(sidebar).not.toContain("api.duplicateNote");
-    expect(rowMenu).toContain('label="移动到…"');
+    expect(rowMenu).toContain('label={t("kbRowMenuUi.moveTo")}');
     expect(sidebar).toContain("KnowledgeTreeBatchMovePanel");
-    expect(rowMenu).toContain('label="导出"');
-    expect(rowMenu).toContain('label="分享"');
+    expect(rowMenu).toContain('label={t("treeMenuUi.export")}');
+    expect(rowMenu).toContain('label={t("treeMenuUi.shareAndPublish")}');
   });
 
   it("updates tree note status immediately after a successful menu action", () => {

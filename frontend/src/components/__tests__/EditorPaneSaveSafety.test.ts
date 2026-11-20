@@ -12,11 +12,6 @@ const sharedNoteViewSource = readFileSync(
   "utf8",
 );
 
-const markdownEditorSource = readFileSync(
-  path.resolve(__dirname, "../MarkdownEditorImpl.tsx"),
-  "utf8",
-);
-
 const tiptapEditorSource = readFileSync(
   path.resolve(__dirname, "../TiptapEditor.tsx"),
   "utf8",
@@ -121,25 +116,6 @@ describe("EditorPane save safety", () => {
     expect(aiTitle).toContain("is409Error");
   });
 
-  it("does not REST-save Markdown document changes while CRDT is enabled", () => {
-    const updateListener = sourceBetween(
-      markdownEditorSource,
-      "const updateListener = EditorView.updateListener.of((update) => {",
-      "// MARKDOWN-PREVIEW-MODE-01",
-    );
-    const emitSave = sourceBetween(
-      markdownEditorSource,
-      "const emitSave = useCallback((immediate = false) => {",
-      "const scheduleSave = useCallback",
-    );
-
-    // 加密判定统一走 lib/encryptedNotes 的 containsEncryptedBlockMarker：
-    // 这里断言行为（含密文时仍走 REST 保存），不再绑定内联正则的写法。
-    expect(updateListener).toContain("if (!collabEnabledRef.current || containsEncryptedBlockMarker(text))");
-    expect(updateListener).toContain("scheduleSave();");
-    expect(emitSave).toContain("title !== noteRef.current.title");
-  });
-
   it("skips unchanged title-only editor updates before entering saving state", () => {
     const handleUpdatePrefix = sourceBetween(
       editorPaneSource,
@@ -152,31 +128,17 @@ describe("EditorPane save safety", () => {
   });
 
   it("defers standalone title saves until the title input blurs", () => {
-    for (const source of [markdownEditorSource, tiptapEditorSource]) {
-      const titleInput = sourceBetween(
-        source,
-        "ref={titleRef}",
-        "className=",
-      );
+    // 编辑器统一后只剩 Tiptap 一个正文编辑器，标题保存时机只需覆盖它。
+    const source = tiptapEditorSource;
+    const titleInput = sourceBetween(
+      source,
+      "ref={titleRef}",
+      "className=",
+    );
 
-      expect(titleInput).toContain("onBlur={handleTitleBlur}");
-      expect(titleInput).not.toContain("onChange={handleTitleChange}");
-      expect(source).not.toContain("scheduleTitleSave");
-    }
-  });
-
-  it("wires Markdown split resizing and preview task toggles to the editor", () => {
-    expect(markdownEditorSource).toContain("handleSplitResizerPointerDown");
-    expect(markdownEditorSource).toContain('role="separator"');
-    expect(markdownEditorSource).toContain("sourcePaneWidthPercent");
-    expect(markdownEditorSource).toContain("bg-app-hover/70");
-    expect(markdownEditorSource).toContain("rounded-full");
-    expect(markdownEditorSource).toContain("shadow-sm");
-    expect(markdownEditorSource).toContain("handlePreviewTaskCheckboxChange");
-    expect(markdownEditorSource).toContain("onTaskCheckboxChange={editable ? handlePreviewTaskCheckboxChange : undefined}");
-    expect(markdownEditorSource).toContain("getMarkdownTaskCheckboxChangeAtOffset");
-    expect(markdownEditorSource).toContain("posAtCoords");
-    expect(markdownEditorSource).toContain("applyMarkdownTaskCheckboxChange");
+    expect(titleInput).toContain("onBlur={handleTitleBlur}");
+    expect(titleInput).not.toContain("onChange={handleTitleChange}");
+    expect(source).not.toContain("scheduleTitleSave");
   });
 
   it("localizes the Markdown split resize tooltip", () => {

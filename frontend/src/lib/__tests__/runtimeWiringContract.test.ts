@@ -66,7 +66,7 @@ describe("additive 1.5.1 feature wiring (user-approved)", () => {
     expect(menu).toContain('kind: "mindmap"');
     // 轻量表格本就有独立的菜单项（onCreateSheet：弹标题→建节点→跳 /sheets/:id），
     // 不得再往 CREATE_ITEMS 里加第二个（回归：曾因此出现重复菜单项）。
-    expect(menu.split("<span>轻量表格</span>").length - 1).toBe(1);
+    expect(menu.split('t("kbDetailUi.createSheet")').length - 1).toBe(1);
     expect(menu).toContain("onCreateSheet");
 
     // 导图建完自动打开（另一条已锁行为；归一后走通用笔记打开链路，勿在此项改动时丢失）。

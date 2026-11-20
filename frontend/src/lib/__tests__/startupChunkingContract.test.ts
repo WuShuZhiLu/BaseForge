@@ -90,7 +90,6 @@ describe("startup chunking contract", () => {
     expect(deferredMount).toContain('import("./DeferredGlobalFeatureCenters")');
     expect(deferredMount).toContain("baseforge:token-changed");
     for (const deferredImport of [
-      'import MarkdownExperienceBridge from "./MarkdownExperienceBridge"',
       'import MindMapAppearanceBridge from "./MindMapAppearanceBridge"',
       'import NoteImageExportCenter from "./NoteImageExportCenter"',
       'import DocxImportCenter from "./DocxImportCenter"',

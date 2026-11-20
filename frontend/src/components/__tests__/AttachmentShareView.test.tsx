@@ -182,7 +182,8 @@ describe("AttachmentShareView", () => {
     await typePassword(host, "test1234");
     await clickVerify(host);
 
-    expect(host.textContent).toContain("验证尝试过于频繁，请稍后再试");
+    // 组件对 429 统一展示本地化文案（不透传后端原文），断言当前文案键的渲染结果。
+    expect(host.textContent).toContain("尝试次数过多，请稍后再试");
     expect(host.textContent).not.toContain("链接不存在或已失效");
   });
 });
