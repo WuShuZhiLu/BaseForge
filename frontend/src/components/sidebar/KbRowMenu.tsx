@@ -114,16 +114,19 @@ export default function KbRowMenu({
         const notebook = notebooks.find((nb) => nb.id === node.resourceId);
         return (
           <>
-            {/* 与区块头 ＋ 同一个菜单：列出全部新建格式，不再另写一套简化版 */}
+            {/* 与区块头 ＋ 同一个菜单：列出全部新建格式，不再另写一套简化版。
+                清单由上层共享弹层渲染，本行只负责分发。 */}
             <MenuItem
               icon={FilePlus2}
               label={t("kbRowMenuUi.createNew")}
+              ariaHasPopup
               onClick={act(() => onCreateUnder(node.id))}
             />
-            {/* 导入与新建并列：从目录行直接导入到该库，不用先进新建再点导入 */}
+            {/* 导入与新建并列：从目录行直接导入到该库，不用先进新建再点导入。 */}
             <MenuItem
               icon={Upload}
               label={t("treeMenuUi.import")}
+              ariaHasPopup
               onClick={act(() => onImportUnder(node, new DOMRect(rowMenu.x, rowMenu.y, 0, 0)))}
             />
             <MenuSeparator />

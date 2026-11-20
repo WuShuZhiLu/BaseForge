@@ -68,15 +68,18 @@ import type { NoteListItem, Notebook, Tag, Workspace } from "@/types";
 import { BUILTIN_PLUGINS, isBuiltinPluginEnabled } from "@/plugins/builtin/registry";
 import { TasksMiniPanel, PmMiniPanel } from "@/plugins/builtin/MiniPanels";
 import { KnowledgeTreeCreateDropdown, type KnowledgeTreeCreateMenuState } from "@/components/KnowledgeTreeCreateMenuRuntime";
+import { importContentIntoKnowledgeTree, resolvePhysicalNotebookId } from "@/components/knowledgeTreeImport";
 import {
-  importMarkdownIntoKnowledgeTree,
-  importMarkdownZipIntoKnowledgeTree,
-  importWordIntoKnowledgeTree,
-  importPdfIntoKnowledgeTree,
-  importExcelIntoKnowledgeTree,
-  importWordOriginalIntoKnowledgeTree,
-  importWeChatArticleIntoKnowledgeTree,
-} from "@/components/knowledgeTreeImport";
+  createKnowledgeBaseInKnowledgeTree,
+  createNoteFromTemplateInKnowledgeTree,
+  createSheetInKnowledgeTree,
+} from "@/components/knowledgeTreeCreateExtras";
+import { KnowledgeTreeTargetPicker, type KnowledgeTreeTargetOption, type KnowledgeTreeTargetPick } from "@/components/KnowledgeTreeTargetPicker";
+import NoteTemplatePickerDialog from "@/components/NoteTemplatePickerDialog";
+import {
+  KNOWLEDGE_CREATE_MENU_ITEMS,
+  KNOWLEDGE_IMPORT_MENU_ITEMS,
+} from "@/lib/knowledgeTreeActionMenuItems";
 import type { KnowledgeTreeImportRequest } from "@/components/KnowledgeTreePanel";
 import YuqueImport from "@/components/YuqueImport";
 import { toast } from "@/lib/toast";
@@ -240,10 +243,20 @@ export default function SidebarDesktop() {
   // 插件面板入口上的计数（市场条目数 / 可用更新数），带 5 分钟缓存的轻量请求
   // 空间浮层：创建/加入/成员管理互斥，用一个值表达（原先是三个 boolean）
   const [spaceDialog, setSpaceDialog] = useState<SpaceDialogKind>(null);
-  // 知识库面板：+ 新建菜单（复用旧版 KnowledgeTreeCreateDropdown）与 ⋮ 更多菜单（排序/折叠/刷新）
+  // 知识库面板：＋ 新建菜单（复用旧版 KnowledgeTreeCreateDropdown）与 ⋮ 更多菜单（排序/折叠/刷新）
   const [createMenuState, setCreateMenuState] = useState<KnowledgeTreeCreateMenuState | null>(null);
   // 区段头的「导入」菜单：与新建菜单分开挂载（只列导入项），互不干扰锚点。
+  // 触发点：区段头 ⬇、行菜单「导入」。
   const [importMenuState, setImportMenuState] = useState<KnowledgeTreeCreateMenuState | null>(null);
+  // 根级（parentId === null）先选类型、再选目标知识库：记录待执行的动作与所选类型名。
+  const [pickerState, setPickerState] = useState<{
+    action: "create" | "import";
+    id: string;
+    formatLabel: string;
+    anchor: DOMRect;
+  } | null>(null);
+  // 「从模板新建」的模板选择对话框（模板项没有 inline create kind，单独走）。
+  const [templatePicker, setTemplatePicker] = useState<{ parentId: string | null } | null>(null);
   // Yuque 导入模态：null = 关闭；非 null = 目标笔记本 id（fallback 由 YuqueImport 处理）
   const [yuqueImportNotebookId, setYuqueImportNotebookId] = useState<string | null>(null);
   const [sortMode, setSortMode] = useState<KnowledgeTreeSortMode>(() => loadKnowledgeTreeSortMode());
@@ -345,42 +358,25 @@ export default function SidebarDesktop() {
       setRenaming({ kind: "kb", id: created.id, value: created.title, isNew: true });
     } catch (error) {
       console.error("[SidebarDesktop] create node failed:", error);
+      toast.error((error as Error)?.message || t("kbDetailUi.createFailed"));
     }
   }, [t]);
 
   // 知识树「导入」：与 KnowledgeTreePanel 的导入 effect 同一套实现（文件选择器 + 入库 + 刷新）。
-  // 此前桌面树这里被接成 onImport={() => setCreateMenuState(null)} 的空壳——点导入只关菜单，什么都不发生。
-  const handleImport = useCallback(async (parentId: string | null, importKind: KnowledgeTreeImportRequest["kind"]) => {
+  // 目标永远明确：调用方给的就是用户选中的节点（或目标弹层选出的库），不再兜底到「第一个库」。
+  const handleImport = useCallback(async (parent: KnowledgeTreeNode | null, importKind: KnowledgeTreeImportRequest["kind"]) => {
     setCreateMenuState(null);
-    // Yuque 走模态流程（不依赖父节点类型）
-    if (importKind === "yuque") {
-      setYuqueImportNotebookId(
-        state.activeNote?.notebookId || state.selectedNotebookId || (state.notebooks ?? [])[0]?.id || null,
-      );
-      return;
-    }
-    const parent = parentId ? nodes.find((node) => node.id === parentId) ?? null : null;
-    const options = {
-      parent,
-      nodes,
-      fallbackNotebookId: state.activeNote?.notebookId || state.selectedNotebookId || (state.notebooks ?? [])[0]?.id || null,
-    };
+    setImportMenuState(null);
+    const options = { parent, nodes, fallbackNotebookId: null };
     try {
-      const imported = importKind === "markdown"
-        ? await importMarkdownIntoKnowledgeTree(options)
-        : importKind === "markdown-zip"
-          ? await importMarkdownZipIntoKnowledgeTree(options)
-          : importKind === "word"
-            ? await importWordIntoKnowledgeTree(options)
-            : importKind === "word-original"
-              ? await importWordOriginalIntoKnowledgeTree(options)
-              : importKind === "excel"
-                ? await importExcelIntoKnowledgeTree(options)
-                : importKind === "pdf"
-                ? await importPdfIntoKnowledgeTree(options)
-                : await importWeChatArticleIntoKnowledgeTree(options);
+      // Yuque 走模态流程（只需物理 notebookId，与文件选择器无关）
+      if (importKind === "yuque") {
+        setYuqueImportNotebookId(await resolvePhysicalNotebookId(options));
+        return;
+      }
+      const imported = await importContentIntoKnowledgeTree(importKind, options);
       if (!imported) return;
-      if (parentId) setExpanded((cur) => new Set(cur).add(parentId));
+      if (parent) setExpanded((cur) => new Set(cur).add(parent.id));
       window.dispatchEvent(new CustomEvent("baseforge:knowledge-tree-changed"));
       // sheet 笔记走深链打开；excel 导入后直接打开生成的表格
       if (importKind === "excel") pushSheetAppPath(imported.id);
@@ -390,7 +386,61 @@ export default function SidebarDesktop() {
     } catch (error) {
       toast.error((error as Error)?.message || t("sidebarShellUi.importFailed"));
     }
-  }, [nodes, openNoteFromTab, actions, state.activeNote?.notebookId, state.selectedNotebookId, state.notebooks, t]);
+  }, [nodes, openNoteFromTab, actions, t]);
+
+  /** 打开目标选择弹层（根路径：先选类型，再选目标知识库）。 */
+  const openPicker = useCallback((action: "create" | "import", id: string, anchor: DOMRect) => {
+    const labelKey = action === "create"
+      ? KNOWLEDGE_CREATE_MENU_ITEMS.find((item) => item.id === id)?.labelKey
+      : KNOWLEDGE_IMPORT_MENU_ITEMS.find((item) => item.kind === id)?.labelKey;
+    if (!labelKey) return;
+    setPickerState({ action, id, formatLabel: t(labelKey), anchor });
+    if (action === "create") setCreateMenuState(null);
+    else setImportMenuState(null);
+  }, [t]);
+
+  /** 在明确的目标节点上执行新建/导入（目标弹层选完库、或行菜单直接指定节点）。 */
+  const runAction = useCallback((action: "create" | "import", id: string, node: KnowledgeTreeNode) => {
+    if (action === "import") {
+      void handleImport(node, id as KnowledgeTreeImportRequest["kind"]);
+      return;
+    }
+    if (id === "template") {
+      setTemplatePicker({ parentId: node.id });
+      return;
+    }
+    if (id === "sheet") {
+      void createSheetInKnowledgeTree(node.id);
+      return;
+    }
+    const item = KNOWLEDGE_CREATE_MENU_ITEMS.find((entry) => entry.id === id);
+    if (!item?.kind) return;
+    void handleCreate(node.id, item.kind);
+  }, [handleCreate, handleImport]);
+
+  /** 目标弹层选定：新建知识库（先建后继续），或落到选中的库。 */
+  const handlePickTarget = useCallback(async (target: KnowledgeTreeTargetPick) => {
+    const pending = pickerState;
+    if (!pending) return;
+    setPickerState(null);
+    if (target.kind === "notebook") {
+      const node = nodes.find((candidate) => candidate.id === target.id && !candidate.isDeleted);
+      if (node) runAction(pending.action, pending.id, node);
+      return;
+    }
+    try {
+      const kb = await createKnowledgeBaseInKnowledgeTree();
+      setExpanded((cur) => new Set(cur).add(kb.id));
+      // 「新建知识库 + 文件夹」= 只建库，直接进入行内重命名（不再建一个空文件夹）
+      if (pending.action === "create" && pending.id === "folder") {
+        setRenaming({ kind: "kb", id: kb.id, value: kb.title, isNew: true });
+        return;
+      }
+      runAction(pending.action, pending.id, kb);
+    } catch (error) {
+      toast.error((error as Error)?.message || t("kbDetailUi.createFailed"));
+    }
+  }, [pickerState, nodes, runAction, t]);
 
   const spaceRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -665,6 +715,19 @@ export default function SidebarDesktop() {
     }
     return counts;
   }, [nodes, childrenMap]);
+
+  /** 根路径目标弹层的选项：根层知识库（未删除），权限随节点走。 */
+  const rootTargets = useMemo<KnowledgeTreeTargetOption[]>(
+    () => nodes
+      .filter((node) => !node.isDeleted && node.parentId === null && node.resourceType === "notebook")
+      .map((node) => ({
+        id: node.id,
+        title: node.title,
+        canCreate: node.access?.capabilities?.canCreate !== false,
+        noteCount: docCountMap.get(node.id) ?? 0,
+      })),
+    [nodes, docCountMap],
+  );
 
   /** 文档 resourceId -> 根层知识库 resourceId（notebook id，URL 外名层用 notebook 实体 id，
    *  不用树节点 id——URL 表达「哪个库」，不表达「树里哪个格子」）。
@@ -1591,6 +1654,7 @@ export default function SidebarDesktop() {
           onDragEnd={onSectionDragEnd}
           onToggleSection={() => toggleSection("kb")}
           onCreate={(parentId, anchor) => setCreateMenuState({ parentId, anchor })}
+          onImport={(parentId, anchor) => setImportMenuState({ parentId, anchor })}
           onOpenMore={(x, y) => setKbMoreOpen({ x, y })}
           onExitFocus={exitKb}
           onOpenKbOverview={openKbOverview}
@@ -2051,25 +2115,64 @@ export default function SidebarDesktop() {
           menu={createMenuState}
           onClose={() => setCreateMenuState(null)}
           onCreate={(parentId, kind) => void handleCreate(parentId, kind)}
-          onCreateFromTemplate={() => setCreateMenuState(null)}
-          onImport={(parentId, importKind) => void handleImport(parentId, importKind)}
+          onCreateSheet={(parentId) => {
+            setCreateMenuState(null);
+            void createSheetInKnowledgeTree(parentId);
+          }}
+          onCreateFromTemplate={(parentId) => {
+            setCreateMenuState(null);
+            setTemplatePicker({ parentId });
+          }}
+          onRequiresTarget={(action, id) => openPicker(action, id, createMenuState.anchor)}
+          onRequestImportMenu={(parentId) => {
+            if (createMenuState) setImportMenuState({ parentId, anchor: createMenuState.anchor });
+            setCreateMenuState(null);
+          }}
         />
       )}
 
-      {/* 区段头「导入」按钮：只列导入项的同一菜单（锚点/定位/关闭行为一致） */}
+      {/* 区段头「导入」/ 行菜单「导入」：只列导入项的同一菜单（锚点/定位/关闭行为一致） */}
       {importMenuState && (
         <KnowledgeTreeCreateDropdown
           mode="import"
           menu={importMenuState}
           onClose={() => setImportMenuState(null)}
-          onCreate={(parentId, kind) => void handleCreate(parentId, kind)}
-          onCreateFromTemplate={() => setImportMenuState(null)}
           onImport={(parentId, importKind) => {
             setImportMenuState(null);
-            void handleImport(parentId, importKind);
+            void handleImport(
+              parentId ? nodes.find((node) => node.id === parentId && !node.isDeleted) ?? null : null,
+              importKind,
+            );
           }}
+          onRequiresTarget={(action, id) => openPicker(action, id, importMenuState.anchor)}
         />
       )}
+
+      {/* 根路径：先选类型、再选目标知识库（新建与导入共用一套弹层） */}
+      <KnowledgeTreeTargetPicker
+        open={Boolean(pickerState)}
+        action={pickerState?.action ?? "create"}
+        formatLabel={pickerState?.formatLabel ?? ""}
+        targets={rootTargets}
+        onPick={(target) => void handlePickTarget(target)}
+        onClose={() => setPickerState(null)}
+      />
+
+      {/* 从模板新建：模板选择对话框 */}
+      <NoteTemplatePickerDialog
+        open={Boolean(templatePicker)}
+        onClose={() => setTemplatePicker(null)}
+        onCreate={async (templateId) => {
+          try {
+            const result = await createNoteFromTemplateInKnowledgeTree(templatePicker?.parentId ?? null, templateId);
+            void openNoteFromTab(result.noteId);
+          } catch (error) {
+            toast.error(t("treeUi.templateCreateFailed"));
+            // 继续抛给对话框：它保持打开并显示行内错误，而不是「看起来成功」地关掉
+            throw error;
+          }
+        }}
+      />
 
       {/* 知识树触发的 Yuque 导入面板（与 KnowledgeTreePanel 同款） */}
       {yuqueImportNotebookId !== null && (

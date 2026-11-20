@@ -1,5 +1,6 @@
 import i18n from "i18next";
 import { choose, prompt as appPrompt } from "@/components/ui/confirm";
+import type { KnowledgeTreeImportRequest } from "@/components/KnowledgeTreePanel";
 import { api, getCurrentWorkspace } from "@/lib/api";
 import { getSheet, saveSheet } from "@/lib/sheetApi";
 import { parseWorkbookXlsx } from "@/lib/sheetXlsx";
@@ -16,13 +17,14 @@ import { toast } from "@/lib/toast";
 
 type LoadedNote = Awaited<ReturnType<typeof api.getNote>>;
 
-interface KnowledgeTreeImportOptions {
+export interface KnowledgeTreeImportOptions {
   parent: KnowledgeTreeNode | null;
   nodes: KnowledgeTreeNode[];
   fallbackNotebookId: string | null;
 }
 
-async function resolvePhysicalNotebookId({
+/** Resolve the physical notebook that owns a tree node (used by flows needing a notebookId, e.g. Yuque). */
+export async function resolvePhysicalNotebookId({
   parent,
   nodes,
   fallbackNotebookId,
@@ -405,5 +407,32 @@ export async function importWeChatArticleIntoKnowledgeTree(
     toast.dismiss(toastId);
     throw error;
   }
+}
+
+/**
+ * Single dispatch for every import format except Yuque (Yuque needs a modal flow and a
+ * physical notebookId obtained via resolvePhysicalNotebookId).
+ *
+ * Keep all import entry points (sidebar, desktop tree, mobile tree) routed through here so
+ * a new format only has to be wired once. The excel branch still returns { id } only, because
+ * callers open the generated sheet through its deep link instead of a note.
+ */
+export async function importContentIntoKnowledgeTree(
+  kind: Exclude<KnowledgeTreeImportRequest["kind"], "yuque">,
+  options: KnowledgeTreeImportOptions,
+): Promise<LoadedNote | null> {
+  return kind === "markdown"
+    ? await importMarkdownIntoKnowledgeTree(options)
+    : kind === "markdown-zip"
+      ? await importMarkdownZipIntoKnowledgeTree(options)
+      : kind === "word"
+        ? await importWordIntoKnowledgeTree(options)
+        : kind === "word-original"
+          ? await importWordOriginalIntoKnowledgeTree(options)
+          : kind === "excel"
+            ? await importExcelIntoKnowledgeTree(options)
+            : kind === "pdf"
+              ? await importPdfIntoKnowledgeTree(options)
+              : await importWeChatArticleIntoKnowledgeTree(options);
 }
 

@@ -8645,5 +8645,17 @@
   },
   "attachmentDetail": {
     "fileInfo": "File info"
+  },
+  "treeActionUi": {
+    "targetTitle": "Choose a knowledge base",
+    "targetCreateTitle": "Create \"{{format}}\" in which knowledge base?",
+    "targetImportTitle": "Import \"{{format}}\" into which knowledge base?",
+    "targetSub": "Root · nothing selected",
+    "targetSearch": "Search knowledge bases",
+    "targetEmpty": "No matching knowledge base",
+    "targetNewKb": "New knowledge base",
+    "targetNewKbHint": "Create it, then continue",
+    "targetNoPermission": "No create permission",
+    "targetClose": "Close"
   }
 }

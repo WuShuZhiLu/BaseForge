@@ -8652,5 +8652,17 @@
   },
   "attachmentDetail": {
     "fileInfo": "文件信息"
+  },
+  "treeActionUi": {
+    "targetTitle": "选择知识库",
+    "targetCreateTitle": "将「{{format}}」新建到哪个知识库？",
+    "targetImportTitle": "将「{{format}}」导入到哪个知识库？",
+    "targetSub": "根目录 · 未选中节点",
+    "targetSearch": "搜索知识库",
+    "targetEmpty": "没有匹配的知识库",
+    "targetNewKb": "新建知识库",
+    "targetNewKbHint": "先建库，再继续",
+    "targetNoPermission": "没有新建权限",
+    "targetClose": "关闭"
   }
 }

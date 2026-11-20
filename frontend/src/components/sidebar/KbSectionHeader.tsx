@@ -1,4 +1,4 @@
-import { ChevronDown, Ellipsis, Plus, X } from "lucide-react";
+import { ChevronDown, Download, Ellipsis, Plus, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { cn } from "@/lib/utils";
@@ -9,12 +9,12 @@ import type { KnowledgeTreeNode } from "@/lib/knowledgeTreeApi";
  * 知识库面板的区段头（DESIGN-AUDIT 2.1 S5d-4）。
  *
  * 两套形态，二选一：
- *   - 全空间：「知识库 ⌄ ＋ ⋯ N」——折叠、新建、更多菜单、文档计数；
- *   - 库内聚焦：「封面图标 库名 ＋ N ×」——点库名回 Overview、× 退出库内树空间。
+ *   - 全空间：「知识库 ⌄ ＋ ⬇ ⋯ N」——折叠、新建、导入、更多菜单、文档计数；
+ *   - 库内聚焦：「封面图标 库名 ＋ ⬇ N ×」——点库名回 Overview、× 退出库内树空间。
  *
- * 「＋」的创建目标不是常量，得算：选中文件夹/知识库 = 建在它下面，选中文档 = 建在它父级，
- * 什么都没选 = 根级（此时菜单只剩「新建知识库」）。这段判定跟着头部一起搬，否则
- * 主文件里会留一个只被头部调用的计算函数。
+ * 「＋」/「⬇」的目标不是常量，得算：选中文件夹/知识库 = 它自己，选中文档 = 其父级，
+ * 什么都没选 = 根级（根级两类菜单都会先让用户选目标知识库）。这段判定跟着头部一起搬，
+ * 否则主文件里会留一个只被头部调用的计算函数。
  */
 
 export interface KbSectionHeaderProps {
@@ -31,6 +31,7 @@ export interface KbSectionHeaderProps {
   onDragEnd: () => void;
   onToggleSection: () => void;
   onCreate: (parentId: string | null, anchor: DOMRect) => void;
+  onImport: (parentId: string | null, anchor: DOMRect) => void;
   onOpenMore: (x: number, y: number) => void;
   onExitFocus: () => void;
   onOpenKbOverview: (resourceId: string) => void;
@@ -49,6 +50,7 @@ export default function KbSectionHeader({
   onDragEnd,
   onToggleSection,
   onCreate,
+  onImport,
   onOpenMore,
   onExitFocus,
   onOpenKbOverview,
@@ -62,7 +64,7 @@ export default function KbSectionHeader({
 
   // 创建/导入目标：文件夹/知识库 = 其下；文档 = 其父级；多选取第一个可定位的。
   // 打开文档会顺带设置 selectedKnowledgeTreeParentId，不算数，所以只看选中集。
-  const resolveCreateTarget = (): string | null => {
+  const resolveTarget = (): string | null => {
     const selectedNode = [...selectedNodeIds]
       .map((id) => nodes.find((x) => x.id === id && !x.isDeleted))
       .find(Boolean);
@@ -97,10 +99,20 @@ export default function KbSectionHeader({
             <button
               type="button"
               onClick={(e) => onCreate(focusRoot.id, anchorOf(e))}
-              title={t("sidebarNext.newFolder")}
+              title={t("treeMenuUi.create")}
+              aria-label={t("treeMenuUi.create")}
               className="flex h-[22px] w-[22px] items-center justify-center rounded text-tx-tertiary hover:bg-app-active hover:text-tx-primary"
             >
               <Plus size={13} />
+            </button>
+            <button
+              type="button"
+              onClick={(e) => onImport(focusRoot.id, anchorOf(e))}
+              title={t("treeMenuUi.import")}
+              aria-label={t("treeMenuUi.import")}
+              className="flex h-[22px] w-[22px] items-center justify-center rounded text-tx-tertiary hover:bg-app-active hover:text-tx-primary"
+            >
+              <Download size={13} />
             </button>
             <span className="rounded-full bg-app-hover px-1.5 text-[10px] tabular-nums text-tx-tertiary">{docCountMap.get(focusRoot.id) ?? 0}</span>
             <button
@@ -140,11 +152,21 @@ export default function KbSectionHeader({
         <>
           <button
             type="button"
-            onClick={(e) => onCreate(resolveCreateTarget(), anchorOf(e))}
-            title={t("sidebarNext.newFolder")}
+            onClick={(e) => onCreate(resolveTarget(), anchorOf(e))}
+            title={t("treeMenuUi.create")}
+            aria-label={t("treeMenuUi.create")}
             className="flex h-[22px] w-[22px] items-center justify-center rounded text-tx-tertiary hover:bg-app-active hover:text-tx-primary"
           >
             <Plus size={13} />
+          </button>
+          <button
+            type="button"
+            onClick={(e) => onImport(resolveTarget(), anchorOf(e))}
+            title={t("treeMenuUi.import")}
+            aria-label={t("treeMenuUi.import")}
+            className="flex h-[22px] w-[22px] items-center justify-center rounded text-tx-tertiary hover:bg-app-active hover:text-tx-primary"
+          >
+            <Download size={13} />
           </button>
           <button
             type="button"

@@ -286,6 +286,8 @@ export default function MobileKnowledgeTreePanel({
   const [pendingFolderOpenId, setPendingFolderOpenId] = useState<string | null>(null);
   const [draft, setDraft] = useState<KnowledgeTreeInlineDraft | null>(null);
   const [createMenu, setCreateMenu] = useState<KnowledgeTreeCreateMenuState | null>(null);
+  // 同级导入弹层：由新建弹层底部的「导入」入口打开，锚点沿用新建菜单（无嵌套 flyout）。
+  const [importMenu, setImportMenu] = useState<KnowledgeTreeCreateMenuState | null>(null);
   const [templatePicker, setTemplatePicker] = useState<{ parentId: string | null } | null>(null);
   const [encryptedParent, setEncryptedParent] = useState<{ parentId: string | null } | null>(null);
   const [mobileActionsOpen, setMobileActionsOpen] = useState(false);
@@ -691,11 +693,19 @@ rememberOpened(created.id);
 
   const closeCreateDropdown = useCallback(() => setCreateMenu(null), []);
 
+  /** 新建弹层底部「导入」：关掉新建弹层，在同一锚点打开导入弹层。 */
+  const openImportMenu = useCallback((parentId: string | null) => {
+    const anchor = createMenu?.anchor;
+    setCreateMenu(null);
+    if (anchor) setImportMenu({ parentId, anchor });
+  }, [createMenu]);
+
   const importIntoTree = useCallback(async (
     targetParentId: string | null,
     kind: "markdown" | "markdown-zip" | "word" | "word-original" | "excel" | "pdf" | "wechat" | "yuque",
   ) => {
     setCreateMenu(null);
+    setImportMenu(null);
     const parent = targetParentId ? nodes.find((node) => node.id === targetParentId) || null : null;
     if (targetParentId && !parent) return;
     if (parent && !isFolderUnlocked(parent, unlockedFolderIds)) {
@@ -1658,7 +1668,19 @@ rememberOpened(created.id);
           setCreateMenu(null);
           setEncryptedParent({ parentId: targetParentId });
         }}
+        onRequestImportMenu={openImportMenu}
       />
+      {importMenu && (
+        <KnowledgeTreeCreateDropdown
+          mode="import"
+          menu={importMenu}
+          onClose={() => setImportMenu(null)}
+          onImport={(targetParentId, kind) => {
+            setImportMenu(null);
+            void importIntoTree(targetParentId, kind);
+          }}
+        />
+      )}
       <NoteTemplatePickerDialog
         open={Boolean(templatePicker)}
         onClose={() => setTemplatePicker(null)}

@@ -6,13 +6,13 @@
  * - 统计 = 子树内文档数 / 字数（contentText 长度）/ 最近更新时间
  * - 目录带时间戳与虚线引导线：点文件夹 = 目录内展开 + 侧栏树 reveal（不离开 Overview）；
  *   点文档 = 打开编辑器（kbNoteAppPath / sheet 深链）
- * - 头部动作区 = 收藏 / 分享 / 新建文档 / 更多（定位、导出）
+ * - 头部动作区 = 收藏 / 分享 / 新建 / 导入 / 更多（定位、导出）
  * - 空库 = 空态引导新建第一篇文档
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FaStar, FaRegStar } from "react-icons/fa";
-import { Bold, ChevronRight, Cloud, Code as CodeIcon, Folder, Italic, Link as LinkIcon, List, ListOrdered, MoreHorizontal, NotebookPen, Palette, Pencil, Plus, Strikethrough, Trash2 } from "lucide-react";
+import { Bold, ChevronRight, Cloud, Code as CodeIcon, Download, Italic, Link as LinkIcon, List, ListOrdered, MoreHorizontal, NotebookPen, Palette, Pencil, Plus, Strikethrough, Trash2, X } from "lucide-react";
 
 import { getCurrentWorkspace } from "@/lib/api";
 import {
@@ -27,7 +27,6 @@ import { pushSheetAppPath } from "@/lib/sheetDeepLink";
 import { toast } from "@/lib/toast";
 import {
   knowledgeTreeIconFor,
-  docIconForFormat,
   notebookCoverIcon,
   notebookCoverKey,
   notebookCoverValue,
@@ -36,10 +35,16 @@ import {
   type NotebookCoverKey,
 } from "@/lib/knowledgeTreeIcons";
 import { defaultInlineCreateTitle, type KnowledgeTreeInlineCreateKind } from "@/lib/knowledgeTreeInlineCreate";
+import type { KnowledgeImportMenuKind } from "@/lib/knowledgeTreeActionMenuItems";
 import { useRemoteLinkedNoteIds } from "@/lib/remoteNoteSync";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import NotebookShareDialog from "@/components/NotebookShareDialog";
+import { KnowledgeTreeCreateDropdown } from "@/components/KnowledgeTreeCreateMenuRuntime";
+import NoteTemplatePickerDialog from "@/components/NoteTemplatePickerDialog";
+import YuqueImport from "@/components/YuqueImport";
+import { createNoteFromTemplateInKnowledgeTree, createSheetInKnowledgeTree } from "@/components/knowledgeTreeCreateExtras";
+import { importContentIntoKnowledgeTree } from "@/components/knowledgeTreeImport";
 import type { Notebook } from "@/types";
 
 const fmtTs = (ts: string) => {
@@ -52,24 +57,8 @@ const fmtTs = (ts: string) => {
 
 const isFolderNode = (node: KnowledgeTreeNode) => node.nodeType === "folder";
 
-/** Overview「新建」可选的内容类型（与侧栏创建菜单同语义）。 */
-const CREATE_DOC_ITEMS: Array<{ kind: KnowledgeTreeInlineCreateKind; labelKey: string }> = [
-  { kind: "folder", labelKey: "kbDetailUi.createFolder" },
-  { kind: "note", labelKey: "kbDetailUi.createRichText" },
-  { kind: "markdown", labelKey: "kbDetailUi.createMarkdown" },
-  { kind: "mindmap", labelKey: "kbDetailUi.createMindmap" },
-  { kind: "sheet", labelKey: "kbDetailUi.createSheet" },
-  { kind: "board", labelKey: "kbDetailUi.createBoard" },
-  { kind: "plain", labelKey: "kbDetailUi.createPlain" },
-];
-
-/** 「新建」菜单的图标：与树节点共用同一套彩色线性图标。 */
-const createKindIcon = (kind: KnowledgeTreeInlineCreateKind) => {
-  if (kind === "folder") return <Folder size={14} strokeWidth={2} className="shrink-0 text-amber-600 dark:text-amber-400" aria-hidden />;
-  if (kind === "sheet") return docIconForFormat(null, "sheet");
-  if (kind === "note") return docIconForFormat(null, null);
-  return docIconForFormat(kind);
-};
+/** 头部/空态打开的是同一份共享清单（新建段 / 导入段）。 */
+type CreateImportMenuMode = "create" | "import";
 
 export default function KbDetailPage({ kbId }: { kbId: string }) {
   const { t } = useTranslation();
@@ -86,9 +75,11 @@ export default function KbDetailPage({ kbId }: { kbId: string }) {
   /** 「更多 → 封面颜色」是否展开色板（内联展开，避免窄窗口飞出屏幕） */
   const [coverOpen, setCoverOpen] = useState(false);
   const moreRef = useRef<HTMLDivElement | null>(null);
-  // 新建文档类型选择菜单
-  const [createOpen, setCreateOpen] = useState(false);
-  const createRef = useRef<HTMLDivElement | null>(null);
+  // 新建 / 导入共用一份清单与同一个锚定菜单
+  const [menuState, setMenuState] = useState<{ mode: CreateImportMenuMode; anchor: DOMRect } | null>(null);
+  const [templatePicker, setTemplatePicker] = useState<{ parentId: string | null } | null>(null);
+  // Yuque 导入模态：null = 关闭；非 null = 目标笔记本 id
+  const [yuqueImportNotebookId, setYuqueImportNotebookId] = useState<string | null>(null);
   // 目录行内命名（新建后的“先建后改名”）
   const [renamingNodeId, setRenamingNodeId] = useState<string | null>(null);
   const [renamingValue, setRenamingValue] = useState<string | null>(null);
@@ -235,18 +226,18 @@ export default function KbDetailPage({ kbId }: { kbId: string }) {
   }, []);
 
   // 按类型新建：先建后改名——创建后目录行进入行内命名态（Esc 保留默认名）
-  const createDocOfKind = useCallback(async (kind: KnowledgeTreeInlineCreateKind) => {
-    setCreateOpen(false);
-    if (!kbNode || creating) return;
+  const createDocOfKind = useCallback(async (kind: KnowledgeTreeInlineCreateKind, parentId: string | null) => {
+    setMenuState(null);
+    if (!kbNode || !parentId || creating) return;
     setCreating(true);
     try {
       const created = await knowledgeTreeApi.create({
-        parentId: kbNode.id,
+        parentId,
         nodeType: kind,
         title: defaultInlineCreateTitle(kind),
       });
       window.dispatchEvent(new CustomEvent("baseforge:knowledge-tree-changed"));
-      setTocOpen((current) => new Set(current).add(kbNode.id));
+      setTocOpen((current) => new Set(current).add(parentId));
       // 先建后改名：留在总览，目录行进入行内命名态（编辑器等改完自己点开）
       setRenamingNodeId(created.id);
       setRenamingValue(created.title);
@@ -256,7 +247,51 @@ export default function KbDetailPage({ kbId }: { kbId: string }) {
     } finally {
       setCreating(false);
     }
-  }, [kbNode, creating, openDoc, t]);
+  }, [kbNode, creating, t]);
+
+  /** 头部「新建 / 导入」与空库态 CTA 共用：以按钮位置为锚点打开共享菜单。 */
+  const openCreateImportMenu = useCallback((mode: CreateImportMenuMode, event: React.MouseEvent<HTMLElement>) => {
+    setMenuState({ mode, anchor: event.currentTarget.getBoundingClientRect() });
+  }, []);
+
+  const handleMenuCreate = useCallback((parentId: string | null, kind: KnowledgeTreeInlineCreateKind) => {
+    setMenuState(null);
+    // 表格直连表格编辑器（标题输入后跳 /sheets/:id），其余留在总览行内命名
+    if (kind === "sheet") { void createSheetInKnowledgeTree(parentId); return; }
+    void createDocOfKind(kind, parentId);
+  }, [createDocOfKind]);
+
+  const handleMenuImport = useCallback(async (parentId: string | null, kind: KnowledgeImportMenuKind) => {
+    setMenuState(null);
+    if (!kbNode) return;
+    // Yuque 走模态流程，需要物理 notebookId
+    if (kind === "yuque") {
+      setYuqueImportNotebookId(kbNode.resourceId);
+      return;
+    }
+    const parent = parentId ? (nodes ?? []).find((node) => node.id === parentId) ?? kbNode : kbNode;
+    try {
+      const imported = await importContentIntoKnowledgeTree(kind, {
+        parent,
+        nodes: nodes ?? [],
+        fallbackNotebookId: null,
+      });
+      window.dispatchEvent(new CustomEvent("baseforge:knowledge-tree-changed"));
+      if (!imported) return;
+      // excel 导入产出轻量表格，走深链；其余直接打开导入的笔记
+      if (kind === "excel") pushSheetAppPath(imported.id);
+      else pushAppPathState(kbNoteAppPath(getCurrentWorkspace(), kbId, imported.id));
+    } catch (err) {
+      console.error("[KbDetailPage] import failed:", err);
+      toast.error((err as Error)?.message || t("sidebarShellUi.importFailed"));
+    }
+  }, [kbNode, nodes, kbId, t]);
+
+  const handleTemplateCreate = useCallback(async (templateId: string) => {
+    const parentId = templatePicker?.parentId ?? kbNode?.id ?? null;
+    const created = await createNoteFromTemplateInKnowledgeTree(parentId, templateId);
+    pushAppPathState(kbNoteAppPath(getCurrentWorkspace(), kbId, created.noteId));
+  }, [templatePicker?.parentId, kbNode?.id, kbId]);
 
   // 目录行内命名提交：Esc / 清空 = 保留默认名
   const commitNodeRename = useCallback(async () => {
@@ -370,16 +405,15 @@ export default function KbDetailPage({ kbId }: { kbId: string }) {
     });
   }, [descDraft]);
 
-  // 点击「更多 / 新建」菜单外任意位置关闭
+  // 点击「更多」菜单外任意位置关闭（新建/导入菜单自行管理外部关闭）
   useEffect(() => {
-    if (!moreOpen && !createOpen) return;
+    if (!moreOpen) return;
     const onDown = (event: MouseEvent) => {
       if (moreRef.current && !moreRef.current.contains(event.target as Node)) { setMoreOpen(false); setCoverOpen(false); }
-      if (createRef.current && !createRef.current.contains(event.target as Node)) setCreateOpen(false);
     };
     document.addEventListener("mousedown", onDown);
     return () => document.removeEventListener("mousedown", onDown);
-  }, [moreOpen, createOpen]);
+  }, [moreOpen]);
 
   const revealNode = useCallback((nodeId: string) => {
     window.dispatchEvent(new CustomEvent("baseforge:kb-reveal-node", { detail: { nodeId } }));
@@ -592,34 +626,23 @@ export default function KbDetailPage({ kbId }: { kbId: string }) {
             >
               {t("kbDetailUi.share")}
             </button>
-            <div className="relative" ref={createRef}>
-              <button
-                type="button"
-                onClick={() => setCreateOpen((open) => !open)}
-                disabled={creating}
-                className="flex items-center gap-1.5 rounded-full bg-accent-primary px-4 py-1.5 text-[12.5px] font-medium text-white hover:opacity-90 disabled:opacity-60"
-              >
-                <Plus size={14} />
-                {t("kbDetailUi.create")}
-              </button>
-              {createOpen && (
-                <div className="absolute right-0 top-9 z-10 w-44 rounded-xl border border-app-border bg-app-bg p-1 shadow-lg">
-                  {CREATE_DOC_ITEMS.map((item) => (
-                    <button
-                      key={item.kind}
-                      type="button"
-                      onClick={() => void createDocOfKind(item.kind)}
-                      className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[13px] text-tx-primary hover:bg-app-hover"
-                    >
-                      <span className="flex w-4 shrink-0 justify-center">
-                        {createKindIcon(item.kind)}
-                      </span>
-                      {t(item.labelKey)}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
+            <button
+              type="button"
+              onClick={(event) => openCreateImportMenu("create", event)}
+              disabled={creating}
+              className="flex items-center gap-1.5 rounded-full bg-accent-primary px-4 py-1.5 text-[12.5px] font-medium text-white hover:opacity-90 disabled:opacity-60"
+            >
+              <Plus size={14} />
+              {t("kbDetailUi.create")}
+            </button>
+            <button
+              type="button"
+              onClick={(event) => openCreateImportMenu("import", event)}
+              className="flex items-center gap-1.5 rounded-full border border-app-border bg-app-elevated px-3.5 py-1.5 text-[12.5px] text-tx-secondary hover:bg-app-hover"
+            >
+              <Download size={14} />
+              {t("treeMenuUi.import")}
+            </button>
             <div className="relative" ref={moreRef}>
               <button
                 type="button"
@@ -773,6 +796,25 @@ export default function KbDetailPage({ kbId }: { kbId: string }) {
             <span className="mx-auto block leading-none opacity-40">{notebookCoverIcon(kbNode.icon, 30)}</span>
             <h3 className="mt-3 text-[15px] font-medium text-tx-primary">{t("kbDetailUi.emptyTitle")}</h3>
             <p className="mt-1 text-[12.5px] text-tx-tertiary">{t("kbDetailUi.emptyHint")}</p>
+            <div className="mt-5 flex items-center justify-center gap-2">
+              <button
+                type="button"
+                onClick={(event) => openCreateImportMenu("create", event)}
+                disabled={creating}
+                className="flex items-center gap-1.5 rounded-full bg-accent-primary px-4 py-1.5 text-[12.5px] font-medium text-white hover:opacity-90 disabled:opacity-60"
+              >
+                <Plus size={14} />
+                {t("kbDetailUi.create")}
+              </button>
+              <button
+                type="button"
+                onClick={(event) => openCreateImportMenu("import", event)}
+                className="flex items-center gap-1.5 rounded-full border border-app-border bg-app-elevated px-4 py-1.5 text-[12.5px] text-tx-secondary hover:bg-app-hover"
+              >
+                <Download size={14} />
+                {t("treeMenuUi.import")}
+              </button>
+            </div>
           </div>
         ) : (
           <>
@@ -792,6 +834,53 @@ export default function KbDetailPage({ kbId }: { kbId: string }) {
 
       {sharing && notebook && (
         <NotebookShareDialog notebook={notebook} onClose={() => setSharing(false)} />
+      )}
+
+      {/* 新建 / 导入：与侧栏同一份清单、同一个锚定菜单（parentId 恒为本库节点） */}
+      <KnowledgeTreeCreateDropdown
+        menu={menuState?.mode === "create" ? { parentId: kbNode.id, anchor: menuState.anchor } : null}
+        onClose={() => setMenuState(null)}
+        onCreate={handleMenuCreate}
+        onCreateFromTemplate={(parentId) => {
+          setMenuState(null);
+          setTemplatePicker({ parentId });
+        }}
+        onImport={(parentId, kind) => void handleMenuImport(parentId, kind)}
+      />
+      {/* 导入入口：同一个菜单组件，只列导入段（无二级 flyout） */}
+      <KnowledgeTreeCreateDropdown
+        mode="import"
+        menu={menuState?.mode === "import" ? { parentId: kbNode.id, anchor: menuState.anchor } : null}
+        onClose={() => setMenuState(null)}
+        onImport={(parentId, kind) => void handleMenuImport(parentId, kind)}
+      />
+      <NoteTemplatePickerDialog
+        open={Boolean(templatePicker)}
+        onClose={() => setTemplatePicker(null)}
+        onCreate={handleTemplateCreate}
+      />
+      {yuqueImportNotebookId !== null && (
+        <div
+          className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/40 p-4"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setYuqueImportNotebookId(null);
+          }}
+        >
+          <div className="max-h-[82vh] w-full max-w-lg overflow-y-auto rounded-xl border border-app-border bg-app-elevated p-5 shadow-2xl">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <span className="text-sm font-medium text-tx-primary">{t("treeUi.importFromYuque")}</span>
+              <button
+                type="button"
+                onClick={() => setYuqueImportNotebookId(null)}
+                className="rounded-md p-1 text-tx-tertiary hover:bg-app-hover hover:text-tx-primary"
+                aria-label={t("common.close")}
+              >
+                <X size={16} />
+              </button>
+            </div>
+            <YuqueImport defaultNotebookId={yuqueImportNotebookId ?? undefined} />
+          </div>
+        </div>
       )}
     </div>
   );

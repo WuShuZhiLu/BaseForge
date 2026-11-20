@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { KNOWLEDGE_CREATE_MENU_ITEMS } from "../knowledgeTreeActionMenuItems";
+
 const read = (relative: string) => readFileSync(path.resolve(__dirname, relative), "utf8");
 
 /**
@@ -63,10 +65,9 @@ describe("1.5.1 runtime wiring contract", () => {
 describe("additive 1.5.1 feature wiring (user-approved)", () => {
   it("offers mind map creation in the tree create menu and opens it after create", () => {
     const menu = read("../../components/KnowledgeTreeCreateMenuRuntime.tsx");
-    expect(menu).toContain('kind: "mindmap"');
-    // 轻量表格本就有独立的菜单项（onCreateSheet：弹标题→建节点→跳 /sheets/:id），
-    // 不得再往 CREATE_ITEMS 里加第二个（回归：曾因此出现重复菜单项）。
-    expect(menu.split("<span>轻量表格</span>").length - 1).toBe(1);
+    // 清单唯一来源：共享模块里导图项存在，且轻量表格项恰好一条。
+    expect(KNOWLEDGE_CREATE_MENU_ITEMS.some((item) => item.id === "mindmap" && item.kind === "mindmap")).toBe(true);
+    expect(KNOWLEDGE_CREATE_MENU_ITEMS.filter((item) => item.kind === "sheet")).toHaveLength(1);
     expect(menu).toContain("onCreateSheet");
 
     // 导图建完自动打开（另一条已锁行为；归一后走通用笔记打开链路，勿在此项改动时丢失）。
