@@ -696,6 +696,12 @@ export default function KnowledgeTreeNodeMenu({
           fresh.title || t("treeMenuUi.untitledNote"),
         );
         await downloadDocxBlob(blob, fresh.title || t("treeMenuUi.untitledNote"));
+      } else if (actionId === "export_note_bfnote") {
+        // EDITOR-UNIFICATION: 专有无损格式（Tiptap JSON 原文，不经 MD 往返）。
+        const fresh = await api.getNote(noteId);
+        const { exportBfnote } = await import("@/lib/bfnoteFormat");
+        const ok = await exportBfnote(fresh, fresh.title || t("treeMenuUi.untitledNote"));
+        if (!ok) throw new Error("导出失败");
       }
       toast.dismiss(toastId);
       toast.success(t("treeMenuUi.exportDone"));

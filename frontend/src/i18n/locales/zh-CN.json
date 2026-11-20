@@ -5152,6 +5152,7 @@
     }
   },
   "treeMenuUi": {
+    "baseforgeLossless": "BaseForge 无损格式 (.bfnote)",
     "markdownZip": "Markdown + 附件 ZIP",
     "newDocument": "文档",
     "newMarkdownDocument": "Markdown 文档",

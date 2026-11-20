@@ -5145,6 +5145,7 @@
     }
   },
   "treeMenuUi": {
+    "baseforgeLossless": "BaseForge lossless (.bfnote)",
     "markdownZip": "Markdown + attachments ZIP",
     "newDocument": "Document",
     "newMarkdownDocument": "Markdown document",

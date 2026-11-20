@@ -165,6 +165,7 @@ export default function KbRowMenu({
                   children={[
                     { id: "export_note_md", label: "Markdown", icon: FileText, onClick: () => { onClose(); onExportNote(node, "export_note_md"); } },
                     { id: "export_note_md_zip", label: t("treeMenuUi.markdownZip"), icon: FileArchive, onClick: () => { onClose(); onExportNote(node, "export_note_md_zip"); } },
+                    { id: "export_note_bfnote", label: t("treeMenuUi.baseforgeLossless"), icon: FileArchive, onClick: () => { onClose(); onExportNote(node, "export_note_bfnote"); } },
                     { id: "export_note_pdf", label: "PDF", icon: Printer, onClick: () => { onClose(); onExportNote(node, "export_note_pdf"); } },
                     { id: "export_note_png", label: "PNG", icon: ImageIcon, onClick: () => { onClose(); onExportNote(node, "export_note_png"); } },
                     { id: "export_note_jpg", label: "JPG", icon: ImageIcon, onClick: () => { onClose(); onExportNote(node, "export_note_jpg"); } },
