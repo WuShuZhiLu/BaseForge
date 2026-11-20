@@ -20,21 +20,43 @@ import TaskItem from "@tiptap/extension-task-item";
 import { Table, TableHeader, TableCell } from "@tiptap/extension-table";
 import { TableRowWithHeight } from "@/components/extensions/TableRowResizable";
 import { Markdown } from "@tiptap/markdown";
+import {
+  MathInline,
+  MathBlock,
+} from "@/components/MathExtensions";
+import { FootnoteReference, FootnoteDefinition } from "@/components/FootnoteExtensions";
+import { Video } from "@/components/VideoExtension";
+import { BlockEmbedExtension } from "@/components/BlockEmbedExtension";
+import { withMarkdownRules } from "@/lib/tiptapMarkdownRules";
 
-function makeEditor(content: string, contentType: "json" | "markdown" = "markdown") {
+function makeEditor(
+  content: string,
+  contentType: "json" | "markdown" = "markdown",
+  withCustomRules = false,
+) {
+  const baseExtensions: any[] = [
+    StarterKit.configure({ underline: false }),
+    Underline,
+    Highlight.configure({ multicolor: true }),
+    TaskList,
+    TaskItem.configure({ nested: true }),
+    Table.configure({ resizable: false }),
+    TableRowWithHeight,
+    TableHeader,
+    TableCell,
+  ];
+  const custom = withCustomRules
+    ? withMarkdownRules([
+        MathInline,
+        MathBlock,
+        FootnoteReference,
+        FootnoteDefinition,
+        Video,
+        BlockEmbedExtension,
+      ] as any[])
+    : [];
   return new Editor({
-    extensions: [
-      StarterKit.configure({ underline: false }),
-      Underline,
-      Highlight.configure({ multicolor: true }),
-      TaskList,
-      TaskItem.configure({ nested: true }),
-      Table.configure({ resizable: false }),
-      TableRowWithHeight,
-      TableHeader,
-      TableCell,
-      Markdown,
-    ],
+    extensions: [...baseExtensions, ...custom, Markdown] as any,
     content,
     contentType,
   });
@@ -131,5 +153,51 @@ describe("@tiptap/markdown PoC", () => {
     expect(json.type).toBe("doc");
     expect(Array.isArray(json.content)).toBe(true);
     editor.destroy();
+  });
+
+  it("红线：补规则后数学公式不再静默消失", () => {
+    const json = {
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          content: [
+            { type: "text", text: "公式 " },
+            { type: "mathInline", attrs: { latex: "E=mc^2" } },
+          ],
+        },
+      ],
+    };
+    const editor = makeEditor(json as any, "json", true);
+    const md = editor.getMarkdown();
+    editor.destroy();
+    expect(md).toContain("E=mc^2");
+  });
+
+  it("红线：补规则后视频退化为链接而非静默消失", () => {
+    const json = {
+      type: "doc",
+      content: [
+        {
+          type: "video",
+          attrs: { src: "https://example.com/v.mp4", originalUrl: "https://example.com/watch" },
+        },
+      ],
+    };
+    const editor = makeEditor(json as any, "json", true);
+    const md = editor.getMarkdown();
+    editor.destroy();
+    expect(md).toContain("https://example.com/watch");
+  });
+
+  it("红线：补规则后块嵌入退化为 ![[href]] 而非静默消失", () => {
+    const json = {
+      type: "doc",
+      content: [{ type: "blockEmbed", attrs: { href: "note:abc-123" } }],
+    };
+    const editor = makeEditor(json as any, "json", true);
+    const md = editor.getMarkdown();
+    editor.destroy();
+    expect(md).toContain("![[note:abc-123]]");
   });
 });
