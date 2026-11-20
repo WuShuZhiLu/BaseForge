@@ -117,22 +117,6 @@ import {
   type NoteFormatConversionRequest,
 } from "@/lib/noteFormatConversion";
 
-// ---------------------------------------------------------------------------
-// 编辑器模式切换（MD vs Tiptap）
-// ---------------------------------------------------------------------------
-// URL `?md=1|0` 强制，否则读 localStorage["baseforge.editor_mode"]。
-// 底层协议与工具：frontend/src/lib/editorMode.ts
-// 切换流程与文档：docs/editor-mode-switch.md
-//
-// UI 已隐藏（内部测试，2026-04 暂时）：
-//   顶栏 `MD / RTE` 切换按钮，对普通用户 隐藏 隐藏。设置里双击可调出，
-//   按钮占位 + tooltip 仍然存在，双击即可**临时让用户删除**。
-//     - `?md=1` / `?md=0` URL 参数仍然生效（逻辑没删，只是用户看不到链接）
-//     - `localStorage["baseforge.editor_mode"]` 仍然可读取
-//     - toggleEditorMode 会切换并保存，但未完成自动迁移，刷新页面后一切可恢复
-//   需要在开发调试时显示按钮，把下方变量改为 true；正式发布请保持 false。
-const SHOW_EDITOR_MODE_TOGGLE = false;
-
 interface EditorPaneProps {
   canSplitDocument?: boolean;
   onSplitDocument?: () => void;
@@ -482,6 +466,10 @@ function EditorPaneCore({
    *   8) ʧ�ܻع� preSwitchNote���ɹ����ύ�����ã�persistEditorMode / clearForcedModeFromUrl / setEditorMode��
    *   9) MD��RTE��releaseYjsRoom
    */
+  // EDITOR-UNIFICATION: DEAD CODE — 编辑器统一后所有正文走单一 Tiptap，
+  // 模式切换 UI 与路由分支已删除，本函数（及 syncActiveNoteFromYDoc /
+  // normalizeAndPersistOnSwitchRteToMd）已无调用入口。保留仅因它引用的若干
+  // 状态仍被草稿/冲突逻辑共用；后续独立任务可安全移除，勿再接回 UI。
   const toggleEditorMode = useCallback(async () => {
     if (modeSwitchInflightRef.current) return;
 
@@ -3807,48 +3795,7 @@ const moveToTrash = useCallback(async () => {
               : <Maximize2 size={14} />}
           </Button>
 
-          {/* �༭��ģʽ�л���MD / Tiptap�� */}
-          {/*
-            ����Ѷ���ͨ�û����أ����ļ����� SHOW_EDITOR_MODE_TOGGLE ע�ͣ���
-            URL `?md=1|0` ��Ȼ��Ч��toggleEditorMode ����Э�鱣�����·���
-
-            disabled ������
-              - �� modeSwitching�������л��У��������롣
-            ���� collabSynced��
-              ���ڰ汾���� `collabReady && !collabSynced` ʱ���ð�ť + ��ʾ"Эͬ
-              ����ͬ����"tooltip����ʵ�ⷢ�ֲ��ֻ����� collabSynced ���ɿ���ͣ����
-              false������ realtime δ��ͨ��provider ��̬�������� y:sync ��ʧ����
-              ���°�ť���û����޷��л� RTE ���� ���Ǳ�"���ж���"�����ص��������⡣
-              �����ı���������� `toggleEditorMode` ��ͷ�����Ϸ� �� ��ڣ���
-                if (collabReadyRef.current && !collabSyncedRef.current) {
-                  toast.error(...); return;
-                }
-              ��ť���ֿɵ������ CRDT ��δ sync ֻ�� toast ��ִ���л���sync ��ɺ�
-              �ٵ㼴��˳���л�����Զ��������"��ť����"����״̬��
-          */}
-          {SHOW_EDITOR_MODE_TOGGLE && (
-            <button
-              onClick={toggleEditorMode}
-              disabled={modeSwitching}
-              title={
-                modeSwitching
-                  ? t("editor.modeSwitch.switching")
-                  : editorMode === "md"
-                  ? t("editor.modeSwitch.toTiptap")
-                  : t("editor.modeSwitch.toMd")
-              }
-              className={cn(
-                "flex items-center gap-1 h-7 px-1.5 rounded-md text-[10px] font-mono font-medium transition-colors border",
-                editorMode === "md"
-                  ? "bg-accent-primary/10 text-accent-primary border-accent-primary/30 hover:bg-accent-primary/15"
-                  : "bg-app-hover text-tx-tertiary border-app-border hover:text-tx-secondary hover:bg-app-active",
-                modeSwitching && "opacity-50 cursor-not-allowed"
-              )}
-            >
-              <FileCode size={12} />
-              <span>{editorMode === "md" ? "MD" : "RTE"}</span>
-            </button>
-          )}
+}
 
           {/* 大纲切换已移至 ⋯ More 二级菜单（移除操作按钮组的 ListTree 按钮） */}
 
@@ -4250,21 +4197,7 @@ const moveToTrash = useCallback(async () => {
             - pointer-events-auto �����ص��Ҳ��ֹ Tiptap/CM6 ��ѡ�����ƻ���
           */}
           <AnimatePresence>
-            {modeSwitching && (
-              <motion.div
-                key="editor-mode-switching-overlay"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.15 }}
-                className="absolute inset-0 z-20 flex items-center justify-center bg-app-bg/60 backdrop-blur-sm pointer-events-auto"
-              >
-                <div className="flex items-center gap-2 px-4 py-2 rounded-lg bg-app-elevated border border-app-border shadow-sm text-sm text-tx-secondary">
-                  <Loader2 size={14} className="animate-spin text-accent-primary" />
-                  <span>{t("editor.modeSwitch.switchingLabel")}</span>
-                </div>
-              </motion.div>
-            )}
+}
           </AnimatePresence>
         </div>
       {/* �������� */}
