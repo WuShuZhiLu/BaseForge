@@ -2124,10 +2124,6 @@ export default function SidebarDesktop() {
             setTemplatePicker({ parentId });
           }}
           onRequiresTarget={(action, id) => openPicker(action, id, createMenuState.anchor)}
-          onRequestImportMenu={(parentId) => {
-            if (createMenuState) setImportMenuState({ parentId, anchor: createMenuState.anchor });
-            setCreateMenuState(null);
-          }}
         />
       )}
 

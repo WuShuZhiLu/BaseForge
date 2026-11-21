@@ -365,6 +365,12 @@ export function KnowledgeTreeCreateDropdown({
         <>
           <div className="px-2 pb-1 pt-1 text-[10.5px] font-medium uppercase tracking-[0.08em] text-tx-tertiary">{t("treeMenuUi.import")}</div>
           <ImportMenuItems onPick={pickImport} />
+          <div className="mt-1 flex items-start gap-1.5 border-t border-app-border px-2 pb-1 pt-2">
+            <span className="mt-[1px] shrink-0 text-[10.5px] leading-4 text-tx-tertiary">ⓘ</span>
+            <p className="min-w-0 text-[10.5px] leading-4 text-tx-tertiary">
+              {t("treeCreateUi.importDragHint")}
+            </p>
+          </div>
         </>
       ) : !showCreateList ? (
         /* 根级（未选中任何节点）：只能新建知识库 */
@@ -384,6 +390,18 @@ export function KnowledgeTreeCreateDropdown({
       <div className="px-2 pb-1 pt-1 text-[10.5px] font-medium uppercase tracking-[0.08em] text-tx-tertiary">
         {menu.parentId ? t("sidebarNext.createUnder") : t("sidebarNext.createAtRoot")}
       </div>
+      {menu.parentId === null && (
+        /* 根级直建知识库：不经过目标选择，落点就是空间根 */
+        <button
+          type="button"
+          role="menuitem"
+          className="flex h-8 w-full items-center gap-2.5 rounded-lg px-2 text-left text-tx-primary transition-colors hover:bg-app-hover focus:bg-app-hover focus:outline-none"
+          onClick={() => onCreate?.(null, "folder")}
+        >
+          <FaBook size={13} className="shrink-0 text-accent-primary" />
+          <span className="min-w-0 flex-1 truncate">{t("sidebarNext.newKnowledgeBase")}</span>
+        </button>
+      )}
       {KNOWLEDGE_CREATE_MENU_ITEMS.map((item) => {
         const Icon = CREATE_ITEM_ICONS[item.id];
         return (
@@ -410,27 +428,6 @@ export function KnowledgeTreeCreateDropdown({
           <span>{t("encryptedNote.ariaNote")}</span>
         </button>
       )}
-      {onRequestImportMenu && (
-        <>
-          <div className="my-1 border-t border-app-border" />
-          {/* 平级入口：关闭本弹层，由调用方打开同级导入弹层；不再嵌套 flyout */}
-          <button
-            type="button"
-            role="menuitem"
-            className="flex h-8 w-full items-center gap-2 rounded-lg px-2 text-left text-tx-primary transition-colors hover:bg-app-hover focus:bg-app-hover focus:outline-none"
-            onClick={() => onRequestImportMenu(menu.parentId)}
-          >
-            <CloudDownload size={14} className="text-sky-500" />
-            <span>{t("treeMenuUi.import")}</span>
-          </button>
-        </>
-      )}
-      <div className="mt-1 flex items-start gap-1.5 border-t border-app-border px-2 pb-1 pt-2">
-        <span className="mt-[1px] shrink-0 text-[10.5px] leading-4 text-tx-tertiary">ⓘ</span>
-        <p className="min-w-0 text-[10.5px] leading-4 text-tx-tertiary">
-          {t("treeCreateUi.importDragHint")}
-        </p>
-      </div>
       </>)}
     </div>,
     document.body,
