@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { AlertCircle, CheckCircle, Loader2 } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import i18n from "@/i18n";
 
 const NORMALIZED_INPUT_FLAG = "baseforgeSiyuanPackageNormalized";
 const PROGRESS_HOST_ATTRIBUTE = "data-baseforge-siyuan-import-progress-host";
@@ -89,6 +91,7 @@ function replaceInputFile(input: HTMLInputElement, file: File): void {
 }
 
 function ProgressCard({ state }: { state: FeedbackState }) {
+  const { t } = useTranslation();
   const Icon = state.tone === "success" ? CheckCircle : state.tone === "error" ? AlertCircle : Loader2;
   const iconClass = state.tone === "success"
     ? "text-emerald-500"
@@ -128,7 +131,7 @@ function ProgressCard({ state }: { state: FeedbackState }) {
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={state.indeterminate ? undefined : Math.round(progress)}
-            aria-valuetext={state.indeterminate ? "处理中" : undefined}
+            aria-valuetext={state.indeterminate ? t("dataManager.siyuanProgress.processing") : undefined}
           >
             {state.indeterminate ? (
               <motion.div
@@ -220,8 +223,8 @@ export default function SiyuanImportProgressBridge() {
       const file = files[0];
       show({
         tone: "working",
-        title: "正在检查思源导入包",
-        detail: `正在读取 ${file.name} 的目录结构…`,
+        title: i18n.t("dataManager.siyuanProgress.checkingTitle"),
+        detail: i18n.t("dataManager.siyuanProgress.readingDetail", { name: file.name }),
         percent: 18,
       }, input);
 
@@ -231,8 +234,8 @@ export default function SiyuanImportProgressBridge() {
           if (inspection.isSiyuanWorkspace) {
             show({
               tone: "working",
-              title: "已识别为思源工作空间",
-              detail: `发现 ${inspection.syFileCount} 个 .sy 文档，正在准备导入列表…`,
+              title: i18n.t("dataManager.siyuanProgress.workspaceTitle"),
+              detail: i18n.t("dataManager.siyuanProgress.workspaceDetail", { num: inspection.syFileCount }),
               percent: 78,
             }, input);
             const renamed = new File([file], normalizeSiyuanPackageName(file.name, inspection.rootName), {
@@ -245,10 +248,12 @@ export default function SiyuanImportProgressBridge() {
           input.dispatchEvent(new Event("change", { bubbles: true }));
           show({
             tone: "success",
-            title: inspection.isSiyuanWorkspace ? "思源导入包已就绪" : "文件读取完成",
+            title: inspection.isSiyuanWorkspace
+              ? i18n.t("dataManager.siyuanProgress.readyTitle")
+              : i18n.t("dataManager.siyuanProgress.readDoneTitle"),
             detail: inspection.isSiyuanWorkspace
-              ? "请确认导入格式与目标目录，然后点击导入按钮。"
-              : "已按通用 ZIP 导入流程继续处理。",
+              ? i18n.t("dataManager.siyuanProgress.readyDetail")
+              : i18n.t("dataManager.siyuanProgress.fallbackDetail"),
             percent: 100,
           }, input);
           hideLater(1400);
@@ -257,7 +262,7 @@ export default function SiyuanImportProgressBridge() {
           input.dispatchEvent(new Event("change", { bubbles: true }));
           show({
             tone: "error",
-            title: "思源导入包检查失败",
+            title: i18n.t("dataManager.siyuanProgress.failedTitle"),
             detail: error instanceof Error ? error.message : String(error),
             percent: 100,
           }, input);

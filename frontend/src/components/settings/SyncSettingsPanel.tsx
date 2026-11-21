@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -32,6 +33,7 @@ import {
  * 同步只是一项可选能力。
  */
 export function SyncSettingsPanel() {
+  const { t } = useTranslation();
   const [settings, setSettings] = useState<SyncSettingsResponse | null>(null);
   const [diagnostics, setDiagnostics] = useState<SyncDiagnostics | null>(null);
   const [unavailable, setUnavailable] = useState(false);
@@ -75,15 +77,15 @@ export function SyncSettingsPanel() {
   const handleConnect = async () => {
     const trimmed = serverUrl.trim();
     if (!/^https?:\/\//i.test(trimmed)) {
-      setError("服务器地址需要以 http:// 或 https:// 开头");
+      setError(t("syncSettingsUi.urlSchemeInvalid"));
       return;
     }
     if (!twoFactorTicket && (!username.trim() || !password)) {
-      setError("请输入同步服务器的账号和密码");
+      setError(t("syncSettingsUi.enterCredentials"));
       return;
     }
     if (twoFactorTicket && !twoFactorCode.trim()) {
-      setError("请输入双重验证代码");
+      setError(t("syncSettingsUi.enterTwoFactorCode"));
       return;
     }
     setBusy(true);
@@ -96,7 +98,7 @@ export function SyncSettingsPanel() {
       if (result.requiresTwoFactor) {
         setTwoFactorTicket(result.ticket);
         setTwoFactorCode("");
-        setNotice(`账号 ${result.username} 需要双重验证。`);
+        setNotice(t("syncSettingsUi.twoFactorRequired", { username: result.username }));
         return;
       }
       setPassword("");
@@ -105,8 +107,8 @@ export function SyncSettingsPanel() {
       if (result.bootstrapRequired) {
         const progress = await startSyncBootstrap();
         setNotice(progress.engineRunning
-          ? "登录授权成功，首次同步已完成并开始后台同步。"
-          : "登录授权成功，首次同步已完成。数据仍优先保存在本机。");
+          ? t("syncSettingsUi.loginFirstSyncRunning")
+          : t("syncSettingsUi.loginFirstSyncDone"));
       } else {
         setNotice(result.message);
       }
@@ -126,8 +128,8 @@ export function SyncSettingsPanel() {
     try {
       const progress = await startSyncBootstrap();
       setNotice(progress.engineRunning
-        ? "首次同步已完成，同步引擎正在运行。"
-        : "首次同步已完成。数据仍优先保存在本机。");
+        ? t("syncSettingsUi.bootstrapRunning")
+        : t("syncSettingsUi.bootstrapDone"));
       await reload();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -174,7 +176,7 @@ export function SyncSettingsPanel() {
     return (
       <div className="flex items-center gap-2 text-sm text-muted-foreground">
         <Loader2 className="h-4 w-4 animate-spin" />
-        正在读取同步设置…
+        {t("syncSettingsUi.loading")}
       </div>
     );
   }
@@ -182,7 +184,7 @@ export function SyncSettingsPanel() {
   if (unavailable) {
     return (
       <div className="rounded-md border border-dashed p-4 text-sm text-muted-foreground">
-        当前版本尚未开启多设备同步。你的笔记完整保存在此设备中，可正常使用全部功能。
+        {t("syncSettingsUi.unavailableHint")}
       </div>
     );
   }
@@ -196,7 +198,7 @@ export function SyncSettingsPanel() {
   return (
     <div className="space-y-6">
       <section className="space-y-3">
-        <h3 className="text-sm font-medium">同步</h3>
+        <h3 className="text-sm font-medium">{t("syncSettingsUi.title")}</h3>
 
         <label className="flex cursor-pointer items-start gap-3 rounded-md border p-3">
           <input
@@ -210,10 +212,10 @@ export function SyncSettingsPanel() {
           <span className="flex-1">
             <span className="flex items-center gap-2 text-sm font-medium">
               <HardDrive className="h-4 w-4" />
-              不同步，仅此设备
+              {t("syncSettingsUi.deviceOnly")}
             </span>
             <span className="mt-1 block text-xs text-muted-foreground">
-              数据完整保存在这台设备上。没有服务器、没有网络也能创建、编辑、搜索和导入导出。
+              {t("syncSettingsUi.deviceOnlyDesc")}
             </span>
           </span>
         </label>
@@ -230,17 +232,17 @@ export function SyncSettingsPanel() {
           <span className="flex-1">
             <span className="flex items-center gap-2 text-sm font-medium">
               <Server className="h-4 w-4" />
-              我的 BaseForge Server
+              {t("syncSettingsUi.myServer")}
             </span>
             <span className="mt-1 block text-xs text-muted-foreground">
-              依然优先保存到本机，随后在后台同步到你的服务器。断网时可继续编辑，恢复后自动补传。
+              {t("syncSettingsUi.serverDesc")}
             </span>
 
             {settings?.authorized && activeProfile ? (
               <span className="mt-2 flex flex-col gap-2 text-xs">
                 <span className="flex items-center gap-2">
                   <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-                  {settings.engineRunning ? "已授权并正在同步" : "已授权，等待首次同步完成"} {activeProfile.serverUrl}
+                  {settings.engineRunning ? t("syncSettingsUi.authorizedSyncing") : t("syncSettingsUi.authorizedWaiting")} {activeProfile.serverUrl}
                 </span>
                 {!settings.engineRunning ? (
                   <button
@@ -249,7 +251,7 @@ export function SyncSettingsPanel() {
                     disabled={busy}
                     className="w-fit rounded bg-primary px-3 py-1 text-xs text-primary-foreground disabled:opacity-50"
                   >
-                    继续首次同步
+                    {t("syncSettingsUi.continueBootstrap")}
                   </button>
                 ) : null}
               </span>
@@ -257,14 +259,14 @@ export function SyncSettingsPanel() {
 
             {canResume ? (
               <span className="mt-2 flex flex-col gap-2 text-xs">
-                <span>账号授权仍有效，可恢复与 {settings.profiles[0]?.serverUrl || serverUrl} 的同步。</span>
+                <span>{t("syncSettingsUi.authorizationValidResume", { server: settings.profiles[0]?.serverUrl || serverUrl })}</span>
                 <button
                   type="button"
                   onClick={() => { void handleResume(); }}
                   disabled={busy}
                   className="w-fit rounded bg-primary px-3 py-1 text-xs text-primary-foreground disabled:opacity-50"
                 >
-                  恢复同步
+                  {t("syncSettingsUi.resumeSync")}
                 </button>
               </span>
             ) : null}
@@ -272,7 +274,7 @@ export function SyncSettingsPanel() {
             {showLogin ? (
               <span className="mt-2 flex flex-col gap-2">
                 {authorizationExpired ? (
-                  <span className="text-xs text-destructive">同步授权已失效，请重新登录。未同步修改仍保留在本机。</span>
+                  <span className="text-xs text-destructive">{t("syncSettingsUi.authorizationExpired")}</span>
                 ) : null}
                 <input
                   type="url"
@@ -289,7 +291,7 @@ export function SyncSettingsPanel() {
                     autoComplete="one-time-code"
                     value={twoFactorCode}
                     onChange={(event) => setTwoFactorCode(event.target.value)}
-                    placeholder="双重验证代码或恢复码"
+                    placeholder={t("syncSettingsUi.twoFactorPlaceholder")}
                     className="rounded border px-2 py-1 text-xs"
                     disabled={busy}
                   />
@@ -300,7 +302,7 @@ export function SyncSettingsPanel() {
                       autoComplete="username"
                       value={username}
                       onChange={(event) => setUsername(event.target.value)}
-                      placeholder="账号"
+                      placeholder={t("syncSettingsUi.usernamePlaceholder")}
                       className="rounded border px-2 py-1 text-xs"
                       disabled={busy}
                     />
@@ -309,7 +311,7 @@ export function SyncSettingsPanel() {
                       autoComplete="current-password"
                       value={password}
                       onChange={(event) => setPassword(event.target.value)}
-                      placeholder="密码"
+                      placeholder={t("syncSettingsUi.passwordPlaceholder")}
                       className="rounded border px-2 py-1 text-xs"
                       disabled={busy}
                     />
@@ -322,7 +324,7 @@ export function SyncSettingsPanel() {
                     disabled={busy}
                     className="rounded bg-primary px-3 py-1 text-xs text-primary-foreground disabled:opacity-50"
                   >
-                    {twoFactorTicket ? "验证并开始同步" : "登录并开始同步"}
+                    {twoFactorTicket ? t("syncSettingsUi.verifyAndStart") : t("syncSettingsUi.loginAndStart")}
                   </button>
                   {twoFactorTicket ? (
                     <button
@@ -331,7 +333,7 @@ export function SyncSettingsPanel() {
                       disabled={busy}
                       className="rounded border px-3 py-1 text-xs disabled:opacity-50"
                     >
-                      返回账号密码
+                      {t("syncSettingsUi.backToCredentials")}
                     </button>
                   ) : null}
                 </span>
@@ -374,15 +376,16 @@ function SyncDiagnosticsPanel({
   diagnostics: SyncDiagnostics;
   onRefresh: () => Promise<void> | void;
 }) {
+  const { t } = useTranslation();
   const rows: Array<[string, string]> = [
-    ["设备 ID", diagnostics.deviceId || "—"],
-    ["同步服务器", diagnostics.serverUrl || "—"],
-    ["本地游标", String(diagnostics.localCursor)],
-    ["待同步条目", String(diagnostics.pendingMutations)],
-    ["未解决冲突", String(diagnostics.conflictCount)],
-    ["最近同步", diagnostics.lastSyncAt || "—"],
-    ["最近通信", diagnostics.lastSeenAt || "—"],
-    ["最近错误", diagnostics.lastError || "无"],
+    [t("syncSettingsUi.diagDeviceId"), diagnostics.deviceId || "—"],
+    [t("syncSettingsUi.diagServer"), diagnostics.serverUrl || "—"],
+    [t("syncSettingsUi.diagLocalCursor"), String(diagnostics.localCursor)],
+    [t("syncSettingsUi.diagPending"), String(diagnostics.pendingMutations)],
+    [t("syncSettingsUi.diagConflicts"), String(diagnostics.conflictCount)],
+    [t("syncSettingsUi.diagLastSync"), diagnostics.lastSyncAt || "—"],
+    [t("syncSettingsUi.diagLastSeen"), diagnostics.lastSeenAt || "—"],
+    [t("syncSettingsUi.diagLastError"), diagnostics.lastError || t("syncSettingsUi.none")],
   ];
 
   return (
@@ -390,7 +393,7 @@ function SyncDiagnosticsPanel({
       <div className="flex items-center justify-between">
         <h3 className="flex items-center gap-2 text-sm font-medium">
           <Cloud className="h-4 w-4" />
-          同步诊断
+          {t("syncSettingsUi.diagnosticsTitle")}
         </h3>
         <button
           type="button"
@@ -398,7 +401,7 @@ function SyncDiagnosticsPanel({
           className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
         >
           <RefreshCw className="h-3.5 w-3.5" />
-          刷新
+          {t("syncSettingsUi.refresh")}
         </button>
       </div>
 
@@ -414,18 +417,18 @@ function SyncDiagnosticsPanel({
       {diagnostics.pendingSample.length > 0 ? (
         <details className="rounded-md border p-3 text-xs">
           <summary className="cursor-pointer text-muted-foreground">
-            待同步明细（{diagnostics.pendingSample.length}）
+            {t("syncSettingsUi.diagPendingDetails", { count: diagnostics.pendingSample.length })}
           </summary>
           <ul className="mt-2 space-y-1">
             {diagnostics.pendingSample.map((item) => (
               <li key={`${item.entityType}-${item.entityId}`} className="font-mono">
-                {item.entityType} · {item.operation} · 重试 {item.retryCount}
+                {item.entityType} · {item.operation} · {t("syncSettingsUi.diagRetry", { count: item.retryCount })}
                 {item.lastError ? ` · ${item.lastError}` : ""}
               </li>
             ))}
           </ul>
           <p className="mt-2 text-muted-foreground">
-            这些修改已保存在本机，等待上传。即使长时间未同步也不会丢失。
+            {t("syncSettingsUi.pendingHint")}
           </p>
         </details>
       ) : null}

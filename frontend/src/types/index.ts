@@ -141,14 +141,14 @@ export interface WorkspaceFeatures {
 /** 功能开关的稳定排序 + 展示元信息，UI 渲染列表用。 */
 export const WORKSPACE_FEATURE_META: Array<{
   key: keyof WorkspaceFeatures;
-  label: string;
-  description: string;
+  labelKey: string;
+  descriptionKey: string;
 }> = [
-  { key: "notes", label: "笔记", description: "笔记本、正文、标签等核心功能" },
-  { key: "tasks", label: "待办", description: "任务清单与看板" },
-  { key: "mindmaps", label: "思维导图", description: "节点式思维导图" },
-  { key: "files", label: "文件", description: "独立文件管理" },
-  { key: "favorites", label: "收藏", description: "快速收藏的笔记集合" },
+  { key: "notes", labelKey: "taskMiscUi.featureNotes", descriptionKey: "taskMiscUi.featureNotesDesc" },
+  { key: "tasks", labelKey: "taskMiscUi.featureTasks", descriptionKey: "taskMiscUi.featureTasksDesc" },
+  { key: "mindmaps", labelKey: "taskMiscUi.featureMindmaps", descriptionKey: "taskMiscUi.featureMindmapsDesc" },
+  { key: "files", labelKey: "taskMiscUi.featureFiles", descriptionKey: "taskMiscUi.featureFilesDesc" },
+  { key: "favorites", labelKey: "taskMiscUi.featureFavorites", descriptionKey: "taskMiscUi.featureFavoritesDesc" },
 ];
 
 export interface Notebook {
@@ -300,14 +300,16 @@ export interface RemoteSourcePublic {
 // ========== 项目管理插件（pm） ==========
 export interface PmItemTypeConfig {
   key: string;
-  label: string;
+  /** 自定义类型时是用户输入的名称；内置默认类型用 labelKey */
+  label?: string;
+  labelKey?: string;
   color?: string;
 }
 
 export const DEFAULT_PM_TYPE_CONFIG: PmItemTypeConfig[] = [
-  { key: "requirement", label: "需求", color: "#0ea5e9" },
-  { key: "task", label: "任务", color: "#10b981" },
-  { key: "bug", label: "缺陷", color: "#ef4444" },
+  { key: "requirement", labelKey: "pmUi.type.requirement", color: "#0ea5e9" },
+  { key: "task", labelKey: "pmUi.type.task", color: "#10b981" },
+  { key: "bug", labelKey: "pmUi.type.bug", color: "#ef4444" },
 ];
 
 export interface PmProject {
@@ -410,13 +412,13 @@ export interface RemoteFileEntry {
   metaPending?: boolean;
 }
 
-// ========== 文件管理（/api/files 聚合视图） ==========
+// ========== 文件（/api/files 聚合视图） ==========
 
 /** 文件分类：按 MIME 粗分，UI 用图标/筛选。 */
 export type FileCategory = "image" | "file";
 
 /**
- * MIME 大类：文件管理「统一文件池」的类型筛选维度。
+ * MIME 大类：文件「统一文件池」的类型筛选维度。
  * 与后端 backend/src/lib/mime-category.ts 的 MimeCategory 一一对应；
  * /api/files 会在每条记录上下发 mimeCategory，前端不必再维护一份白名单。
  */
@@ -424,11 +426,11 @@ export type MimeCategory = "image" | "video" | "audio" | "doc" | "other";
 
 /**
  * 列表范围筛选（与类型维度 mimeCategory 正交，可与 category=image/file 并存）：
- *   - "unreferenced"：没被任何笔记正文引用到的附件（含文件管理手动上传、刚上传的）；
+ *   - "unreferenced"：没被任何笔记正文引用到的附件（含文件手动上传、刚上传的）；
  *   - "referenced"  ：文档引用——正文里能找到 `/api/attachments/<id>` 的附件；
  *     两者来自同一次内容扫描，严格互补（相加就是全部）；不看时间宽限期，
  *     防误清靠 cleanup-orphans 的 graceHours 与列表项的 isAutoCleanupProtected 标记；
- *   - "myUploads"   ：从文件管理页主动上传（uploadSource='file_manager'），
+ *   - "myUploads"   ：从「文件」视图主动上传（uploadSource='file_manager'），
  *                     可搭配下方 myUploadsRef 子筛选。
  */
 export type FileFilter = "unreferenced" | "referenced" | "myUploads";
@@ -463,11 +465,11 @@ export type FileSortKey =
   | "referenced_desc";
 
 /**
- * 文件管理列表 / 详情共用的基础行。
+ * 文件列表 / 详情共用的基础行。
  *
  * - `url` 永远是相对路径 `/api/attachments/<id>`；前端消费时走 resolveAttachmentUrl()
  *   补 origin，避免把变动端口 / 多域部署写死进持久化数据。
- * - `primaryNote` 是首次归属的笔记；对"从文件管理直传"的附件，这里指向
+ * - `primaryNote` 是首次归属的笔记；对"从文件直传"的附件，这里指向
  *   holder note（isArchived=1 的"未归档文件"占位笔记）。
  */
 export interface FileItem {
@@ -501,7 +503,7 @@ export interface FileItem {
   referenceCount?: number;
   /**
    * SHA-256 hex；v11 起新上传/抽取的附件会带；v11 之前的老附件为 null
-   * （懒迁移策略，不强制回填）。仅在文件管理详情视图里供"复制 hash / 排查重复"用。
+   * （懒迁移策略，不强制回填）。仅在文件详情视图里供"复制 hash / 排查重复"用。
    */
   hash: string | null;
   /** 附件文件夹 ID。未归档时为 null。 */
@@ -562,8 +564,8 @@ export interface FileStats {
   /** “已分享”徽标：存在生效中（未关闭且未过期）只读分享链接的附件。 */
   shared?: { count: number; bytes: number };
   /**
-   * "我的上传"徽标（v12 文件管理新增）：
-   *   - total       ：用户从文件管理页直接上传的全部附件数；
+   * "我的上传"徽标（v12 文件新增）：
+   *   - total       ：用户从「文件」直接上传的全部附件数；
    *   - referenced  ：其中已被任意笔记引用过的；
    *   - unreferenced：其中还没被任何笔记引用的。
    * 老后端可能不下发该字段，前端按需要做兜底（视作三个 0）。

@@ -20,8 +20,9 @@ import { registerMobileBackHandler } from "@/lib/mobileBackNavigation";
 import { copyText } from "@/lib/clipboard";
 import { downloadAttachment } from "@/lib/downloadFile";
 import { toast } from "@/lib/toast";
-import { normalizeImageFlipX, normalizeImageRotation } from "@/lib/imageNodeTransformBootstrap";
+import { normalizeImageFlipX, normalizeImageRotation } from "@/lib/imageTransformAttrs";
 import { useAttachmentImageRenderSource } from "@/hooks/useAttachmentImageRenderSource";
+import { useTranslation } from "react-i18next";
 import { MotionPhotoOverlay } from "./MotionPhotoOverlay";
 
 const MIN_SCALE = 1;
@@ -112,6 +113,7 @@ export default function FullscreenImageViewer({
   canEdit = false,
   onEdit,
 }: FullscreenImageViewerProps) {
+  const { t } = useTranslation();
   const gallery = useMemo<FullscreenImageItem[]>(() => {
     const valid = images?.filter((item) => !!item.src) || [];
     return valid.length ? valid : (src ? [{ src, alt }] : []);
@@ -479,22 +481,22 @@ export default function FullscreenImageViewer({
       else await downloadAttachment(currentItem.src, imageFilename(currentItem, currentIndex));
     } catch (error) {
       console.error("[FullscreenImageViewer] download failed:", error);
-      toast.error("图片下载失败");
+      toast.error(t("imageViewerUi.downloadFailed"));
     }
-  }, [currentIndex, currentItem, onDownload]);
+  }, [currentIndex, currentItem, onDownload, t]);
 
   const handleCopy = useCallback(async () => {
     if (!currentItem.src) return;
     try {
       if (onCopy) await onCopy(currentItem, currentIndex);
       else if (!(await copyText(currentItem.src))) throw new Error("copy failed");
-      toast.success("图片地址已复制");
+      toast.success(t("imageViewerUi.urlCopied"));
       setMoreOpen(false);
     } catch (error) {
       console.error("[FullscreenImageViewer] copy failed:", error);
-      toast.error("复制图片地址失败");
+      toast.error(t("imageViewerUi.copyUrlFailed"));
     }
-  }, [currentIndex, currentItem, onCopy]);
+  }, [currentIndex, currentItem, onCopy, t]);
 
   const openOriginal = useCallback(() => {
     if (!currentItem.src) return;
@@ -544,7 +546,7 @@ export default function FullscreenImageViewer({
       transition={{ duration: 0.16, ease: "easeOut" }}
       role="dialog"
       aria-modal="true"
-      aria-label="图片预览"
+      aria-label={t("imageViewerUi.preview")}
       data-baseforge-mobile-image-viewer=""
       data-baseforge-fullscreen-image-viewer=""
       className="fixed inset-0 z-[1000] overflow-hidden bg-black/[0.92] backdrop-blur-sm"
@@ -592,11 +594,11 @@ export default function FullscreenImageViewer({
         <div className="pointer-events-none fixed inset-0 z-[1005] flex items-center justify-center px-6 text-white">
           {imageRender.error ? (
             <div className="rounded-2xl bg-black/65 px-6 py-4 text-center shadow-2xl ring-1 ring-white/10 backdrop-blur-md">
-              <p className="text-sm font-medium">图片加载失败</p>
+              <p className="text-sm font-medium">{t("imageViewerUi.loadFailed")}</p>
             </div>
           ) : (
             <div className="flex items-center gap-2 rounded-full bg-black/50 px-4 py-2 text-xs text-white/85 backdrop-blur-md">
-              <Loader2 size={15} className="animate-spin" /> 图片加载中
+              <Loader2 size={15} className="animate-spin" /> {t("imageViewerUi.loading")}
             </div>
           )}
         </div>
@@ -616,7 +618,7 @@ export default function FullscreenImageViewer({
         <>
           <button
             type="button"
-            aria-label="上一张图片"
+            aria-label={t("imageViewerUi.previousImage")}
             disabled={currentIndex === 0}
             onClick={(event) => { event.stopPropagation(); navigateGallery(-1); }}
             className={`fixed left-2 top-1/2 z-[1010] hidden h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 text-white shadow-lg backdrop-blur-md transition-all duration-150 hover:bg-black/70 disabled:pointer-events-none disabled:opacity-20 sm:left-4 sm:flex ${controlsVisible ? "opacity-100" : "pointer-events-none -translate-x-2 opacity-0"}`}
@@ -625,7 +627,7 @@ export default function FullscreenImageViewer({
           </button>
           <button
             type="button"
-            aria-label="下一张图片"
+            aria-label={t("imageViewerUi.nextImage")}
             disabled={currentIndex === gallery.length - 1}
             onClick={(event) => { event.stopPropagation(); navigateGallery(1); }}
             className={`fixed right-2 top-1/2 z-[1010] hidden h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 text-white shadow-lg backdrop-blur-md transition-all duration-150 hover:bg-black/70 disabled:pointer-events-none disabled:opacity-20 sm:right-4 sm:flex ${controlsVisible ? "opacity-100" : "pointer-events-none translate-x-2 opacity-0"}`}
@@ -637,8 +639,8 @@ export default function FullscreenImageViewer({
 
       <button
         type="button"
-        aria-label="关闭图片预览"
-        title="关闭"
+        aria-label={t("imageViewerUi.closePreview")}
+        title={t("common.close")}
         className={`fixed right-3 z-[1020] flex h-12 w-12 items-center justify-center rounded-full bg-black/60 text-white shadow-xl ring-1 ring-white/15 backdrop-blur-md transition-all duration-150 active:bg-black/80 sm:h-14 sm:w-14 ${controlsVisible ? "opacity-100" : "pointer-events-none -translate-y-2 opacity-0"}`}
         style={{ top: "calc(env(safe-area-inset-top, 0px) + 10px)", touchAction: "manipulation" }}
         onPointerDown={handleClosePointerDown}
@@ -658,7 +660,7 @@ export default function FullscreenImageViewer({
       >
         <button
           type="button"
-          aria-label="缩小图片"
+          aria-label={t("imageViewerUi.zoomOut")}
           className="flex h-10 w-9 items-center justify-center rounded-full transition-colors hover:bg-white/10 active:bg-white/15 disabled:opacity-35 sm:h-11 sm:w-11"
           disabled={scale <= MIN_SCALE}
           onClick={() => zoomAroundPoint(scaleRef.current - 0.25)}
@@ -667,8 +669,8 @@ export default function FullscreenImageViewer({
         </button>
         <button
           type="button"
-          aria-label="在适应窗口和原始比例之间切换"
-          title="适应窗口 / 1:1"
+          aria-label={t("imageViewerUi.toggleScaleMode")}
+          title={t("imageViewerUi.fitOrOneToOne")}
           onClick={toggleScaleMode}
           className="min-w-[44px] select-none rounded-full px-1 py-2 text-center font-mono text-xs tabular-nums text-white/90 transition-colors hover:bg-white/10 sm:min-w-[56px] sm:px-1.5 sm:text-sm"
         >
@@ -676,7 +678,7 @@ export default function FullscreenImageViewer({
         </button>
         <button
           type="button"
-          aria-label="放大图片"
+          aria-label={t("imageViewerUi.zoomIn")}
           className="flex h-10 w-9 items-center justify-center rounded-full transition-colors hover:bg-white/10 active:bg-white/15 disabled:opacity-35 sm:h-11 sm:w-11"
           disabled={scale >= maxScaleRef.current - 0.01}
           onClick={() => zoomAroundPoint(scaleRef.current + 0.25)}
@@ -685,8 +687,8 @@ export default function FullscreenImageViewer({
         </button>
         <button
           type="button"
-          aria-label="顺时针旋转图片"
-          title="顺时针旋转 90°"
+          aria-label={t("imageViewerUi.rotateClockwise")}
+          title={t("imageViewerUi.rotate90Degrees")}
           className="flex h-10 w-9 items-center justify-center rounded-full transition-colors hover:bg-white/10 active:bg-white/15 sm:h-11 sm:w-11"
           onClick={rotateClockwise}
         >
@@ -694,8 +696,8 @@ export default function FullscreenImageViewer({
         </button>
         <button
           type="button"
-          aria-label="复原图片预览"
-          title="复原缩放、旋转和位置"
+          aria-label={t("imageViewerUi.resetPreview")}
+          title={t("imageViewerUi.resetView")}
           disabled={!hasTransform}
           className="flex h-10 w-9 items-center justify-center rounded-full transition-colors hover:bg-white/10 active:bg-white/15 disabled:opacity-35 sm:h-11 sm:w-11"
           onClick={resetTransform}
@@ -705,8 +707,8 @@ export default function FullscreenImageViewer({
         {canEdit && onEdit && (
           <button
             type="button"
-            aria-label="编辑图片"
-            title="编辑图片"
+            aria-label={t("tiptap.imageEdit")}
+            title={t("tiptap.imageEdit")}
             className="flex h-10 w-9 items-center justify-center rounded-full transition-colors hover:bg-white/10 active:bg-white/15 sm:h-11 sm:w-11"
             onClick={handleEdit}
           >
@@ -715,8 +717,8 @@ export default function FullscreenImageViewer({
         )}
         <button
           type="button"
-          aria-label="下载图片"
-          title="下载"
+          aria-label={t("imageViewerUi.downloadImage")}
+          title={t("imageViewerUi.download")}
           className="hidden h-10 w-10 items-center justify-center rounded-full transition-colors hover:bg-white/10 active:bg-white/15 sm:flex sm:h-11 sm:w-11"
           onClick={() => { void handleDownload(); }}
         >
@@ -725,8 +727,8 @@ export default function FullscreenImageViewer({
         <div className="relative">
           <button
             type="button"
-            aria-label="更多图片操作"
-            title="更多"
+            aria-label={t("imageViewerUi.moreActions")}
+            title={t("imageViewerUi.more")}
             aria-expanded={moreOpen}
             onClick={() => setMoreOpen((value) => !value)}
             className={`flex h-10 w-9 items-center justify-center rounded-full transition-colors active:bg-white/15 sm:h-11 sm:w-11 ${moreOpen ? "bg-white/15" : "hover:bg-white/10"}`}
@@ -740,21 +742,21 @@ export default function FullscreenImageViewer({
                 onClick={() => { void handleDownload(); setMoreOpen(false); }}
                 className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left hover:bg-white/10 sm:hidden"
               >
-                <Download size={16} /> 下载图片
+                <Download size={16} /> {t("imageViewerUi.downloadImage")}
               </button>
               <button
                 type="button"
                 onClick={() => { void handleCopy(); }}
                 className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left hover:bg-white/10"
               >
-                <Copy size={16} /> 复制图片地址
+                <Copy size={16} /> {t("imageViewerUi.copyImageUrl")}
               </button>
               <button
                 type="button"
                 onClick={openOriginal}
                 className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left hover:bg-white/10"
               >
-                <ExternalLink size={16} /> 查看原图
+                <ExternalLink size={16} /> {t("imageViewerUi.viewOriginal")}
               </button>
             </div>
           )}

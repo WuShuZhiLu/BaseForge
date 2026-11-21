@@ -83,63 +83,10 @@ export default function SearchCenter() {
   const { state } = useApp();
   const actions = useAppActions();
   const { loadNote } = useNoteLoader();
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [railMode] = useRailMode();
   const desktop = useDesktopViewport();
   const language = (i18n.resolvedLanguage || i18n.language || "zh").toLowerCase();
-  const isZh = language.startsWith("zh");
-
-  const copy = useMemo(() => (isZh ? {
-    title: "全文搜索",
-    treeScope: "目录",
-    contentScope: "全文",
-    placeholder: "搜索笔记标题与正文…",
-    result: "个搜索结果",
-    filteredResult: "个筛选结果",
-    all: "全部",
-    titleOnly: "仅标题",
-    contentOnly: "仅正文",
-    relevance: "相关度",
-    recent: "最近更新",
-    matches: "个匹配项",
-    titleMatch: "标题命中",
-    contentMatch: "正文命中",
-    bothMatch: "标题与正文",
-    emptyTitle: "输入关键词开始搜索",
-    emptyDescription: "支持标题和正文全文检索，点击结果即可打开笔记。",
-    noResultTitle: "没有找到匹配的笔记",
-    noResultDescription: "尝试更换关键词，或切换到“全部”范围。",
-    loadFailed: "搜索失败，请稍后重试",
-    unknownNotebook: "未知笔记本",
-    openFailed: "打开笔记失败",
-    close: "退出搜索",
-    shortcut: "↑↓ 选择 · Enter 打开 · Esc 退出",
-  } : {
-    title: "Full-text search",
-    treeScope: "Tree",
-    contentScope: "Full text",
-    placeholder: "Search note titles and content…",
-    result: " results",
-    filteredResult: " filtered results",
-    all: "All",
-    titleOnly: "Title",
-    contentOnly: "Content",
-    relevance: "Relevance",
-    recent: "Recently updated",
-    matches: " matches",
-    titleMatch: "Title match",
-    contentMatch: "Content match",
-    bothMatch: "Title & content",
-    emptyTitle: "Type to search your notes",
-    emptyDescription: "Search across note titles and content, then open a result in one click.",
-    noResultTitle: "No matching notes",
-    noResultDescription: "Try another keyword or switch the scope back to All.",
-    loadFailed: "Search failed. Please try again.",
-    unknownNotebook: "Unknown notebook",
-    openFailed: "Failed to open note",
-    close: "Exit search",
-    shortcut: "↑↓ select · Enter open · Esc exit",
-  }), [isZh]);
 
   const [query, setQuery] = useState(state.searchQuery || "");
   const [results, setResults] = useState<EnhancedSearchResult[]>([]);
@@ -201,14 +148,14 @@ export default function SearchCenter() {
         if (sequence !== requestSequence.current) return;
         console.warn("[SearchCenter] search failed:", searchError);
         setResults([]);
-        setError(copy.loadFailed);
+        setError(t("searchCenterUi.loadFailed"));
       } finally {
         if (sequence === requestSequence.current) setLoading(false);
       }
     }, 180);
 
     return () => window.clearTimeout(timer);
-  }, [copy.loadFailed, includeExcluded, isVisible, query, searchScopeRevision]);
+  }, [t("searchCenterUi.loadFailed"), includeExcluded, isVisible, query, searchScopeRevision]);
 
   const notebookPaths = useMemo(() => {
     const notebooks = new Map(state.notebooks.map((notebook) => [notebook.id, notebook]));
@@ -226,14 +173,14 @@ export default function SearchCenter() {
         labels.unshift(`${notebook.icon || "📒"} ${notebook.name}`);
         currentId = notebook.parentId;
       }
-      const path = labels.length > 0 ? labels.join(" / ") : (fallback || copy.unknownNotebook);
+      const path = labels.length > 0 ? labels.join(" / ") : (fallback || t("searchCenterUi.unknownNotebook"));
       paths.set(notebookId, path);
       return path;
     };
 
     for (const result of results) resolve(result.notebookId, result.notebookName);
     return paths;
-  }, [copy.unknownNotebook, results, state.notebooks]);
+  }, [t("searchCenterUi.unknownNotebook"), results, state.notebooks]);
 
   const visibleResults = useMemo(() => {
     const filtered = results.filter((result) => {
@@ -297,7 +244,7 @@ export default function SearchCenter() {
     await loadNote({
       noteId: result.id,
       summary: {
-        title: result.title || copy.emptyTitle,
+        title: result.title || t("searchCenterUi.emptyTitle"),
         notebookId: result.notebookId,
         contentFormat: result.contentFormat,
       },
@@ -311,7 +258,7 @@ export default function SearchCenter() {
       },
     });
     setOpeningId((current) => current === result.id ? null : current);
-  }, [actions, copy.emptyTitle, loadNote]);
+  }, [actions, t("searchCenterUi.emptyTitle"), loadNote]);
 
   const onInputKeyDown = useCallback((event: React.KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Escape") {
@@ -349,7 +296,7 @@ export default function SearchCenter() {
     <section
       className="fixed inset-y-0 right-0 z-[45] flex min-w-0 flex-col overflow-hidden bg-app-bg text-tx-primary"
       style={{ left: desktop ? desktopLeft : 0 }}
-      aria-label={copy.title}
+      aria-label={t("searchCenterUi.title")}
       data-swipe-blocker="search-center"
     >
       <header className="flex shrink-0 items-center gap-3 border-b border-app-border bg-app-surface/95 px-4 py-3 backdrop-blur-xl md:px-6">
@@ -365,15 +312,15 @@ export default function SearchCenter() {
           <Search size={18} />
         </div>
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-base font-semibold">{copy.title}</h1>
-          <p className="hidden truncate text-xs text-tx-tertiary sm:block">{copy.shortcut}</p>
+          <h1 className="truncate text-base font-semibold">{t("searchCenterUi.title")}</h1>
+          <p className="hidden truncate text-xs text-tx-tertiary sm:block">{t("searchCenterUi.shortcut")}</p>
         </div>
         <button
           type="button"
           onClick={exitSearch}
           className="rounded-lg p-2 text-tx-tertiary hover:bg-app-hover hover:text-tx-primary"
-          title={copy.close}
-          aria-label={copy.close}
+          title={t("searchCenterUi.close")}
+          aria-label={t("searchCenterUi.close")}
         >
           <X size={18} />
         </button>
@@ -385,8 +332,8 @@ export default function SearchCenter() {
             <div className="flex items-center gap-2 px-3 py-3 md:gap-3 md:px-5 md:py-4">
               <KnowledgeSearchScopeSwitch
                 scope="content"
-                treeLabel={copy.treeScope}
-                contentLabel={copy.contentScope}
+                treeLabel={t("treeUi.searchScopeTree")}
+                contentLabel={t("treeUi.searchScopeContent")}
                 onChange={(scope) => { if (scope === "tree") openTreeSearch(); }}
               />
               <span className="h-6 w-px shrink-0 bg-app-border" aria-hidden="true" />
@@ -396,7 +343,7 @@ export default function SearchCenter() {
                 value={query}
                 onChange={(event) => setSearchQuery(event.target.value)}
                 onKeyDown={onInputKeyDown}
-                placeholder={copy.placeholder}
+                placeholder={t("treeUi.searchContentPlaceholder")}
                 className="min-w-0 flex-1 bg-transparent text-base text-tx-primary outline-none placeholder:text-tx-tertiary md:text-lg"
                 autoComplete="off"
                 spellCheck={false}
@@ -420,7 +367,7 @@ export default function SearchCenter() {
               <span className="font-medium tabular-nums text-tx-primary">
                 {filter === "all" ? results.length : visibleResults.length}
               </span>
-              <span>{filter === "all" ? copy.result : copy.filteredResult}</span>
+              <span>{filter === "all" ? t("searchCenterUi.resultSuffix") : t("searchCenterUi.filteredResultSuffix")}</span>
               {filter !== "all" && results.length !== visibleResults.length && (
                 <span className="text-xs text-tx-tertiary">/ {results.length}</span>
               )}
@@ -441,7 +388,7 @@ export default function SearchCenter() {
                         : "text-tx-secondary hover:bg-app-hover hover:text-tx-primary",
                     )}
                   >
-                    {value === "all" ? copy.all : value === "title" ? copy.titleOnly : copy.contentOnly}
+                    {value === "all" ? t("searchCenterUi.all") : value === "title" ? t("searchCenterUi.titleOnly") : t("searchCenterUi.contentOnly")}
                   </button>
                 ))}
               </div>
@@ -460,7 +407,7 @@ export default function SearchCenter() {
                         : "text-tx-secondary hover:bg-app-hover hover:text-tx-primary",
                     )}
                   >
-                    {value === "relevance" ? copy.relevance : copy.recent}
+                    {value === "relevance" ? t("searchCenterUi.relevance") : t("treeUi.sortUpdatedDesc")}
                   </button>
                 ))}
               </div>
@@ -484,16 +431,16 @@ export default function SearchCenter() {
               <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-accent-primary/10 text-accent-primary">
                 <Search size={26} />
               </div>
-              <h2 className="mt-4 text-base font-semibold">{copy.emptyTitle}</h2>
-              <p className="mt-2 max-w-md text-sm leading-6 text-tx-tertiary">{copy.emptyDescription}</p>
+              <h2 className="mt-4 text-base font-semibold">{t("searchCenterUi.emptyTitle")}</h2>
+              <p className="mt-2 max-w-md text-sm leading-6 text-tx-tertiary">{t("searchCenterUi.emptyDescription")}</p>
             </div>
           ) : !loading && visibleResults.length === 0 ? (
             <div className="flex min-h-[360px] flex-col items-center justify-center text-center">
               <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-app-surface text-tx-tertiary ring-1 ring-app-border">
                 <Search size={25} />
               </div>
-              <h2 className="mt-4 text-base font-semibold">{copy.noResultTitle}</h2>
-              <p className="mt-2 max-w-md text-sm leading-6 text-tx-tertiary">{copy.noResultDescription}</p>
+              <h2 className="mt-4 text-base font-semibold">{t("searchCenterUi.noResultTitle")}</h2>
+              <p className="mt-2 max-w-md text-sm leading-6 text-tx-tertiary">{t("searchCenterUi.noResultDescription")}</p>
             </div>
           ) : (
             <div className="mt-4 space-y-3 pb-8">
@@ -502,10 +449,10 @@ export default function SearchCenter() {
                 const snippetHtml = result.snippetHtml || result.snippet || "";
                 const matchCount = Math.max(1, result.matchCount || 1);
                 const matchedLabel = result.matchedField === "title"
-                  ? copy.titleMatch
+                  ? t("searchCenterUi.titleMatch")
                   : result.matchedField === "content"
-                    ? copy.contentMatch
-                    : copy.bothMatch;
+                    ? t("searchCenterUi.contentMatch")
+                    : t("searchCenterUi.bothMatch");
                 const markdown = result.contentFormat === "markdown";
 
                 return (
@@ -547,7 +494,7 @@ export default function SearchCenter() {
                             <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-tx-tertiary">
                               <span className="flex min-w-0 max-w-full items-center gap-1" title={notebookPaths.get(result.notebookId)}>
                                 <Folder size={11} className="shrink-0" />
-                                <span className="truncate">{notebookPaths.get(result.notebookId) || result.notebookName || copy.unknownNotebook}</span>
+                                <span className="truncate">{notebookPaths.get(result.notebookId) || result.notebookName || t("searchCenterUi.unknownNotebook")}</span>
                               </span>
                               <span className="flex items-center gap-1 whitespace-nowrap">
                                 <Clock3 size={11} />
@@ -560,7 +507,7 @@ export default function SearchCenter() {
                           </div>
 
                           <span className="inline-flex shrink-0 items-center self-start rounded-full bg-accent-primary/10 px-2.5 py-1 text-[11px] font-medium tabular-nums text-accent-primary">
-                            {matchCount}{copy.matches}
+                            {matchCount}{t("searchCenterUi.matchesSuffix")}
                           </span>
                         </div>
 
@@ -588,7 +535,7 @@ export default function SearchCenter() {
       <footer className="hidden shrink-0 items-center justify-center gap-2 border-t border-app-border bg-app-surface/90 px-4 py-2 text-[11px] text-tx-tertiary backdrop-blur md:flex">
         <ArrowUp size={12} />
         <ArrowDown size={12} />
-        <span>{copy.shortcut}</span>
+        <span>{t("searchCenterUi.shortcut")}</span>
       </footer>
     </section>
   );

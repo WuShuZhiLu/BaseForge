@@ -22,6 +22,7 @@
 import React, { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Fingerprint, ShieldCheck, X } from "lucide-react";
+import { Trans, useTranslation } from "react-i18next";
 import {
   enableQuickLogin,
   checkBiometry,
@@ -48,6 +49,7 @@ export default function QuickLoginEnrollDialog({
   token,
   onClose,
 }: Props) {
+  const { t } = useTranslation();
   const [shouldShow, setShouldShow] = useState(false);
   const [status, setStatus] = useState<BiometryStatus | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -98,7 +100,7 @@ export default function QuickLoginEnrollDialog({
         username,
       });
       if (!result.ok) {
-        setError(result.error || "启用失败");
+        setError(result.error || t("quickLoginUi.enableFailed"));
         return;
       }
       markEnrollAsked();
@@ -115,13 +117,13 @@ export default function QuickLoginEnrollDialog({
 
   // 文案：根据可用类型给出更精准的描述
   const featureLabel = (() => {
-    if (!status) return "生物识别";
+    if (!status) return t("quickLoginUi.featureBiometrics");
     if (status.available) {
       // BiometryType 在不同平台数值不同，统一描述为"指纹 / 人脸"
-      return "指纹 / 人脸";
+      return t("quickLoginUi.featureFingerprintFace");
     }
-    if (status.deviceSecure) return "锁屏密码";
-    return "快速登录";
+    if (status.deviceSecure) return t("quickLoginUi.featurePasscode");
+    return t("quickLoginUi.featureQuickLogin");
   })();
 
   return (
@@ -151,7 +153,7 @@ export default function QuickLoginEnrollDialog({
               type="button"
               onClick={handleSkip}
               disabled={submitting}
-              aria-label="跳过"
+              aria-label={t("quickLoginUi.skipAria")}
               className="absolute top-3 right-3 p-1.5 rounded-lg text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100 dark:hover:text-zinc-200 dark:hover:bg-zinc-800 transition-colors disabled:opacity-40"
             >
               <X size={16} />
@@ -165,16 +167,23 @@ export default function QuickLoginEnrollDialog({
             </div>
 
             <h2 className="text-base font-semibold text-center text-zinc-900 dark:text-zinc-100">
-              开启快速登录？
+              {t("quickLoginUi.title")}
             </h2>
             <p className="text-sm text-zinc-500 dark:text-zinc-400 text-center mt-1.5">
-              下次打开 BaseForge 时使用 <strong className="font-medium text-zinc-700 dark:text-zinc-200">{featureLabel}</strong> 即可登录 <strong className="font-medium text-zinc-700 dark:text-zinc-200">{username || "当前账号"}</strong>，无需再输入密码。
+              <Trans
+                i18nKey="quickLoginUi.description"
+                values={{ feature: featureLabel, user: username || t("quickLoginUi.currentAccount") }}
+                components={{
+                  feature: <strong className="font-medium text-zinc-700 dark:text-zinc-200" />,
+                  user: <strong className="font-medium text-zinc-700 dark:text-zinc-200" />,
+                }}
+              />
             </p>
 
             <div className="mt-4 px-3 py-2.5 rounded-lg bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200/60 dark:border-zinc-700/60 flex items-start gap-2">
               <ShieldCheck className="w-4 h-4 mt-0.5 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
               <p className="text-xs leading-relaxed text-zinc-600 dark:text-zinc-300">
-                登录凭证使用 Android Keystore 加密保存在本机，不会上传到服务器。卸载或清除应用数据后会自动失效。
+                {t("quickLoginUi.keystoreNote")}
               </p>
             </div>
 
@@ -198,7 +207,7 @@ export default function QuickLoginEnrollDialog({
                 disabled={submitting}
                 className="w-full py-2.5 rounded-xl text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 transition-colors shadow-sm"
               >
-                {submitting ? "正在启用…" : `启用${featureLabel}`}
+                {submitting ? t("quickLoginUi.enabling") : t("quickLoginUi.enableWithFeature", { feature: featureLabel })}
               </button>
               <button
                 type="button"
@@ -206,7 +215,7 @@ export default function QuickLoginEnrollDialog({
                 disabled={submitting}
                 className="w-full py-2 rounded-xl text-sm font-medium text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors disabled:opacity-50"
               >
-                暂不启用
+                {t("quickLoginUi.skipForNow")}
               </button>
             </div>
           </motion.div>

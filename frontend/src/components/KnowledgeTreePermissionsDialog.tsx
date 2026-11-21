@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
 import { Loader2, Search, ShieldCheck, Trash2, UserPlus, X } from "lucide-react";
 
 import { confirm } from "@/components/ui/confirm";
@@ -16,19 +17,19 @@ import { toast } from "@/lib/toast";
 import type { UserPublicInfo } from "@/types";
 
 const ROLE_LABELS: Record<KnowledgeRolePreset, string> = {
-  readonly: "只读成员",
-  editor: "编辑成员",
-  maintainer: "维护成员",
-  admin: "管理员",
-  deny: "禁止访问",
+  readonly: "kbPermUi.roleReadonly",
+  editor: "kbPermUi.roleEditor",
+  maintainer: "kbPermUi.roleMaintainer",
+  admin: "kbPermUi.roleAdmin",
+  deny: "kbPermUi.roleDeny",
 };
 
 const ROLE_DESCRIPTIONS: Record<KnowledgeRolePreset, string> = {
-  readonly: "可查看和下载",
-  editor: "可评论、创建和编辑",
-  maintainer: "可编辑、移动和删除",
-  admin: "可管理成员和再次分享",
-  deny: "无法查看当前节点及下级内容",
+  readonly: "kbPermUi.roleReadonlyDesc",
+  editor: "kbPermUi.roleEditorDesc",
+  maintainer: "kbPermUi.roleMaintainerDesc",
+  admin: "kbPermUi.roleAdminDesc",
+  deny: "kbPermUi.roleDenyDesc",
 };
 
 const ROLE_OPTIONS: KnowledgeRolePreset[] = [
@@ -45,8 +46,8 @@ interface Props {
   onChanged: (reason: string) => void;
 }
 
-function memberName(row: KnowledgePermissionRow): string {
-  return row.displayName || row.username || row.email || "未知成员";
+function memberName(row: KnowledgePermissionRow, fallback: string): string {
+  return row.displayName || row.username || row.email || fallback;
 }
 
 function userName(user: UserPublicInfo): string {
@@ -54,6 +55,7 @@ function userName(user: UserPublicInfo): string {
 }
 
 export default function KnowledgeTreePermissionsDialog({ node, onClose, onChanged }: Props) {
+  const { t } = useTranslation();
   const [rows, setRows] = useState<KnowledgePermissionRow[]>([]);
   const [inheritsFromParent, setInheritsFromParent] = useState<string | null>(null);
   const [accessMode, setAccessMode] = useState<KnowledgeAccessMode>("inherit");
@@ -95,11 +97,11 @@ export default function KnowledgeTreePermissionsDialog({ node, onClose, onChange
       }
     } catch (error: any) {
       setCurrentUserAccess(null);
-      toast.error(error?.message || "读取权限失败");
+      toast.error(error?.message || t("kbPermUi.error.loadPermissions"));
     } finally {
       setLoading(false);
     }
-  }, [node.id]);
+  }, [node.id, t]);
 
   useEffect(() => { void reload(); }, [reload]);
 
@@ -129,7 +131,7 @@ export default function KnowledgeTreePermissionsDialog({ node, onClose, onChange
           )));
         })
         .catch((error: any) => {
-          if (!cancelled) toast.error(error?.message || "加载人员失败");
+          if (!cancelled) toast.error(error?.message || t("kbPermUi.error.loadUsers"));
         })
         .finally(() => { if (!cancelled) setCandidateLoading(false); });
     }, userQuery.trim() ? 250 : 0);
@@ -137,7 +139,7 @@ export default function KnowledgeTreePermissionsDialog({ node, onClose, onChange
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [candidateOpen, currentUser?.id, rows, selectedUser, showAddMember, userQuery]);
+  }, [candidateOpen, currentUser?.id, rows, selectedUser, showAddMember, userQuery, t]);
 
   const filteredRows = useMemo(() => {
     const query = memberSearch.trim().toLocaleLowerCase();
@@ -146,9 +148,9 @@ export default function KnowledgeTreePermissionsDialog({ node, onClose, onChange
       row.displayName,
       row.username,
       row.email,
-      ROLE_LABELS[row.rolePreset],
+      t(ROLE_LABELS[row.rolePreset]),
     ].some((value) => value?.toLocaleLowerCase().includes(query)));
-  }, [memberSearch, rows]);
+  }, [memberSearch, rows, t]);
 
   const allowRows = useMemo(
     () => rows.filter((row) => row.rolePreset !== "deny"),
@@ -163,7 +165,7 @@ export default function KnowledgeTreePermissionsDialog({ node, onClose, onChange
 
   const ensureCanManageMembers = () => {
     if (canManageMembers) return true;
-    toast.error("你当前没有成员管理权限");
+    toast.error(t("kbPermUi.error.noManagePermission"));
     return false;
   };
 
@@ -171,11 +173,11 @@ export default function KnowledgeTreePermissionsDialog({ node, onClose, onChange
     if (!ensureCanManageMembers() || nextMode === accessMode || savingKey) return;
     if (nextMode === "inherit") {
       const accepted = await confirm({
-        title: "恢复继承权限？",
+        title: t("kbPermUi.confirm.restoreInheritTitle"),
         description: inheritsFromParent
-          ? "当前节点将重新继承上级可见范围。已有成员规则会保留并继续作为角色覆盖或禁止规则。"
-          : "当前节点将重新按团队空间角色开放。已有成员规则会保留并继续作为角色覆盖或禁止规则。",
-        confirmText: "恢复继承",
+          ? t("kbPermUi.confirm.restoreInheritDescParent")
+          : t("kbPermUi.confirm.restoreInheritDescWorkspace"),
+        confirmText: t("kbPermUi.confirm.restoreInheritAction"),
       });
       if (!accepted) return;
     }
@@ -185,9 +187,9 @@ export default function KnowledgeTreePermissionsDialog({ node, onClose, onChange
       await knowledgeTreeApi.setAccessMode(node.id, nextMode);
       await reload();
       onChanged("permission-access-mode-updated");
-      toast.success(nextMode === "restricted" ? "已设为仅指定成员可访问" : "已恢复继承权限");
+      toast.success(nextMode === "restricted" ? t("kbPermUi.toast.setRestricted") : t("kbPermUi.toast.restoredInherit"));
     } catch (error: any) {
-      toast.error(error?.message || "更新访问模式失败");
+      toast.error(error?.message || t("kbPermUi.error.updateAccessMode"));
     } finally {
       setSavingKey(null);
     }
@@ -207,9 +209,9 @@ export default function KnowledgeTreePermissionsDialog({ node, onClose, onChange
       setShowAddMember(false);
       await reload();
       onChanged(role === "deny" ? "permission-denied" : "permission-updated");
-      toast.success(role === "deny" ? "已禁止该成员访问" : "成员权限已更新");
+      toast.success(role === "deny" ? t("kbPermUi.toast.memberDenied") : t("kbPermUi.toast.memberPermissionUpdated"));
     } catch (error: any) {
-      toast.error(error?.message || "更新权限失败");
+      toast.error(error?.message || t("kbPermUi.error.updatePermission"));
     } finally {
       setSavingKey(null);
     }
@@ -217,15 +219,15 @@ export default function KnowledgeTreePermissionsDialog({ node, onClose, onChange
 
   const updateMemberRole = async (row: KnowledgePermissionRow, nextRole: KnowledgeRolePreset) => {
     if (!ensureCanManageMembers() || row.rolePreset === nextRole || savingKey) return;
-    if (row.userId === currentUser?.id) { toast.error("不能修改自己的权限"); return; }
+    if (row.userId === currentUser?.id) { toast.error(t("kbPermUi.error.cannotModifySelf")); return; }
     setSavingKey(row.userId);
     try {
       await knowledgeTreeApi.setPermission(node.id, row.userId, nextRole);
       await reload();
       onChanged(nextRole === "deny" ? "permission-denied" : "permission-role-updated");
-      toast.success(nextRole === "deny" ? "已禁止该成员访问" : "成员角色已更新");
+      toast.success(nextRole === "deny" ? t("kbPermUi.toast.memberDenied") : t("kbPermUi.toast.memberRoleUpdated"));
     } catch (error: any) {
-      toast.error(error?.message || "更新权限失败");
+      toast.error(error?.message || t("kbPermUi.error.updatePermission"));
     } finally {
       setSavingKey(null);
     }
@@ -233,8 +235,8 @@ export default function KnowledgeTreePermissionsDialog({ node, onClose, onChange
 
   const removeRule = async (row: KnowledgePermissionRow) => {
     if (!ensureCanManageMembers() || savingKey) return;
-    if (row.userId === currentUser?.id) { toast.error("不能修改自己的权限"); return; }
-    const name = memberName(row);
+    if (row.userId === currentUser?.id) { toast.error(t("kbPermUi.error.cannotModifySelf")); return; }
+    const name = memberName(row, t("kbPermUi.unknownMember"));
     const removesLastAutomaticAllow =
       row.rolePreset !== "deny"
       && accessMode === "restricted"
@@ -242,14 +244,14 @@ export default function KnowledgeTreePermissionsDialog({ node, onClose, onChange
       && allowRows.length === 1;
     const accepted = await confirm({
       title: row.rolePreset === "deny"
-        ? "取消禁止访问？"
-        : (removesLastAutomaticAllow ? "恢复继承权限？" : "移除成员规则？"),
+        ? t("kbPermUi.confirm.cancelDenyTitle")
+        : (removesLastAutomaticAllow ? t("kbPermUi.confirm.restoreInheritTitle") : t("kbPermUi.confirm.removeRuleTitle")),
       description: row.rolePreset === "deny"
-        ? `${name} 将重新按当前节点的继承或允许规则获得权限。`
+        ? t("kbPermUi.confirm.removeRuleDescDeny", { name })
         : (removesLastAutomaticAllow
-          ? `移除 ${name} 后，自动建立的仅指定成员模式将恢复为继承权限。`
-          : `${name} 的当前节点规则将被移除，并重新使用上级或团队空间权限。下级节点已有的独立权限不会被删除`),
-      confirmText: row.rolePreset === "deny" ? "取消禁止" : "移除规则",
+          ? t("kbPermUi.confirm.removeRuleDescRestore", { name })
+          : t("kbPermUi.confirm.removeRuleDescDefault", { name })),
+      confirmText: row.rolePreset === "deny" ? t("kbPermUi.confirm.cancelDeny") : t("kbPermUi.confirm.removeRule"),
       danger: row.rolePreset !== "deny" && !removesLastAutomaticAllow,
     });
     if (!accepted) return;
@@ -259,24 +261,24 @@ export default function KnowledgeTreePermissionsDialog({ node, onClose, onChange
       await knowledgeTreeApi.clearPermission(node.id, row.userId);
       await reload();
       onChanged("permission-rule-removed");
-      toast.success(row.rolePreset === "deny" ? "已取消禁止访问" : "成员规则已移除");
+      toast.success(row.rolePreset === "deny" ? t("kbPermUi.toast.denyCancelled") : t("kbPermUi.toast.ruleRemoved"));
     } catch (error: any) {
-      toast.error(error?.message || "操作失败");
+      toast.error(error?.message || t("kbPermUi.error.generic"));
     } finally {
       setSavingKey(null);
     }
   };
 
   const policyTitle = accessMode === "restricted"
-    ? "仅指定成员可访问"
-    : (inheritsFromParent ? "继承上级权限" : "继承团队空间权限");
+    ? t("kbPermUi.policyRestrictedTitle")
+    : (inheritsFromParent ? t("kbPermUi.policyInheritParentTitle") : t("kbPermUi.policyInheritWorkspaceTitle"));
   const policyDescription = accessMode === "restricted"
     ? (allowRows.length === 0
-      ? "当前没有允许成员，除空间所有者外其他成员均不可访问。可保持为空作为完全私有目录。"
-      : "允许名单中的成员可以访问；未列出的普通团队成员不可查看。禁止规则优先于同级允许规则。")
+      ? t("kbPermUi.policyRestrictedDescEmpty")
+      : t("kbPermUi.policyRestrictedDesc"))
     : (inheritsFromParent
-      ? "沿用上级可见范围和角色，当前节点的成员规则作为局部覆盖。"
-      : "按团队空间角色开放，当前节点的成员规则作为局部覆盖。"
+      ? t("kbPermUi.policyInheritParentDesc")
+      : t("kbPermUi.policyInheritWorkspaceDesc")
     );
 
   return createPortal(
@@ -296,10 +298,10 @@ export default function KnowledgeTreePermissionsDialog({ node, onClose, onChange
             <ShieldCheck size={19} />
           </div>
           <div className="min-w-0 flex-1">
-            <h2 id="knowledge-tree-permissions-title" className="text-lg font-semibold text-tx-primary">成员与权限</h2>
-            <p className="mt-0.5 truncate text-xs text-tx-tertiary">{node.title} · 权限作用于当前节点及其下级内容</p>
+            <h2 id="knowledge-tree-permissions-title" className="text-lg font-semibold text-tx-primary">{t("kbPermUi.title")}</h2>
+            <p className="mt-0.5 truncate text-xs text-tx-tertiary">{node.title} · {t("kbPermUi.subtitleSuffix")}</p>
           </div>
-          <button type="button" onClick={onClose} className="rounded-lg p-2 text-tx-tertiary hover:bg-app-hover hover:text-tx-primary" aria-label="关闭成员与权限">
+          <button type="button" onClick={onClose} className="rounded-lg p-2 text-tx-tertiary hover:bg-app-hover hover:text-tx-primary" aria-label={t("kbPermUi.closeLabel")}>
             <X size={19} />
           </button>
         </header>
@@ -307,7 +309,7 @@ export default function KnowledgeTreePermissionsDialog({ node, onClose, onChange
         <main className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">
           {!loading && currentUserAccess && !canManageMembers && (
             <div className="mb-4 rounded-xl border border-amber-500/30 bg-amber-500/[0.08] px-4 py-3 text-xs leading-5 text-amber-700 dark:text-amber-300" role="status">
-              你当前可以查看此内容，但没有成员管理权限。成员角色、禁止访问和访问范围只能由所有者或管理员修改。
+              {t("kbPermUi.noManageNotice")}
             </div>
           )}
 
@@ -327,7 +329,7 @@ export default function KnowledgeTreePermissionsDialog({ node, onClose, onChange
                   onClick={() => void changeAccessMode("inherit")}
                   className={`rounded-md px-3 py-1.5 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-40 ${accessMode === "inherit" ? "bg-app-surface text-tx-primary shadow-sm" : "text-tx-tertiary hover:text-tx-primary"}`}
                 >
-                  继承权限
+                  {t("kbPermUi.inheritPermission")}
                 </button>
                 <button
                   type="button"
@@ -335,7 +337,7 @@ export default function KnowledgeTreePermissionsDialog({ node, onClose, onChange
                   onClick={() => void changeAccessMode("restricted")}
                   className={`rounded-md px-3 py-1.5 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-40 ${accessMode === "restricted" ? "bg-amber-500/15 text-amber-600 dark:text-amber-400" : "text-tx-tertiary hover:text-tx-primary"}`}
                 >
-                  仅指定成员
+                  {t("kbPermUi.onlySpecifiedMembers")}
                 </button>
               </div>
             </div>
@@ -344,8 +346,8 @@ export default function KnowledgeTreePermissionsDialog({ node, onClose, onChange
           <section className="mt-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
-                <h3 className="text-sm font-semibold text-tx-primary">成员规则</h3>
-                <span className="rounded-full bg-app-hover px-2 py-0.5 text-[11px] text-tx-tertiary">允许 {allowRows.length} · 禁止 {denyRows.length}</span>
+                <h3 className="text-sm font-semibold text-tx-primary">{t("kbPermUi.memberRules")}</h3>
+                <span className="rounded-full bg-app-hover px-2 py-0.5 text-[11px] text-tx-tertiary">{t("kbPermUi.ruleCounts", { allowed: allowRows.length, denied: denyRows.length })}</span>
               </div>
               <button
                 type="button"
@@ -360,7 +362,7 @@ export default function KnowledgeTreePermissionsDialog({ node, onClose, onChange
                 }}
                 className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-accent-primary hover:bg-accent-primary/10 disabled:cursor-not-allowed disabled:opacity-40"
               >
-                <UserPlus size={16} />添加成员
+                <UserPlus size={16} />{t("kbPermUi.addMember")}
               </button>
             </div>
 
@@ -394,7 +396,7 @@ export default function KnowledgeTreePermissionsDialog({ node, onClose, onChange
                           }}
                           aria-activedescendant={activeCandidateIndex >= 0 ? `knowledge-user-candidate-${activeCandidateIndex}` : undefined}
                           autoFocus={focusUserPicker}
-                          placeholder="搜索用户名、显示名或邮箱"
+                          placeholder={t("kbPermUi.searchUserPlaceholder")}
                           className="min-w-0 flex-1 bg-transparent text-sm text-tx-primary outline-none placeholder:text-tx-tertiary disabled:cursor-not-allowed"
                         />
                         {candidateLoading && <Loader2 size={15} className="animate-spin text-tx-tertiary" />}
@@ -403,9 +405,9 @@ export default function KnowledgeTreePermissionsDialog({ node, onClose, onChange
                     {!selectedUser && candidateOpen && canManageMembers && (
                       <div role="listbox" className="absolute left-0 right-0 top-11 z-20 max-h-56 overflow-y-auto rounded-xl border border-app-border bg-app-surface py-1 shadow-xl">
                         {candidateLoading && userCandidates.length === 0 ? (
-                          <div className="flex items-center justify-center gap-2 px-3 py-6 text-sm text-tx-tertiary"><Loader2 size={16} className="animate-spin" />加载中</div>
+                          <div className="flex items-center justify-center gap-2 px-3 py-6 text-sm text-tx-tertiary"><Loader2 size={16} className="animate-spin" />{t("kbPermUi.loading")}</div>
                         ) : userCandidates.length === 0 ? (
-                          <div className="px-3 py-6 text-center text-sm text-tx-tertiary">没有可添加的成员（已在成员列表中的用户不会重复显示）</div>
+                          <div className="px-3 py-6 text-center text-sm text-tx-tertiary">{t("kbPermUi.noCandidates")}</div>
                         ) : userCandidates.map((user) => (
                           <button
                             key={user.id}
@@ -435,20 +437,20 @@ export default function KnowledgeTreePermissionsDialog({ node, onClose, onChange
                     onChange={(event) => setRole(event.target.value as KnowledgeRolePreset)}
                     className="h-10 rounded-lg border border-app-border bg-app-bg px-3 text-sm text-tx-primary disabled:cursor-not-allowed disabled:opacity-40 sm:w-36"
                   >
-                    {ROLE_OPTIONS.map((preset) => <option key={preset} value={preset}>{ROLE_LABELS[preset]}</option>)}
+                    {ROLE_OPTIONS.map((preset) => <option key={preset} value={preset}>{t(ROLE_LABELS[preset])}</option>)}
                   </select>
                   <button type="button" disabled={!selectedUser || managementDisabled} onClick={() => void addMember()} className="flex h-10 min-w-20 items-center justify-center rounded-lg bg-accent-primary px-4 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-40">
-                    {savingKey === "add" ? <Loader2 size={16} className="animate-spin" /> : "添加"}
+                    {savingKey === "add" ? <Loader2 size={16} className="animate-spin" /> : t("kbPermUi.add")}
                   </button>
                 </div>
-                <p className={`mt-2 text-xs ${role === "deny" ? "text-red-500" : "text-tx-tertiary"}`}>{ROLE_LABELS[role]}：{ROLE_DESCRIPTIONS[role]}</p>
+                <p className={`mt-2 text-xs ${role === "deny" ? "text-red-500" : "text-tx-tertiary"}`}>{t("kbPermUi.roleHint", { label: t(ROLE_LABELS[role]), description: t(ROLE_DESCRIPTIONS[role]) })}</p>
               </div>
             )}
 
             <div className="mt-3 overflow-hidden rounded-xl border border-app-border">
               <div className="flex h-11 items-center gap-2 border-b border-app-border px-3 sm:px-4">
                 <Search size={15} className="text-tx-tertiary" />
-                <input value={memberSearch} onChange={(event) => setMemberSearch(event.target.value)} placeholder="搜索成员规则" className="min-w-0 flex-1 bg-transparent text-sm text-tx-primary outline-none placeholder:text-tx-tertiary" />
+                <input value={memberSearch} onChange={(event) => setMemberSearch(event.target.value)} placeholder={t("kbPermUi.searchRulePlaceholder")} className="min-w-0 flex-1 bg-transparent text-sm text-tx-primary outline-none placeholder:text-tx-tertiary" />
                 {memberSearch && <button type="button" onClick={() => setMemberSearch("")} className="rounded p-1 text-tx-tertiary hover:bg-app-hover"><X size={14} /></button>}
               </div>
 
@@ -456,7 +458,7 @@ export default function KnowledgeTreePermissionsDialog({ node, onClose, onChange
                 <div className="flex justify-center py-14"><Loader2 size={20} className="animate-spin text-tx-tertiary" /></div>
               ) : filteredRows.length === 0 ? (
                 <div className="px-4 py-14 text-center text-sm text-tx-tertiary">
-                  {rows.length === 0 ? "暂无成员规则" : "没有匹配的成员规则"}
+                  {rows.length === 0 ? t("kbPermUi.emptyRules") : t("kbPermUi.noMatchingRules")}
                 </div>
               ) : filteredRows.map((row) => {
                 const isCurrentUser = row.userId === currentUser?.id;
@@ -464,15 +466,15 @@ export default function KnowledgeTreePermissionsDialog({ node, onClose, onChange
                 return (
                   <div key={row.userId} className={`flex flex-wrap items-center gap-3 border-b border-app-border px-3 py-3 last:border-b-0 sm:flex-nowrap sm:px-4 ${isDenied ? "bg-red-500/[0.03]" : ""}`}>
                     <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${isDenied ? "bg-red-500/10 text-red-500" : "bg-accent-primary/10 text-accent-primary"}`}>
-                      {memberName(row).slice(0, 1).toLocaleUpperCase()}
+                      {memberName(row, t("kbPermUi.unknownMember")).slice(0, 1).toLocaleUpperCase()}
                     </div>
                     <div className="min-w-0 flex-1 basis-[calc(100%-52px)] sm:basis-auto">
                       <div className="flex items-center gap-2 truncate text-sm font-medium text-tx-primary">
-                        <span className="truncate">{memberName(row)}</span>
-                        {isDenied && <span className="rounded bg-red-500/10 px-1.5 py-0.5 text-[10px] font-normal text-red-500">禁止访问</span>}
-                        {isCurrentUser && <span className="rounded bg-app-hover px-1.5 py-0.5 text-[10px] font-normal text-tx-tertiary">你自己</span>}
+                        <span className="truncate">{memberName(row, t("kbPermUi.unknownMember"))}</span>
+                        {isDenied && <span className="rounded bg-red-500/10 px-1.5 py-0.5 text-[10px] font-normal text-red-500">{t("kbPermUi.roleDeny")}</span>}
+                        {isCurrentUser && <span className="rounded bg-app-hover px-1.5 py-0.5 text-[10px] font-normal text-tx-tertiary">{t("kbPermUi.yourself")}</span>}
                       </div>
-                      <div className="mt-0.5 truncate text-xs text-tx-tertiary">{row.email || `@${row.username}`} · {ROLE_DESCRIPTIONS[row.rolePreset]}</div>
+                      <div className="mt-0.5 truncate text-xs text-tx-tertiary">{row.email || `@${row.username}`} · {t(ROLE_DESCRIPTIONS[row.rolePreset])}</div>
                     </div>
                     <select
                       value={row.rolePreset}
@@ -480,14 +482,14 @@ export default function KnowledgeTreePermissionsDialog({ node, onClose, onChange
                       onChange={(event) => void updateMemberRole(row, event.target.value as KnowledgeRolePreset)}
                       className={`ml-12 h-9 rounded-lg border bg-app-bg px-2 text-xs disabled:cursor-not-allowed disabled:opacity-40 sm:ml-0 sm:w-32 ${isDenied ? "border-red-500/30 text-red-500" : "border-app-border text-tx-primary"}`}
                     >
-                      {ROLE_OPTIONS.map((preset) => <option key={preset} value={preset}>{ROLE_LABELS[preset]}</option>)}
+                      {ROLE_OPTIONS.map((preset) => <option key={preset} value={preset}>{t(ROLE_LABELS[preset])}</option>)}
                     </select>
                     <button
                       type="button"
                       disabled={managementDisabled || isCurrentUser}
                       onClick={() => void removeRule(row)}
                       className="rounded-lg p-2 text-tx-tertiary hover:bg-red-500/10 hover:text-red-500 disabled:cursor-not-allowed disabled:opacity-40"
-                      aria-label={`移除 ${memberName(row)} 的权限规则`}
+                      aria-label={t("kbPermUi.removeRuleAria", { name: memberName(row, t("kbPermUi.unknownMember")) })}
                     >
                       {savingKey === row.userId ? <Loader2 size={15} className="animate-spin" /> : <Trash2 size={15} />}
                     </button>
@@ -500,8 +502,8 @@ export default function KnowledgeTreePermissionsDialog({ node, onClose, onChange
           <section className="mt-4 grid grid-cols-2 gap-2 text-xs text-tx-tertiary sm:grid-cols-5">
             {ROLE_OPTIONS.map((preset) => (
               <div key={preset} className={`rounded-lg px-3 py-2 ${preset === "deny" ? "bg-red-500/[0.06]" : "bg-app-hover/40"}`}>
-                <div className={`font-medium ${preset === "deny" ? "text-red-500" : "text-tx-secondary"}`}>{ROLE_LABELS[preset]}</div>
-                <div className="mt-0.5 leading-4">{ROLE_DESCRIPTIONS[preset]}</div>
+                <div className={`font-medium ${preset === "deny" ? "text-red-500" : "text-tx-secondary"}`}>{t(ROLE_LABELS[preset])}</div>
+                <div className="mt-0.5 leading-4">{t(ROLE_DESCRIPTIONS[preset])}</div>
               </div>
             ))}
           </section>

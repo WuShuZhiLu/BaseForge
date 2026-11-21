@@ -1,7 +1,7 @@
 /**
  * AttachmentDetailDrawer
  * ---------------------------------------------------------------------------
- * 复用型「附件详情抽屉」，FileManager（文件管理中心）与 TiptapEditor
+ * 复用型「附件详情抽屉」，FileManager（文件中心）与 TiptapEditor
  * （编辑器内点击附件链接）共用同一套交互。
  *
  * 设计要点：
@@ -551,7 +551,7 @@ export default function AttachmentDetailDrawer({
                     <FileText size={15} className="shrink-0 text-tx-tertiary" />
                     <div className="min-w-0 flex-1">
                       <div className="text-xs font-semibold text-tx-primary">
-                        {t("attachmentDetail.fileInfo", { defaultValue: "文件信息" })}
+                        {t("attachmentDetail.fileInfo")}
                       </div>
                       <div className="mt-0.5 truncate text-[10px] text-tx-tertiary">
                         {compactMimeLabel(detail.mimeType)} · {humanSize(detail.size)}

@@ -1,5 +1,6 @@
 // 附件文本预览：所有附件只读，Markdown 视图复用笔记的 MarkdownPreview / KaTeX 渲染链路。
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Loader2, AlertTriangle, Download, Copy, Check, Eye, Code2 } from "lucide-react";
 import DOMPurify from "dompurify";
 import { common, createLowlight } from "lowlight";
@@ -7,7 +8,7 @@ import { copyText } from "@/lib/clipboard";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 
-// 不增加文件管理首页的 ReactMarkdown/KaTeX 初始体积：只在打开 Markdown 的视图时加载。
+// 不增加文件首页的 ReactMarkdown/KaTeX 初始体积：只在打开 Markdown 的视图时加载。
 const MarkdownPreview = lazy(() => import("@/components/MarkdownPreview").then((mod) => ({ default: mod.MarkdownPreview })));
 const lowlight = createLowlight(common);
 
@@ -98,6 +99,7 @@ function parseCsv(text: string, delim: string): string[][] {
 }
 
 export default function AttachmentTextPreview({ url, filename, mimeType, size, heightClass }: Props) {
+  const { t } = useTranslation();
   const [text, setText] = useState("");
   const [loading, setLoading] = useState(true);
   const [errMsg, setErrMsg] = useState("");
@@ -145,27 +147,27 @@ export default function AttachmentTextPreview({ url, filename, mimeType, size, h
     const ok = await copyText(text);
     if (ok) {
       setCopied(true);
-      toast.success("已复制到剪贴板");
+      toast.success(t("sidebarShareUi.copiedToClipboard"));
       setTimeout(() => setCopied(false), 1500);
     } else {
-      toast.error("复制失败");
+      toast.error(t("sidebarShareUi.copyFailed"));
     }
-  }, [text]);
+  }, [text, t]);
 
   const minH = heightClass ?? "min-h-[400px]";
   if (loading) {
     return <div className={cn("relative w-full flex items-center justify-center text-tx-tertiary", minH)}>
-      <Loader2 size={16} className="animate-spin mr-2" />正在加载 {filename}…
+      <Loader2 size={16} className="animate-spin mr-2" />{t("sidebarShareUi.loadingFile", { filename })}
     </div>;
   }
   if (errMsg) {
     return <div className={cn("relative w-full flex flex-col items-center justify-center gap-2 text-tx-tertiary px-6 text-center", minH)}>
       <AlertTriangle size={20} className="text-amber-500" />
-      <div className="text-xs">无法加载预览</div>
+      <div className="text-xs">{t("sidebarShareUi.previewLoadFailedTitle")}</div>
       <div className="text-[10px] text-tx-tertiary/70 max-w-full break-all">{errMsg}</div>
       <a href={url} download={filename}
         className="mt-1 inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] bg-app-surface border border-app-border hover:bg-app-hover text-tx-primary">
-        <Download size={11} />下载原文件
+        <Download size={11} />{t("sidebarShareUi.downloadOriginal")}
       </a>
     </div>;
   }
@@ -174,27 +176,27 @@ export default function AttachmentTextPreview({ url, filename, mimeType, size, h
     <div className="flex items-center justify-between px-3 py-1.5 border-b border-app-border bg-app-surface text-[11px]">
       <div className="flex items-center gap-2 text-tx-tertiary min-w-0">
         {lang && <span className="px-1.5 py-0.5 rounded bg-app-hover text-tx-secondary uppercase text-[10px] font-mono">{lang}</span>}
-        {truncated && <span className="text-amber-500" title={`原文件 ${(size / 1024 / 1024).toFixed(1)} MB，仅预览前 ${PREVIEW_HEAD_BYTES / 1024} KB`}>
-          已截断（仅显示前 {PREVIEW_HEAD_BYTES / 1024}KB）
+        {truncated && <span className="text-amber-500" title={t("sidebarShareUi.truncatedTitle", { sizeMb: (size / 1024 / 1024).toFixed(1), headKb: PREVIEW_HEAD_BYTES / 1024 })}>
+          {t("sidebarShareUi.truncatedLabel", { headKb: PREVIEW_HEAD_BYTES / 1024 })}
         </span>}
       </div>
       <div className="flex items-center gap-1 shrink-0">
-        {mode === "markdown" && <div className="inline-flex items-center rounded border border-app-border overflow-hidden" role="tablist" aria-label="Markdown 显示模式">
+        {mode === "markdown" && <div className="inline-flex items-center rounded border border-app-border overflow-hidden" role="tablist" aria-label={t("sidebarShareUi.markdownViewMode")}>
           <button type="button" role="tab" aria-selected={mdView === "rendered"} onClick={() => setMdView("rendered")}
-            className={cn("px-2 py-0.5 inline-flex items-center gap-1 transition-colors", mdView === "rendered" ? "bg-accent-primary/15 text-accent-primary" : "text-tx-secondary hover:bg-app-hover")} title="渲染视图">
-            <Eye size={11} />视图
+            className={cn("px-2 py-0.5 inline-flex items-center gap-1 transition-colors", mdView === "rendered" ? "bg-accent-primary/15 text-accent-primary" : "text-tx-secondary hover:bg-app-hover")} title={t("sidebarShareUi.renderedViewTitle")}>
+            <Eye size={11} />{t("sidebarShareUi.renderedViewLabel")}
           </button>
           <button type="button" role="tab" aria-selected={mdView === "source"} onClick={() => setMdView("source")}
-            className={cn("px-2 py-0.5 inline-flex items-center gap-1 transition-colors border-l border-app-border", mdView === "source" ? "bg-accent-primary/15 text-accent-primary" : "text-tx-secondary hover:bg-app-hover")} title="源代码">
-            <Code2 size={11} />源码
+            className={cn("px-2 py-0.5 inline-flex items-center gap-1 transition-colors border-l border-app-border", mdView === "source" ? "bg-accent-primary/15 text-accent-primary" : "text-tx-secondary hover:bg-app-hover")} title={t("sidebarShareUi.sourceViewTitle")}>
+            <Code2 size={11} />{t("sidebarShareUi.sourceViewLabel")}
           </button>
         </div>}
         {(mode === "code" || mode === "json" || mode === "plain" || (mode === "markdown" && mdView === "source")) &&
-          <button type="button" onClick={() => setWrap((value) => !value)} className="px-2 py-0.5 rounded hover:bg-app-hover text-tx-secondary" title={wrap ? "切换为不折行" : "切换为自动折行"}>
-            {wrap ? "不折行" : "折行"}
+          <button type="button" onClick={() => setWrap((value) => !value)} className="px-2 py-0.5 rounded hover:bg-app-hover text-tx-secondary" title={wrap ? t("sidebarShareUi.switchToNoWrapTitle") : t("sidebarShareUi.switchToWrapTitle")}>
+            {wrap ? t("sidebarShareUi.noWrapLabel") : t("sidebarShareUi.wrapLabel")}
           </button>}
-        <button type="button" onClick={onCopy} className="px-2 py-0.5 rounded hover:bg-app-hover text-tx-secondary inline-flex items-center gap-1" title="复制全部内容">
-          {copied ? <Check size={11} className="text-green-500" /> : <Copy size={11} />}{copied ? "已复制" : "复制"}
+        <button type="button" onClick={onCopy} className="px-2 py-0.5 rounded hover:bg-app-hover text-tx-secondary inline-flex items-center gap-1" title={t("sidebarShareUi.copyAllTitle")}>
+          {copied ? <Check size={11} className="text-green-500" /> : <Copy size={11} />}{copied ? t("sidebarShareUi.copiedLabel") : t("sidebarShareUi.copyLabel")}
         </button>
       </div>
     </div>
@@ -244,8 +246,9 @@ function SvgPane({ text }: { text: string }) {
 
 /** 与原生 Markdown 笔记共用同一套数学公式预处理、KaTeX 和安全渲染逻辑；附件仍保持只读。 */
 function MarkdownPane({ text }: { text: string }) {
+  const { t } = useTranslation();
   return <div className="min-w-0 max-w-full overflow-x-auto [&_.math-view-block]:max-w-full [&_.math-view-block]:overflow-x-auto [&_.katex-display]:overflow-x-auto">
-    <Suspense fallback={<div className="flex items-center justify-center py-10 text-tx-tertiary text-xs"><Loader2 size={14} className="animate-spin mr-2" />加载渲染器…</div>}>
+    <Suspense fallback={<div className="flex items-center justify-center py-10 text-tx-tertiary text-xs"><Loader2 size={14} className="animate-spin mr-2" />{t("sidebarShareUi.loadingRenderer")}</div>}>
       <MarkdownPreview markdown={text} compact className="!mx-0 !max-w-none !p-4 break-words" />
     </Suspense>
   </div>;

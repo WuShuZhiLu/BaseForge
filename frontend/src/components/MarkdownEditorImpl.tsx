@@ -119,6 +119,7 @@ import TagInput from "@/components/TagInput";
 import AIWritingAssistant from "@/components/AIWritingAssistant";
 import { commitMarkdownEncryptedRegion, prepareMarkdownEncryptedRegionEdit, prepareMarkdownSelectionEncryption } from "@/lib/encryptedNotes/blockAuthoring";
 import { markdownEncryptedBlocks } from "@/lib/encryptedNotes/blockDocument";
+import { containsEncryptedBlockMarker } from "@/lib/encryptedNotes/noteDocument";
 import EncryptedBlockDialog from "./EncryptedBlockDialog";
 import { toast } from "@/lib/toast";
 
@@ -578,13 +579,13 @@ export default forwardRef<NoteEditorHandle, MarkdownEditorProps>(function Markdo
       let insideFence = false;
       for (let parent: typeof syntax | null = syntax; parent; parent = parent.parent) if (parent.name === "FencedCode" || parent.name === "CodeBlock") insideFence = true;
       if (!block && (view.state.doc.lineAt(selection.from).text.trim() || insideFence)) {
-        toast.error("请在普通正文的空白行插入加密区域"); return;
+        toast.error(tr("markdownUi.encryptBlock.needBlankLine")); return;
       }
       setEncryptedRegion({ source: block?.source, commit: (source) => {
         if (noteRef.current.id !== noteId || viewRef.current !== view || !view.state.facet(EditorView.editable) || view.state.doc !== snapshot) throw new Error("Encrypted region changed");
         commitMarkdownEncryptedRegion(view, snapshot, { from: block?.from ?? selection.from, to: block?.to ?? selection.to, prefix: block?.prefix }, source);
       } });
-    } catch { toast.error(selection.empty ? "加密区域格式无效，请保留原始密文" : "请选择普通文本，暂不支持图片、附件、链接或代码块内的选区。"); }
+    } catch { toast.error(selection.empty ? tr("markdownUi.encryptBlock.invalidFormat") : tr("markdownUi.encryptBlock.invalidSelection")); }
   };
 
   // ���һ�δ��� pointer ʱ���������"ѡ�����ݴ������� Android ϵͳ���Ʋ˵�"�߼�
@@ -742,7 +743,7 @@ export default forwardRef<NoteEditorHandle, MarkdownEditorProps>(function Markdo
     const selection = attachmentLibrarySelectionRef.current;
     if (!view || !selection || selection.to > view.state.doc.length) {
       closeAttachmentLibrary();
-      toast.error(tr("tiptap.attachmentInsertPositionLost", { defaultValue: "插入位置已失效，请重试" }));
+      toast.error(tr("tiptap.attachmentInsertPositionLost"));
       return;
     }
     const snippet = buildMarkdownAttachmentSnippet(item);
@@ -756,7 +757,7 @@ export default forwardRef<NoteEditorHandle, MarkdownEditorProps>(function Markdo
     });
     closeAttachmentLibrary();
     queueMicrotask(() => view.focus());
-    toast.success(tr("tiptap.attachmentLinkInserted", { defaultValue: "附件链接已插入" }));
+    toast.success(tr("tiptap.attachmentLinkInserted"));
   }, [closeAttachmentLibrary, tr]);
 
   // 语音备忘：打开全局录音面板，录音完成后把 Markdown 音频片段插入当前选区。
@@ -1148,7 +1149,7 @@ export default forwardRef<NoteEditorHandle, MarkdownEditorProps>(function Markdo
       onHeadingsChangeRef.current?.(extractHeadings(update.view));
       // 协同态下不 REST 保存（避免与 CRDT 重复写）；但含密文标记的笔记必须走 REST——
       // 这类笔记的 CRDT 已被禁用，若继续跳过保存，密文改动会丢。
-      if (!collabEnabledRef.current || /nowen-encrypted/i.test(text)) {
+      if (!collabEnabledRef.current || containsEncryptedBlockMarker(text)) {
         // 只有用户真正在编辑器里输入（有焦点）才算"待保存"；打开文档时的程序化/协同回放
         // 不标记改动，否则重开文档会莫名显示待保存。
         if (update.view.hasFocus) scheduleSave();
@@ -1867,12 +1868,12 @@ export default forwardRef<NoteEditorHandle, MarkdownEditorProps>(function Markdo
         const pos = Math.max(0, Math.min(block.startOffset, view.state.doc.length));
         view.dispatch({ selection: { anchor: pos }, effects: EditorView.scrollIntoView(pos, { y: "center" }) });
         view.focus();
-      } catch { toast.info("引用块已不存在或无权访问"); }
+      } catch { toast.info(tr("markdownUi.toast.blockUnavailable")); }
     };
     const pending = consumeBlockNavigation(note.id);
     if (pending) void jump(pending.blockId);
     return subscribeBlockNavigation((request) => { if (request.noteId === note.id) void jump(request.blockId); });
-  }, [note.id]);
+  }, [note.id, tr]);
 
   // ---------- ��Ⱦ ----------
 
@@ -1905,32 +1906,32 @@ export default forwardRef<NoteEditorHandle, MarkdownEditorProps>(function Markdo
             data-markdown-mobile-toolbar="compact"
             className="sticky top-0 z-20 flex min-w-0 flex-nowrap items-center gap-0.5 overflow-x-auto touch-pan-x border-b border-app-border bg-app-surface/95 px-2 py-1.5 backdrop-blur md:hidden [&>button]:shrink-0 [&>button]:p-1"
           >
-            <ToolbarButton onClick={() => withView((view) => undo(view))} title={tr("tiptap.undo") || "撤销"}>
+            <ToolbarButton onClick={() => withView((view) => undo(view))} title={tr("tiptap.undo")}>
               <Undo size={16} />
             </ToolbarButton>
-            <ToolbarButton onClick={() => withView((view) => redo(view))} title={tr("tiptap.redo") || "重做"}>
+            <ToolbarButton onClick={() => withView((view) => redo(view))} title={tr("tiptap.redo")}>
               <Redo size={16} />
             </ToolbarButton>
             <ToolbarDivider />
-            <ToolbarButton onClick={() => withView((view) => toggleHeading(view, 1))} title={tr("tiptap.heading1") || "一级标题"}>
+            <ToolbarButton onClick={() => withView((view) => toggleHeading(view, 1))} title={tr("tiptap.heading1")}>
               <Heading1 size={16} />
             </ToolbarButton>
-            <ToolbarButton onClick={() => withView((view) => toggleHeading(view, 2))} title={tr("tiptap.heading2") || "二级标题"}>
+            <ToolbarButton onClick={() => withView((view) => toggleHeading(view, 2))} title={tr("tiptap.heading2")}>
               <Heading2 size={16} />
             </ToolbarButton>
-            <ToolbarButton onClick={() => withView((view) => toggleWrap(view, "**"))} title={tr("tiptap.bold") || "加粗"}>
+            <ToolbarButton onClick={() => withView((view) => toggleWrap(view, "**"))} title={tr("tiptap.bold")}>
               <Bold size={16} />
             </ToolbarButton>
-            <ToolbarButton onClick={() => withView((view) => toggleBulletList(view))} title={tr("tiptap.bulletList") || "无序列表"}>
+            <ToolbarButton onClick={() => withView((view) => toggleBulletList(view))} title={tr("tiptap.bulletList")}>
               <List size={16} />
             </ToolbarButton>
-            <ToolbarButton onClick={triggerImagePicker} title={tr("tiptap.insertImage") || "插入图片"}>
+            <ToolbarButton onClick={triggerImagePicker} title={tr("tiptap.insertImage")}>
               <ImagePlus size={16} />
             </ToolbarButton>
-            <ToolbarButton onClick={triggerVideoPicker} title={tr("tiptap.uploadLocalVideo") || "插入本地视频"}>
+            <ToolbarButton onClick={triggerVideoPicker} title={tr("tiptap.uploadLocalVideo")}>
               <Film size={16} />
             </ToolbarButton>
-            <ToolbarButton className="ml-auto" onClick={() => setMobileToolbarExpanded((value) => !value)} title={tr("common.more") || "更多"}>
+            <ToolbarButton className="ml-auto" onClick={() => setMobileToolbarExpanded((value) => !value)} title={tr("markdownUi.toolbar.more")}>
               <ChevronDown size={16} className={cn("transition-transform", mobileToolbarExpanded && "rotate-180")} />
             </ToolbarButton>
           </div>
@@ -1954,14 +1955,14 @@ export default forwardRef<NoteEditorHandle, MarkdownEditorProps>(function Markdo
           </ToolbarButton>
           <ToolbarButton
             onClick={() => withView((v) => redo(v))}
-            title={tr("tiptap.redo") || "重做"}
+            title={tr("tiptap.redo")}
           >
             <Redo size={iconSize} />
           </ToolbarButton>
           <span className="hidden md:inline-flex">
             <ToolbarButton
               onClick={openMarkdownSearch}
-              title="查找与替换"
+              title={tr("markdownUi.findReplace.title")}
             >
               <Search size={iconSize} />
             </ToolbarButton>
@@ -1978,8 +1979,8 @@ export default forwardRef<NoteEditorHandle, MarkdownEditorProps>(function Markdo
                   ? "bg-accent-primary/10 text-accent-primary"
                   : "text-tx-tertiary active:bg-app-hover",
               )}
-              title={tr("markdown.view.source") || "源码"}
-              aria-label={tr("markdown.view.source") || "源码"}
+              title={tr("markdown.view.source")}
+              aria-label={tr("markdown.view.source")}
               aria-pressed={viewMode === "source"}
             >
               <FileCode size={14} />
@@ -1993,8 +1994,8 @@ export default forwardRef<NoteEditorHandle, MarkdownEditorProps>(function Markdo
                   ? "bg-accent-primary/10 text-accent-primary"
                   : "text-tx-tertiary active:bg-app-hover",
               )}
-              title={tr("markdown.view.preview") || "预览"}
-              aria-label={tr("markdown.view.preview") || "预览"}
+              title={tr("markdown.view.preview")}
+              aria-label={tr("markdown.view.preview")}
               aria-pressed={viewMode === "preview"}
             >
               <Eye size={14} />
@@ -2098,7 +2099,7 @@ export default forwardRef<NoteEditorHandle, MarkdownEditorProps>(function Markdo
           </ToolbarButton>
         <ToolbarButton
           onClick={() => withView((v) => toggleCodeBlock(v))}
-          title={tr("tiptap.codeBlock") || "代码块"}
+          title={tr("tiptap.codeBlock")}
         >
           <FileCode size={iconSize} />
         </ToolbarButton>
@@ -2106,7 +2107,7 @@ export default forwardRef<NoteEditorHandle, MarkdownEditorProps>(function Markdo
         {editable && !isGuest && !note.isTrashed && (
           <ToolbarButton
             onClick={openEncryptedRegion}
-            title={tr("encryptedBlock.insert") || "插入加密内容"}
+            title={tr("encryptedBlock.insert")}
           >
             <Lock size={iconSize} />
           </ToolbarButton>
@@ -2126,18 +2127,18 @@ export default forwardRef<NoteEditorHandle, MarkdownEditorProps>(function Markdo
           <ToolbarButton onClick={triggerImagePicker} title={tr("tiptap.insertImage") || "����ͼƬ"}>
             <ImagePlus size={iconSize} />
           </ToolbarButton>
-          <ToolbarButton onClick={triggerVideoPicker} title={tr("tiptap.insertVideo") || "插入视频"}>
+          <ToolbarButton onClick={triggerVideoPicker} title={tr("tiptap.insertVideo")}>
             <Film size={iconSize} />
           </ToolbarButton>
           <ToolbarButton
             onClick={triggerAttachmentPicker}
-            title={tr("tiptap.uploadAndInsertAttachment", { defaultValue: "上传新附件" })}
+            title={tr("tiptap.uploadAndInsertAttachment")}
           >
             <Paperclip size={iconSize} />
           </ToolbarButton>
           <ToolbarButton
             onClick={openAttachmentLibrary}
-            title={tr("tiptap.insertExistingAttachment", { defaultValue: "从文件管理插入" })}
+            title={tr("tiptap.insertExistingAttachment")}
           >
             <FolderSearch size={iconSize} />
           </ToolbarButton>
@@ -2153,11 +2154,11 @@ export default forwardRef<NoteEditorHandle, MarkdownEditorProps>(function Markdo
             <>
               <ToolbarButton
                 onClick={openTaskCapture}
-                title={tr("tasks.quickCaptureToInbox", { defaultValue: "快速捕获到收集箱" })}
+                title={tr("tasks.quickCaptureToInbox")}
               >
                 <ClipboardPlus size={iconSize} className="text-blue-500" />
               </ToolbarButton>
-              <ToolbarButton onClick={openAIAssistant} title={tr("tiptap.aiAssistant") || "AI 助手"}>
+              <ToolbarButton onClick={openAIAssistant} title={tr("tiptap.aiAssistant")}>
                 <Sparkles size={iconSize} className="text-violet-500" />
               </ToolbarButton>
             </>
@@ -2174,10 +2175,10 @@ export default forwardRef<NoteEditorHandle, MarkdownEditorProps>(function Markdo
                   ? "bg-accent-primary/10 text-accent-primary"
                   : "text-tx-tertiary hover:text-tx-secondary hover:bg-app-hover"
               )}
-              title={tr("markdown.view.source") || "源码"}
+              title={tr("markdown.view.source")}
             >
               <FileCode size={12} />
-              <span className="hidden sm:inline">{tr("markdown.view.source") || "源码"}</span>
+              <span className="hidden sm:inline">{tr("markdown.view.source")}</span>
             </button>
             <button
               type="button"
@@ -2188,10 +2189,10 @@ export default forwardRef<NoteEditorHandle, MarkdownEditorProps>(function Markdo
                   ? "bg-accent-primary/10 text-accent-primary"
                   : "text-tx-tertiary hover:text-tx-secondary hover:bg-app-hover"
               )}
-              title={tr("markdown.view.preview") || "预览"}
+              title={tr("markdown.view.preview")}
             >
               <Eye size={12} />
-              <span className="hidden sm:inline">{tr("markdown.view.preview") || "预览"}</span>
+              <span className="hidden sm:inline">{tr("markdown.view.preview")}</span>
             </button>
             <button
               type="button"
@@ -2202,10 +2203,10 @@ export default forwardRef<NoteEditorHandle, MarkdownEditorProps>(function Markdo
                   ? "bg-accent-primary/10 text-accent-primary"
                   : "text-tx-tertiary hover:text-tx-secondary hover:bg-app-hover"
               )}
-              title={tr("markdown.view.split") || "分屏"}
+              title={tr("markdown.view.split")}
             >
               <Columns2 size={12} />
-              <span className="hidden sm:inline">{tr("markdown.view.split") || "分屏"}</span>
+              <span className="hidden sm:inline">{tr("markdown.view.split")}</span>
             </button>
           </div>
           </div>
@@ -2277,7 +2278,7 @@ export default forwardRef<NoteEditorHandle, MarkdownEditorProps>(function Markdo
             aria-valuenow={Math.round(sourcePaneWidthPercent)}
             onPointerDown={handleSplitResizerPointerDown}
             className="group relative flex w-3 shrink-0 cursor-col-resize touch-none items-center justify-center bg-app-hover/70 transition-colors hover:bg-accent-primary/10 active:bg-accent-primary/15"
-            title={tr("markdown.view.resizeSplit") || "拖拽调整分屏宽度"}
+            title={tr("markdown.view.resizeSplit")}
           >
             <span className="h-full w-px bg-app-border transition-colors group-hover:bg-accent-primary/80" />
             <span className="absolute left-1/2 top-1/2 h-10 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full border border-app-border bg-app-surface shadow-sm transition-colors group-hover:border-accent-primary/70 group-hover:bg-accent-primary/10" />
@@ -2401,7 +2402,7 @@ export default forwardRef<NoteEditorHandle, MarkdownEditorProps>(function Markdo
               <div className="w-px h-4 bg-app-border mx-0.5" />
               <ToolbarButton
                 onClick={openTaskCapture}
-                title={tr("tasks.quickCaptureToInbox", { defaultValue: "快速捕获到收集箱" })}
+                title={tr("tasks.quickCaptureToInbox")}
               >
                 <ClipboardPlus size={14} className="text-blue-500" />
               </ToolbarButton>

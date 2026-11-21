@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState, type ChangeEvent, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
 import { AlertTriangle, Keyboard, Search, X } from "lucide-react";
 import {
-  SHORTCUT_CATEGORY_LABELS,
+  SHORTCUT_CATEGORY_LABEL_KEYS,
   SHORTCUT_COMMANDS,
   detectShortcutPlatform,
   detectShortcutSurface,
@@ -21,12 +22,16 @@ const CATEGORY_ORDER: readonly ShortcutCategory[] = [
 ];
 
 export default function ShortcutHelpCenter() {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [shortcutRevision, setShortcutRevision] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const platform = detectShortcutPlatform();
   const surface = detectShortcutSurface();
+  const surfaceLabel = t(
+    surface === "desktop" ? "shortcutUi.help.surfaceDesktop" : "shortcutUi.help.surfaceWeb",
+  );
 
   useEffect(() => installShortcutTooltipBridge(), []);
 
@@ -67,12 +72,12 @@ export default function ShortcutHelpCenter() {
       .filter((command) => command.availableIn.includes(surface))
       .filter((command) => formatShortcutForCommand(command.id, platform, surface))
       .filter((command) => !needle || [
-        command.label,
-        command.description,
-        SHORTCUT_CATEGORY_LABELS[command.category],
-        ...(command.secondaryCategories ?? []).map((category) => SHORTCUT_CATEGORY_LABELS[category]),
+        t(command.labelKey),
+        t(command.descriptionKey),
+        t(SHORTCUT_CATEGORY_LABEL_KEYS[command.category]),
+        ...(command.secondaryCategories ?? []).map((category) => t(SHORTCUT_CATEGORY_LABEL_KEYS[category])),
       ].join(" ").toLowerCase().includes(needle));
-  }, [platform, query, shortcutRevision, surface]);
+  }, [platform, query, shortcutRevision, surface, t]);
 
   const groups = useMemo(() => CATEGORY_ORDER
     .map((category) => ({
@@ -104,17 +109,21 @@ export default function ShortcutHelpCenter() {
             <Keyboard size={20} />
           </span>
           <div className="min-w-0 flex-1">
-            <h2 id="shortcut-help-title" className="text-base font-semibold text-tx-primary">键盘快捷键</h2>
+            <h2 id="shortcut-help-title" className="text-base font-semibold text-tx-primary">
+              {t("shortcutUi.help.title")}
+            </h2>
             <p className="mt-0.5 text-xs text-tx-tertiary">
-              当前显示 {platform === "macos" ? "macOS" : platform === "windows" ? "Windows" : "Linux"}
-              {surface === "desktop" ? "桌面端" : "Web 端"}键位
+              {t("shortcutUi.help.subtitle", {
+                platform: platform === "macos" ? "macOS" : platform === "windows" ? "Windows" : "Linux",
+                surface: surfaceLabel,
+              })}
             </p>
           </div>
           <button
             type="button"
             onClick={() => setOpen(false)}
             className="rounded-lg p-2 text-tx-secondary transition-colors hover:bg-app-hover hover:text-tx-primary"
-            aria-label="关闭快捷键帮助"
+            aria-label={t("shortcutUi.help.close")}
           >
             <X size={18} />
           </button>
@@ -127,7 +136,7 @@ export default function ShortcutHelpCenter() {
               ref={inputRef}
               value={query}
               onChange={(event: ChangeEvent<HTMLInputElement>) => setQuery(event.target.value)}
-              placeholder="搜索命令或分类…"
+              placeholder={t("shortcutUi.help.searchPlaceholder")}
               className="min-w-0 flex-1 bg-transparent text-sm text-tx-primary outline-none placeholder:text-tx-tertiary"
               spellCheck={false}
             />
@@ -137,19 +146,19 @@ export default function ShortcutHelpCenter() {
         {conflicts.length > 0 && (
           <div className="mx-5 mt-4 flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
             <AlertTriangle size={15} className="mt-0.5 shrink-0" />
-            <span>检测到 {conflicts.length} 组快捷键冲突，请在合并前修复注册表。</span>
+            <span>{t("shortcutUi.help.conflictWarning", { count: conflicts.length })}</span>
           </div>
         )}
 
         <div className="flex-1 overflow-y-auto px-5 py-4">
           {groups.length === 0 ? (
-            <div className="py-12 text-center text-sm text-tx-tertiary">没有匹配的快捷键</div>
+            <div className="py-12 text-center text-sm text-tx-tertiary">{t("shortcutUi.help.empty")}</div>
           ) : (
             <div className="space-y-6">
               {groups.map((group) => (
-                <section key={group.category} aria-label={SHORTCUT_CATEGORY_LABELS[group.category]}>
+                <section key={group.category} aria-label={t(SHORTCUT_CATEGORY_LABEL_KEYS[group.category])}>
                   <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-tx-tertiary">
-                    {SHORTCUT_CATEGORY_LABELS[group.category]}
+                    {t(SHORTCUT_CATEGORY_LABEL_KEYS[group.category])}
                   </h3>
                   <div className="overflow-hidden rounded-xl border border-app-border">
                     {group.commands.map((command, index) => (
@@ -158,8 +167,8 @@ export default function ShortcutHelpCenter() {
                         className={`flex items-center gap-4 px-4 py-3 ${index > 0 ? "border-t border-app-border" : ""}`}
                       >
                         <div className="min-w-0 flex-1">
-                          <div className="text-sm font-medium text-tx-primary">{command.label}</div>
-                          <div className="mt-0.5 truncate text-xs text-tx-tertiary">{command.description}</div>
+                          <div className="text-sm font-medium text-tx-primary">{t(command.labelKey)}</div>
+                          <div className="mt-0.5 truncate text-xs text-tx-tertiary">{t(command.descriptionKey)}</div>
                         </div>
                         <kbd className="shrink-0 rounded-md border border-app-border bg-app-surface px-2 py-1 font-mono text-xs text-tx-secondary shadow-sm">
                           {formatShortcutForCommand(command.id, platform, surface)}
@@ -174,8 +183,8 @@ export default function ShortcutHelpCenter() {
         </div>
 
         <footer className="flex items-center justify-between border-t border-app-border px-5 py-3 text-[11px] text-tx-tertiary">
-          <span>工具栏悬停提示与当前运行端使用同一套键位</span>
-          <span>Esc 关闭</span>
+          <span>{t("shortcutUi.help.footerTooltip")}</span>
+          <span>{t("shortcutUi.help.footerEsc")}</span>
         </footer>
       </section>
     </div>,

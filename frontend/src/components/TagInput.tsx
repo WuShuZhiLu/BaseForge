@@ -72,7 +72,7 @@ export default function TagInput({ noteId, noteTags, onTagsChange, mobileCompact
 
     // 长度校验
     if (trimmed.length > MAX_TAG_NAME_LENGTH) {
-      toast.error(t("tags.nameTooLong", { defaultValue: "标签最多 {{count}} 个字符", count: MAX_TAG_NAME_LENGTH }));
+      toast.error(t("tags.nameTooLong", { count: MAX_TAG_NAME_LENGTH }));
       return;
     }
 
@@ -235,7 +235,7 @@ export default function TagInput({ noteId, noteTags, onTagsChange, mobileCompact
                     removeTag(tag.id);
                   }}
                   className="p-0.5 rounded hover:bg-black/10 dark:hover:bg-white/10 opacity-100 sm:opacity-0 sm:group-hover/tag:opacity-100 transition-opacity"
-                  aria-label={t("tags.removeTag", { defaultValue: "移除标签 {{name}}", name: tag.name })}
+                  aria-label={t("tags.removeTag", { name: tag.name })}
                 >
                   <X size={9} />
                 </button>
@@ -253,7 +253,7 @@ export default function TagInput({ noteId, noteTags, onTagsChange, mobileCompact
               expandCompactEditor();
             }}
             className="inline-flex h-5 shrink-0 items-center rounded-full bg-app-hover px-1.5 text-[10px] font-medium text-tx-tertiary active:bg-app-border sm:hidden"
-            aria-label={t("tags.showMore", { defaultValue: "显示其余 {{count}} 个标签", count: hiddenTagCount })}
+            aria-label={t("tags.showMore", { count: hiddenTagCount })}
           >
             +{hiddenTagCount}
           </button>

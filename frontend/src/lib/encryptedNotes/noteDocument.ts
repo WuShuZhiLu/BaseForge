@@ -4,7 +4,24 @@ import { ENCRYPTED_NOTE_V2_FORMAT, validateEnvelopeV2, type ContentEnvelopeV2 } 
 
 export const ENCRYPTED_NOTE_FORMAT = "encrypted-note-v1";
 export const ENCRYPTED_NOTE_LEAVE_EVENT = "baseforge:encrypted-note-before-leave";
-export const isEncryptedNoteFormat = (format: unknown): boolean => typeof format === "string" && format.startsWith("encrypted-");
+/**
+ * 加密判定的唯一入口（与后端 lib/encryptedNotes.ts 一一对应）。
+ *
+ * 判断「这段内容受加密保护吗」只走这两个函数，不要在调用处自己写
+ * `startsWith("encrypted-")` 或抄标记正则 —— 抄出去的每份都是将来把「从内容猜」
+ * 换成「结构化标志位」时要逐个排查的地雷。
+ *
+ * - isEncryptedNoteFormat：整篇加密，看 contentFormat 前缀，结构化可信；
+ * - containsEncryptedBlockMarker：分块加密的文本标记嗅探，**只作解析失败时的兜底**，
+ *   不要拿它做准入判断（contentText 派生文本不含围栏，会漏判）。
+ */
+export const ENCRYPTED_FORMAT_PREFIX = "encrypted-";
+export const isEncryptedNoteFormat = (format: unknown): boolean =>
+  typeof format === "string" && format.startsWith(ENCRYPTED_FORMAT_PREFIX);
+/** 围栏语言标记。写入固定 nowen-encrypted-v1，识别兼容 v0.2.0 改名窗口的 baseforge-*。 */
+const ENCRYPTED_BLOCK_MARKER = /(?:nowen|baseforge)-encrypted/i;
+export const containsEncryptedBlockMarker = (text: unknown): boolean =>
+  typeof text === "string" && ENCRYPTED_BLOCK_MARKER.test(text);
 export function readEncryptedNoteDocument(note: { contentFormat?: string; content: string }): EncryptedContentEnvelope {
   if (note.contentFormat !== ENCRYPTED_NOTE_FORMAT) throw new EncryptedContentError("invalid");
   let value: unknown;

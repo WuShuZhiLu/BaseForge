@@ -45,7 +45,9 @@ describe("桌面端会话失效处理", () => {
     finishClearLocalAuth();
     const result = await requestResult;
 
-    expect(result.error).toHaveProperty("message", "Token 无效或已过期");
+    // 文案已走 errorMessages 映射（英文界面不出现中文），这里断言稳定的 code 与后端原文，
+    // 不再锁死某个语言的展示文案。
+    expect(result.error).toMatchObject({ code: "TOKEN_INVALID", backendMessage: "Token 无效或已过期" });
     expect(localStorage.getItem("baseforge-token")).toBeNull();
   });
 
@@ -63,7 +65,7 @@ describe("桌面端会话失效处理", () => {
       },
     )));
 
-    await expect(api.getMe()).rejects.toThrow("未授权");
+    await expect(api.getMe()).rejects.toMatchObject({ code: "UNAUTHENTICATED", backendMessage: "未授权" });
 
     expect(clearLocalAuth).not.toHaveBeenCalled();
     expect(localStorage.getItem("baseforge-token")).toBeNull();

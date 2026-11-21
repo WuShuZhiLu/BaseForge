@@ -17,6 +17,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { renderKatex } from "@/lib/katexRenderer";
 import { AlertTriangle } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 interface MathViewProps {
   /** LaTeX 源码 */
@@ -43,6 +44,7 @@ export const MathView: React.FC<MathViewProps> = ({
   selected = false,
   placeholder,
 }) => {
+  const { t } = useTranslation();
   const [html, setHtml] = useState<string>("");
   const [error, setError] = useState<string>("");
   const cancelledRef = useRef(false);
@@ -66,7 +68,7 @@ export const MathView: React.FC<MathViewProps> = ({
 
   // 空内容占位
   if (!source.trim()) {
-    const ph = placeholder ?? (display ? "公式（双击编辑）" : "公式");
+    const ph = placeholder ?? (display ? t("markdownUi.math.emptyBlockPlaceholder") : t("markdownUi.math.fallbackInline"));
     return (
       <span
         className={`math-view-placeholder ${display ? "block" : "inline"} text-tx-tertiary opacity-60 ${className ?? ""}`}
@@ -87,7 +89,7 @@ export const MathView: React.FC<MathViewProps> = ({
       >
         <span className="flex items-center gap-1 text-red-600 dark:text-red-300 text-[11px]">
           <AlertTriangle size={12} />
-          <span className="font-medium">LaTeX 错误</span>
+          <span className="font-medium">{t("markdownUi.math.errorLabel")}</span>
         </span>
         {showSourceOnError && (
           <code className="text-[11px] font-mono text-tx-secondary opacity-90 break-all">

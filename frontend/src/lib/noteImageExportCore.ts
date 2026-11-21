@@ -1,3 +1,4 @@
+import i18n from "i18next";
 import JSZip from "jszip";
 import { saveAs } from "file-saver";
 import { common, createLowlight } from "lowlight";
@@ -142,7 +143,7 @@ function failedImagePlaceholder(src: string): string {
     <rect width="760" height="160" rx="12" fill="#f3f4f6"/>
     <path d="M48 111l34-38 27 29 22-25 43 48H48z" fill="#cbd5e1"/>
     <circle cx="140" cy="55" r="12" fill="#cbd5e1"/>
-    <text x="205" y="70" font-family="Arial, sans-serif" font-size="18" fill="#475569">图片加载失败</text>
+    <text x="205" y="70" font-family="Arial, sans-serif" font-size="18" fill="#475569">${escapeHtml(i18n.t("noteImageExportUi.failedImageLabel"))}</text>
     <text x="205" y="101" font-family="Arial, sans-serif" font-size="13" fill="#64748b">${escapeHtml(label)}</text>
   </svg>`;
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
@@ -194,7 +195,7 @@ async function inlineRemainingImages(
           reason: error instanceof Error ? error.message : String(error),
         });
         image.setAttribute("src", failedImagePlaceholder(src));
-        image.setAttribute("alt", `图片加载失败：${src}`);
+        image.setAttribute("alt", i18n.t("noteImageExportUi.failedImageAlt", { src }));
       }
     }
   }
@@ -432,7 +433,7 @@ async function prepareHost(
   themeOption: NoteImageExportTheme,
   progress?: (progress: NoteImageExportProgress) => void,
 ): Promise<PreparedHost> {
-  progress?.({ phase: "prepare", current: 0, total: 1, message: "正在生成最终预览…" });
+  progress?.({ phase: "prepare", current: 0, total: 1, message: i18n.t("noteImageExportUi.progressPreparing") });
 
   let bodyHtml = noteContentToExportHtml(note.content || "", note.contentText || "", note.contentFormat);
   // #790：图片/SVG 导出也必须冻结实时脑图引用，不能依赖导出后的应用运行时。
@@ -455,7 +456,7 @@ async function prepareHost(
     ],
   });
 
-  progress?.({ phase: "assets", current: 0, total: 1, message: "正在加载图片和字体…" });
+  progress?.({ phase: "assets", current: 0, total: 1, message: i18n.t("noteImageExportUi.progressAssets") });
   bodyHtml = await inlineRemainingImages(bodyHtml, failedResources);
 
   const theme = currentTheme(themeOption);
@@ -486,15 +487,15 @@ async function prepareHost(
 
   const title = document.createElement("h1");
   title.className = "baseforge-image-export-title";
-  title.textContent = note.title || "无标题笔记";
+  title.textContent = note.title || i18n.t("common.untitledNote");
   article.appendChild(title);
 
   if (note.createdAt || note.updatedAt) {
     const meta = document.createElement("div");
     meta.className = "baseforge-image-export-meta";
     const parts: string[] = [];
-    if (note.createdAt) parts.push(`创建：${new Date(note.createdAt).toLocaleString()}`);
-    if (note.updatedAt) parts.push(`更新：${new Date(note.updatedAt).toLocaleString()}`);
+    if (note.createdAt) parts.push(i18n.t("noteImageExportUi.metaCreated", { date: new Date(note.createdAt).toLocaleString() }));
+    if (note.updatedAt) parts.push(i18n.t("noteImageExportUi.metaUpdated", { date: new Date(note.updatedAt).toLocaleString() }));
     meta.textContent = parts.join("  ·  ");
     article.appendChild(meta);
   }
@@ -512,10 +513,10 @@ async function prepareHost(
   await waitForHostAssets(host, failedResources);
   const overflowingTables = findOverflowingExportTables(body, EXPORT_CONTENT_WIDTH);
   if (overflowingTables.length > 0) {
-    throw new Error(`有 ${overflowingTables.length} 个表格仍超出导出画布，已停止生成可能缺列的图片`);
+    throw new Error(i18n.t("noteImageExportUi.tableOverflow", { count: overflowingTables.length }));
   }
   const height = Math.max(120, Math.ceil(article.scrollHeight));
-  progress?.({ phase: "assets", current: 1, total: 1, message: "图片和字体已准备完成" });
+  progress?.({ phase: "assets", current: 1, total: 1, message: i18n.t("noteImageExportUi.progressAssetsReady") });
 
   return {
     host,
@@ -592,7 +593,7 @@ export function chooseRasterPlan(args: {
       scale: Math.min(requestedScale, 2),
       slices: computePageSlices(args.height, PAGE_SLICE_HEIGHT, args.blockBottoms || []),
       warning: args.layout !== "pages"
-        ? "内容超过浏览器安全 Canvas 尺寸，已自动改为分页图片，避免生成空白图。"
+        ? i18n.t("noteImageExportUi.pagesWarning")
         : undefined,
     };
   }
@@ -602,7 +603,7 @@ export function chooseRasterPlan(args: {
     scale: clamp(safeScale, 0.85, requestedScale),
     slices: [{ offset: 0, height: args.height }],
     warning: safeScale < requestedScale
-      ? `为避免 Canvas 超限，导出倍率已自动调整为 ${safeScale.toFixed(2)}x。`
+      ? i18n.t("noteImageExportUi.scaleWarning", { scale: safeScale.toFixed(2) })
       : undefined,
   };
 }
@@ -675,7 +676,7 @@ function createSvgBlob(prepared: PreparedHost): Blob {
 async function zipFiles(files: NoteImageExportFile[], baseName: string): Promise<{ blob: Blob; name: string }> {
   const zip = new JSZip();
   for (const file of files) zip.file(file.fileName, file.blob);
-  zip.file("README.txt", "该压缩包由 BaseForge 分页图片导出生成。按文件名序号从上到下阅读。\n");
+  zip.file("README.txt", i18n.t("noteImageExportUi.pagedZipReadme"));
   return {
     blob: await zip.generateAsync({ type: "blob", compression: "DEFLATE", compressionOptions: { level: 6 } }),
     name: `${baseName}-pages.zip`,
@@ -689,15 +690,15 @@ async function saveFiles(
   warnings: string[],
 ): Promise<{ displayPath?: string; openUri?: string; files: NoteImageExportFile[]; canceled?: boolean }> {
   if (destination === "gallery") {
-    if (!isAndroidNative()) throw new Error("当前平台不支持直接保存到系统相册");
+    if (!isAndroidNative()) throw new Error("This platform does not support saving directly to the system gallery");
     for (const file of files) {
-      if (file.mimeType === "image/svg+xml") throw new Error("SVG 不能直接保存到 Android 相册，请选择“系统文件”或“分享”");
+      if (file.mimeType === "image/svg+xml") throw new Error("SVG cannot be saved directly to the Android gallery; choose \"Save to Files\" or \"Share\" instead");
       const saved = await saveImageToGalleryDetailed({ blob: file.blob, fileName: file.fileName, mimeType: file.mimeType });
       file.uri = saved.uri;
       file.displayPath = saved.displayPath;
     }
     return {
-      displayPath: files.length === 1 ? files[0].displayPath : `Pictures/BaseForge（${files.length} 张）`,
+      displayPath: files.length === 1 ? files[0].displayPath : i18n.t("noteImageExportUi.galleryDisplayPath", { count: files.length }),
       openUri: files[0]?.uri,
       files,
     };
@@ -716,28 +717,28 @@ async function saveFiles(
       ? { blob: files[0].blob, name: files[0].fileName }
       : await zipFiles(files, baseName);
     saveAs(target.blob, target.name);
-    return { displayPath: "浏览器下载目录（具体位置由浏览器设置决定）", files };
+    return { displayPath: i18n.t("noteImageExportUi.browserDownloadPath"), files };
   }
 
   if (destination === "share") {
     if (isAndroidNative()) {
       await shareNativeFiles(files.map((file) => ({ blob: file.blob, fileName: file.fileName, mimeType: file.mimeType })));
-      return { displayPath: "已打开 Android 系统分享面板", files };
+      return { displayPath: i18n.t("noteImageExportUi.androidShareOpened"), files };
     }
 
     const shareFiles = files.map((file) => new File([file.blob], file.fileName, { type: file.mimeType }));
     if (navigator.share && (!navigator.canShare || navigator.canShare({ files: shareFiles }))) {
       await navigator.share({ files: shareFiles, title: baseName });
-      return { displayPath: "已打开系统分享面板", files };
+      return { displayPath: i18n.t("noteImageExportUi.systemShareOpened"), files };
     }
-    warnings.push("当前浏览器不支持文件分享，已改为下载。 ");
+    warnings.push(i18n.t("noteImageExportUi.shareUnsupportedFallback"));
   }
 
   const target = files.length === 1
     ? { blob: files[0].blob, name: files[0].fileName }
     : await zipFiles(files, baseName);
   saveAs(target.blob, target.name);
-  return { displayPath: "浏览器下载目录（具体位置由浏览器设置决定）", files };
+  return { displayPath: i18n.t("noteImageExportUi.browserDownloadPath"), files };
 }
 
 export type NoteImageExportRenderOptions = Omit<NoteImageExportOptions, "format" | "destination"> & {
@@ -771,7 +772,7 @@ export async function renderNoteImageFiles(
     let paginated = false;
 
     if (format === "svg") {
-      options.onProgress?.({ phase: "render", current: 0, total: 1, message: "正在生成 SVG…" });
+      options.onProgress?.({ phase: "render", current: 0, total: 1, message: i18n.t("noteImageExportUi.progressSvgRendering") });
       const blob = createSvgBlob(prepared);
       files = [{
         blob,
@@ -780,7 +781,7 @@ export async function renderNoteImageFiles(
         width: prepared.width,
         height: prepared.height,
       }];
-      options.onProgress?.({ phase: "render", current: 1, total: 1, message: "SVG 已生成" });
+      options.onProgress?.({ phase: "render", current: 1, total: 1, message: i18n.t("noteImageExportUi.progressSvgReady") });
     } else {
       const plan = chooseRasterPlan({
         width: prepared.width,
@@ -799,7 +800,9 @@ export async function renderNoteImageFiles(
           phase: "render",
           current: index,
           total: plan.slices.length,
-          message: plan.slices.length > 1 ? `正在渲染第 ${index + 1}/${plan.slices.length} 页…` : "正在渲染高清图片…",
+          message: plan.slices.length > 1
+            ? i18n.t("noteImageExportUi.progressRenderingPage", { current: index + 1, total: plan.slices.length })
+            : i18n.t("noteImageExportUi.progressRenderingImage"),
         });
         const canvas = await renderSlice(prepared, plan.slices[index], plan.scale);
         const blob = await canvasToBlob(canvas, mimeType, quality);
@@ -812,11 +815,11 @@ export async function renderNoteImageFiles(
           height: canvas.height,
         });
       }
-      options.onProgress?.({ phase: "render", current: plan.slices.length, total: plan.slices.length, message: "图片渲染完成" });
+      options.onProgress?.({ phase: "render", current: plan.slices.length, total: plan.slices.length, message: i18n.t("noteImageExportUi.progressRenderDone") });
     }
 
     if (prepared.failedResources.length) {
-      warnings.push(`有 ${prepared.failedResources.length} 张图片或资源加载失败，导出结果中已放置占位图。`);
+      warnings.push(i18n.t("noteImageExportUi.failedResourcesWarning", { count: prepared.failedResources.length }));
     }
 
     return { files, warnings, failedResources: prepared.failedResources, paginated };
@@ -845,7 +848,7 @@ export async function exportNoteImageDetailed(
     warnings.push(...rendered.warnings);
 
     const baseName = sanitizeFilename(note.title || "note");
-    options.onProgress?.({ phase: "save", current: 0, total: rendered.files.length, message: "正在保存导出结果…" });
+    options.onProgress?.({ phase: "save", current: 0, total: rendered.files.length, message: i18n.t("noteImageExportUi.progressSaving") });
     const saved = await saveFiles(rendered.files, destination, baseName, warnings);
     if (saved.canceled) {
       return {
@@ -859,7 +862,7 @@ export async function exportNoteImageDetailed(
         paginated: rendered.paginated,
       };
     }
-    options.onProgress?.({ phase: "save", current: rendered.files.length, total: rendered.files.length, message: "导出完成" });
+    options.onProgress?.({ phase: "save", current: rendered.files.length, total: rendered.files.length, message: i18n.t("noteImageExportUi.progressSaved") });
 
     return {
       ok: true,

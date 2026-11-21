@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Loader2, Search, X } from "lucide-react";
 
 import { api } from "@/lib/api";
+import { AvatarImage } from "@/components/ui/avatar-image";
+import { userAvatarSrc } from "@/lib/avatarUrl";
 import type { UserPublicInfo } from "@/types";
 
 interface Props {
@@ -23,10 +26,11 @@ export default function UserPickerCombobox({
   value,
   onChange,
   disabledUserLabels = EMPTY_DISABLED_USER_LABELS,
-  placeholder = "搜索用户名、显示名或邮箱",
+  placeholder,
   autoFocus = false,
   idPrefix = "user-picker",
 }: Props) {
+  const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const [candidates, setCandidates] = useState<UserPublicInfo[]>([]);
   const [loading, setLoading] = useState(false);
@@ -60,7 +64,7 @@ export default function UserPickerCombobox({
         .catch((nextError: any) => {
           if (cancelled) return;
           setCandidates([]);
-          setError(nextError?.message || "加载人员失败，请重试");
+          setError(nextError?.message || t("shareCenter.userPicker.loadFailed"));
         })
         .finally(() => {
           if (!cancelled) setLoading(false);
@@ -70,7 +74,7 @@ export default function UserPickerCombobox({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [disabledUserLabels, open, query, value]);
+  }, [disabledUserLabels, open, query, t, value]);
 
   function selectUser(user: UserPublicInfo) {
     if (disabledUserLabels[user.id]) return;
@@ -105,9 +109,12 @@ export default function UserPickerCombobox({
       {value ? (
         <div className="flex h-10 items-center gap-2 rounded-lg border border-accent-primary bg-app-bg px-2.5">
           <div className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-accent-primary/10 text-xs font-semibold text-accent-primary">
-            {value.avatarUrl
-              ? <img src={value.avatarUrl} alt="" className="h-full w-full object-cover" />
-              : userName(value).slice(0, 1).toLocaleUpperCase()}
+            <AvatarImage
+              src={userAvatarSrc(value.id, value.avatarUrl)}
+              fallback={userName(value).slice(0, 1).toLocaleUpperCase()}
+              className="h-full w-full object-cover"
+              fallbackClassName="flex h-full w-full items-center justify-center"
+            />
           </div>
           <div className="min-w-0 flex-1 truncate text-sm text-tx-primary">
             {userName(value)}
@@ -117,7 +124,7 @@ export default function UserPickerCombobox({
             type="button"
             onClick={clearSelection}
             className="rounded p-1 text-tx-tertiary hover:bg-app-hover hover:text-tx-primary"
-            aria-label={`取消选择 ${userName(value)}`}
+            aria-label={t("shareCenter.userPicker.clearSelection", { name: userName(value) })}
           >
             <X size={14} />
           </button>
@@ -166,7 +173,7 @@ export default function UserPickerCombobox({
                 if (candidate) selectUser(candidate);
               }
             }}
-            placeholder={placeholder}
+            placeholder={placeholder ?? t("shareCenter.userPicker.placeholder")}
             autoFocus={focusInput}
             role="combobox"
             aria-expanded={open}
@@ -184,7 +191,7 @@ export default function UserPickerCombobox({
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => setQuery("")}
               className="rounded p-1 text-tx-tertiary hover:bg-app-hover"
-              aria-label="清空人员搜索"
+              aria-label={t("shareCenter.userPicker.clearSearch")}
             >
               <X size={14} />
             </button>
@@ -196,12 +203,12 @@ export default function UserPickerCombobox({
         <div id={listboxId} role="listbox" className="absolute left-0 right-0 top-11 z-30 max-h-60 overflow-y-auto rounded-xl border border-app-border bg-app-surface py-1 shadow-xl">
           {loading && candidates.length === 0 ? (
             <div className="flex items-center justify-center gap-2 px-3 py-6 text-sm text-tx-tertiary">
-              <Loader2 size={16} className="animate-spin" />正在加载人员
+              <Loader2 size={16} className="animate-spin" />{t("shareCenter.userPicker.loading")}
             </div>
           ) : error ? (
             <div className="px-3 py-6 text-center text-sm text-red-500">{error}</div>
           ) : candidates.length === 0 ? (
-            <div className="px-3 py-6 text-center text-sm text-tx-tertiary">没有找到匹配人员</div>
+            <div className="px-3 py-6 text-center text-sm text-tx-tertiary">{t("shareCenter.userPicker.empty")}</div>
           ) : candidates.map((user, index) => {
             const unavailableLabel = disabledUserLabels[user.id];
             const unavailable = Boolean(unavailableLabel);
@@ -219,16 +226,19 @@ export default function UserPickerCombobox({
                 className={`flex w-full items-center gap-3 px-3 py-2.5 text-left disabled:cursor-not-allowed disabled:opacity-50 ${activeIndex === index ? "bg-app-hover" : "hover:bg-app-hover"}`}
               >
                 <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-accent-primary/10 text-xs font-semibold text-accent-primary">
-                  {user.avatarUrl
-                    ? <img src={user.avatarUrl} alt="" className="h-full w-full object-cover" />
-                    : userName(user).slice(0, 1).toLocaleUpperCase()}
+                  <AvatarImage
+                    src={userAvatarSrc(user.id, user.avatarUrl)}
+                    fallback={userName(user).slice(0, 1).toLocaleUpperCase()}
+                    className="h-full w-full object-cover"
+                    fallbackClassName="flex h-full w-full items-center justify-center"
+                  />
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm font-medium text-tx-primary">{userName(user)}</div>
                   <div className="truncate text-xs text-tx-tertiary">@{user.username}</div>
                 </div>
                 <span className={unavailable ? "text-xs text-tx-tertiary" : "text-xs font-medium text-accent-primary"}>
-                  {unavailableLabel || "选择"}
+                  {unavailableLabel || t("shareCenter.userPicker.select")}
                 </span>
               </button>
             );

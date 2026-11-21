@@ -314,6 +314,7 @@ jobs:
 
           pushed_list=""
           failed_list=""
+          local_tags=""
           logged_hosts=""
           index=0
 
@@ -406,6 +407,7 @@ jobs:
 
             if [ "$LATEST_ONLY" = "true" ]; then
               # 发布门禁：版本镜像已经推送过，这里只把 latest 指向它，不重复构建/推版本 tag
+
               if retag_latest_multiarch "$ref" "$latest_ref"; then
                 verify_pushed "$latest_ref" "$scheme"
                 pushed_list="${pushed_list} ${repo}"
@@ -414,6 +416,7 @@ jobs:
                 failed_list="${failed_list} ${repo}"
               fi
             else
+
               # 一次 buildx 构建同时打版本 tag 与 latest 并推送（两个架构都进同一个 manifest）。
               # 构建成功即两个 tag 都已推送，无需再单独 retag/push latest。
               if buildx_push_with_retry "$ref" "$latest_ref"; then
@@ -434,6 +437,15 @@ jobs:
           for host in $logged_hosts; do
             docker logout "$host" >/dev/null 2>&1 || true
           done
+
+          # runner 与 NAS 共用 daemon：上面 docker tag 产生的本地标签会留在宿主镜像列表里，
+          # 连同构建中间 tag 一起清掉；用户自己 pull 的镜像不受影响。
+          for t in $local_tags; do
+            docker rmi "$t" >/dev/null 2>&1 || true
+          done
+          if [ -n "$BUILD_REF" ]; then
+            docker rmi "$BUILD_REF" >/dev/null 2>&1 || true
+          fi
 
           if [ -n "$failed_list" ]; then
             if [ "${IMAGE_PUSH_REQUIRE_ALL:-true}" = "true" ]; then

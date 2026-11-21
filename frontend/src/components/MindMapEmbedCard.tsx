@@ -1,5 +1,6 @@
 import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
 import {
   AlertTriangle,
   Edit3,
@@ -84,6 +85,7 @@ function SnapshotSurface({
 }
 
 export default function MindMapEmbedCard({ href }: { href: string }) {
+  const { t } = useTranslation();
   const mapId = parseMindMapEmbedHref(href);
   const hostRef = useRef<HTMLDivElement | null>(null);
   const [visible, setVisible] = useState(typeof IntersectionObserver === "undefined");
@@ -224,15 +226,15 @@ export default function MindMapEmbedCard({ href }: { href: string }) {
     if (!map || upgrading) return;
     setUpgrading(true);
     try {
-      const updated = await api.promoteNote(map.id, { title: promoteTitle.trim() || "未命名导图" });
+      const updated = await api.promoteNote(map.id, { title: promoteTitle.trim() || t("mindMapEmbedUi.untitledMap") });
       setMap({ ...map, title: updated.title || map.title, isUnlisted: 0 });
       setPromoting(false);
-      toast.success("已转为独立文档，可在知识树中找到");
+      toast.success(t("mindMapEmbedUi.toast.promoted"));
       window.dispatchEvent(new CustomEvent("baseforge:knowledge-tree-changed", {
         detail: { reason: "anonymous-doc-promoted", noteId: map.id },
       }));
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "转为独立文档失败");
+      toast.error(error instanceof Error ? error.message : t("mindMapEmbedUi.toast.promoteFailed"));
     } finally {
       setUpgrading(false);
     }
@@ -249,8 +251,8 @@ export default function MindMapEmbedCard({ href }: { href: string }) {
     <div className="flex items-center gap-0.5">
       <button
         type="button"
-        aria-label="缩小导图"
-        title="缩小"
+        aria-label={t("mindMapEmbedUi.zoomOutAria")}
+        title={t("mindMapEmbedUi.zoomOut")}
         disabled={!snapshot}
         onClick={() => setScale((value) => Math.max(0.7, Math.round((value - 0.1) * 10) / 10))}
         className="embed-block-tool-btn"
@@ -259,8 +261,8 @@ export default function MindMapEmbedCard({ href }: { href: string }) {
       </button>
       <button
         type="button"
-        aria-label="放大导图"
-        title="放大"
+        aria-label={t("mindMapEmbedUi.zoomInAria")}
+        title={t("mindMapEmbedUi.zoomIn")}
         disabled={!snapshot}
         onClick={() => setScale((value) => Math.min(1.8, Math.round((value + 0.1) * 10) / 10))}
         className="embed-block-tool-btn"
@@ -269,8 +271,8 @@ export default function MindMapEmbedCard({ href }: { href: string }) {
       </button>
       <button
         type="button"
-        aria-label={fullscreen ? "退出导图全屏" : "全屏查看导图"}
-        title={fullscreen ? "退出全屏" : "全屏查看"}
+        aria-label={t(fullscreen ? "mindMapEmbedUi.exitFullscreenAria" : "mindMapEmbedUi.enterFullscreenAria")}
+        title={t(fullscreen ? "mindMapEmbedUi.exitFullscreen" : "mindMapEmbedUi.enterFullscreen")}
         disabled={!snapshot}
         onClick={() => setFullscreen((value) => !value)}
         className="embed-block-tool-btn"
@@ -279,8 +281,8 @@ export default function MindMapEmbedCard({ href }: { href: string }) {
       </button>
       <button
         type="button"
-        aria-label="刷新导图"
-        title="刷新"
+        aria-label={t("mindMapEmbedUi.refreshAria")}
+        title={t("mindMapEmbedUi.refresh")}
         onClick={() => setRevision((value) => value + 1)}
         className="embed-block-tool-btn"
       >
@@ -292,7 +294,7 @@ export default function MindMapEmbedCard({ href }: { href: string }) {
           onClick={openEmbeddedEditor}
           className="embed-block-tool-btn"
         >
-          <Edit3 size={12} />文档内编辑
+          <Edit3 size={12} />{t("mindMapEmbedUi.editInDoc")}
         </button>
       )}
       {map && (
@@ -301,26 +303,26 @@ export default function MindMapEmbedCard({ href }: { href: string }) {
           onClick={openEditor}
           className="embed-block-tool-btn"
         >
-          <ExternalLink size={12} />打开编辑器
+          <ExternalLink size={12} />{t("mindMapEmbedUi.openEditor")}
         </button>
       )}
     </div>
   );
 
   const body = !mapId || error
-    ? <p role="status" className="flex items-center gap-2 text-sm text-tx-tertiary"><AlertTriangle size={15} />导图不存在、无权访问或数据无法读取</p>
+    ? <p role="status" className="flex items-center gap-2 text-sm text-tx-tertiary"><AlertTriangle size={15} />{t("mindMapEmbedUi.errorBody")}</p>
     : loading || !visible
-      ? <p className="text-sm text-tx-tertiary">正在加载思维导图…</p>
+      ? <p className="text-sm text-tx-tertiary">{t("mindMapEmbedUi.loading")}</p>
       : snapshot
         ? (
           <>
-            <SnapshotSurface snapshot={snapshot} title={map?.title || "思维导图"} scale={scale} />
+            <SnapshotSurface snapshot={snapshot} title={map?.title || t("mindMapEmbedUi.defaultTitle")} scale={scale} />
             {snapshot.truncated && (
-              <p className="mt-2 text-xs text-amber-600">导图节点较多，正文仅展示前 240 个节点；打开原导图可查看完整内容。</p>
+              <p className="mt-2 text-xs text-amber-600">{t("mindMapEmbedUi.truncatedHint")}</p>
             )}
           </>
         )
-        : <p className="text-sm text-tx-tertiary">暂无可渲染的预览内容</p>;
+        : <p className="text-sm text-tx-tertiary">{t("mindMapEmbedUi.emptyPreview")}</p>;
 
   return (
     <>
@@ -333,28 +335,28 @@ export default function MindMapEmbedCard({ href }: { href: string }) {
         <div className="embed-block-toolbar">
           <div className="flex min-w-0 flex-1 items-center gap-2">
             <Network size={14} className="embed-block-icon" />
-            <span className="embed-block-title">{map?.title || "思维导图"}</span>
+            <span className="embed-block-title">{map?.title || t("mindMapEmbedUi.defaultTitle")}</span>
             {cacheState.source === "cache" && (
               <span
                 className="embed-block-kind is-anonymous"
-                title={`离线只读快照 · 联网后自动刷新 · 删除此块不会删除源文件${cacheState.cachedAt ? ` · 缓存于 ${new Date(cacheState.cachedAt).toLocaleString()}` : ""}`}
+                title={`${t("mindMapEmbedUi.offlineSnapshotTitle")}${cacheState.cachedAt ? ` · ${t("mindMapEmbedUi.cachedAtTitle", { time: new Date(cacheState.cachedAt).toLocaleString() })}` : ""}`}
               >
-                离线快照
+                {t("mindMapEmbedUi.offlineSnapshot")}
               </span>
             )}
             {map?.isUnlisted === 1 ? (
               <span
                 className="embed-block-kind is-anonymous"
-                title="匿名导图 · 只通过此嵌入块访问 · 删除此块后会被自动清理"
+                title={t("mindMapEmbedUi.anonymousTitle")}
               >
-                匿名
+                {t("mindMapEmbedUi.anonymous")}
               </span>
             ) : map ? (
               <span
                 className="embed-block-kind"
-                title="引用原始导图 · SVG 只读快照 · 删除此块不会删除源文件"
+                title={t("mindMapEmbedUi.referenceTitle")}
               >
-                引用
+                {t("mindMapEmbedUi.reference")}
               </span>
             ) : null}
           </div>
@@ -363,11 +365,11 @@ export default function MindMapEmbedCard({ href }: { href: string }) {
               <button
                 type="button"
                 onClick={startPromote}
-                title="转为独立文档（进入知识树）"
+                title={t("mindMapEmbedUi.promoteTitle")}
                 className="embed-block-tool-btn"
               >
                 <FilePlus2 size={12} />
-                转为独立文档
+                {t("mindMapEmbedUi.promote")}
               </button>
             )}
             {toolbar}
@@ -383,7 +385,7 @@ export default function MindMapEmbedCard({ href }: { href: string }) {
                 if (event.key === "Enter") { event.preventDefault(); void confirmPromote(); }
                 if (event.key === "Escape") { event.preventDefault(); setPromoting(false); }
               }}
-              placeholder="文档名称"
+              placeholder={t("mindMapEmbedUi.docNamePlaceholder")}
               className="min-w-0 flex-1 rounded-md border border-app-border bg-app-surface px-2 py-1 text-xs text-tx-primary outline-none focus:border-accent-primary"
             />
             <button
@@ -392,18 +394,18 @@ export default function MindMapEmbedCard({ href }: { href: string }) {
               className="rounded-md bg-accent-primary px-2 py-1 text-[11px] text-white disabled:opacity-50"
               onClick={() => { void confirmPromote(); }}
             >
-              {upgrading ? "处理中…" : "确定"}
+              {upgrading ? t("mindMapEmbedUi.processing") : t("mindMapEmbedUi.confirm")}
             </button>
             <button
               type="button"
               className="rounded-md px-2 py-1 text-[11px] text-tx-secondary hover:bg-app-hover"
               onClick={() => setPromoting(false)}
             >
-              取消
+              {t("mindMapEmbedUi.cancel")}
             </button>
           </div>
         )}
-        <div className="min-h-24 max-h-[380px] overflow-auto px-3 py-3" aria-label="思维导图只读预览">
+        <div className="min-h-24 max-h-[380px] overflow-auto px-3 py-3" aria-label={t("mindMapEmbedUi.previewAria")}>
           {body}
         </div>
       </div>
@@ -412,14 +414,14 @@ export default function MindMapEmbedCard({ href }: { href: string }) {
           className="fixed inset-0 z-[10030] flex items-center justify-center bg-black/45 p-0 sm:p-4"
           role="dialog"
           aria-modal="true"
-          aria-label="在文档中编辑思维导图"
+          aria-label={t("mindMapEmbedUi.editDialogAria")}
           data-document-mindmap-editor-dialog="true"
         >
           <div className="h-full w-full overflow-hidden bg-app-bg shadow-2xl sm:h-[min(88vh,900px)] sm:max-w-[1500px] sm:rounded-2xl sm:border sm:border-app-border">
             <Suspense
               fallback={
                 <div className="flex h-full items-center justify-center text-sm text-tx-tertiary">
-                  正在加载思维导图编辑器…
+                  {t("mindMapEmbedUi.loadingEditor")}
                 </div>
               }
             >
@@ -441,21 +443,21 @@ export default function MindMapEmbedCard({ href }: { href: string }) {
         document.body,
       )}
       {fullscreen && snapshot && typeof document !== "undefined" && createPortal(
-        <div className="fixed inset-0 z-[10020] flex flex-col bg-app-bg/95 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="思维导图全屏预览">
+        <div className="fixed inset-0 z-[10020] flex flex-col bg-app-bg/95 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label={t("mindMapEmbedUi.fullscreenAria")}>
           <div className="flex items-center justify-between gap-3 border-b border-app-border bg-app-surface px-4 py-3 shadow-sm">
             <div className="min-w-0">
-              <div className="truncate text-sm font-semibold text-tx-primary">{map?.title || "思维导图"}</div>
-              <div className="text-[11px] text-tx-tertiary">只读预览 · Esc 退出</div>
+              <div className="truncate text-sm font-semibold text-tx-primary">{map?.title || t("mindMapEmbedUi.defaultTitle")}</div>
+              <div className="text-[11px] text-tx-tertiary">{t("mindMapEmbedUi.readonlyHint")}</div>
             </div>
             <div className="flex items-center gap-2">
               {toolbar}
               <button type="button" onClick={() => setFullscreen(false)} className="rounded-lg border border-app-border px-3 py-1.5 text-xs text-tx-primary hover:bg-app-hover">
-                完成
+                {t("mindMapEmbedUi.done")}
               </button>
             </div>
           </div>
           <div className="min-h-0 flex-1 p-3 sm:p-5">
-            <SnapshotSurface snapshot={snapshot} title={map?.title || "思维导图"} scale={scale} fullscreen />
+            <SnapshotSurface snapshot={snapshot} title={map?.title || t("mindMapEmbedUi.defaultTitle")} scale={scale} fullscreen />
           </div>
         </div>,
         document.body,

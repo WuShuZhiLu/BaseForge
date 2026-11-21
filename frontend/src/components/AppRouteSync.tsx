@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useApp, useAppActions } from "@/store/AppContext";
@@ -17,8 +17,11 @@ import {
   moduleAppPath,
   NOTE_WORKSPACE_VIEWS,
   parseAppRoute,
+  routeSegmentMatches,
+  toNoteSegment,
   type AppRoute,
 } from "@/lib/appRoute";
+import { fromSpaceSegment } from "@/lib/spaceKey";
 import { toast } from "@/lib/toast";
 import type { Note, ViewMode } from "@/types";
 
@@ -55,6 +58,14 @@ export default function AppRouteSync() {
   const actions = useAppActions();
   const { loadNote, cancelNoteLoad } = useNoteLoader();
   const { t } = useTranslation();
+
+  // 身份就绪信号：登录/换号后重跑写侧 reconcile，把 /kb 补成 /kb/<uid>。
+  const [identityTick, setIdentityTick] = useState(0);
+  useEffect(() => {
+    const bump = () => setIdentityTick((tick) => tick + 1);
+    window.addEventListener("baseforge:token-changed", bump);
+    return () => window.removeEventListener("baseforge:token-changed", bump);
+  }, []);
 
   const activeNoteRef = useRef(state.activeNote);
   const viewModeRef = useRef(state.viewMode);
@@ -99,7 +110,8 @@ export default function AppRouteSync() {
         // 提前取成 const：闭包里 route 的窄化不保活，直接访问 route.kbId 过不了类型检查。
         const routeKbId = route.kbId ?? null;
         const routeSpace = route.space ?? getCurrentWorkspace();
-        if (activeNoteRef.current?.id === noteId) {
+        // URL 里可能是短段、state 里是完整 id：按短段口径比较（见 appRoute.toNoteSegment）。
+        if (activeNoteRef.current && routeSegmentMatches(activeNoteRef.current.id, noteId)) {
           pendingRouteNoteIdRef.current = null;
           actions.setMobileView("editor");
           return;
@@ -231,7 +243,8 @@ export default function AppRouteSync() {
       // 空间真相归 URL：带空间域的路由把空间上下文切换到位——跨空间深链的
       // 核心机制（/kb/:workspaceA/... 打开即落到 A 空间）。旧版树节点 id 深链
       // （notebook: 前缀）不是合法空间标识，跳过收编，交给写侧 (A2) 规整。
-      const routeSpace = "space" in route ? route.space : null;
+      const rawSpace = "space" in route ? route.space : null;
+      const routeSpace = fromSpaceSegment(rawSpace);
       if (routeSpace && !routeSpace.startsWith("notebook:") && routeSpace !== getCurrentWorkspace()) {
         setCurrentWorkspace(routeSpace);
         try {
@@ -276,7 +289,7 @@ export default function AppRouteSync() {
       window.removeEventListener("popstate", onPopState);
       window.removeEventListener(APP_PATH_CHANGED_EVENT, onAppPathChanged);
     };
-  }, [actions, cancelNoteLoad, loadNote, t]);
+  }, [actions, cancelNoteLoad, loadNote, t, identityTick]);
 
   // ============ 写侧：状态 → URL（唯一 reconcile，first-writer-wins） ============
   useEffect(() => {
@@ -349,14 +362,18 @@ export default function AppRouteSync() {
     // (0) note 深链加载中：URL 所有权在加载方，直到状态真正反映出来（原 pending 语义）。
     //     在 onSuccess 里清太早：React 可能尚未提交 setActiveNote，同一轮 effect 会看到
     //     activeNote=null 而把 URL 规整回 "/"。
+    // pending 里存的是 URL 里的笔记段（可能是短段），与完整 id 比较时统一成短段。
+    const sameNoteId = (a: string | null | undefined, b: string | null | undefined) =>
+      !!a && !!b && toNoteSegment(a) === toNoteSegment(b);
     if (pendingRouteNoteIdRef.current) {
       if (
-        state.activeNote?.id === pendingRouteNoteIdRef.current
+        state.activeNote?.id !== undefined
+        && sameNoteId(state.activeNote.id, pendingRouteNoteIdRef.current)
         && route.kind === "note"
-        && route.noteId === pendingRouteNoteIdRef.current
+        && sameNoteId(route.noteId, pendingRouteNoteIdRef.current)
       ) {
         pendingRouteNoteIdRef.current = null;
-      } else if (route.kind === "note" && route.noteId !== pendingRouteNoteIdRef.current) {
+      } else if (route.kind === "note" && !sameNoteId(route.noteId, pendingRouteNoteIdRef.current)) {
         // 导航已被新的笔记替代（快速连点 A→B）：A 的加载不会再完成，锁必须让位，
         // 否则后续所有 URL 写入都被这里 return 掉，界面表现为「切一下就卡住」。
         pendingRouteNoteIdRef.current = null;
@@ -409,8 +426,10 @@ export default function AppRouteSync() {
     //     点文档/页签才回编辑器）。
     if (NOTE_WORKSPACE_VIEWS.has(state.viewMode)) {
       if (activeNoteId) {
+        // URL 里可能是短段（appRoute.toNoteSegment）也可能是完整 id（直链），
+        // state 里是完整 id：用同一口径（相等或前缀）比较，避免误判后改写 URL。
         const urlMatches = route.kind === "note"
-          && route.noteId === activeNoteId
+          && routeSegmentMatches(activeNoteId, route.noteId)
           && (route.kbId ?? null) === enteredKbId;
         if (urlMatches) {
           // URL 已正确 → 继续走后续模块规则（徽章切模块时由 (C) 接管 URL）
@@ -448,7 +467,7 @@ export default function AppRouteSync() {
       return;
     }
     if (route.kind === "issue" && state.viewMode !== "issues") {
-      write(moduleAppPath("issues", route.space ?? currentSpace) ?? "/issues", "replace");
+      write(moduleAppPath("issues", fromSpaceSegment(route.space) ?? currentSpace) ?? "/issues", "replace");
       return;
     }
 
@@ -472,7 +491,7 @@ export default function AppRouteSync() {
         }
       }
     }
-  }, [state.activeNote, state.viewMode, state.route, state.activeToolTab]);
+  }, [state.activeNote, state.viewMode, state.route, state.activeToolTab, identityTick]);
 
   return null;
 }

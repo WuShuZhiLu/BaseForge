@@ -1,7 +1,31 @@
 export const ENCRYPTED_NOTE_FORMAT = "encrypted-note-v1";
 const MAX_PAYLOAD_BYTES = 4 * 1024 * 1024;
 const MAX_ENVELOPE_CHARACTERS = Math.ceil((MAX_PAYLOAD_BYTES + 16) / 3) * 4 + 2048;
-export const isEncryptedNoteFormat = (value: unknown): boolean => typeof value === "string" && value.startsWith("encrypted-");
+
+/**
+ * 加密判定的唯一入口。
+ *
+ * 全仓判断「这条内容受加密保护吗」只允许调用本模块的函数，不要在调用处自己写
+ * `startsWith("encrypted-")` 或抄那份标记正则 —— 抄出去的每一份都是将来把
+ * 「从内容猜」换成「结构化标志位」时要逐个去找的地雷（漏一个就是明文被当普通
+ * 文本改写，或者密文被塞进协作文档）。
+ *
+ * 四层语义，从强到弱：
+ *  1. isProtectedNotePayload —— **复合判据，协作/同步/冲突合并等准入场景一律用它**；
+ *  2. isEncryptedNoteFormat —— 整篇加密，看 contentFormat 前缀，结构化，可信；
+ *  3. encryptedBlocksInContent —— 加密块，按 markdown 围栏 / Tiptap 节点结构解析，
+ *     解析失败会抛 EncryptedNotePayloadError（即 fail-closed）；
+ *  4. containsEncryptedBlockMarker —— 纯文本标记嗅探，**只作第 3 层解析异常时的兜底**
+ *     （内容已损坏、无法结构解析，但仍看得出是密文）。不要拿它单独做准入判断：
+ *     对 Y.Text 之类的派生文本会漏判（密文经 contentText 派生后不含围栏）。
+ */
+export const ENCRYPTED_FORMAT_PREFIX = "encrypted-";
+export const isEncryptedNoteFormat = (value: unknown): boolean =>
+  typeof value === "string" && value.startsWith(ENCRYPTED_FORMAT_PREFIX);
+/** 围栏语言标记。写入固定 nowen-encrypted-v1，识别兼容 v0.2.0 改名窗口的 baseforge-*。 */
+const ENCRYPTED_BLOCK_MARKER = /(?:nowen|baseforge)-encrypted/i;
+export const containsEncryptedBlockMarker = (text: unknown): boolean =>
+  typeof text === "string" && ENCRYPTED_BLOCK_MARKER.test(text);
 
 export class EncryptedNotePayloadError extends Error {
   readonly code = "INVALID_ENCRYPTED_NOTE";
@@ -134,5 +158,5 @@ export function isProtectedNotePayload(payload: Record<string, any> | null | und
   if (typeof payload?.content !== "string") return false;
   const format = typeof payload.contentFormat === "string" ? payload.contentFormat : payload.content.trim().startsWith("{") ? "tiptap-json" : "markdown";
   try { return encryptedBlocksInContent(payload.content, format).length > 0; }
-  catch { return /nowen-encrypted|baseforge-encrypted/i.test(payload.content); }
+  catch { return containsEncryptedBlockMarker(payload.content); }
 }

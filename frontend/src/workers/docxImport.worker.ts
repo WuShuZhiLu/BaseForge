@@ -146,7 +146,7 @@ async function handleParse(request: ParseRequest): Promise<void> {
   );
   const html = result.value || "";
   if (!html.trim()) {
-    throw Object.assign(new Error("文档内容为空、已损坏或 Mammoth 无法解析"), { code: "DOCX_EMPTY" });
+    throw Object.assign(new Error("The document is empty, corrupted, or could not be parsed by Mammoth"), { code: "DOCX_EMPTY" });
   }
 
   post({

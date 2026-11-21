@@ -38,6 +38,15 @@ export interface DraftAcknowledgement {
 
 const acknowledgements = new Map<string, Required<DraftAcknowledgement>>();
 const pendingClearTimers = new Map<string, ReturnType<typeof setTimeout>>();
+let beforeDraftClear: (() => void) | null = null;
+
+/**
+ * 清草稿前先把调度中的最新快照落盘，避免服务端 ACK 清掉用户刚输入但尚未 flush 的内容。
+ * 由 draftPersistenceScheduler 注册，draftStorage 不反向依赖调度器。
+ */
+export function registerDraftBeforeClearHook(hook: (() => void) | null): void {
+  beforeDraftClear = hook;
+}
 
 function getIndex(): string[] {
   try {
@@ -71,6 +80,15 @@ function removeFromIndex(noteId: string): void {
 
 function keyOf(noteId: string): string {
   return `${DRAFT_KEY_PREFIX}${noteId}`;
+}
+
+function notifyDraftCleared(noteId: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.dispatchEvent(new CustomEvent("baseforge:draft-cleared", { detail: { noteId } }));
+  } catch {
+    /* non-fatal */
+  }
 }
 
 function readRawDraft(noteId: string): NoteDraft | null {
@@ -128,6 +146,7 @@ function removeDraftNow(noteId: string): void {
   } catch {
     /* ignore */
   }
+  notifyDraftCleared(noteId);
 }
 
 export function saveDraft(draft: NoteDraft): void {
@@ -194,6 +213,11 @@ export function loadDraft(noteId: string): NoteDraft | null {
  * - ACK body matches: delay deletion and re-check savedAt/body after the editor debounce window.
  */
 export function clearDraft(noteId: string): boolean {
+  try {
+    beforeDraftClear?.();
+  } catch {
+    /* scheduling layer must never block the clear path */
+  }
   const draft = readRawDraft(noteId);
   if (!draft) {
     removeDraftNow(noteId);
@@ -243,6 +267,7 @@ export function clearDraftForEncryptionConversion(noteId: string): void {
   if (remaining.length) localStorage.setItem(DRAFT_INDEX_KEY, JSON.stringify(remaining));
   else localStorage.removeItem(DRAFT_INDEX_KEY);
   if (localStorage.getItem(keyOf(noteId)) !== null || inspectDraftIndexForEncryptionConversion().includes(noteId)) throw new Error("DRAFT_CLEANUP_FAILED");
+  notifyDraftCleared(noteId);
 }
 
 /** 删除任何存储前先校验；与 getIndex 不同，索引损坏视为错误。 */

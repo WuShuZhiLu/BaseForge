@@ -1,3 +1,5 @@
+import i18n from "i18next";
+
 import { api, getBaseUrl } from "./api";
 
 export interface MiNoteEntry {
@@ -160,7 +162,7 @@ async function createMiCloudImportJob(
 
   if (response.status === 409 && payload.job) return payload.job;
   if (!response.ok || !payload.job) {
-    throw new Error(errorMessage(payload, `创建小米导入任务失败: ${response.status}`));
+    throw new Error(errorMessage(payload, `Failed to create the Mi Cloud import job: ${response.status}`));
   }
   return payload.job;
 }
@@ -174,7 +176,7 @@ async function getMiCloudImportJob(jobId: string): Promise<MiCloudImportJob> {
     error?: string;
   };
   if (!response.ok || !payload.job) {
-    throw new Error(errorMessage(payload, `读取小米导入任务失败: ${response.status}`));
+    throw new Error(errorMessage(payload, `Failed to read the Mi Cloud import job: ${response.status}`));
   }
   return payload.job;
 }
@@ -188,7 +190,7 @@ async function getActiveMiCloudImportJob(): Promise<MiCloudImportJob | null> {
     error?: string;
   };
   if (!response.ok) {
-    throw new Error(errorMessage(payload, `读取小米导入任务失败: ${response.status}`));
+    throw new Error(errorMessage(payload, `Failed to read the Mi Cloud import job: ${response.status}`));
   }
   return payload.job || null;
 }
@@ -207,7 +209,7 @@ async function consumeJobSse(
   response: Response,
   onProgress?: (job: MiCloudImportJob) => void,
 ): Promise<MiCloudImportJob | null> {
-  if (!response.body) throw new Error("浏览器不支持流式导入进度");
+  if (!response.body) throw new Error("This browser does not support streaming import progress");
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
@@ -261,7 +263,7 @@ async function followMiCloudImportJob(
       );
       if (!response.ok) {
         const payload = await response.json().catch(() => ({}));
-        throw new Error(errorMessage(payload, `连接导入进度失败: ${response.status}`));
+        throw new Error(errorMessage(payload, `Failed to connect to import progress: ${response.status}`));
       }
       const streamed = await consumeJobSse(response, onProgress);
       if (streamed) latest = streamed;
@@ -272,8 +274,8 @@ async function followMiCloudImportJob(
         onProgress?.(final);
         if (isTerminal(final.status)) return final;
         throw new Error(
-          `导入任务仍在后台运行，但进度连接已中断：${
-            error instanceof Error ? error.message : String(error || "网络错误")
+          `The import job is still running in the background, but the progress connection was interrupted: ${
+            error instanceof Error ? error.message : String(error || "Network error")
           }`,
         );
       }
@@ -314,7 +316,7 @@ export async function importMiNotes(
     .map((id) => id.trim())
     .filter(Boolean);
   if (rows.length === 0) {
-    return { success: false, count: 0, failedCount: 0, errors: ["请选择要导入的笔记"] };
+    return { success: false, count: 0, failedCount: 0, errors: [i18n.t("miCloud.selectNotesRequired")] };
   }
 
   const job = await createMiCloudImportJob(cookie, rows, notebookId);
@@ -356,7 +358,7 @@ export async function cancelMiCloudImport(jobId: string): Promise<MiCloudImportJ
     error?: string;
   };
   if (!response.ok || !payload.job) {
-    throw new Error(errorMessage(payload, `取消导入失败: ${response.status}`));
+    throw new Error(errorMessage(payload, `Failed to cancel the import: ${response.status}`));
   }
   return payload.job;
 }
@@ -382,7 +384,7 @@ export async function retryFailedMiCloudImport(
     return jobToResult(await followMiCloudImportJob(payload.job.id, payload.job, onProgress));
   }
   if (!response.ok || !payload.job) {
-    throw new Error(errorMessage(payload, `重试失败项失败: ${response.status}`));
+    throw new Error(errorMessage(payload, `Failed to retry the failed items: ${response.status}`));
   }
 
   rememberActiveJob(payload.job.id);

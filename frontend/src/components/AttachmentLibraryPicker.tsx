@@ -93,7 +93,7 @@ export default function AttachmentLibraryPicker({
           setItems([]);
           setError(
             loadError?.message ||
-              t("tiptap.attachmentLibraryLoadFailed", { defaultValue: "附件加载失败" }),
+              t("tiptap.attachmentLibraryLoadFailed"),
           );
         })
         .finally(() => {
@@ -141,11 +141,8 @@ export default function AttachmentLibraryPicker({
   const resultLabel = useMemo(
     () =>
       query.trim()
-        ? t("tiptap.attachmentSearchResults", {
-            defaultValue: "搜索结果 · {{count}}",
-            count: items.length,
-          })
-        : t("tiptap.attachmentRecentFiles", { defaultValue: "最近文件" }),
+        ? t("tiptap.attachmentSearchResults", { count: items.length })
+        : t("tiptap.attachmentRecentFiles"),
     [items.length, query, t],
   );
 
@@ -161,7 +158,7 @@ export default function AttachmentLibraryPicker({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label={t("tiptap.attachmentLibraryTitle", { defaultValue: "从文件管理插入" })}
+        aria-label={t("tiptap.attachmentLibraryTitle")}
         className="flex max-h-[82vh] w-full flex-col overflow-hidden rounded-t-2xl border border-app-border bg-app-elevated shadow-2xl sm:max-w-xl sm:rounded-2xl"
       >
         <div className="flex items-center gap-3 border-b border-app-border px-4 py-3.5 sm:px-5">
@@ -170,12 +167,10 @@ export default function AttachmentLibraryPicker({
           </div>
           <div className="min-w-0 flex-1">
             <h2 className="text-sm font-semibold text-tx-primary">
-              {t("tiptap.attachmentLibraryTitle", { defaultValue: "从文件管理插入" })}
+              {t("tiptap.attachmentLibraryTitle")}
             </h2>
             <p className="truncate text-[11px] text-tx-tertiary">
-              {t("tiptap.attachmentLibrarySubtitle", {
-                defaultValue: "复用已上传文件，不会重复占用存储",
-              })}
+              {t("tiptap.attachmentLibrarySubtitle")}
             </p>
           </div>
           <button
@@ -195,9 +190,7 @@ export default function AttachmentLibraryPicker({
               ref={inputRef}
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder={t("tiptap.attachmentSearchPlaceholder", {
-                defaultValue: "搜索文件名…",
-              })}
+              placeholder={t("tiptap.attachmentSearchPlaceholder")}
               className="min-w-0 flex-1 bg-transparent text-sm text-tx-primary outline-none placeholder:text-tx-tertiary"
             />
             {loading ? (
@@ -207,7 +200,7 @@ export default function AttachmentLibraryPicker({
                 type="button"
                 onClick={() => setQuery("")}
                 className="rounded p-0.5 text-tx-tertiary hover:bg-app-hover hover:text-tx-primary"
-                aria-label={t("common.clear", { defaultValue: "清空" })}
+                aria-label={t("sidebarShareUi.clearAria")}
               >
                 <X size={13} />
               </button>
@@ -218,7 +211,7 @@ export default function AttachmentLibraryPicker({
         <div className="flex min-h-0 flex-1 flex-col">
           <div className="flex items-center justify-between px-4 pb-1 pt-3 text-[10px] text-tx-tertiary sm:px-5">
             <span>{resultLabel}</span>
-            <span>{t("tiptap.attachmentPickerHint", { defaultValue: "↑↓ 选择 · Enter 插入" })}</span>
+            <span>{t("tiptap.attachmentPickerHint")}</span>
           </div>
 
           <div
@@ -238,7 +231,7 @@ export default function AttachmentLibraryPicker({
               <div className="flex min-h-[240px] flex-col items-center justify-center px-6 text-center">
                 <Paperclip size={28} className="mb-2 text-tx-tertiary/35" />
                 <p className="text-xs text-tx-tertiary">
-                  {t("tiptap.attachmentLibraryEmpty", { defaultValue: "没有找到附件" })}
+                  {t("tiptap.attachmentLibraryEmpty")}
                 </p>
               </div>
             ) : (

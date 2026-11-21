@@ -91,7 +91,7 @@ export default function TokenUsageStats(): JSX.Element | null {
         const res = await api.tokens.usage(d);
         setData(res);
       } catch (e: any) {
-        setError(e?.message || t("tokens.usage.loadFail", { defaultValue: "加载失败" }));
+        setError(e?.message || t("tokens.usage.loadFail"));
       } finally {
         setLoading(false);
       }
@@ -131,12 +131,10 @@ export default function TokenUsageStats(): JSX.Element | null {
           </div>
           <div className="min-w-0">
             <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 truncate">
-              {t("tokens.usage.title", { defaultValue: "使用概览" })}
+              {t("tokens.usage.title")}
             </h3>
             <p className="text-[11px] text-zinc-500 dark:text-zinc-400 truncate">
-              {t("tokens.usage.subtitle", {
-                defaultValue: "汇总你所有令牌的调用情况",
-              })}
+              {t("tokens.usage.subtitle")}
             </p>
           </div>
         </div>
@@ -155,7 +153,7 @@ export default function TokenUsageStats(): JSX.Element | null {
                   : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100"
               }`}
             >
-              {t("tokens.usage.daysLabel", { defaultValue: "{{n}}天", n: d })}
+              {t("tokens.usage.daysLabel", { n: d })}
             </button>
           ))}
         </div>
@@ -165,7 +163,7 @@ export default function TokenUsageStats(): JSX.Element | null {
       {loading && !data ? (
         <div className="py-8 flex items-center justify-center text-xs text-zinc-500 dark:text-zinc-400">
           <Loader2 className="w-3.5 h-3.5 mr-2 animate-spin" />
-          {t("tokens.usage.loading", { defaultValue: "加载统计..." })}
+          {t("tokens.usage.loading")}
         </div>
       ) : !data || data.total === 0 ? (
         <EmptyUsage days={days} />
@@ -179,13 +177,12 @@ export default function TokenUsageStats(): JSX.Element | null {
                   {formatBigNumber(data.total)}
                 </span>
                 <span className="text-xs text-zinc-500 dark:text-zinc-400">
-                  {t("tokens.usage.callsUnit", { defaultValue: "次调用" })}
+                  {t("tokens.usage.callsUnit")}
                 </span>
                 {delta && <DeltaBadge {...delta} />}
               </div>
               <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1">
                 {t("tokens.usage.compareHint", {
-                  defaultValue: "对比上一个 {{n}} 天周期",
                   n: data.days,
                 })}
               </p>
@@ -270,9 +267,7 @@ function UsageBarChart({
         className="w-full h-32 sm:h-36"
         preserveAspectRatio="none"
         role="img"
-        aria-label={t("tokens.usage.chartAria", {
-          defaultValue: "每日令牌调用量柱状图",
-        })}
+        aria-label={t("tokens.usage.chartAria")}
       >
         {/* 背景网格：3 条横线（25/50/75/100% 高度） */}
         {[0.25, 0.5, 0.75].map((p) => {
@@ -384,7 +379,7 @@ function TopTokensList({
     <div>
       <div className="flex items-center gap-1.5 mb-2 text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
         <BarChart3 className="w-3 h-3" />
-        {t("tokens.usage.topTitle", { defaultValue: "活跃令牌排行" })}
+        {t("tokens.usage.topTitle")}
       </div>
       <ul className="space-y-1.5">
         {top.map((tk) => {
@@ -427,7 +422,6 @@ function EmptyUsage({ days }: { days: number }): JSX.Element {
       </div>
       <p className="text-xs text-zinc-500 dark:text-zinc-400 max-w-xs leading-relaxed">
         {t("tokens.usage.empty", {
-          defaultValue: "过去 {{n}} 天还没有任何令牌调用。让你的应用开始干活吧 ✨",
           n: days,
         })}
       </p>

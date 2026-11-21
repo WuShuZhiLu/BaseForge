@@ -38,9 +38,10 @@ interface Props {
 }
 
 export function AttachmentPhotoPreview({ url, filename, imgMaxHeightClass }: Pick<Props, "url" | "filename" | "imgMaxHeightClass">) {
+  const { t } = useTranslation();
   const image = useAttachmentImageRenderSource(url);
   return <span className="relative block">
-    {image.error ? <span className="flex flex-col items-center gap-2 py-10 text-sm text-tx-tertiary">照片暂时无法预览<button type="button" className="underline" onClick={() => { void downloadAttachment(url, filename); }}>下载原件</button></span>
+    {image.error ? <span className="flex flex-col items-center gap-2 py-10 text-sm text-tx-tertiary">{t("mediaUi.photoPreviewFailed")}<button type="button" className="underline" onClick={() => { void downloadAttachment(url, filename); }}>{t("mediaUi.downloadOriginal")}</button></span>
       : <><img src={image.renderSrc} alt={filename} onLoad={image.onLoad} onError={image.onError}
           className={cn("w-full object-contain bg-zinc-950/5", imgMaxHeightClass ?? "max-h-[360px]")} />
         <MotionPhotoOverlay source={url} /></>}
@@ -86,7 +87,7 @@ export default function AttachmentPreview({
         fallback={
           <div className={cn("flex items-center justify-center text-tx-tertiary py-10", heightClass)}>
             <Loader2 size={14} className="animate-spin mr-2" />
-            正在加载 docx 预览…
+            {t("attachmentPreviewUi.loadingDocx")}
           </div>
         }
       >
@@ -119,8 +120,8 @@ export default function AttachmentPreview({
   return (
     <div className="flex flex-col items-center justify-center py-10 text-tx-tertiary">
       <div className="text-accent-primary mb-2"><FileText size={20} /></div>
-      <span className="text-xs">{mimeType || "未知类型"}</span>
-      <span className="text-[10px] text-tx-tertiary/70 mt-1">该格式不支持内联预览</span>
+      <span className="text-xs">{mimeType || t("attachmentPreviewUi.unknownType")}</span>
+      <span className="text-[10px] text-tx-tertiary/70 mt-1">{t("attachmentPreviewUi.unsupportedInline")}</span>
     </div>
   );
 }

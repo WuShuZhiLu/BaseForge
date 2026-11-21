@@ -251,10 +251,10 @@ export function appendAndroidShareToNote(
     try {
       document = note.content ? JSON.parse(note.content) : { type: "doc", content: [] };
     } catch {
-      throw new Error("目标笔记的富文本数据无法解析，为避免覆盖原内容已停止导入");
+      throw new Error("The target note rich text could not be parsed, so the import stopped to avoid overwriting it");
     }
     if (!document || document.type !== "doc" || (document.content !== undefined && !Array.isArray(document.content))) {
-      throw new Error("目标笔记的富文本结构无效，为避免覆盖原内容已停止导入");
+      throw new Error("The target note rich text structure is invalid, so the import stopped to avoid overwriting it");
     }
     const nodes = buildTiptapNodes(payload, attachments);
     document.content = [...(document.content || []), ...nodes];

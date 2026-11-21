@@ -3,6 +3,7 @@ import { parseNoteAppPath } from "./noteDeepLink";
 import { parseSheetAppPath } from "./sheetDeepLink";
 import { parseMindMapAppPath } from "./mindMapDeepLink";
 import { parseIssueAppPath } from "./workspaceIssueNavigation";
+import { LEGACY_PERSONAL_SPACE, toSpaceSegment } from "./spaceKey";
 import type { ViewMode } from "@/types";
 
 /**
@@ -40,8 +41,36 @@ export const MODULE_APP_PATHS: ReadonlyArray<readonly [string, ViewMode]> = [
  *  / 与 /dashboard（误用已废弃）均为遗留入口，只读不写。 */
 export const KB_ROOT_APP_PATH = "/kb";
 
-/** 个人空间的 URL 空间标识（与 getCurrentWorkspace 的字面量一致）。 */
-export const PERSONAL_SPACE_ID = "personal";
+/** 内部个人空间字面量（URL 写侧用当前用户名，见 spaceKey）。 */
+export const PERSONAL_SPACE_ID = LEGACY_PERSONAL_SPACE;
+
+/**
+ * 资源 id 的 URL 短段长度（十六进制前缀）。
+ *
+ * 知识库按用户空间计数，量小，8 位（32 bit）足够；
+ * 全部笔记数量远大于知识库，取 12 位（48 bit）把前缀碰撞概率压到可忽略。
+ */
+const KB_SEGMENT_LENGTH = 8;
+const NOTE_SEGMENT_LENGTH = 12;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** 资源 id → URL 短段：UUID 取前缀；非 UUID（如 onboarding-v1-…）保持完整，避免前缀撞车。 */
+export function toKbSegment(id: string): string {
+  return UUID_RE.test(id) ? id.replace(/-/g, "").slice(0, KB_SEGMENT_LENGTH) : id;
+}
+
+/** 笔记 id → URL 短段（长度大于知识库：笔记总量大得多）。 */
+export function toNoteSegment(id: string): string {
+  return UUID_RE.test(id) ? id.replace(/-/g, "").slice(0, NOTE_SEGMENT_LENGTH) : id;
+}
+
+/** URL 段是否指向该资源 id：完整相等，或 UUID 去连字符后的前缀匹配。 */
+export function routeSegmentMatches(fullId: string, segment: string | null | undefined): boolean {
+  if (!fullId || !segment) return false;
+  const needle = segment.toLowerCase();
+  const hay = fullId.toLowerCase();
+  return hay === needle || hay.replace(/-/g, "").startsWith(needle);
+}
 
 /**
  * 有空间归属的模块 viewMode：URL 必须带 :space 段（模块 → 空间 → 内容）。
@@ -66,7 +95,7 @@ export const VIEW_MODE_APP_PATHS: Partial<Record<ViewMode, string>> = {
 export function moduleAppPath(viewMode: ViewMode, space: string | null): string | null {
   if (!SPACE_SCOPED_MODULE_VIEW_MODES.has(viewMode)) return VIEW_MODE_APP_PATHS[viewMode] ?? null;
   if (!space) return null;
-  const encoded = encodeURIComponent(space);
+  const encoded = encodeURIComponent(toSpaceSegment(space));
   switch (viewMode) {
     case "notebook": return `/kb/${encoded}`;
     case "trash": return `/trash/${encoded}`;
@@ -78,11 +107,17 @@ export function moduleAppPath(viewMode: ViewMode, space: string | null): string 
 
 /** 知识库内文档路径：带空间段；聚焦库可选（跨库打开时 kbId 为侧栏进入的库）。 */
 export function kbNoteAppPath(space: string, kbId: string | null, noteId: string): string {
-  const s = encodeURIComponent(space);
-  const n = encodeURIComponent(noteId);
+  const s = encodeURIComponent(toSpaceSegment(space));
+  const n = encodeURIComponent(toNoteSegment(noteId));
   return kbId
-    ? `/kb/${s}/${encodeURIComponent(kbId)}/notes/${n}`
+    ? `/kb/${s}/${encodeURIComponent(toKbSegment(kbId))}/notes/${n}`
     : `/kb/${s}/notes/${n}`;
+}
+
+/** 知识库概览路径：/kb/:space/:kbId（侧栏/收藏进入库时用）。 */
+export function kbOverviewAppPath(space: string, kbId: string): string {
+  const s = encodeURIComponent(toSpaceSegment(space));
+  return `/kb/${s}/${encodeURIComponent(toKbSegment(kbId))}`;
 }
 
 export type AppRouteKind =
@@ -149,7 +184,9 @@ function attachParams<T extends { url: string }>(route: T, params?: URLSearchPar
  *
  * 空间域（用户拍板）：有空间归属的模块（kb/trash/favorites/issues）URL 必带
  * :space 段——模块 → 空间 → 内容；无空间归属模块（tasks/files/…）不带。
- * 空间标识为 personal 字面量或 workspace uuid，不加外名层（slug 体系已否决）。
+ * 空间段：个人空间写当前登录用户名（账号唯一，见 spaceKey），团队空间写 workspace uuid。
+ * 资源段：知识库取 notebook uuid 前 8 位、笔记取前 12 位（见 toKbSegment/toNoteSegment），
+ * 读侧按前缀还原（后端 GET /notes/:id 支持前缀唯一匹配）。
  * 短形态 /kb、/trash、/favorites、/issues 与 /、/dashboard 均为遗留/省略入口，
  * 读侧同等解析（space=null），写侧 reconcile 补空间段规整。
  *

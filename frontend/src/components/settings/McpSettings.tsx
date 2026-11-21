@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Trans, useTranslation } from "react-i18next";
 import {
   BookOpen,
   Info,
@@ -31,15 +32,15 @@ const QUICK_CHECK = `node ./dist/baseforge-mcp.mjs`;
 
 /* 环境变量：packages/baseforge-mcp/README.md · docs/tutorials/mcp.md「环境变量」 */
 const ENV_VARS: Array<[string, string, string]> = [
-  ["BASEFORGE_URL", "BaseForge 服务地址", "http://localhost:3001"],
-  ["BASEFORGE_API_TOKEN", "Personal API Token，必填，缺失时启动即报错", "—"],
+  ["BASEFORGE_URL", "mcpUi.env.baseforgeUrl", "http://localhost:3001"],
+  ["BASEFORGE_API_TOKEN", "mcpUi.env.apiToken", "—"],
 ];
 
 /* 可用工具：docs/tutorials/mcp.md「可用工具」与 packages/baseforge-mcp/src/index.ts */
-const TOOL_GROUPS: Array<{ label: string; tools: string[] }> = [
-  { label: "笔记本", tools: ["baseforge_list_notebooks", "baseforge_create_notebook"] },
+const TOOL_GROUPS: Array<{ labelKey: string; tools: string[] }> = [
+  { labelKey: "mcpUi.toolGroup.notebooks", tools: ["baseforge_list_notebooks", "baseforge_create_notebook"] },
   {
-    label: "笔记与搜索",
+    labelKey: "mcpUi.toolGroup.notesSearch",
     tools: [
       "baseforge_list_notes",
       "baseforge_read_note",
@@ -50,7 +51,7 @@ const TOOL_GROUPS: Array<{ label: string; tools: string[] }> = [
     ],
   },
   {
-    label: "附件与标签",
+    labelKey: "mcpUi.toolGroup.attachmentsTags",
     tools: [
       "baseforge_upload_attachment",
       "baseforge_list_attachments",
@@ -60,7 +61,7 @@ const TOOL_GROUPS: Array<{ label: string; tools: string[] }> = [
     ],
   },
   {
-    label: "远程文件（内核能力）",
+    labelKey: "mcpUi.toolGroup.remoteFiles",
     tools: [
       "baseforge_list_remote_sources",
       "baseforge_manage_remote_source",
@@ -73,7 +74,7 @@ const TOOL_GROUPS: Array<{ label: string; tools: string[] }> = [
     ],
   },
   {
-    label: "导出与分享",
+    labelKey: "mcpUi.toolGroup.exportShare",
     tools: [
       "baseforge_export_notes",
       "baseforge_list_shares",
@@ -83,7 +84,7 @@ const TOOL_GROUPS: Array<{ label: string; tools: string[] }> = [
     ],
   },
   {
-    label: "块与双链",
+    labelKey: "mcpUi.toolGroup.blocksBacklinks",
     tools: [
       "baseforge_get_block",
       "baseforge_search_blocks",
@@ -92,7 +93,7 @@ const TOOL_GROUPS: Array<{ label: string; tools: string[] }> = [
     ],
   },
   {
-    label: "系统运维（仅 unrestricted 令牌）",
+    labelKey: "mcpUi.toolGroup.systemOps",
     tools: [
       "baseforge_list_plugins",
       "baseforge_execute_plugin",
@@ -105,7 +106,7 @@ const TOOL_GROUPS: Array<{ label: string; tools: string[] }> = [
   },
 ];
 
-function InlineCode({ children }: { children: string }) {
+function InlineCode({ children }: { children?: ReactNode }) {
   return (
     <code className="rounded bg-app-bg px-1 py-0.5 font-mono text-[11px] text-tx-primary">
       {children}
@@ -134,68 +135,66 @@ function Section({ icon, title, children }: { icon: ReactNode; title: string; ch
 }
 
 export default function McpSettings() {
+  const { t } = useTranslation();
   return (
     // 作为「AI 配置」面板的下半部分渲染，用上边框与模型配置区分开。
     <div className="space-y-5 border-t border-app-border pt-5">
       <header>
         <div className="flex items-center gap-2">
           <Link2 size={18} className="text-accent-primary" />
-          <h2 className="text-lg font-bold text-tx-primary">MCP 连接</h2>
+          <h2 className="text-lg font-bold text-tx-primary">{t("mcpUi.title")}</h2>
         </div>
         <p className="mt-1.5 text-sm leading-6 text-tx-tertiary">
-          BaseForge 的知识库可作为外部 AI 的检索来源（检索增强 / RAG）。本地 MCP Server{" "}
-          <InlineCode>baseforge-mcp</InlineCode>{" "}
-          以 stdio 方式运行，让 Claude Code、Cursor、VS Code 等 AI 客户端在授权范围内搜索、读取和维护笔记。
+          <Trans i18nKey="mcpUi.intro" components={{ code: <InlineCode /> }} />
         </p>
       </header>
 
       <div className="flex items-start gap-2 rounded-xl border border-sky-500/20 bg-sky-500/5 p-3 text-xs leading-5 text-sky-700 dark:text-sky-300">
         <Info size={14} className="mt-0.5 shrink-0" />
         <span>
-          当前正式可用的是本地源码 stdio Server；Claude.ai / Claude Desktop 的远程 Connector 不能直接连接这个本地 stdio 脚本，远程 MCP 需要单独的 HTTP 传输和认证实现。
+          {t("mcpUi.statusNote")}
         </span>
       </div>
 
-      <Section icon={<Server size={16} />} title="运作方式与准备">
+      <Section icon={<Server size={16} />} title={t("mcpUi.section.howItWorks")}>
         <ul className="list-disc space-y-1.5 pl-5 text-xs leading-6 text-tx-secondary">
           <li>
-            MCP Server 是单文件 <InlineCode>baseforge-mcp.mjs</InlineCode>（发布时作为 Release 附件提供；仓库内执行 <InlineCode>npm run mcp:build</InlineCode> 生成 <InlineCode>packages/baseforge-mcp/dist/baseforge-mcp.mjs</InlineCode>），依赖已全部打进文件，使用方只需 Node.js 20+。
+            <Trans i18nKey="mcpUi.how.singleFile" components={{ code: <InlineCode /> }} />
           </li>
           <li>
-            MCP Server 由外部 AI 客户端以本地 stdio 方式启动；stdout 仅用于 MCP stdio 协议，诊断日志写入 stderr。
+            {t("mcpUi.how.stdio")}
           </li>
           <li>
-            若仓库中没有构建产物（或需要更新），在 <InlineCode>packages/baseforge-mcp</InlineCode> 目录执行：
+            <Trans i18nKey="mcpUi.how.buildHint" components={{ code: <InlineCode /> }} />
           </li>
         </ul>
         <CodeBlock>{BUILD_COMMANDS}</CodeBlock>
         <p className="text-xs leading-6 text-tx-secondary">
-          快速检查：命令行运行 <CodeBlock>{QUICK_CHECK}</CodeBlock>，提示缺少 <InlineCode>BASEFORGE_API_TOKEN</InlineCode> 即表示文件可执行（按 <InlineCode>Ctrl+C</InlineCode> 结束）。
+          {t("mcpUi.how.quickCheckBefore")}{" "}
+          <CodeBlock>{QUICK_CHECK}</CodeBlock>
+          <Trans i18nKey="mcpUi.how.quickCheckAfter" components={{ code: <InlineCode /> }} />
         </p>
         <p className="text-xs leading-6 text-tx-secondary">
-          权限完全由 <InlineCode>BASEFORGE_API_TOKEN</InlineCode> 决定：最终权限是用户 ACL、Token scopes 与 Token 笔记本资源授权的交集，全部由服务端执行。
+          <Trans i18nKey="mcpUi.how.permissions" components={{ code: <InlineCode /> }} />
         </p>
       </Section>
 
-      <Section icon={<Waypoints size={16} />} title="客户端配置">
+      <Section icon={<Waypoints size={16} />} title={t("mcpUi.section.clientConfig")}>
         <p className="text-xs leading-6 text-tx-secondary">
-          通用客户端（Cursor、Claude Desktop 等）使用 <InlineCode>mcpServers</InlineCode>；VS Code 的{" "}
-          <InlineCode>.vscode/mcp.json</InlineCode> 使用顶层 <InlineCode>servers</InlineCode>。最小配置：
+          <Trans i18nKey="mcpUi.client.intro" components={{ code: <InlineCode /> }} />
         </p>
         <CodeBlock>{MINIMAL_CONFIG}</CodeBlock>
         <p className="text-xs leading-6 text-tx-secondary">
-          需要替换 <InlineCode>args</InlineCode> 中单文件的绝对路径、<InlineCode>BASEFORGE_URL</InlineCode> 与{" "}
-          <InlineCode>BASEFORGE_API_TOKEN</InlineCode>。路径必须是绝对路径；Windows JSON 路径中的反斜杠需写成双反斜杠；Linux、macOS 和 WSL 路径必须以 / 开头。若服务部署在 NAS，<InlineCode>BASEFORGE_URL</InlineCode> 填写能从当前电脑访问的地址，例如{" "}
-          <InlineCode>http://192.168.1.20:3001</InlineCode>。
+          <Trans i18nKey="mcpUi.client.paths" components={{ code: <InlineCode /> }} />
         </p>
         <div>
-          <p className="mb-2 text-xs font-medium text-tx-secondary">环境变量</p>
+          <p className="mb-2 text-xs font-medium text-tx-secondary">{t("mcpUi.env.title")}</p>
           <dl className="grid gap-2 sm:grid-cols-2">
-            {ENV_VARS.map(([name, description, defaultValue]) => (
+            {ENV_VARS.map(([name, descriptionKey, defaultValue]) => (
               <div key={name} className="rounded-lg border border-app-border bg-app-bg/40 px-2.5 py-2">
                 <dt><InlineCode>{name}</InlineCode></dt>
                 <dd className="mt-1 text-[11px] leading-5 text-tx-tertiary">
-                  {description} · 默认 <InlineCode>{defaultValue}</InlineCode>
+                  {t(descriptionKey)} · {t("mcpUi.env.defaultValue")} <InlineCode>{defaultValue}</InlineCode>
                 </dd>
               </div>
             ))}
@@ -203,38 +202,35 @@ export default function McpSettings() {
         </div>
       </Section>
 
-      <Section icon={<KeyRound size={16} />} title="访问令牌">
-        <p className="text-xs leading-6 text-tx-secondary">在『访问令牌』中创建令牌。</p>
+      <Section icon={<KeyRound size={16} />} title={t("mcpUi.section.accessToken")}>
+        <p className="text-xs leading-6 text-tx-secondary">{t("mcpUi.token.createHint")}</p>
         <ul className="list-disc space-y-1.5 pl-5 text-xs leading-6 text-tx-secondary">
           <li>
-            为每个 AI 客户端创建独立令牌，只开启实际需要的 scopes，例如 <InlineCode>notes:read</InlineCode>、<InlineCode>notes:write</InlineCode>。
+            <Trans i18nKey="mcpUi.token.perClient" components={{ code: <InlineCode /> }} />
           </li>
           <li>
-            资源范围选择 <InlineCode>restricted</InlineCode>（限定笔记本），并指定可访问的笔记本，逐项设置「只读」或「读写」，按需开启「自动包含子笔记本」。
+            <Trans i18nKey="mcpUi.token.scope" components={{ code: <InlineCode /> }} />
           </li>
           <li>
-            令牌明文只显示一次，形如 <InlineCode>nkn_xxxxxxxxxxxxxxxxx</InlineCode>，请立即复制保存。
+            <Trans i18nKey="mcpUi.token.plaintext" components={{ code: <InlineCode /> }} />
           </li>
           <li>
-            按工具组授予 scope：文档用 <InlineCode>notes:read</InlineCode> / <InlineCode>notes:write</InlineCode>，远程文件用{" "}
-            <InlineCode>remote_files:read</InlineCode> / <InlineCode>remote_files:write</InlineCode>，分享用{" "}
-            <InlineCode>shares:read</InlineCode> / <InlineCode>shares:write</InlineCode>，任务接口用{" "}
-            <InlineCode>tasks:read</InlineCode> / <InlineCode>tasks:write</InlineCode>。
+            <Trans i18nKey="mcpUi.token.scopes" components={{ code: <InlineCode /> }} />
           </li>
           <li>
-            <InlineCode>restricted</InlineCode> 令牌的笔记本资源列表为空时采用 fail-closed，所有笔记本访问都会被拒绝；历史令牌默认保持 <InlineCode>unrestricted</InlineCode>。
+            <Trans i18nKey="mcpUi.token.failClosed" components={{ code: <InlineCode /> }} />
           </li>
         </ul>
       </Section>
 
-      <Section icon={<BookOpen size={16} />} title="可用工具">
+      <Section icon={<BookOpen size={16} />} title={t("mcpUi.section.tools")}>
         <p className="text-xs leading-6 text-tx-secondary">
-          重启客户端后，可先确认工具列表中出现 <InlineCode>baseforge_list_notebooks</InlineCode>、<InlineCode>baseforge_list_notes</InlineCode>、<InlineCode>baseforge_read_note</InlineCode>、<InlineCode>baseforge_search</InlineCode>。常用工具分组如下：
+          <Trans i18nKey="mcpUi.tools.intro" components={{ code: <InlineCode /> }} />
         </p>
         <dl className="space-y-2">
           {TOOL_GROUPS.map((group) => (
-            <div key={group.label} className="rounded-lg border border-app-border bg-app-bg/40 px-2.5 py-2">
-              <dt className="text-[11px] font-medium text-tx-secondary">{group.label}</dt>
+            <div key={group.labelKey} className="rounded-lg border border-app-border bg-app-bg/40 px-2.5 py-2">
+              <dt className="text-[11px] font-medium text-tx-secondary">{t(group.labelKey)}</dt>
               <dd className="mt-1.5 flex flex-wrap gap-1.5">
                 {group.tools.map((tool) => <InlineCode key={tool}>{tool}</InlineCode>)}
               </dd>
@@ -242,24 +238,22 @@ export default function McpSettings() {
           ))}
         </dl>
         <p className="rounded-lg border border-amber-500/25 bg-amber-500/5 px-3 py-2 text-xs leading-6 text-amber-700 dark:text-amber-300">
-          项目内 AI 问答已移除，MCP 也不再提供 AI 类工具；旧的 <InlineCode>baseforge_ai_ask</InlineCode>、
-          <InlineCode>baseforge_ai_process</InlineCode> 与 <InlineCode>baseforge_knowledge_stats</InlineCode> 已下线，请勿使用。
-          知识库内容通过检索、读取与导出工具提供给外部 AI，不在产品内做 AI 问答。
+          <Trans i18nKey="mcpUi.tools.deprecated" components={{ code: <InlineCode /> }} />
         </p>
         <p className="text-xs leading-6 text-tx-secondary">
-          <InlineCode>baseforge_search</InlineCode> 为全文搜索，结果自动限定在 Token 授权范围内。
+          <Trans i18nKey="mcpUi.tools.search" components={{ code: <InlineCode /> }} />
         </p>
       </Section>
 
-      <Section icon={<ShieldCheck size={16} />} title="安全建议">
+      <Section icon={<ShieldCheck size={16} />} title={t("mcpUi.section.security")}>
         <ul className="list-disc space-y-1.5 pl-5 text-xs leading-6 text-tx-secondary">
-          <li>每个 AI 客户端使用独立令牌；先用只读令牌验证，再按需增加写权限。</li>
+          <li>{t("mcpUi.security.perClient")}</li>
           <li>
-            不要把令牌提交到 Git 仓库，也不要把真实令牌写进 <InlineCode>.cursor/mcp.json</InlineCode>、<InlineCode>.vscode/mcp.json</InlineCode> 等配置后提交。
+            <Trans i18nKey="mcpUi.security.noCommit" components={{ code: <InlineCode /> }} />
           </li>
-          <li><InlineCode>BASEFORGE_URL</InlineCode> 指向 NAS 时，先从客户端电脑浏览器验证地址可访问。</li>
+          <li><Trans i18nKey="mcpUi.security.nasUrl" components={{ code: <InlineCode /> }} /></li>
           <li>
-            返回 401 表示令牌错误、过期或已撤销；403 表示 scope、用户 ACL 或笔记本授权拒绝了请求，不要改用管理员密码绕过。
+            {t("mcpUi.security.statusCodes")}
           </li>
         </ul>
       </Section>

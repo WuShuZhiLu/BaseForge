@@ -1,43 +1,24 @@
 import Image from "@tiptap/extension-image";
 import TurndownService from "turndown";
+import {
+  getPersistentImageTransform,
+  normalizeImageFlipX,
+  normalizeImageRotation,
+  parseImageFlipXAttribute,
+  parseImageRotationAttribute,
+  type ImageRotation,
+} from "./imageTransformAttrs";
 
-export type ImageRotation = 0 | 90 | 180 | 270;
+// 纯函数统一由 imageTransformAttrs 提供，这里只做 re-export 保持旧引用可用。
+export {
+  getPersistentImageTransform,
+  normalizeImageFlipX,
+  normalizeImageRotation,
+  type ImageRotation,
+};
 
 const INSTALL_KEY = "__BASEFORGE_IMAGE_TRANSFORM_ATTRS_V1__";
 const TURNDOWN_INSTALL_KEY = "__BASEFORGE_IMAGE_TRANSFORM_TURNDOWN_V1__";
-
-export function normalizeImageRotation(value: unknown): ImageRotation {
-  const numeric = Number(value);
-  if (!Number.isFinite(numeric)) return 0;
-  return ((((Math.round(numeric / 90) * 90) % 360) + 360) % 360) as ImageRotation;
-}
-
-export function normalizeImageFlipX(value: unknown): boolean {
-  if (value === true || value === 1 || value === "1") return true;
-  return typeof value === "string" && value.toLowerCase() === "true";
-}
-
-export function getPersistentImageTransform(rotationValue: unknown, flipValue: unknown): string {
-  const rotation = normalizeImageRotation(rotationValue);
-  const flipX = normalizeImageFlipX(flipValue);
-  const transforms: string[] = [];
-  if (rotation !== 0) transforms.push(`rotate(${rotation}deg)`);
-  if (flipX) transforms.push("scaleX(-1)");
-  return transforms.join(" ");
-}
-
-function parseRotation(element: HTMLElement): ImageRotation {
-  const dataValue = element.getAttribute("data-image-rotation");
-  if (dataValue != null) return normalizeImageRotation(dataValue);
-  const match = (element.style.transform || "").match(/rotate\((-?\d+(?:\.\d+)?)deg\)/i);
-  return normalizeImageRotation(match?.[1]);
-}
-
-function parseFlipX(element: HTMLElement): boolean {
-  const dataValue = element.getAttribute("data-image-flip-x");
-  if (dataValue != null) return normalizeImageFlipX(dataValue);
-  return /scaleX\(\s*-1\s*\)/i.test(element.style.transform || "");
-}
 
 /**
  * Install persistent, non-destructive image transform attributes on Tiptap's shared Image
@@ -58,7 +39,7 @@ export function installPersistentImageTransformAttributes(): void {
       ...inherited,
       rotation: {
         default: 0,
-        parseHTML: parseRotation,
+        parseHTML: parseImageRotationAttribute,
         renderHTML: (attributes: Record<string, unknown>) => {
           const rotation = normalizeImageRotation(attributes.rotation);
           const flipX = normalizeImageFlipX(attributes.flipX);
@@ -71,7 +52,7 @@ export function installPersistentImageTransformAttributes(): void {
       },
       flipX: {
         default: false,
-        parseHTML: parseFlipX,
+        parseHTML: parseImageFlipXAttribute,
         renderHTML: (attributes: Record<string, unknown>) =>
           normalizeImageFlipX(attributes.flipX)
             ? { "data-image-flip-x": "true" }
@@ -86,6 +67,7 @@ export function installPersistentImageTransformAttributes(): void {
 export function installImageTransformTurndownGuard(): void {
   const prototype = TurndownService.prototype as any;
   if (prototype[TURNDOWN_INSTALL_KEY]) return;
+
   const originalTurndown = prototype.turndown;
   prototype.turndown = function guardedTurndown(input: unknown): string {
     if (typeof input !== "string" || !/data-image-(?:rotation|flip-x)\s*=/i.test(input)) {
@@ -107,5 +89,15 @@ export function installImageTransformTurndownGuard(): void {
   prototype[TURNDOWN_INSTALL_KEY] = true;
 }
 
-installPersistentImageTransformAttributes();
-installImageTransformTurndownGuard();
+/**
+ * 编辑器 schema 补丁的幂等安装入口。
+ * 任何会创建 Tiptap schema 的模块都应在创建之前调用它。
+ */
+export function installImageTransformPatches(): void {
+  installPersistentImageTransformAttributes();
+  installImageTransformTurndownGuard();
+}
+
+// 保持「导入即安装」的既有语义：任何 import 本模块的编辑器 chunk 都会在
+// schema 创建前完成 patch。启动入口仍会显式安装一次作为兜底。
+installImageTransformPatches();

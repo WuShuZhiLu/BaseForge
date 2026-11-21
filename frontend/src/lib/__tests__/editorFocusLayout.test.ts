@@ -12,6 +12,7 @@ describe("editorFocusLayout", () => {
       showRail: true,
       showSidebar: true,
       showNoteList: true,
+      showSidebarHandle: true,
     });
   });
 
@@ -25,6 +26,7 @@ describe("editorFocusLayout", () => {
       showRail: true,
       showSidebar: true,
       showNoteList: false,
+      showSidebarHandle: true,
     });
   });
 
@@ -38,6 +40,7 @@ describe("editorFocusLayout", () => {
       showRail: false,
       showSidebar: false,
       showNoteList: false,
+      showSidebarHandle: false,
     });
   });
 });

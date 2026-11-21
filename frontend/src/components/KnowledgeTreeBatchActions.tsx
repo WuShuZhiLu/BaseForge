@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { ArrowUp, ChevronRight, FolderInput, Loader2, Trash2, TreePine, X } from "lucide-react";
 
 import { knowledgeTreeApi, type KnowledgeTreeNode } from "@/lib/knowledgeTreeApi";
@@ -24,16 +25,17 @@ export function KnowledgeTreeBatchToolbar({
   onDelete: () => void;
   onClear: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <div className="mx-2 mb-1 flex h-9 shrink-0 items-center gap-1 rounded-lg border border-accent-primary/20 bg-accent-primary/5 px-2 text-xs text-tx-secondary">
-      <span className="min-w-0 flex-1 truncate font-medium">已选择 {count} 项</span>
+      <span className="min-w-0 flex-1 truncate font-medium">{t("taskMiscUi.ktSelectedCount", { num: count })}</span>
       <button type="button" disabled={!canMove || count === 0} onClick={onMove} className="inline-flex h-7 items-center gap-1 rounded-md px-2 hover:bg-app-hover disabled:cursor-not-allowed disabled:opacity-40">
-        <FolderInput size={13} />移动
+        <FolderInput size={13} />{t("taskMiscUi.ktMove")}
       </button>
       <button type="button" disabled={!canDelete || count === 0} onClick={onDelete} className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-red-500 hover:bg-red-500/10 disabled:cursor-not-allowed disabled:opacity-40">
-        <Trash2 size={13} />删除
+        <Trash2 size={13} />{t("common.delete")}
       </button>
-      <button type="button" onClick={onClear} className="flex h-7 w-7 items-center justify-center rounded-md text-tx-tertiary hover:bg-app-hover hover:text-tx-primary" aria-label="取消选择" title="取消选择">
+      <button type="button" onClick={onClear} className="flex h-7 w-7 items-center justify-center rounded-md text-tx-tertiary hover:bg-app-hover hover:text-tx-primary" aria-label={t("tasks.batchCancel")} title={t("tasks.batchCancel")}>
         <X size={14} />
       </button>
     </div>
@@ -53,6 +55,7 @@ export function KnowledgeTreeBatchMovePanel({
   onMoved: (movedNodeIds: string[]) => void;
   onClose: () => void;
 }) {
+  const { t } = useTranslation();
   const [moving, setMoving] = useState(false);
   const roots = useMemo(
     () => topLevelSelectedKnowledgeNodes(nodes, selectedNodes.map((node) => node.id)),
@@ -84,11 +87,11 @@ export function KnowledgeTreeBatchMovePanel({
     setMoving(true);
     try {
       const result = await knowledgeTreeApi.batchMove(roots.map((node) => node.id), { parentId });
-      toast.success(`已移动 ${selectedNodes.length} 项`);
+      toast.success(t("taskMiscUi.ktMovedCount", { num: selectedNodes.length }));
       onMoved(result.nodeIds);
       onClose();
     } catch (error: any) {
-      toast.error(error?.message || "批量移动失败");
+      toast.error(error?.message || t("taskMiscUi.ktBatchMoveFailed"));
     } finally {
       setMoving(false);
     }
@@ -137,9 +140,9 @@ export function KnowledgeTreeBatchMovePanel({
     <div className="absolute inset-0 z-[220] flex flex-col bg-app-sidebar" onClick={(event) => event.stopPropagation()}>
       <header className="flex h-11 shrink-0 items-center gap-2 border-b border-app-border px-3">
         <FolderInput size={16} className="text-amber-500" />
-        <div className="min-w-0 flex-1 truncate text-sm font-semibold text-tx-primary">移动 {selectedNodes.length} 项</div>
+        <div className="min-w-0 flex-1 truncate text-sm font-semibold text-tx-primary">{t("taskMiscUi.ktMoveCount", { num: selectedNodes.length })}</div>
         {moving && <Loader2 size={14} className="animate-spin text-tx-tertiary" />}
-        <button type="button" disabled={moving} onClick={onClose} className="rounded-md p-1.5 text-tx-tertiary hover:bg-app-hover disabled:opacity-40" aria-label="关闭移动面板"><X size={16} /></button>
+        <button type="button" disabled={moving} onClick={onClose} className="rounded-md p-1.5 text-tx-tertiary hover:bg-app-hover disabled:opacity-40" aria-label={t("taskMiscUi.ktCloseMovePanel")}><X size={16} /></button>
       </header>
       {/* 面包屑 + 上一级：与 Linux 文件选择器同交互 */}
       <div className="flex h-9 shrink-0 items-center gap-1 border-b border-app-border px-2">
@@ -148,8 +151,8 @@ export function KnowledgeTreeBatchMovePanel({
           disabled={moving || currentId === null}
           onClick={() => setCurrentId(nodeById.get(currentId ?? "")?.parentId ?? null)}
           className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-tx-tertiary hover:bg-app-hover hover:text-tx-primary disabled:cursor-not-allowed disabled:opacity-40"
-          aria-label="上一级"
-          title="上一级"
+          aria-label={t("trashPageUi.parentFolder")}
+          title={t("trashPageUi.parentFolder")}
         >
           <ArrowUp size={14} />
         </button>
@@ -159,7 +162,7 @@ export function KnowledgeTreeBatchMovePanel({
             onClick={() => setCurrentId(null)}
             className={`rounded px-1 py-0.5 hover:bg-app-hover ${currentId === null ? "font-medium text-tx-primary" : "text-tx-tertiary hover:text-tx-primary"}`}
           >
-            根目录
+            {t("filesUi.rootCrumb")}
           </button>
           {crumbs.map((crumb) => (
             <span key={crumb.id}>
@@ -195,7 +198,7 @@ export function KnowledgeTreeBatchMovePanel({
         })}
         {currentEntries.length === 0 && (
           <p className="py-10 text-center text-xs text-tx-tertiary">
-            {currentId === null && !allowRoot ? "根层不可作为目标，请进入一个文件夹" : "此目录下没有可进入的子文件夹"}
+            {currentId === null && !allowRoot ? t("taskMiscUi.ktRootNotAllowed") : t("taskMiscUi.ktNoSubFolders")}
           </p>
         )}
       </div>
@@ -208,7 +211,7 @@ export function KnowledgeTreeBatchMovePanel({
           className="flex w-full items-center justify-center gap-1.5 rounded-full bg-accent-primary px-4 py-2 text-[12.5px] font-medium text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
         >
           {moving ? <Loader2 size={13} className="animate-spin" /> : <TreePine size={13} />}
-          {currentId === null ? "移动到根目录" : alreadyHere ? "已在此目录" : `移动到「${crumbs[crumbs.length - 1]?.title ?? ""}」`}
+          {currentId === null ? t("taskMiscUi.ktMoveToRoot") : alreadyHere ? t("taskMiscUi.ktAlreadyHere") : t("taskMiscUi.ktMoveToTarget", { name: crumbs[crumbs.length - 1]?.title ?? "" })}
         </button>
       </div>
     </div>

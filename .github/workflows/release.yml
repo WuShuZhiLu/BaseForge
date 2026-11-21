@@ -11,6 +11,10 @@
 
 name: Build & Release
 
+env:
+  # Windows 签名总开关：仅当仓库变量 SIGNING_ENABLED=true 时走 SignPath 签名链路，默认未签名直发。
+  SIGNING_ENABLED: ${{ vars.SIGNING_ENABLED == 'true' }}
+
 on:
   push:
     tags:

@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { ChevronDown } from "lucide-react";
 
 import KnowledgeTreeDropdownMenu from "@/components/KnowledgeTreeDropdownMenu";
@@ -11,8 +12,10 @@ export default function KnowledgeSearchScopeMenuButton({
   scope: KnowledgeSearchScope;
   onChange: (scope: KnowledgeSearchScope) => void;
 }) {
+  const { t } = useTranslation();
   const buttonRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
+  const scopeLabel = scope === "tree" ? t("treeUi.scopeTree") : t("treeUi.scopeContent");
 
   return (
     <>
@@ -22,20 +25,20 @@ export default function KnowledgeSearchScopeMenuButton({
         onClick={() => setOpen((current) => !current)}
         className="inline-flex !h-6 !min-h-6 !max-h-6 self-center shrink-0 items-center gap-0.5 rounded-md bg-app-hover px-1.5 text-[10px] font-medium leading-none text-tx-secondary hover:bg-app-active hover:text-tx-primary"
         data-knowledge-search-scope-button="true"
-        aria-label={`搜索范围：${scope === "tree" ? "目录" : "全文"}`}
+        aria-label={t("treeUi.scopeAriaCurrent", { scope: scopeLabel })}
         aria-haspopup="menu"
         aria-expanded={open}
       >
-        <span>{scope === "tree" ? "目录" : "全文"}</span>
+        <span>{scopeLabel}</span>
         <ChevronDown size={10} aria-hidden="true" />
       </button>
       <KnowledgeTreeDropdownMenu
         open={open}
         anchor={buttonRef.current}
-        ariaLabel="搜索范围"
+        ariaLabel={t("treeUi.scopeAria")}
         items={[
-          { value: "tree", label: "目录与文档名称", checked: scope === "tree" },
-          { value: "content", label: "笔记标题与正文", checked: scope === "content" },
+          { value: "tree", label: t("treeUi.scopeTreeDetail"), checked: scope === "tree" },
+          { value: "content", label: t("treeUi.scopeContentDetail"), checked: scope === "content" },
         ]}
         onSelect={(value) => {
           setOpen(false);

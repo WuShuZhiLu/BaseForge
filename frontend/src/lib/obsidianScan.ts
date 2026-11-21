@@ -47,11 +47,11 @@ export function scanObsidianFolder(files: FileList | File[]): ObsidianScanResult
 }
 
 export async function scanObsidianZip(file: File): Promise<ObsidianScanResult> {
-  if (!file || !/\.zip$/i.test(file.name)) throw new Error("请选择 Obsidian Vault 的 ZIP 文件");
+  if (!file || !/\.zip$/i.test(file.name)) throw new Error("Please select a ZIP file of the Obsidian vault");
   const JSZip = (await import("jszip")).default;
   const zip = await JSZip.loadAsync(file);
   const entries = Object.entries(zip.files).filter(([, item]) => !item.dir);
-  if (entries.length > MAX_OBSIDIAN_ZIP_FILES) throw new Error(`ZIP 文件数量过多（${entries.length}），上限 ${MAX_OBSIDIAN_ZIP_FILES}`);
+  if (entries.length > MAX_OBSIDIAN_ZIP_FILES) throw new Error(`Too many files in the ZIP (${entries.length}); the limit is ${MAX_OBSIDIAN_ZIP_FILES}`);
   const paths = entries.map(([path]) => normalizeObsidianPath(path));
   const top = commonTopFolder(paths);
   const fallback = sanitizeNotebookSegment(file.name.replace(/\.zip$/i, ""));

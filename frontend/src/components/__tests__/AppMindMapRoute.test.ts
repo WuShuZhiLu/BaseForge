@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-const appSource = readFileSync(path.resolve(__dirname, "../../App.tsx"), "utf8");
+// 主区已拆到 MainViewHost（DESIGN-AUDIT 2.1 S4）：导图模块的消费点在 ViewPage 分支。
+const appSource = readFileSync(path.resolve(__dirname, "../MainViewHost.tsx"), "utf8");
 const routeSyncSource = readFileSync(path.resolve(__dirname, "../AppRouteSync.tsx"), "utf8");
 const appRouteSource = readFileSync(path.resolve(__dirname, "../../lib/appRoute.ts"), "utf8");
 

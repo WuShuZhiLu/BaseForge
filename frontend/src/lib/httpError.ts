@@ -1,3 +1,5 @@
+import { resolveErrorMessage } from "./errorMessages";
+
 /**
  * Backwards-compatible interpretation of error responses from the backend.
  * Never discard the server's stable code or cross-platform request ID.
@@ -9,20 +11,29 @@ export type HttpRequestError = Error & {
   retryable: boolean;
   currentVersion?: number;
   manifest?: Record<string, unknown>;
+  /** 后端原文（恒为中文），切语言后可重新走 `describeError` 取值。 */
+  backendMessage: string;
 };
 
 export function createHttpRequestError(response: Response, payload: unknown, fallback: string): HttpRequestError {
   const record = payload !== null && typeof payload === "object" && !Array.isArray(payload)
     ? payload as Record<string, unknown>
     : null;
-  const error = new Error(typeof record?.error === "string" && record.error ? record.error : fallback) as HttpRequestError;
-  error.name = "HttpRequestError";
-  error.status = response.status;
-  if (typeof record?.code === "string") error.code = record.code;
+  const code = typeof record?.code === "string" && record.code ? record.code : undefined;
   // Server header wins over JSON: it remains accessible on older error payloads.
   const headerId = response.headers.get("X-Request-Id");
   const bodyId = typeof record?.requestId === "string" ? record.requestId : null;
   const requestId = headerId || bodyId;
+  const backendMessage = typeof record?.error === "string" && record.error ? record.error : fallback;
+  // 统一入口：message 直接给"当前语言可展示"的文案，173 处 toast.error(err.message)
+  // 无需改动即可不再向英文用户泄漏中文；原文另存 backendMessage 供切语言后重取。
+  const error = new Error(
+    resolveErrorMessage({ code, backendMessage, requestId, status: response.status }),
+  ) as HttpRequestError;
+  error.name = "HttpRequestError";
+  error.status = response.status;
+  error.backendMessage = backendMessage;
+  if (code) error.code = code;
   if (requestId) error.requestId = requestId;
   error.retryable = typeof record?.retryable === "boolean"
     ? record.retryable

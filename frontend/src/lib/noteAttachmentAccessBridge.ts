@@ -1,3 +1,5 @@
+import i18n from "i18next";
+
 import { toast } from "@/lib/toast";
 import { getShareSessionId } from "@/lib/shareSession";
 import { getOfflineAttachmentsByNote, markOfflineAttachmentsAccessed } from "@/lib/localStore";
@@ -624,9 +626,9 @@ async function showAttachmentDenied(response: Response): Promise<void> {
   lastDeniedToastAt = now;
   try {
     const payload = await response.clone().json() as { error?: string; code?: string };
-    toast.error(payload.error || "附件访问权限已失效，请刷新笔记后重试");
+    toast.error(payload.error || i18n.t("editorUi.attachmentAccessExpired"));
   } catch {
-    toast.error("附件访问权限已失效，请刷新笔记后重试");
+    toast.error(i18n.t("editorUi.attachmentAccessExpired"));
   }
 }
 

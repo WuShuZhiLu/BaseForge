@@ -6,6 +6,7 @@
  */
 
 import React, { useState, useEffect, useCallback } from "react";
+import { useTranslation } from "react-i18next";
 import {
   Cloud, Plus, Pencil, Trash2, Loader2, X, TestTube2,
   Upload, Copy, CheckCircle2, XCircle, ExternalLink, Info,
@@ -71,6 +72,7 @@ const EMPTY_FORM: FormData = {
 // ====== 主组件（按钮 + 弹窗） ======
 
 export function CalendarExportTargetSettings() {
+  const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
   const [targets, setTargets] = useState<ExportTarget[]>([]);
   const [loading, setLoading] = useState(false);
@@ -165,11 +167,11 @@ export function CalendarExportTargetSettings() {
   // 提交表单
   const handleSubmit = useCallback(async () => {
     if (!form.feedId || !form.endpoint || !form.bucket || !form.accessKeyId || !form.publicBaseUrl) {
-      toast.error("请填写所有必填字段");
+      toast.error(t("calendarExportUi.error.required"));
       return;
     }
     if (!editingId && !form.secretAccessKey) {
-      toast.error("新建时密钥必填");
+      toast.error(t("calendarExportUi.error.secretRequired"));
       return;
     }
 
@@ -191,7 +193,7 @@ export function CalendarExportTargetSettings() {
           updateData.secretAccessKey = form.secretAccessKey;
         }
         await api.calendarExportTargets.update(editingId, updateData);
-        toast.success("更新成功");
+        toast.success(t("calendarExportUi.toast.updated"));
       } else {
         await api.calendarExportTargets.create({
           feedId: form.feedId,
@@ -206,31 +208,31 @@ export function CalendarExportTargetSettings() {
           publicBaseUrl: form.publicBaseUrl,
           forcePathStyle: form.usePathStyle,
         });
-        toast.success("创建成功");
+        toast.success(t("calendarExportUi.toast.created"));
       }
       handleCloseForm();
       await loadTargets();
     } catch (e: any) {
-      toast.error(e?.message || "操作失败");
+      toast.error(e?.message || t("calendarExportUi.error.generic"));
     } finally {
       setSaving(false);
     }
-  }, [form, editingId, handleCloseForm, loadTargets]);
+  }, [form, editingId, handleCloseForm, loadTargets, t]);
 
   // 删除
   const handleDelete = useCallback(async (id: string) => {
-    if (!await confirm({ title: "确定删除该导出目标？", danger: true })) return;
+    if (!await confirm({ title: t("calendarExportUi.confirmDelete"), danger: true })) return;
     try {
       setActionLoading(id);
       await api.calendarExportTargets.delete(id);
-      toast.success("已删除");
+      toast.success(t("calendarExportUi.toast.deleted"));
       await loadTargets();
     } catch (e: any) {
-      toast.error(e?.message || "删除失败");
+      toast.error(e?.message || t("calendarExportUi.error.deleteFailed"));
     } finally {
       setActionLoading(null);
     }
-  }, [loadTargets]);
+  }, [loadTargets, t]);
 
   // 测试连接
   const handleTest = useCallback(async (id: string) => {
@@ -238,17 +240,17 @@ export function CalendarExportTargetSettings() {
       setActionLoading(id);
       const res = await api.calendarExportTargets.test(id);
       if (res.ok) {
-        toast.success("连接测试成功");
+        toast.success(t("calendarExportUi.toast.testOk"));
       } else {
-        toast.error(res.error || "连接测试失败");
+        toast.error(res.error || t("calendarExportUi.toast.testFail"));
       }
     } catch (e: any) {
-      toast.error(e?.message || "连接测试失败");
+      toast.error(e?.message || t("calendarExportUi.toast.testFail"));
     } finally {
       setActionLoading(null);
       await loadTargets();
     }
-  }, [loadTargets]);
+  }, [loadTargets, t]);
 
   // 立即导出
   const handleExportNow = useCallback(async (id: string) => {
@@ -256,23 +258,23 @@ export function CalendarExportTargetSettings() {
       setActionLoading(id);
       const res = await api.calendarExportTargets.exportNow(id);
       if (res.success) {
-        toast.success("导出成功");
+        toast.success(t("calendarExportUi.statusSuccess"));
       } else {
-        toast.error(res.error || "导出失败");
+        toast.error(res.error || t("calendarExportUi.statusFailed"));
       }
     } catch (e: any) {
-      toast.error(e?.message || "导出失败");
+      toast.error(e?.message || t("calendarExportUi.statusFailed"));
     } finally {
       setActionLoading(null);
       await loadTargets();
     }
-  }, [loadTargets]);
+  }, [loadTargets, t]);
 
   // 复制 URL
   const handleCopyUrl = useCallback(async (url: string) => {
     try {
       await navigator.clipboard.writeText(url);
-      toast.success("已复制");
+      toast.success(t("calendarExportUi.toast.copied"));
     } catch {
       const ta = document.createElement("textarea");
       ta.value = url;
@@ -280,9 +282,9 @@ export function CalendarExportTargetSettings() {
       ta.select();
       document.execCommand("copy");
       document.body.removeChild(ta);
-      toast.success("已复制");
+      toast.success(t("calendarExportUi.toast.copied"));
     }
-  }, []);
+  }, [t]);
 
   // ====== 渲染 ======
 
@@ -300,7 +302,7 @@ export function CalendarExportTargetSettings() {
         )}
       >
         <Cloud size={13} />
-        镜像导出
+        {t("calendarExportUi.title")}
       </button>
 
       {/* 弹窗 */}
@@ -322,7 +324,7 @@ export function CalendarExportTargetSettings() {
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Cloud size={14} className="text-accent-primary" />
-                <h4 className="text-sm font-medium text-tx-primary">镜像导出</h4>
+                <h4 className="text-sm font-medium text-tx-primary">{t("calendarExportUi.title")}</h4>
               </div>
               <div className="flex items-center gap-1">
                 <button
@@ -331,7 +333,7 @@ export function CalendarExportTargetSettings() {
                   className="flex items-center gap-1 px-2 py-1 text-xs text-tx-tertiary hover:text-accent-primary rounded-md hover:bg-accent-primary/5 transition-colors"
                 >
                   <Plus size={13} />
-                  添加
+                  {t("calendarExportUi.add")}
                 </button>
                 <button
                   type="button"
@@ -346,14 +348,14 @@ export function CalendarExportTargetSettings() {
 
             {/* 说明 */}
             <p className="text-[11px] text-tx-tertiary leading-relaxed">
-              将当前任务日历 .ics 文件上传到 S3 兼容对象存储，方便手机系统日历订阅稳定的外部 URL。
+              {t("calendarExportUi.description")}
             </p>
 
             {/* 加载中 */}
             {loading && (
               <div className="flex items-center gap-2 text-tx-tertiary text-xs py-4">
                 <Loader2 size={13} className="animate-spin" />
-                加载中...
+                {t("calendarExportUi.loading")}
               </div>
             )}
 
@@ -361,8 +363,8 @@ export function CalendarExportTargetSettings() {
             {!loading && targets.length === 0 && (
               <div className="rounded-lg border border-dashed border-app-border p-4 text-center">
                 <Cloud size={20} className="mx-auto text-tx-tertiary mb-2 opacity-50" />
-                <p className="text-xs text-tx-tertiary">暂无导出目标</p>
-                <p className="text-[11px] text-tx-tertiary mt-1">点击"添加"开始配置 S3 导出</p>
+                <p className="text-xs text-tx-tertiary">{t("calendarExportUi.emptyTitle")}</p>
+                <p className="text-[11px] text-tx-tertiary mt-1">{t("calendarExportUi.emptyHint")}</p>
               </div>
             )}
 
@@ -382,7 +384,7 @@ export function CalendarExportTargetSettings() {
 
             {/* 提示 */}
             <p className="text-[11px] text-tx-tertiary leading-relaxed">
-              配置 S3 兼容存储后，可将日历 ICS 文件自动镜像到外部 URL，供手机系统日历订阅。
+              {t("calendarExportUi.footerHint")}
             </p>
           </div>
         </div>
@@ -422,6 +424,7 @@ function TargetCard({
   onExportNow: () => void;
   onCopyUrl: (url: string) => void;
 }) {
+  const { t } = useTranslation();
   const [showError, setShowError] = useState(false);
 
   return (
@@ -431,7 +434,7 @@ function TargetCard({
         <div className="flex items-center gap-2 min-w-0">
           <span className={cn("w-2 h-2 rounded-full shrink-0", target.enabled ? "bg-green-500" : "bg-gray-400")} />
           <span className="text-xs font-medium text-tx-primary truncate">
-            {target.name || "未命名"}
+            {target.name || t("calendarExportUi.unnamed")}
           </span>
           <span className="text-[10px] text-tx-tertiary px-1.5 py-0.5 rounded bg-app-hover">S3</span>
         </div>
@@ -441,7 +444,7 @@ function TargetCard({
             onClick={onEdit}
             disabled={loading}
             className="p-1 text-tx-tertiary hover:text-tx-secondary rounded transition-colors disabled:opacity-50"
-            title="编辑"
+            title={t("calendarExportUi.edit")}
           >
             <Pencil size={12} />
           </button>
@@ -450,7 +453,7 @@ function TargetCard({
             onClick={onDelete}
             disabled={loading}
             className="p-1 text-tx-tertiary hover:text-red-500 rounded transition-colors disabled:opacity-50"
-            title="删除"
+            title={t("calendarExportUi.delete")}
           >
             <Trash2 size={12} />
           </button>
@@ -485,7 +488,7 @@ function TargetCard({
           )}
           <div className="min-w-0">
             <span className={target.lastStatus === "success" ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"}>
-              {target.lastStatus === "success" ? "导出成功" : "导出失败"}
+              {target.lastStatus === "success" ? t("calendarExportUi.statusSuccess") : t("calendarExportUi.statusFailed")}
             </span>
             {target.lastExportAt && (
               <span className="text-tx-tertiary ml-2">
@@ -498,7 +501,7 @@ function TargetCard({
                 onClick={() => setShowError(!showError)}
                 className="text-red-500 ml-1 underline decoration-dotted"
               >
-                {showError ? "隐藏" : "详情"}
+                {showError ? t("calendarExportUi.hideDetails") : t("calendarExportUi.showDetails")}
               </button>
             )}
             {showError && target.lastError && (
@@ -524,7 +527,7 @@ function TargetCard({
             type="button"
             onClick={() => onCopyUrl(target.publicUrl!)}
             className="p-0.5 text-tx-tertiary hover:text-tx-secondary rounded transition-colors shrink-0"
-            title="复制链接"
+            title={t("calendarExportUi.copyLink")}
           >
             <Copy size={11} />
           </button>
@@ -540,7 +543,7 @@ function TargetCard({
           className="flex items-center gap-1 px-2.5 py-1 text-[11px] text-tx-tertiary hover:text-tx-secondary bg-app-hover rounded-md hover:bg-app-hover/80 transition-colors disabled:opacity-50"
         >
           {loading ? <Loader2 size={11} className="animate-spin" /> : <TestTube2 size={11} />}
-          测试连接
+          {t("calendarExportUi.testConnection")}
         </button>
         <button
           type="button"
@@ -549,7 +552,7 @@ function TargetCard({
           className="flex items-center gap-1 px-2.5 py-1 text-[11px] text-tx-tertiary hover:text-accent-primary bg-app-hover rounded-md hover:bg-accent-primary/5 transition-colors disabled:opacity-50"
         >
           {loading ? <Loader2 size={11} className="animate-spin" /> : <Upload size={11} />}
-          立即导出
+          {t("calendarExportUi.exportNow")}
         </button>
       </div>
     </div>
@@ -573,6 +576,8 @@ function TargetForm({
   onSubmit: () => void;
   onClose: () => void;
 }) {
+  const { t } = useTranslation();
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -602,7 +607,7 @@ function TargetForm({
         {/* 标题栏 */}
         <div className="flex items-center justify-between">
           <h4 className="text-sm font-medium text-tx-primary">
-            {isEdit ? "编辑导出目标" : "添加导出目标"}
+            {isEdit ? t("calendarExportUi.formTitleEdit") : t("calendarExportUi.formTitleAdd")}
           </h4>
           <button
             type="button"
@@ -616,12 +621,12 @@ function TargetForm({
 
         {/* 名称 */}
         <div>
-          <label className="block text-xs text-tx-tertiary mb-1">名称</label>
+          <label className="block text-xs text-tx-tertiary mb-1">{t("calendarExportUi.nameLabel")}</label>
           <input
             type="text"
             value={form.name}
             onChange={(e) => update("name", e.target.value)}
-            placeholder="我的 S3 存储"
+            placeholder={t("calendarExportUi.namePlaceholder")}
             className="w-full px-2.5 py-1.5 text-xs bg-app-bg rounded-lg border border-app-border text-tx-primary focus:ring-2 focus:ring-accent-primary/30 outline-none"
           />
         </div>
@@ -677,13 +682,13 @@ function TargetForm({
         {/* Secret Access Key */}
         <div>
           <label className="block text-xs text-tx-tertiary mb-1">
-            Secret Access Key *{isEdit && <span className="text-tx-tertiary ml-1">(留空保留原密钥)</span>}
+            Secret Access Key *{isEdit && <span className="text-tx-tertiary ml-1">{t("calendarExportUi.secretKeyKeepHint")}</span>}
           </label>
           <input
             type="password"
             value={form.secretAccessKey}
             onChange={(e) => update("secretAccessKey", e.target.value)}
-            placeholder={isEdit ? "留空表示不修改" : "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"}
+            placeholder={isEdit ? t("calendarExportUi.secretKeyEditPlaceholder") : "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"}
             className="w-full px-2.5 py-1.5 text-xs bg-app-bg rounded-lg border border-app-border text-tx-primary focus:ring-2 focus:ring-accent-primary/30 outline-none"
           />
         </div>
@@ -720,7 +725,7 @@ function TargetForm({
             onChange={(e) => update("usePathStyle", e.target.checked)}
             className="rounded border-app-border text-accent-primary focus:ring-accent-primary/30"
           />
-          <span className="text-xs text-tx-secondary">使用 Path Style（推荐，R2 / MinIO / 自建 S3 适用）</span>
+          <span className="text-xs text-tx-secondary">{t("calendarExportUi.usePathStyle")}</span>
         </label>
 
         {/* Enabled */}
@@ -731,13 +736,13 @@ function TargetForm({
             onChange={(e) => update("enabled", e.target.checked)}
             className="rounded border-app-border text-accent-primary focus:ring-accent-primary/30"
           />
-          <span className="text-xs text-tx-secondary">启用</span>
+          <span className="text-xs text-tx-secondary">{t("calendarExportUi.enable")}</span>
         </label>
 
         {/* 安全提示 */}
         <div className="flex items-start gap-1.5 p-2 rounded-lg bg-app-hover text-[11px] text-tx-tertiary">
           <Info size={12} className="shrink-0 mt-0.5" />
-          <span>S3 密钥会加密保存在服务器数据库中。编辑时留空表示保留原密钥。</span>
+          <span>{t("calendarExportUi.securityHint")}</span>
         </div>
 
         {/* 操作按钮 */}
@@ -749,7 +754,7 @@ function TargetForm({
             className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-white bg-accent-primary rounded-lg hover:opacity-90 disabled:opacity-50 transition-colors"
           >
             {saving ? <Loader2 size={13} className="animate-spin" /> : null}
-            {isEdit ? "保存" : "创建"}
+            {isEdit ? t("calendarExportUi.save") : t("calendarExportUi.create")}
           </button>
           <button
             type="button"
@@ -757,7 +762,7 @@ function TargetForm({
             disabled={saving}
             className="px-3 py-1.5 text-xs text-tx-tertiary hover:text-tx-secondary bg-app-hover rounded-lg transition-colors disabled:opacity-50"
           >
-            取消
+            {t("calendarExportUi.cancel")}
           </button>
         </div>
       </div>

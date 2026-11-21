@@ -117,7 +117,7 @@ export function useAttachmentImageRenderSource(
       setState((current) => current.requestKey === requestKey ? {
         ...current,
         loading: false,
-        error: new Error("未获取到图片授权，请重新打开笔记"),
+        error: new Error("The image could not be authorized. Reopen the note to try again."),
         preparingAndroidBlob: false,
       } : current);
     } else if (needsSignedAccess) {
@@ -130,13 +130,13 @@ export function useAttachmentImageRenderSource(
           await refreshSignedAccess(noteId!);
         }
         if (cancelled) return;
-        if (!getAttachmentRenderSource(rawSrc).signedUrlPresent) throw new Error("未获取到图片访问地址");
+        if (!getAttachmentRenderSource(rawSrc).signedUrlPresent) throw new Error("No image access URL was returned");
       };
       void prepare().catch((error: unknown) => {
         if (cancelled) return;
         setState((current) => current.requestKey === requestKey ? {
           ...current, loading: false, preparingAndroidBlob: false,
-          error: error instanceof Error ? error : new Error("图片授权失败"),
+          error: error instanceof Error ? error : new Error("Image authorization failed"),
         } : current);
       });
     } else if (needsAndroidBlob) {
@@ -163,7 +163,7 @@ export function useAttachmentImageRenderSource(
         })
         .catch((error: unknown) => {
           if (cancelled || (error instanceof DOMException && error.name === "AbortError")) return;
-          const normalized = error instanceof Error ? error : new Error("图片加载失败");
+          const normalized = error instanceof Error ? error : new Error("Failed to load the image");
           console.error("[attachment-image-render] Android blob fetch failed:", {
             attachmentId: source.attachmentId,
             originalSrc: rawSrc,
@@ -248,16 +248,16 @@ export function useAttachmentImageRenderSource(
               ? {
                   ...current,
                   loading: false,
-                  error: new Error("图片访问已刷新，但资源仍无法加载"),
+                  error: new Error("Image access was refreshed, but the resource still cannot be loaded"),
                   imageLoaded: false,
                 }
               : current);
             return;
           }
-          throw new Error("未获取到新的图片访问地址");
+          throw new Error("No new image access URL was returned");
         })
         .catch((error: unknown) => {
-          const normalized = error instanceof Error ? error : new Error("图片访问续签失败");
+          const normalized = error instanceof Error ? error : new Error("Failed to renew image access");
           setState((current) => current.requestKey === requestKey
             ? { ...current, loading: false, error: normalized, imageLoaded: false }
             : current);
@@ -272,7 +272,7 @@ export function useAttachmentImageRenderSource(
       return {
         ...current,
         loading: false,
-        error: new Error("图片加载失败"),
+        error: new Error("Failed to load the image"),
         imageLoaded: false,
       };
     });

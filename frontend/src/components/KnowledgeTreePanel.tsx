@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useTranslation } from "react-i18next";
 import { reportPanelCount } from "@/lib/sidebarPanelCounts";
 import {
   Check,
@@ -132,6 +133,15 @@ export const FOCUS_KNOWLEDGE_TREE_EVENT = "baseforge:focus-knowledge-tree";
 export const KNOWLEDGE_TREE_CHANGED_EVENT = "baseforge:knowledge-tree-changed";
 const DESKTOP_COMPACT_TOOLBAR_WIDTH = 280;
 
+/** 排序选项的展示文案由 lib 里的常量提供中文 label，渲染处改用 key 取翻译。 */
+const TREE_SORT_LABEL_KEYS: Record<string, string> = {
+  manual: "treeUi.sortManual",
+  "title-asc": "treeUi.sortTitleAsc",
+  "title-desc": "treeUi.sortTitleDesc",
+  "updated-desc": "treeUi.sortUpdatedDesc",
+  "created-desc": "treeUi.sortCreatedDesc",
+};
+
 function buildChildren(nodes: KnowledgeTreeNode[]) {
   const result = new Map<string | null, KnowledgeTreeNode[]>();
   for (const node of nodes) {
@@ -205,6 +215,7 @@ function MovePanel({
   onMoved: () => void;
   onClose: () => void;
 }) {
+  const { t } = useTranslation();
   const blocked = useMemo(() => {
     const result = descendantsOf(node.id, children);
     result.add(node.id);
@@ -227,11 +238,11 @@ function MovePanel({
     try {
       await knowledgeTreeApi.move(node.id, { parentId });
       emitTreeChanged("node-moved");
-      toast.success("已移动");
+      toast.success(t("treeUi.moved"));
       onMoved();
       onClose();
     } catch (error: any) {
-      toast.error(error?.message || "移动失败");
+      toast.error(error?.message || t("treeUi.moveFailed"));
     }
   };
 
@@ -239,8 +250,8 @@ function MovePanel({
     <div className="absolute inset-0 z-[220] flex flex-col bg-app-sidebar">
       <header className="flex h-11 items-center gap-2 border-b border-app-border px-3">
         <Folder size={16} className="text-amber-500" />
-        <div className="min-w-0 flex-1 truncate text-sm font-semibold text-tx-primary">移动“{node.title}”</div>
-        <button type="button" onClick={onClose} className="rounded-md p-1.5 text-tx-tertiary hover:bg-app-hover" aria-label="关闭移动面板"><X size={16} /></button>
+        <div className="min-w-0 flex-1 truncate text-sm font-semibold text-tx-primary">{t("treeUi.movePanelTitle", { title: node.title })}</div>
+        <button type="button" onClick={onClose} className="rounded-md p-1.5 text-tx-tertiary hover:bg-app-hover" aria-label={t("treeUi.closeMovePanel")}><X size={16} /></button>
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto p-2">
         {allowRoot && (
@@ -250,7 +261,7 @@ function MovePanel({
             onClick={() => void move(null)}
             className="mb-1 flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-tx-secondary hover:bg-app-hover hover:text-tx-primary disabled:cursor-not-allowed disabled:opacity-40"
           >
-            <TreePine size={14} className="text-accent-primary" /><span className="truncate">根目录</span>
+            <TreePine size={14} className="text-accent-primary" /><span className="truncate">{t("treeUi.rootFolder")}</span>
           </button>
         )}
         {candidates.map((candidate) => (
@@ -258,7 +269,7 @@ function MovePanel({
             {nodeIcon(candidate)}<span className="truncate">{candidate.title}</span>
           </button>
         ))}
-        {candidates.length === 0 && node.parentId === null && <p className="py-10 text-center text-xs text-tx-tertiary">没有可用目标节点</p>}
+        {candidates.length === 0 && node.parentId === null && <p className="py-10 text-center text-xs text-tx-tertiary">{t("treeUi.noMoveTargets")}</p>}
       </div>
     </div>
   );
@@ -306,6 +317,7 @@ export function KnowledgeTreePanel({
   layoutMode = "standard",
 }: KnowledgeTreePanelProps) {
   const { state } = useApp();
+  const { t } = useTranslation();
   const actions = useAppActions();
   const threeColumnFolderNavigation = usesThreeColumnFolderNavigation({
     mode: layoutMode,
@@ -394,7 +406,7 @@ export function KnowledgeTreePanel({
       const shared = sharedResult.status === "fulfilled" ? sharedResult.value.nodes : [];
       setSharedLoadError(
         sharedResult.status === "rejected"
-          ? sharedResult.reason?.message || "加载共享内容失败"
+          ? sharedResult.reason?.message || t("treeUi.sharedLoadFailed")
           : null,
       );
       const merged = Array.from(
@@ -416,11 +428,11 @@ export function KnowledgeTreePanel({
         sharedResult.status === "fulfilled",
       );
     } catch (requestError: any) {
-      setError(requestError?.message || "加载内容树失败");
+      setError(requestError?.message || t("treeUi.treeLoadFailed"));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     if (surfaceActive) void reload(true);
@@ -523,7 +535,7 @@ export function KnowledgeTreePanel({
     && (children.get(node.id)?.length || 0) > 0
   )).map((node) => node.id);
   const hasExpandedFolders = !query.trim() && expandableFolderIds.some((id) => expanded.has(id));
-  const toggleAllLabel = hasExpandedFolders ? "全部收起" : "全部展开";
+  const toggleAllLabel = hasExpandedFolders ? t("treeUi.toggleCollapseAll") : t("treeUi.toggleExpandAll");
 
   const clearSelection = useCallback(() => {
     selectionAnchorRef.current = null;
@@ -655,7 +667,7 @@ export function KnowledgeTreePanel({
     try {
       activateNote(await api.getNote(node.resourceId), node.parentId);
     } catch (requestError: any) {
-      toast.error(requestError?.message || "打开文档失败");
+      toast.error(requestError?.message || t("treeUi.openDocumentFailed"));
     }
   };
 
@@ -689,10 +701,10 @@ export function KnowledgeTreePanel({
     const selectedCount = selectedNodeIds.size;
     const includesFolder = topLevelSelectedNodes.some((node) => node.nodeType === "folder");
     const accepted = await confirm({
-      title: `确定将选中的 ${selectedNodeIds.size} 项移到回收站吗？`,
-      description: includesFolder ? "所选文件夹中的子内容也会一起移入回收站。" : "可以稍后从回收站恢复。",
+      title: t("treeUi.batchTrashTitle", { count: selectedNodeIds.size }),
+      description: includesFolder ? t("treeUi.batchTrashDescWithFolder") : t("treeUi.batchTrashDesc"),
       danger: true,
-      confirmText: "删除",
+      confirmText: t("common.delete"),
     });
     if (!accepted) return;
     try {
@@ -707,9 +719,9 @@ export function KnowledgeTreePanel({
       emitTreeChanged("nodes-batch-deleted");
       actions.refreshNotebooks();
       actions.refreshNotes();
-      toast.success(`已将 ${selectedCount} 项移入回收站`);
+      toast.success(t("treeUi.batchTrashDone", { count: selectedCount }));
     } catch (requestError: any) {
-      toast.error(requestError?.message || "批量删除失败");
+      toast.error(requestError?.message || t("treeUi.batchTrashFailed"));
     }
   };
 
@@ -863,11 +875,11 @@ export function KnowledgeTreePanel({
         actions.refreshNotes();
         actions.refreshNotebooks();
       } catch (requestError: any) {
-        toast.error(requestError?.message || "导入失败，请重试");
+        toast.error(requestError?.message || t("treeUi.importFailed"));
       }
     };
     void runImport();
-  }, [actions, activateNote, importRequest, nodes, state.activeNote?.notebookId, state.notebooks, state.selectedNotebookId, unlockedFolderIds]);
+  }, [actions, activateNote, importRequest, nodes, state.activeNote?.notebookId, state.notebooks, state.selectedNotebookId, t, unlockedFolderIds]);
 
   useEffect(() => {
     if (!templateCreateRequest
@@ -877,17 +889,17 @@ export function KnowledgeTreePanel({
       : null;
     handledTemplateCreateRequestRef.current = templateCreateRequest.requestId;
     if (templateCreateRequest.parentId && !parent) {
-      templateCreateRequest.onFailed(new Error("目标目录不存在或已被删除"));
+      templateCreateRequest.onFailed(new Error(t("treeUi.templateParentMissing")));
       return;
     }
     if (parent && !parent.access.capabilities.canCreate) {
-      templateCreateRequest.onFailed(new Error("没有在此处新建内容的权限"));
+      templateCreateRequest.onFailed(new Error(t("treeUi.templateNoPermission")));
       return;
     }
     if (parent && !isFolderUnlocked(parent, unlockedFolderIds)) {
       setPendingFolderAction(null);
       setPasswordDialog({ node: parent, mode: "unlock" });
-      templateCreateRequest.onFailed(new Error("请先解锁目录后重试"));
+      templateCreateRequest.onFailed(new Error(t("treeUi.templateFolderLocked")));
       return;
     }
 
@@ -911,13 +923,13 @@ export function KnowledgeTreePanel({
         try {
           activateNote(await api.getNote(result.noteId), templateCreateRequest.parentId);
         } catch (openError: any) {
-          toast.error(openError?.message || "文档已创建，但自动打开失败");
+          toast.error(openError?.message || t("treeUi.createdButOpenFailed"));
         }
-        toast.success("已从模板创建笔记");
+        toast.success(t("treeUi.templateNoteCreated"));
         templateCreateRequest.onCompleted();
       } catch (requestError: any) {
         templateCreateRequest.onFailed(
-          requestError instanceof Error ? requestError : new Error("从模板创建失败，请重试"),
+          requestError instanceof Error ? requestError : new Error(t("treeUi.templateCreateFailed")),
         );
       }
     };
@@ -928,6 +940,7 @@ export function KnowledgeTreePanel({
     nodes,
     reload,
     setNodeExpanded,
+    t,
     templateCreateRequest,
     unlockedFolderIds,
   ]);
@@ -936,7 +949,7 @@ export function KnowledgeTreePanel({
     if (!draft || draft.saving) return;
     const title = normalizeInlineCreateTitle(draft.title);
     if (!title) {
-      setDraft((current) => current ? { ...current, error: "名称不能为空" } : null);
+      setDraft((current) => current ? { ...current, error: t("treeUi.nameRequired") } : null);
       requestAnimationFrame(() => draftInputRef.current?.focus());
       return;
     }
@@ -955,7 +968,7 @@ export function KnowledgeTreePanel({
       setDraft((current) => current ? {
         ...current,
         saving: false,
-        error: requestError?.message || "创建失败，请重试",
+        error: requestError?.message || t("treeUi.createFailed"),
       } : null);
       requestAnimationFrame(() => draftInputRef.current?.focus());
       return;
@@ -970,7 +983,7 @@ export function KnowledgeTreePanel({
     actions.refreshNotes();
 
     if (snapshot.kind === "folder") {
-      toast.success("已创建文件夹");
+      toast.success(t("treeUi.folderCreated"));
       return;
     }
     // 建完自动打开：表格走深链；导图归一后是笔记文档，走通用笔记打开。
@@ -982,22 +995,22 @@ export function KnowledgeTreePanel({
     try {
       activateNote(await api.getNote(created.resourceId), snapshot.parentId);
     } catch (requestError: any) {
-      toast.error(requestError?.message || "文档已创建，但自动打开失败");
+      toast.error(requestError?.message || t("treeUi.createdButOpenFailed"));
     }
   };
 
   const rename = async (node: KnowledgeTreeNode) => {
     closeMenu();
-    const title = await prompt({ title: "重命名", defaultValue: node.title, confirmText: "保存" });
+    const title = await prompt({ title: t("treeUi.renameTitle"), defaultValue: node.title, confirmText: t("common.save") });
     if (title == null || !title.trim() || title.trim() === node.title) return;
     try {
       await knowledgeTreeApi.update(node.id, { title: title.trim() });
       emitTreeChanged("node-renamed");
       await reload();
       actions.refreshNotebooks();
-      toast.success("已重命名");
+      toast.success(t("treeUi.renamed"));
     } catch (requestError: any) {
-      toast.error(requestError?.message || "重命名失败");
+      toast.error(requestError?.message || t("treeUi.renameFailed"));
     }
   };
 
@@ -1007,18 +1020,18 @@ export function KnowledgeTreePanel({
     let mode: "subtree" | "promote" = "subtree";
     if (hasChildren) {
       const choice = await choose({
-        title: "删除节点",
-        description: `“${node.title}”包含子节点。删除会先进入回收站。`,
+        title: t("treeUi.deleteNodeTitle"),
+        description: t("treeUi.deleteNodeDesc", { title: node.title }),
         danger: true,
         choices: [
-          { value: "subtree", label: "删除父节点及整个子树", variant: "destructive" },
-          { value: "promote", label: "仅删除父节点并提升子节点", variant: "outline" },
+          { value: "subtree", label: t("treeUi.deleteSubtree"), variant: "destructive" },
+          { value: "promote", label: t("treeUi.deletePromote"), variant: "outline" },
         ],
       });
       if (choice !== "subtree" && choice !== "promote") return;
       mode = choice;
     } else {
-      const ok = await confirm({ title: "移入回收站？", description: node.title, danger: true, confirmText: "删除" });
+      const ok = await confirm({ title: t("treeUi.trashConfirmTitle"), description: node.title, danger: true, confirmText: t("common.delete") });
       if (!ok) return;
     }
     try {
@@ -1035,9 +1048,9 @@ export function KnowledgeTreePanel({
       await reload();
       actions.refreshNotebooks();
       actions.refreshNotes();
-      toast.success("已移入回收站");
+      toast.success(t("treeUi.trashed"));
     } catch (requestError: any) {
-      toast.error(requestError?.message || "删除失败");
+      toast.error(requestError?.message || t("treeUi.deleteFailed"));
     }
   };
 
@@ -1086,7 +1099,7 @@ export function KnowledgeTreePanel({
 
   const dropToRoot = async (sourceId: string) => {
     if (!canDropIntoRoot(sourceId)) {
-      toast.error("无法移动到根层");
+      toast.error(t("treeUi.cannotMoveToRoot"));
       return;
     }
     try {
@@ -1095,9 +1108,9 @@ export function KnowledgeTreePanel({
       emitTreeChanged("node-moved");
       actions.refreshNotebooks();
       actions.refreshNotes();
-      toast.success("已移动到根层");
+      toast.success(t("treeUi.movedToRoot"));
     } catch (requestError) {
-      toast.error((requestError as Error)?.message || "移动失败");
+      toast.error((requestError as Error)?.message || t("treeUi.moveFailed"));
     }
   };
 
@@ -1118,11 +1131,11 @@ export function KnowledgeTreePanel({
     const source = nodes.find((node) => node.id === sourceId);
     if (!source) return;
     if ((source.parentId ?? null) !== (target.parentId ?? null)) {
-      toast.error("手动排序仅支持同级节点；调整层级请使用“移动到”");
+      toast.error(t("treeUi.reorderSameLevelOnly"));
       return;
     }
     if (!canReorderWithTarget(sourceId, target)) {
-      toast.error("文件夹和文档请在各自分组内排序");
+      toast.error(t("treeUi.reorderGrouped"));
       return;
     }
     const plan = planKnowledgeTreeSiblingReorder(nodes, sourceId, target.id, placement);
@@ -1133,16 +1146,16 @@ export function KnowledgeTreePanel({
       emitTreeChanged("node-reordered");
       actions.refreshNotebooks();
       actions.refreshNotes();
-      toast.success("已调整顺序");
+      toast.success(t("treeUi.reorderDone"));
     } catch (requestError: any) {
       void reload();
-      toast.error(requestError?.message || "排序失败");
+      toast.error(requestError?.message || t("treeUi.reorderFailed"));
     }
   };
 
   const dropIntoNode = async (sourceId: string, target: KnowledgeTreeNode) => {
     if (!canMoveIntoTarget(sourceId, target)) {
-      toast.error("无法移动到该节点");
+      toast.error(t("treeUi.cannotMoveToNode"));
       return;
     }
     try {
@@ -1152,9 +1165,9 @@ export function KnowledgeTreePanel({
       emitTreeChanged("node-moved");
       actions.refreshNotebooks();
       actions.refreshNotes();
-      toast.success("已移动");
+      toast.success(t("treeUi.moved"));
     } catch (requestError: any) {
-      toast.error(requestError?.message || "移动失败");
+      toast.error(requestError?.message || t("treeUi.moveFailed"));
     }
   };
 
@@ -1226,7 +1239,7 @@ export function KnowledgeTreePanel({
               "min-w-0 flex-1 rounded border bg-app-bg px-1.5 py-1 text-xs text-tx-primary outline-none",
               draft.error ? "border-red-500" : "border-accent-primary/60 focus:border-accent-primary",
             )}
-            aria-label="新内容名称"
+            aria-label={t("treeUi.newContentName")}
           />
           <button
             type="button"
@@ -1234,8 +1247,8 @@ export function KnowledgeTreePanel({
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => void commitDraft()}
             className="ml-1 flex h-6 w-6 shrink-0 items-center justify-center rounded text-accent-primary hover:bg-accent-primary/10 disabled:opacity-50"
-            title="确认创建"
-            aria-label="确认创建"
+            title={t("treeUi.confirmCreate")}
+            aria-label={t("treeUi.confirmCreate")}
           >
             {draft.saving ? <Loader2 size={13} className="animate-spin" /> : <Check size={13} />}
           </button>
@@ -1245,8 +1258,8 @@ export function KnowledgeTreePanel({
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => setDraft(null)}
             className="flex h-6 w-6 shrink-0 items-center justify-center rounded text-tx-tertiary hover:bg-app-hover hover:text-tx-primary disabled:opacity-50"
-            title="取消创建"
-            aria-label="取消创建"
+            title={t("treeUi.cancelCreate")}
+            aria-label={t("treeUi.cancelCreate")}
           >
             <X size={13} />
           </button>
@@ -1360,7 +1373,7 @@ export function KnowledgeTreePanel({
               "flex shrink-0 items-center justify-center text-tx-tertiary",
               variant === "mobile" ? "h-6 w-4" : "h-7 w-5",
             )}
-            aria-label={isExpanded ? "折叠" : "展开"}
+            aria-label={isExpanded ? t("treeUi.collapse") : t("treeUi.expand")}
           >
             {hasChildren ? (isExpanded ? <ChevronDown size={13} /> : <ChevronRight size={13} />) : null}
           </button>
@@ -1386,19 +1399,19 @@ export function KnowledgeTreePanel({
             {node.resourceType === "note" && remoteLinkedNoteIds.has(node.resourceId) && (
               <span
                 className="flex shrink-0 items-center text-sky-500"
-                title="来自远程文件，保存会写回远程"
-                aria-label="来自远程文件"
+                title={t("treeUi.remoteFileTitle")}
+                aria-label={t("treeUi.remoteFileAria")}
               >
                 <Cloud size={11} aria-hidden="true" />
               </span>
             )}
             {node.nodeType === "folder" && node.isPasswordProtected === 1 && (
-              <LockKeyhole size={11} className="shrink-0 text-tx-tertiary" aria-label="密码保护" />
+              <LockKeyhole size={11} className="shrink-0 text-tx-tertiary" aria-label={t("treeUi.passwordProtected")} />
             )}
             {firstLevelNoteCount !== null && (
               <span
                 className="min-w-4 shrink-0 rounded-full bg-app-hover px-1.5 text-center text-[10px] leading-4 tabular-nums text-tx-tertiary transition-opacity [@media(hover:hover)]:group-hover:opacity-0"
-                aria-label={`“${node.title}”下共 ${firstLevelNoteCount} 条笔记`}
+                aria-label={t("treeUi.folderNoteCount", { title: node.title, count: firstLevelNoteCount })}
                 data-knowledge-tree-first-level-note-count=""
               >
                 {firstLevelNoteCount}
@@ -1407,14 +1420,14 @@ export function KnowledgeTreePanel({
             {node.resourceType === "note" && node.isFavorite === 1 && (
               <span
                 className="flex shrink-0 items-center text-amber-400"
-                title="已收藏"
-                aria-label="已收藏"
+                title={t("treeUi.favorited")}
+                aria-label={t("treeUi.favorited")}
               >
                 <Star size={11} className="fill-current" aria-hidden="true" />
               </span>
             )}
-            {isSharedRoot(node) && <span className="rounded bg-accent-primary/10 px-1 text-[9px] text-accent-primary">共享</span>}
-            {node.access.source === "inherited" && <span className="rounded bg-app-active px-1 text-[9px] text-tx-tertiary">继承</span>}
+            {isSharedRoot(node) && <span className="rounded bg-accent-primary/10 px-1 text-[9px] text-accent-primary">{t("treeUi.shared")}</span>}
+            {node.access.source === "inherited" && <span className="rounded bg-app-active px-1 text-[9px] text-tx-tertiary">{t("treeUi.inherited")}</span>}
           </button>
           {node.access.capabilities.canCreate && isFolderUnlocked(node, unlockedFolderIds) && (
             <button
@@ -1424,8 +1437,8 @@ export function KnowledgeTreePanel({
                 startInlineCreate(node, "note");
               }}
               className={cn("h-6 w-6 items-center justify-center rounded text-tx-tertiary hover:bg-app-active", actionVisibility)}
-              title="新建文档"
-              aria-label={`在“${node.title}”下新建文档`}
+              title={t("treeUi.newDocument")}
+              aria-label={t("treeUi.newDocumentIn", { title: node.title })}
             >
               <Plus size={13} />
             </button>
@@ -1438,7 +1451,7 @@ export function KnowledgeTreePanel({
               openMenuAt(rect.right, rect.bottom + 4, node.id, "knowledge-node");
             }}
             className={cn("h-6 w-6 items-center justify-center rounded text-tx-tertiary hover:bg-app-active", actionVisibility)}
-            title="更多"
+            title={t("treeUi.more")}
           ><MoreHorizontal size={14} /></button>
         </div>
         {isExpanded && (
@@ -1511,7 +1524,7 @@ export function KnowledgeTreePanel({
           "flex h-8 shrink-0 items-center justify-center rounded-md text-tx-tertiary hover:bg-app-bg hover:text-tx-primary",
           variant === "mobile" ? "w-8" : showAllNotesToolbar ? "w-7" : "w-6",
         )}
-        title="新建根文件夹"
+        title={t("treeUi.newRootFolder")}
       >
         <Plus size={variant === "mobile" ? 15 : 14} />
       </button>
@@ -1523,8 +1536,8 @@ export function KnowledgeTreePanel({
           "flex h-8 shrink-0 items-center justify-center rounded-md text-tx-tertiary hover:bg-app-bg hover:text-tx-primary",
           variant === "mobile" ? "w-8" : showAllNotesToolbar ? "w-7" : "w-6",
         )}
-        title="更多目录操作"
-        aria-label="更多目录操作"
+        title={t("treeUi.moreTreeActions")}
+        aria-label={t("treeUi.moreTreeActions")}
         aria-haspopup="menu"
         aria-expanded={mobileActionsOpen}
       >
@@ -1576,15 +1589,15 @@ export function KnowledgeTreePanel({
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder={searchScope === "content"
-                ? "搜索笔记标题与正文…"
-                : variant === "mobile" ? "搜索…" : compactToolbar ? "筛选…" : "筛选目录与文档…"}
-              aria-label={searchScope === "content" ? "搜索笔记标题与正文" : "筛选当前目录中的文件夹与文档"}
-              title={searchScope === "content" ? "搜索笔记标题与正文" : "仅筛选当前内容树，不搜索笔记正文"}
+                ? t("treeUi.searchContentPlaceholder")
+                : variant === "mobile" ? t("treeUi.searchMobilePlaceholder") : compactToolbar ? t("treeUi.searchFilterPlaceholder") : t("treeUi.searchFilterTreePlaceholder")}
+              aria-label={searchScope === "content" ? t("treeUi.searchContentLabel") : t("treeUi.filterTreeLabel")}
+              title={searchScope === "content" ? t("treeUi.searchContentLabel") : t("treeUi.filterTreeTitle")}
               className="min-w-0 flex-1 bg-transparent text-xs text-tx-primary outline-none placeholder:text-tx-tertiary"
               data-knowledge-tree-search=""
               data-search-scope={searchScope}
             />
-            {query && <button type="button" onClick={() => setQuery("")} className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-tx-tertiary hover:bg-app-hover hover:text-tx-primary" aria-label="清空筛选"><X size={variant === "mobile" ? 15 : 12} /></button>}
+            {query && <button type="button" onClick={() => setQuery("")} className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-tx-tertiary hover:bg-app-hover hover:text-tx-primary" aria-label={t("treeUi.clearFilter")}><X size={variant === "mobile" ? 15 : 12} /></button>}
             {compactToolbar && (
               <KnowledgeSearchScopeMenuButton
                 scope={searchScope}
@@ -1614,7 +1627,7 @@ export function KnowledgeTreePanel({
               onClick={toggleAll}
               disabled={Boolean(query.trim()) || expandableFolderIds.length === 0}
               className="flex h-7 w-6 shrink-0 items-center justify-center rounded-md text-tx-tertiary hover:bg-app-hover hover:text-tx-primary disabled:cursor-default disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:text-tx-tertiary"
-              title={query.trim() ? "清除筛选后可批量展开或收起" : toggleAllLabel}
+              title={query.trim() ? t("treeUi.clearFilterToToggle") : toggleAllLabel}
               aria-label={toggleAllLabel}
             >
               {hasExpandedFolders ? <ChevronsUp size={14} /> : <ChevronsDown size={14} />}
@@ -1623,7 +1636,7 @@ export function KnowledgeTreePanel({
               type="button"
               onClick={() => startInlineCreate(null, "folder")}
               className="flex h-7 w-6 shrink-0 items-center justify-center rounded-md text-tx-tertiary hover:bg-app-hover hover:text-tx-primary"
-              title="新建根文件夹"
+              title={t("treeUi.newRootFolder")}
             >
               <Plus size={14} />
             </button>
@@ -1632,7 +1645,7 @@ export function KnowledgeTreePanel({
               onClick={() => void reload()}
               disabled={loading}
               className="flex h-7 w-6 shrink-0 items-center justify-center rounded-md text-tx-tertiary hover:bg-app-hover hover:text-tx-primary disabled:opacity-50"
-              title="刷新内容树"
+              title={t("treeUi.refreshTree")}
             >
               <RefreshCw size={13} className={loading ? "animate-spin" : undefined} />
             </button>
@@ -1644,13 +1657,13 @@ export function KnowledgeTreePanel({
         <KnowledgeTreeDropdownMenu
           open={mobileActionsOpen}
           anchor={mobileActionsButtonRef.current}
-          ariaLabel="目录操作"
+          ariaLabel={t("treeUi.treeActions")}
           items={[
             ...KNOWLEDGE_TREE_SORT_OPTIONS.map((option, index) => ({
               value: `sort:${option.value}`,
-              label: option.label,
+              label: t(TREE_SORT_LABEL_KEYS[option.value]),
               checked: currentSortMode === option.value,
-              sectionLabel: index === 0 ? "排序方式" : undefined,
+              sectionLabel: index === 0 ? t("treeUi.sortSection") : undefined,
             })),
             {
               value: "toggle",
@@ -1658,9 +1671,9 @@ export function KnowledgeTreePanel({
               disabled: Boolean(query.trim()) || expandableFolderIds.length === 0,
               separatorBefore: true,
             },
-            { value: "refresh", label: "刷新目录" },
-            { value: "browse-mindmaps", label: "浏览所有导图", checked: mindmapBrowseOpen, separatorBefore: true },
-            ...(variant === "mobile" ? [{ value: "multi-select", label: "多选", separatorBefore: true }] : []),
+            { value: "refresh", label: t("treeUi.refreshFolder") },
+            { value: "browse-mindmaps", label: t("treeUi.browseMindmaps"), checked: mindmapBrowseOpen, separatorBefore: true },
+            ...(variant === "mobile" ? [{ value: "multi-select", label: t("treeUi.multiSelect"), separatorBefore: true }] : []),
           ]}
           onSelect={runMobileTreeAction}
           onClose={() => setMobileActionsOpen(false)}
@@ -1710,8 +1723,8 @@ export function KnowledgeTreePanel({
             {mindmapNodes.length === 0 ? (
               <div className="flex flex-col items-center py-14 text-center">
                 <TreePine size={28} className="mb-2 text-tx-tertiary/40" />
-                <p className="text-xs text-tx-secondary">没有导图</p>
-                <p className="mt-1 max-w-[230px] text-[10px] leading-relaxed text-tx-tertiary">在树中新建思维导图后，这里会列出全部导图。</p>
+                <p className="text-xs text-tx-secondary">{t("treeUi.noMindmaps")}</p>
+                <p className="mt-1 max-w-[230px] text-[10px] leading-relaxed text-tx-tertiary">{t("treeUi.noMindmapsHint")}</p>
               </div>
             ) : (
               mindmapNodes.map((node) => (
@@ -1722,7 +1735,7 @@ export function KnowledgeTreePanel({
                   className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-app-hover"
                 >
                   <NodeIcon node={node} size={15} />
-                  <span className="min-w-0 flex-1 truncate text-xs text-tx-secondary">{node.title || "未命名导图"}</span>
+                  <span className="min-w-0 flex-1 truncate text-xs text-tx-secondary">{node.title || t("treeUi.untitledMindmap")}</span>
                 </button>
               ))
             )}
@@ -1734,9 +1747,9 @@ export function KnowledgeTreePanel({
             <span className="mx-auto flex h-9 w-9 items-center justify-center rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400">
               <CircleAlert size={18} aria-hidden="true" />
             </span>
-            <p className="mt-3 text-sm font-medium text-tx-primary">内容暂时未加载</p>
+            <p className="mt-3 text-sm font-medium text-tx-primary">{t("treeUi.loadErrorTitle")}</p>
             <p className="mx-auto mt-1 max-w-[250px] text-[11px] leading-relaxed text-tx-tertiary">
-              可能是网络波动或服务暂时不可用，本次加载失败不会修改你的笔记数据。
+              {t("treeUi.loadErrorDesc")}
             </p>
             <button
               type="button"
@@ -1744,29 +1757,29 @@ export function KnowledgeTreePanel({
               className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-accent-primary px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-accent-primary/90"
             >
               <RefreshCw size={12} aria-hidden="true" />
-              重新加载
+              {t("treeUi.reload")}
             </button>
             <details className="mx-auto mt-3 max-w-[250px] text-left text-[10px] text-tx-tertiary">
-              <summary className="cursor-pointer select-none text-center hover:text-tx-secondary">查看错误详情</summary>
+              <summary className="cursor-pointer select-none text-center hover:text-tx-secondary">{t("treeUi.viewErrorDetails")}</summary>
               <p className="mt-1.5 break-words rounded-md bg-app-bg px-2 py-1.5 leading-relaxed">{error}</p>
             </details>
           </div>
         ) : filteredNodes.length === 0 && !sharedLoadError && !draft ? (
           <div className="flex flex-col items-center py-14 text-center">
             <TreePine size={28} className="mb-2 text-tx-tertiary/40" />
-            <p className="text-xs text-tx-secondary">{query ? "没有匹配内容" : "暂无内容"}</p>
-            {!query && <p className="mt-1 max-w-[230px] text-[10px] leading-relaxed text-tx-tertiary">点击上方加号创建根文件夹，再在树中直接创建文档。</p>}
+            <p className="text-xs text-tx-secondary">{query ? t("treeUi.noMatches") : t("treeUi.empty")}</p>
+            {!query && <p className="mt-1 max-w-[230px] text-[10px] leading-relaxed text-tx-tertiary">{t("treeUi.emptyHint")}</p>}
           </div>
         ) : (
           <>
             {(ownedRoots.length > 0 || hasRootDraft) && (
               <div data-knowledge-tree-section="owned">
                 <div className="flex items-center justify-between px-2 pb-1 pt-1 text-[10px] font-semibold uppercase tracking-wider text-tx-tertiary">
-                  <span>当前空间</span>
+                  <span>{t("treeUi.currentSpace")}</span>
                   {variant !== "mobile" && (
                     <span
                       className="min-w-4 rounded-full bg-app-hover px-1.5 text-center leading-4"
-                      aria-label={`当前空间共 ${ownedNoteCount} 条笔记`}
+                      aria-label={t("treeUi.currentSpaceNoteCount", { count: ownedNoteCount })}
                       data-knowledge-tree-notebook-count=""
                     >
                       {ownedNoteCount}
@@ -1779,14 +1792,14 @@ export function KnowledgeTreePanel({
             )}
             {sharedRoots.length > 0 && (
               <div className={cn("mt-2 border-t border-app-border pt-2", ownedRoots.length === 0 && !hasRootDraft && "mt-0 border-t-0 pt-0")} data-knowledge-tree-section="shared">
-                <div className="px-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-tx-tertiary">共享给我</div>
+                <div className="px-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-tx-tertiary">{t("treeUi.sharedWithMe")}</div>
                 {sharedRoots.map((node) => renderNode(node, 0))}
               </div>
             )}
             {sharedLoadError && (
               <div className="mx-2 mt-2 flex items-center justify-between gap-2 rounded-md border border-amber-500/20 bg-amber-500/5 px-2.5 py-2 text-[10px] text-amber-600 dark:text-amber-400">
-                <span className="min-w-0 flex-1 truncate" title={sharedLoadError}>共享内容加载失败</span>
-                <button type="button" onClick={() => void reload()} className="shrink-0 underline underline-offset-2">重试</button>
+                <span className="min-w-0 flex-1 truncate" title={sharedLoadError}>{t("treeUi.sharedLoadFailed")}</span>
+                <button type="button" onClick={() => void reload()} className="shrink-0 underline underline-offset-2">{t("treeUi.retry")}</button>
               </div>
             )}
           </>
@@ -1886,7 +1899,7 @@ export function KnowledgeTreePanel({
         >
           <div className="w-full max-w-lg max-h-[82vh] overflow-y-auto rounded-xl border border-app-border bg-app-elevated p-5 shadow-2xl">
             <div className="mb-3 flex items-center justify-between gap-3">
-              <span className="text-sm font-medium text-tx-primary">从 Yuque 导入</span>
+              <span className="text-sm font-medium text-tx-primary">{t("treeUi.importFromYuque")}</span>
               <button
                 type="button"
                 onClick={() => setYuqueImportNotebookId(null)}

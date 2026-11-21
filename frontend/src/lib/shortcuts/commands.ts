@@ -22,8 +22,8 @@ const markdownSecondary: readonly ShortcutCategory[] = ["markdown"];
 
 const headings = ([1, 2, 3, 4, 5, 6] as const).map<ShortcutCommand>((level) => ({
   id: `heading-${level}`,
-  label: `标题 ${level}`,
-  description: `切换为 ${level} 级标题`,
+  labelKey: `shortcutUi.heading${level}.label`,
+  descriptionKey: `shortcutUi.heading${level}.description`,
   category: "rich-text",
   scope: "editor",
   customizable: true,
@@ -35,8 +35,8 @@ const headings = ([1, 2, 3, 4, 5, 6] as const).map<ShortcutCommand>((level) => (
 export const SHORTCUT_COMMANDS: readonly ShortcutCommand[] = [
   {
     id: "new-note",
-    label: "新建笔记",
-    description: "创建一篇新笔记",
+    labelKey: "shortcutUi.newNote.label",
+    descriptionKey: "shortcutUi.newNote.description",
     category: "global",
     scope: "noneditable",
     customizable: true,
@@ -46,8 +46,8 @@ export const SHORTCUT_COMMANDS: readonly ShortcutCommand[] = [
   },
   {
     id: "open-settings",
-    label: "打开设置",
-    description: "打开应用设置",
+    labelKey: "shortcutUi.openSettings.label",
+    descriptionKey: "shortcutUi.openSettings.description",
     category: "global",
     scope: "noneditable",
     defaultKeys: allPlatforms([MOD, ","]),
@@ -55,8 +55,8 @@ export const SHORTCUT_COMMANDS: readonly ShortcutCommand[] = [
   },
   {
     id: "global-search",
-    label: "搜索笔记",
-    description: "在桌面端打开全局搜索入口",
+    labelKey: "shortcutUi.globalSearch.label",
+    descriptionKey: "shortcutUi.globalSearch.description",
     category: "global",
     scope: "noneditable",
     defaultKeys: allPlatforms([MOD, "F"]),
@@ -64,8 +64,8 @@ export const SHORTCUT_COMMANDS: readonly ShortcutCommand[] = [
   },
   {
     id: "command-palette",
-    label: "命令面板",
-    description: "打开搜索与工作台命令面板；编辑器内 Ctrl/Cmd+K 保留给链接",
+    labelKey: "shortcutUi.commandPalette.label",
+    descriptionKey: "shortcutUi.commandPalette.description",
     category: "global",
     scope: "noneditable",
     customizable: true,
@@ -74,8 +74,8 @@ export const SHORTCUT_COMMANDS: readonly ShortcutCommand[] = [
   },
   {
     id: "shortcut-help",
-    label: "键盘快捷键",
-    description: "打开快捷键帮助中心",
+    labelKey: "shortcutUi.shortcutHelp.label",
+    descriptionKey: "shortcutUi.shortcutHelp.description",
     category: "global",
     scope: "input-safe",
     customizable: true,
@@ -84,8 +84,8 @@ export const SHORTCUT_COMMANDS: readonly ShortcutCommand[] = [
   },
   {
     id: "toggle-editor-fullscreen",
-    label: "进入/退出编辑器全屏",
-    description: "临时隐藏或恢复外侧导航",
+    labelKey: "shortcutUi.toggleEditorFullscreen.label",
+    descriptionKey: "shortcutUi.toggleEditorFullscreen.description",
     category: "navigation",
     scope: "noneditable",
     defaultKeys: {},
@@ -93,8 +93,8 @@ export const SHORTCUT_COMMANDS: readonly ShortcutCommand[] = [
   },
   {
     id: "split-right",
-    label: "在右侧分屏",
-    description: "在右侧打开参考编辑区",
+    labelKey: "shortcutUi.splitRight.label",
+    descriptionKey: "shortcutUi.splitRight.description",
     category: "navigation",
     scope: "noneditable",
     defaultKeys: {},
@@ -102,8 +102,8 @@ export const SHORTCUT_COMMANDS: readonly ShortcutCommand[] = [
   },
   {
     id: "split-down",
-    label: "在下方分屏",
-    description: "在下方打开参考编辑区",
+    labelKey: "shortcutUi.splitDown.label",
+    descriptionKey: "shortcutUi.splitDown.description",
     category: "navigation",
     scope: "noneditable",
     defaultKeys: {},
@@ -111,8 +111,8 @@ export const SHORTCUT_COMMANDS: readonly ShortcutCommand[] = [
   },
   {
     id: "close-split",
-    label: "关闭分屏",
-    description: "关闭当前副编辑区",
+    labelKey: "shortcutUi.closeSplit.label",
+    descriptionKey: "shortcutUi.closeSplit.description",
     category: "navigation",
     scope: "noneditable",
     defaultKeys: {},
@@ -120,8 +120,8 @@ export const SHORTCUT_COMMANDS: readonly ShortcutCommand[] = [
   },
   {
     id: "exit-mindmap-view",
-    label: "退出思维导图",
-    description: "从思维导图模块返回笔记视图（导图内无临时状态时生效，等价于右上角关闭按钮）",
+    labelKey: "shortcutUi.exitMindmapView.label",
+    descriptionKey: "shortcutUi.exitMindmapView.description",
     category: "navigation",
     scope: "noneditable",
     customizable: false,
@@ -131,8 +131,8 @@ export const SHORTCUT_COMMANDS: readonly ShortcutCommand[] = [
   },
   {
     id: "undo",
-    label: "撤销",
-    description: "撤销上一步编辑",
+    labelKey: "shortcutUi.undo.label",
+    descriptionKey: "shortcutUi.undo.description",
     category: "rich-text",
     secondaryCategories: markdownSecondary,
     scope: "editor",
@@ -142,8 +142,8 @@ export const SHORTCUT_COMMANDS: readonly ShortcutCommand[] = [
   },
   {
     id: "redo",
-    label: "重做",
-    description: "恢复上一步撤销",
+    labelKey: "shortcutUi.redo.label",
+    descriptionKey: "shortcutUi.redo.description",
     category: "rich-text",
     secondaryCategories: markdownSecondary,
     scope: "editor",
@@ -154,8 +154,8 @@ export const SHORTCUT_COMMANDS: readonly ShortcutCommand[] = [
   ...headings,
   {
     id: "paragraph",
-    label: "正文",
-    description: "切换为普通正文段落",
+    labelKey: "shortcutUi.paragraph.label",
+    descriptionKey: "shortcutUi.paragraph.description",
     category: "rich-text",
     scope: "editor",
     customizable: true,
@@ -165,8 +165,8 @@ export const SHORTCUT_COMMANDS: readonly ShortcutCommand[] = [
   },
   {
     id: "bold",
-    label: "加粗",
-    description: "切换粗体",
+    labelKey: "shortcutUi.bold.label",
+    descriptionKey: "shortcutUi.bold.description",
     category: "rich-text",
     secondaryCategories: markdownSecondary,
     scope: "editor",
@@ -177,8 +177,8 @@ export const SHORTCUT_COMMANDS: readonly ShortcutCommand[] = [
   },
   {
     id: "italic",
-    label: "斜体",
-    description: "切换斜体",
+    labelKey: "shortcutUi.italic.label",
+    descriptionKey: "shortcutUi.italic.description",
     category: "rich-text",
     secondaryCategories: markdownSecondary,
     scope: "editor",
@@ -189,8 +189,8 @@ export const SHORTCUT_COMMANDS: readonly ShortcutCommand[] = [
   },
   {
     id: "underline",
-    label: "下划线",
-    description: "切换下划线",
+    labelKey: "shortcutUi.underline.label",
+    descriptionKey: "shortcutUi.underline.description",
     category: "rich-text",
     scope: "editor",
     customizable: true,
@@ -200,8 +200,8 @@ export const SHORTCUT_COMMANDS: readonly ShortcutCommand[] = [
   },
   {
     id: "strikethrough",
-    label: "删除线",
-    description: "切换删除线",
+    labelKey: "shortcutUi.strikethrough.label",
+    descriptionKey: "shortcutUi.strikethrough.description",
     category: "rich-text",
     secondaryCategories: markdownSecondary,
     scope: "editor",
@@ -212,8 +212,8 @@ export const SHORTCUT_COMMANDS: readonly ShortcutCommand[] = [
   },
   {
     id: "inline-code",
-    label: "行内代码",
-    description: "切换行内代码样式",
+    labelKey: "shortcutUi.inlineCode.label",
+    descriptionKey: "shortcutUi.inlineCode.description",
     category: "rich-text",
     secondaryCategories: markdownSecondary,
     scope: "editor",
@@ -224,8 +224,8 @@ export const SHORTCUT_COMMANDS: readonly ShortcutCommand[] = [
   },
   {
     id: "link",
-    label: "插入链接",
-    description: "为选中文本插入或编辑链接",
+    labelKey: "shortcutUi.link.label",
+    descriptionKey: "shortcutUi.link.description",
     category: "rich-text",
     secondaryCategories: markdownSecondary,
     scope: "editor",
@@ -235,8 +235,8 @@ export const SHORTCUT_COMMANDS: readonly ShortcutCommand[] = [
   },
   {
     id: "clear-format",
-    label: "清除格式",
-    description: "移除选中文本的行内样式",
+    labelKey: "shortcutUi.clearFormat.label",
+    descriptionKey: "shortcutUi.clearFormat.description",
     category: "rich-text",
     scope: "editor",
     defaultKeys: allPlatforms([MOD, "Shift", "X"]),
@@ -245,8 +245,8 @@ export const SHORTCUT_COMMANDS: readonly ShortcutCommand[] = [
   },
   {
     id: "editor-search",
-    label: "当前笔记搜索与替换",
-    description: "在当前笔记中搜索或替换",
+    labelKey: "shortcutUi.editorSearch.label",
+    descriptionKey: "shortcutUi.editorSearch.description",
     category: "rich-text",
     secondaryCategories: markdownSecondary,
     scope: "editor",
@@ -256,8 +256,8 @@ export const SHORTCUT_COMMANDS: readonly ShortcutCommand[] = [
   },
   {
     id: "bullet-list",
-    label: "无序列表",
-    description: "切换无序列表",
+    labelKey: "shortcutUi.bulletList.label",
+    descriptionKey: "shortcutUi.bulletList.description",
     category: "rich-text",
     secondaryCategories: markdownSecondary,
     scope: "editor",
@@ -267,8 +267,8 @@ export const SHORTCUT_COMMANDS: readonly ShortcutCommand[] = [
   },
   {
     id: "ordered-list",
-    label: "有序列表",
-    description: "切换有序列表",
+    labelKey: "shortcutUi.orderedList.label",
+    descriptionKey: "shortcutUi.orderedList.description",
     category: "rich-text",
     secondaryCategories: markdownSecondary,
     scope: "editor",
@@ -278,8 +278,8 @@ export const SHORTCUT_COMMANDS: readonly ShortcutCommand[] = [
   },
   {
     id: "task-list",
-    label: "任务列表",
-    description: "切换任务列表",
+    labelKey: "shortcutUi.taskList.label",
+    descriptionKey: "shortcutUi.taskList.description",
     category: "rich-text",
     secondaryCategories: markdownSecondary,
     scope: "editor",
@@ -289,8 +289,8 @@ export const SHORTCUT_COMMANDS: readonly ShortcutCommand[] = [
   },
   {
     id: "blockquote",
-    label: "引用",
-    description: "切换引用块",
+    labelKey: "shortcutUi.blockquote.label",
+    descriptionKey: "shortcutUi.blockquote.description",
     category: "rich-text",
     secondaryCategories: markdownSecondary,
     scope: "editor",
@@ -300,8 +300,8 @@ export const SHORTCUT_COMMANDS: readonly ShortcutCommand[] = [
   },
   {
     id: "code-block",
-    label: "代码块",
-    description: "切换代码块",
+    labelKey: "shortcutUi.codeBlock.label",
+    descriptionKey: "shortcutUi.codeBlock.description",
     category: "rich-text",
     secondaryCategories: markdownSecondary,
     scope: "editor",
@@ -311,10 +311,10 @@ export const SHORTCUT_COMMANDS: readonly ShortcutCommand[] = [
   },
 ];
 
-export const SHORTCUT_CATEGORY_LABELS: Readonly<Record<ShortcutCategory, string>> = {
-  global: "全局",
-  navigation: "导航与布局",
-  "rich-text": "富文本编辑",
-  markdown: "Markdown 编辑",
-  desktop: "桌面端",
+export const SHORTCUT_CATEGORY_LABEL_KEYS: Readonly<Record<ShortcutCategory, string>> = {
+  global: "shortcutUi.category.global",
+  navigation: "shortcutUi.category.navigation",
+  "rich-text": "shortcutUi.category.richText",
+  markdown: "shortcutUi.category.markdown",
+  desktop: "shortcutUi.category.desktop",
 };

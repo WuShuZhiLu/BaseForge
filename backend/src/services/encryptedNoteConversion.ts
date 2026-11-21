@@ -123,8 +123,14 @@ export function convertEncryptedNoteStorage(db: DatabaseSync, input: EncryptedNo
         ENCRYPTED_HISTORY_V2_FORMAT, original.version, original.changeType, null, original.createdAt);
       // changeSummary can contain source text; do not carry it outside the cipher.
     }
+    // 记录 version 是版本记录自身序号（MAX+1），不是 notes.version（乐观锁计数）；
+    // 须在历史回插之后计算，保留历史时才不会与原序号冲突
+    const recordVersion = Number(
+      (db.prepare(`SELECT COALESCE(MAX(version), 0) + 1 AS v FROM note_versions WHERE "noteId" = ?`)
+        .get(input.noteId) as { v: number }).v,
+    );
     db.prepare(`INSERT INTO note_versions (id,noteId,userId,title,content,contentText,contentFormat,version,changeType)
-      VALUES (?,?,?,?,?,'',?,?,'edit')`).run(randomUUID(), input.noteId, input.userId, note.title, input.content, targetFormat, input.version + 1);
+      VALUES (?,?,?,?,?,'',?,?,'edit')`).run(randomUUID(), input.noteId, input.userId, note.title, input.content, targetFormat, recordVersion);
     return { noteId: input.noteId, version: input.version + 1, historyPreserved: preserveHistory ? history.length : 0, logicalCleanup: true as const, physicalErasure: "not_verified" as const };
   }).immediate();
 }

@@ -240,7 +240,7 @@ export function ColumnToolbar({ editor, editable }: ColumnToolbarProps) {
       {canAdd && (
         <button
           type="button"
-          title={t("tiptap.addColumn", { defaultValue: "添加栏" })}
+          title={t("tiptap.addColumn")}
           onClick={addColumnAfter}
           className={`${MICRO_BTN} text-accent-primary hover:bg-accent-primary hover:text-white`}
           style={{ top: btnTop, left: plusLeft, pointerEvents: "auto" }}
@@ -252,7 +252,7 @@ export function ColumnToolbar({ editor, editable }: ColumnToolbarProps) {
       {/* 居中 ⋯：更多操作（添加栏 / 删除） */}
       <button
         type="button"
-        title={t("tiptap.moreColumnActions", { defaultValue: "更多" })}
+        title={t("tiptap.moreColumnActions")}
         onClick={(e) => {
           e.stopPropagation();
           // 点同一位置收起；点开则菜单浮在按钮正下方
@@ -281,7 +281,7 @@ export function ColumnToolbar({ editor, editable }: ColumnToolbarProps) {
               className="w-full flex items-center gap-1.5 px-2 py-1 rounded text-xs text-tx-secondary hover:bg-app-hover hover:text-tx-primary transition-colors"
             >
               <LayoutGrid size={11} />
-              {t("tiptap.deleteColumnsBlock", { defaultValue: "删除分栏" })}
+              {t("tiptap.deleteColumnsBlock")}
             </button>
           ) : (
             <button
@@ -290,7 +290,7 @@ export function ColumnToolbar({ editor, editable }: ColumnToolbarProps) {
               className="w-full flex items-center gap-1.5 px-2 py-1 rounded text-xs text-red-500 hover:bg-red-500/10 transition-colors"
             >
               <Trash2 size={11} />
-              {t("tiptap.deleteColumn", { defaultValue: "删除该栏" })}
+              {t("tiptap.deleteColumn")}
             </button>
           )}
         </div>

@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { NodeViewWrapper, NodeViewProps, ReactNodeViewRenderer } from "@tiptap/react";
 import type { NodeViewRendererProps } from "@tiptap/core";
 import {
   getPersistentImageTransform,
   normalizeImageFlipX,
   normalizeImageRotation,
-} from "@/lib/imageNodeTransformBootstrap";
+} from "@/lib/imageTransformAttrs";
 import { useAttachmentImageRenderSource } from "@/hooks/useAttachmentImageRenderSource";
 import { useLazyNodeView } from "@/hooks/useLazyNodeView";
 import { MotionPhotoOverlay } from "./MotionPhotoOverlay";
@@ -33,6 +34,7 @@ export function createResizableImageNodeView() {
 }
 
 export function ResizableImageView(props: NodeViewProps) {
+  const { t } = useTranslation();
   const { node, updateAttributes, selected, editor } = props;
   const { src, alt, title } = node.attrs as { src?: string; alt?: string; title?: string };
   const initialWidth = (node.attrs as { width?: number | string | null }).width ?? null;
@@ -288,7 +290,7 @@ export function ResizableImageView(props: NodeViewProps) {
       ) : (
         <span
           contentEditable={false}
-          aria-label="图片将在滚动到附近时加载"
+          aria-label={t("editorUi.lazyImagePending")}
           style={{
             display: "inline-flex",
             width: placeholderWidth,
@@ -304,7 +306,7 @@ export function ResizableImageView(props: NodeViewProps) {
             lineHeight: 1.4,
           }}
         >
-          图片将在滚动到附近时加载
+          {t("editorUi.lazyImagePending")}
         </span>
       )}
 
@@ -327,9 +329,9 @@ export function ResizableImageView(props: NodeViewProps) {
             wordBreak: "break-all",
           }}
         >
-          图片加载失败
+          {t("imageViewerUi.loadFailed")}
           <br />
-          <button type="button" onClick={(event) => { event.stopPropagation(); void downloadAttachment(src || "", alt || "photo"); }} style={{ lineHeight: 1.5, textDecoration: "underline" }}>下载原件</button>
+          <button type="button" onClick={(event) => { event.stopPropagation(); void downloadAttachment(src || "", alt || "photo"); }} style={{ lineHeight: 1.5, textDecoration: "underline" }}>{t("editorUi.downloadOriginal")}</button>
         </span>
       )}
 

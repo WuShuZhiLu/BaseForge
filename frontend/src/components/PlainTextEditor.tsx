@@ -15,6 +15,8 @@ import React, {
   useState,
 } from "react";
 
+import { useTranslation } from "react-i18next";
+
 import type { NoteEditorHandle, NoteEditorProps } from "@/components/editors/types";
 import { cn } from "@/lib/utils";
 
@@ -22,6 +24,7 @@ const SAVE_DEBOUNCE_MS = 600;
 
 const PlainTextEditor = forwardRef<NoteEditorHandle, NoteEditorProps>(
   function PlainTextEditor({ note, onUpdate, editable = true }, ref) {
+    const { t } = useTranslation();
     const [value, setValue] = useState<string>(() => note.content || "");
     const valueRef = useRef(value);
     const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -93,7 +96,7 @@ const PlainTextEditor = forwardRef<NoteEditorHandle, NoteEditorProps>(
             "font-mono text-sm leading-6 text-tx-primary outline-none",
             "placeholder:text-tx-tertiary",
           )}
-          placeholder="纯文本文档…"
+          placeholder={t("editorUi.plainTextPlaceholder")}
         />
       </div>
     );

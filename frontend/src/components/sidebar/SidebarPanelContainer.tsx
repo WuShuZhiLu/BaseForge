@@ -71,7 +71,7 @@ export default function SidebarPanelContainer({ treeContent, contents }: Sidebar
       // 3) 尚未迁移的面板：占位提示（B 线交付的后继内容组件登记进 PANEL_CONTENT 即可替换）
       return (
         <p className="px-3 py-4 text-[11.5px] text-tx-tertiary">
-          {t("sidebar.panelPending", { defaultValue: "该面板内容待接入" })}
+          {t("sidebar.panelPending")}
         </p>
       );
     },
@@ -107,15 +107,15 @@ export default function SidebarPanelContainer({ treeContent, contents }: Sidebar
       {/* 面板清单入口（极薄一条） */}
       <div className="relative flex h-[34px] shrink-0 items-center gap-1.5 border-b border-app-border px-2.5">
         <span className="text-[11.5px] font-semibold text-tx-tertiary">
-          {t("sidebar.panels", { defaultValue: "面板" })}
+          {t("sidebar.panels")}
         </span>
         <span className="flex-1" />
         <button
           type="button"
           data-sidebar-panel-list-button=""
           onClick={() => setListOpen((v) => !v)}
-          title={t("sidebar.panelList", { defaultValue: "面板清单：添加 / 隐藏 / 重置" })}
-          aria-label={t("sidebar.panelList", { defaultValue: "面板清单：添加 / 隐藏 / 重置" })}
+          title={t("sidebar.panelListHint")}
+          aria-label={t("sidebar.panelListHint")}
           className={cn(
             "flex h-6 w-6 items-center justify-center rounded-md transition-colors",
             listOpen ? "bg-app-hover text-tx-primary" : "text-tx-tertiary hover:bg-app-hover hover:text-tx-primary",
@@ -130,7 +130,7 @@ export default function SidebarPanelContainer({ treeContent, contents }: Sidebar
             onMouseDown={(event) => event.stopPropagation()}
           >
             <div className="px-2.5 pb-1 pt-1 text-[10px] font-semibold uppercase tracking-wider text-tx-quaternary">
-              {t("sidebar.panelList", { defaultValue: "面板清单" })}
+              {t("sidebar.panelList")}
             </div>
             {Object.values(SIDEBAR_PANELS).map((definition) => {
               const state = layout.panels[definition.id];
@@ -158,9 +158,9 @@ export default function SidebarPanelContainer({ treeContent, contents }: Sidebar
                     {state.visible ? "✓" : ""}
                   </span>
                   <span className="min-w-0 flex-1 truncate">
-                    {t(definition.titleKey, { defaultValue: definition.defaultTitle })}
+                    {t(definition.titleKey)}
                   </span>
-                  {locked && <span className="text-[10px] text-tx-quaternary">{t("sidebar.panelFixed", { defaultValue: "固定" })}</span>}
+                  {locked && <span className="text-[10px] text-tx-quaternary">{t("sidebar.panelFixed")}</span>}
                 </button>
               );
             })}
@@ -182,7 +182,7 @@ export default function SidebarPanelContainer({ treeContent, contents }: Sidebar
               className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-[12.5px] text-tx-secondary transition-colors hover:bg-app-hover hover:text-tx-primary"
             >
               <RotateCcw size={13} className="shrink-0 text-tx-tertiary" />
-              {t("sidebar.panelReset", { defaultValue: "重置布局" })}
+              {t("sidebar.panelReset")}
             </button>
           </div>
         )}
@@ -300,15 +300,15 @@ function PanelMenu({
         className="absolute right-3 top-9 z-[120] w-44 rounded-xl border border-app-border bg-app-elevated p-1.5 shadow-2xl"
       >
         <div className="px-2.5 pb-1 pt-1 text-[10px] font-semibold uppercase tracking-wider text-tx-quaternary">
-          {t(definition.titleKey, { defaultValue: definition.defaultTitle })}
+          {t(definition.titleKey)}
         </div>
         {definition.fixed ? (
           <>
             <button type="button" className={itemClass} onClick={onExpandAll}>
-              {t("sidebar.panelExpandAll", { defaultValue: "全部展开" })}
+              {t("sidebar.panelExpandAll")}
             </button>
             <button type="button" className={itemClass} onClick={onCollapseAll}>
-              {t("sidebar.panelCollapseAll", { defaultValue: "全部折叠" })}
+              {t("sidebar.panelCollapseAll")}
             </button>
             <button
               type="button"
@@ -316,24 +316,24 @@ function PanelMenu({
               className={itemClass}
               onClick={onRefresh}
             >
-              {t("sidebar.panelRefresh", { defaultValue: "刷新" })}
+              {t("sidebar.panelRefresh")}
             </button>
           </>
         ) : (
           <>
             <button type="button" className={itemClass} onClick={() => onMove("up")}>
-              {t("sidebar.panelMoveUp", { defaultValue: "上移" })}
+              {t("sidebar.panelMoveUp")}
             </button>
             <button type="button" className={itemClass} onClick={() => onMove("down")}>
-              {t("sidebar.panelMoveDown", { defaultValue: "下移" })}
+              {t("sidebar.panelMoveDown")}
             </button>
             {definition.closable && (
               <button type="button" className={itemClass} onClick={onClosePanel}>
-                {t("sidebar.panelClose", { defaultValue: "关闭面板" })}
+                {t("sidebar.panelClose")}
               </button>
             )}
             <button type="button" className={itemClass} onClick={onOnlyThis}>
-              {t("sidebar.panelOnly", { defaultValue: "仅显示此面板" })}
+              {t("sidebar.panelOnly")}
             </button>
           </>
         )}

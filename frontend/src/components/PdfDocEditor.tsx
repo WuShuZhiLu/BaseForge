@@ -17,6 +17,7 @@ import React, {
   useRef,
   useState,
 } from "react";
+import { useTranslation } from "react-i18next";
 import {
   ChevronLeft,
   ChevronRight,
@@ -65,18 +66,19 @@ const SAVE_DEBOUNCE_MS = 800;
 /** 归一化线宽：相对页宽的比例，随缩放自动适配。 */
 const DEFAULT_STROKE_WIDTH = 0.0035;
 
-const TOOL_ITEMS: { tool: PdfTool; label: string; icon: React.ReactNode }[] = [
-  { tool: "select", label: "选择文本", icon: <MousePointer2 size={14} /> },
-  { tool: "highlight", label: "高亮（选中文字即标注）", icon: <Highlighter size={14} /> },
-  { tool: "note", label: "批注便签", icon: <StickyNote size={14} /> },
-  { tool: "rect", label: "矩形框", icon: <Square size={14} /> },
-  { tool: "arrow", label: "箭头", icon: <MoveUpRight size={14} /> },
-  { tool: "ink", label: "自由手绘", icon: <Pencil size={14} /> },
-  { tool: "eraser", label: "擦除（点选标注后删除）", icon: <Eraser size={14} /> },
+const TOOL_ITEMS: { tool: PdfTool; labelKey: string; icon: React.ReactNode }[] = [
+  { tool: "select", labelKey: "pdfUi.tools.select", icon: <MousePointer2 size={14} /> },
+  { tool: "highlight", labelKey: "pdfUi.tools.highlight", icon: <Highlighter size={14} /> },
+  { tool: "note", labelKey: "pdfUi.tools.note", icon: <StickyNote size={14} /> },
+  { tool: "rect", labelKey: "pdfUi.tools.rect", icon: <Square size={14} /> },
+  { tool: "arrow", labelKey: "pdfUi.tools.arrow", icon: <MoveUpRight size={14} /> },
+  { tool: "ink", labelKey: "pdfUi.tools.ink", icon: <Pencil size={14} /> },
+  { tool: "eraser", labelKey: "pdfUi.tools.eraser", icon: <Eraser size={14} /> },
 ];
 
 const PdfDocEditor = forwardRef<NoteEditorHandle, NoteEditorProps>(
   function PdfDocEditor({ note, onUpdate, editable = true }, ref) {
+    const { t } = useTranslation();
     const [doc, setDoc] = useState<PdfDocContent>(() => parsePdfDocContent(note.content));
     const [attachmentUrl, setAttachmentUrl] = useState("");
     const [attachmentLoading, setAttachmentLoading] = useState(Boolean(parsePdfDocContent(note.content).attachmentId));
@@ -339,7 +341,7 @@ const PdfDocEditor = forwardRef<NoteEditorHandle, NoteEditorProps>(
         <EditorToolbarPortal target={toolbarSlot}>
           <div className="z-30 flex items-center border-b border-app-border bg-app-elevated px-3 py-2 md:sticky md:top-0 md:z-20 md:bg-app-surface/95 md:px-4 md:backdrop-blur md:supports-[backdrop-filter]:bg-app-surface/70">
             <div className="editor-toolbar-scroll-fade hide-scrollbar flex flex-1 items-center gap-0.5 overflow-x-auto [&>*]:shrink-0">
-              <ToolbarButton onClick={() => goPage(page - 1)} disabled={page <= 1} title="上一页">
+              <ToolbarButton onClick={() => goPage(page - 1)} disabled={page <= 1} title={t("pdfUi.toolbar.prevPage")}>
                 <ChevronLeft size={14} />
               </ToolbarButton>
               <input
@@ -354,30 +356,30 @@ const PdfDocEditor = forwardRef<NoteEditorHandle, NoteEditorProps>(
                   if (event.key === "Enter") (event.target as HTMLInputElement).blur();
                 }}
                 className="h-6 w-9 rounded-md border border-app-border bg-app-bg px-1 text-center text-[11.5px] tabular-nums text-tx-primary outline-none focus:border-accent-primary"
-                aria-label="跳转页码"
+                aria-label={t("pdfUi.toolbar.pageInput")}
               />
               <span className="px-0.5 text-[11.5px] tabular-nums text-tx-tertiary">/ {pageCountLabel}</span>
-              <ToolbarButton onClick={() => goPage(page + 1)} disabled={!numPages || page >= numPages} title="下一页">
+              <ToolbarButton onClick={() => goPage(page + 1)} disabled={!numPages || page >= numPages} title={t("pdfUi.toolbar.nextPage")}>
                 <ChevronRight size={14} />
               </ToolbarButton>
 
               <ToolbarDivider />
 
-              <ToolbarButton onClick={() => viewerRef.current?.zoomOut()} title="缩小">
+              <ToolbarButton onClick={() => viewerRef.current?.zoomOut()} title={t("pdfUi.toolbar.zoomOut")}>
                 <Minus size={14} />
               </ToolbarButton>
               <button
                 type="button"
                 onClick={() => viewerRef.current?.fitWidth()}
-                title="重置为适应宽度"
+                title={t("pdfUi.toolbar.resetFitWidth")}
                 className="h-6 min-w-11 rounded-md px-1 text-center text-[11.5px] tabular-nums text-tx-secondary hover:bg-app-hover hover:text-tx-primary"
               >
                 {Math.round(scale * 100)}%
               </button>
-              <ToolbarButton onClick={() => viewerRef.current?.zoomIn()} title="放大">
+              <ToolbarButton onClick={() => viewerRef.current?.zoomIn()} title={t("pdfUi.toolbar.zoomIn")}>
                 <Plus size={14} />
               </ToolbarButton>
-              <ToolbarButton onClick={() => viewerRef.current?.fitWidth()} title="适应宽度">
+              <ToolbarButton onClick={() => viewerRef.current?.fitWidth()} title={t("pdfUi.toolbar.fitWidth")}>
                 <MoveHorizontal size={14} />
               </ToolbarButton>
 
@@ -388,7 +390,7 @@ const PdfDocEditor = forwardRef<NoteEditorHandle, NoteEditorProps>(
                   key={item.tool}
                   isActive={tool === item.tool}
                   disabled={!toolEnabled}
-                  title={item.label}
+                  title={t(item.labelKey)}
                   onClick={() => setTool(item.tool)}
                 >
                   {item.icon}
@@ -399,7 +401,7 @@ const PdfDocEditor = forwardRef<NoteEditorHandle, NoteEditorProps>(
                 <ToolbarButton
                   onClick={() => setColorMenuOpen((open) => !open)}
                   disabled={!toolEnabled}
-                  title="标注颜色"
+                  title={t("pdfUi.toolbar.annotationColor")}
                 >
                   <span
                     className="block h-3 w-3 rounded-full ring-1 ring-black/15"
@@ -433,7 +435,7 @@ const PdfDocEditor = forwardRef<NoteEditorHandle, NoteEditorProps>(
               <ToolbarButton
                 onClick={() => stepAnnotation(-1)}
                 disabled={!sortedAnnotations.length}
-                title="上一处标注"
+                title={t("pdfUi.toolbar.prevAnnotation")}
               >
                 <ChevronLeft size={14} className="rotate-90" />
               </ToolbarButton>
@@ -445,7 +447,7 @@ const PdfDocEditor = forwardRef<NoteEditorHandle, NoteEditorProps>(
               <ToolbarButton
                 onClick={() => stepAnnotation(1)}
                 disabled={!sortedAnnotations.length}
-                title="下一处标注"
+                title={t("pdfUi.toolbar.nextAnnotation")}
               >
                 <ChevronRight size={14} className="rotate-90" />
               </ToolbarButton>
@@ -455,7 +457,7 @@ const PdfDocEditor = forwardRef<NoteEditorHandle, NoteEditorProps>(
               <ToolbarButton
                 isActive={sidebarOpen}
                 onClick={() => setSidebarOpen((open) => !open)}
-                title={sidebarOpen ? "收起批注栏" : "展开批注栏"}
+                title={sidebarOpen ? t("pdfUi.toolbar.collapseSidebar") : t("pdfUi.toolbar.expandSidebar")}
               >
                 <PanelRight size={14} />
               </ToolbarButton>
@@ -463,7 +465,7 @@ const PdfDocEditor = forwardRef<NoteEditorHandle, NoteEditorProps>(
                 <a
                   href={attachmentUrl}
                   download={note.title ? `${note.title}.pdf` : "original.pdf"}
-                  title="下载原文件"
+                  title={t("pdfUi.toolbar.downloadOriginal")}
                   className="ml-0.5 flex h-7 shrink-0 items-center justify-center rounded-full p-1.5 text-tx-secondary transition-colors hover:bg-app-hover hover:text-tx-primary"
                 >
                   <Download size={14} />
@@ -478,7 +480,7 @@ const PdfDocEditor = forwardRef<NoteEditorHandle, NoteEditorProps>(
             {attachmentLoading ? (
               <div className="flex h-full items-center justify-center text-tx-tertiary">
                 <Loader2 size={16} className="mr-2 animate-spin" />
-                正在加载 PDF 原件…
+                {t("pdfUi.viewer.loading")}
               </div>
             ) : attachmentUrl ? (
               <PdfDocViewer
@@ -507,7 +509,7 @@ const PdfDocEditor = forwardRef<NoteEditorHandle, NoteEditorProps>(
             ) : (
               <div className="flex h-full flex-col items-center justify-center gap-2 text-tx-tertiary">
                 <FileWarning size={20} />
-                <span className="text-xs">没有找到关联的 PDF 原件，可在附件面板重新上传后把 id 填入正文</span>
+                <span className="text-xs">{t("pdfUi.viewer.missingAttachment")}</span>
               </div>
             )}
           </div>
@@ -530,12 +532,12 @@ const PdfDocEditor = forwardRef<NoteEditorHandle, NoteEditorProps>(
                   className="block h-2.5 w-2.5 rounded-[2px]"
                   style={{ background: pdfColorSpec(color).dot }}
                 />
-                高亮
+                {t("pdfUi.selection.highlight")}
               </button>
-              <ToolbarButton title="加批注" onClick={() => createFromSelection("note")}>
+              <ToolbarButton title={t("pdfUi.selection.addNote")} onClick={() => createFromSelection("note")}>
                 <MessageSquarePlus size={14} />
               </ToolbarButton>
-              <ToolbarButton title="自由手绘" onClick={() => setTool("ink")}>
+              <ToolbarButton title={t("pdfUi.selection.freehand")} onClick={() => setTool("ink")}>
                 <Pencil size={14} />
               </ToolbarButton>
             </div>
@@ -548,13 +550,13 @@ const PdfDocEditor = forwardRef<NoteEditorHandle, NoteEditorProps>(
             )}
           >
             <div className="flex h-9 shrink-0 items-center gap-2 border-b border-app-border px-3">
-              <span className="text-[12px] font-medium text-tx-primary">批注</span>
+              <span className="text-[12px] font-medium text-tx-primary">{t("pdfUi.sidebar.title")}</span>
               <span className="rounded-full bg-app-hover px-1.5 py-px text-[10px] tabular-nums text-tx-tertiary">
                 {doc.annotations.length}
               </span>
               <div className="flex-1" />
               {editable && attachmentUrl ? (
-                <ToolbarButton compact title={`在第 ${page} 页添加批注`} onClick={addNote}>
+                <ToolbarButton compact title={t("pdfUi.sidebar.addNoteOnPage", { page })} onClick={addNote}>
                   <Plus size={14} />
                 </ToolbarButton>
               ) : null}
@@ -563,8 +565,7 @@ const PdfDocEditor = forwardRef<NoteEditorHandle, NoteEditorProps>(
             <div ref={annotationListRef} className="min-h-0 flex-1 overflow-y-auto p-2">
               {sortedAnnotations.length === 0 ? (
                 <div className="px-3 py-10 text-center text-[11.5px] leading-relaxed text-tx-tertiary">
-                  还没有标注。选中文字可高亮或加批注，
-                  也可以直接用矩形、箭头、手绘标在页面上。
+                  {t("pdfUi.sidebar.empty")}
                 </div>
               ) : (
                 sortedAnnotations.map((annotation) => (
@@ -588,7 +589,7 @@ const PdfDocEditor = forwardRef<NoteEditorHandle, NoteEditorProps>(
             {activeAnnotation ? (
               <div className="shrink-0 border-t border-app-border px-3 py-2">
                 <div className="flex items-center gap-2 text-[11px] text-tx-tertiary">
-                  <span>已选中第 {activeAnnotation.page} 页标注</span>
+                  <span>{t("pdfUi.sidebar.selectedPage", { page: activeAnnotation.page })}</span>
                   <div className="flex-1" />
                   {editable ? (
                     <button
@@ -597,14 +598,14 @@ const PdfDocEditor = forwardRef<NoteEditorHandle, NoteEditorProps>(
                       className="inline-flex items-center gap-1 rounded px-1 py-0.5 text-tx-tertiary hover:bg-app-hover hover:text-red-500"
                     >
                       <Trash2 size={11} />
-                      删除
+                      {t("pdfUi.sidebar.delete")}
                     </button>
                   ) : null}
                   <button
                     type="button"
                     onClick={() => setActiveId(null)}
                     className="rounded p-0.5 text-tx-tertiary hover:bg-app-hover hover:text-tx-primary"
-                    aria-label="取消选中"
+                    aria-label={t("pdfUi.sidebar.clearSelection")}
                   >
                     <X size={11} />
                   </button>
@@ -635,6 +636,7 @@ function AnnotationCard({
   onChangeText: (text: string) => void;
   onDelete: () => void;
 }) {
+  const { t } = useTranslation();
   const kind = resolvePdfAnnotationKind(annotation);
   const spec = pdfColorSpec(annotation.color);
   const rows = Math.min(6, Math.max(2, (annotation.text || "").split("\n").length));
@@ -653,11 +655,11 @@ function AnnotationCard({
         <span className="h-3 w-1 rounded-full" style={{ background: spec.dot }} />
         <button
           type="button"
-          title="跳转到该标注所在页"
+          title={t("pdfUi.annotation.jumpToPage")}
           className="rounded px-1 py-0.5 text-[10px] font-medium hover:opacity-80"
           style={{ background: spec.fill, color: spec.stroke }}
         >
-          第 {annotation.page} 页
+          {t("pdfUi.annotation.pageLabel", { page: annotation.page })}
         </button>
         <span className="min-w-0 flex-1 truncate text-[10px] text-tx-tertiary">
           {isShape ? (annotation.text ? "" : pdfAnnotationLabel(annotation)) : annotation.createdAt}
@@ -669,7 +671,7 @@ function AnnotationCard({
               event.stopPropagation();
               onDelete();
             }}
-            aria-label="删除标注"
+            aria-label={t("pdfUi.annotation.delete")}
             className="rounded p-0.5 text-tx-tertiary hover:bg-app-hover hover:text-red-500"
           >
             <Trash2 size={12} />
@@ -686,7 +688,7 @@ function AnnotationCard({
         value={annotation.text}
         readOnly={!editable}
         rows={rows}
-        placeholder={isShape ? "给这处标注加点说明…" : "写点什么…"}
+        placeholder={isShape ? t("pdfUi.annotation.shapePlaceholder") : t("pdfUi.annotation.notePlaceholder")}
         onClick={(event) => event.stopPropagation()}
         onChange={(event) => onChangeText(event.target.value)}
         className="w-full resize-none bg-transparent text-xs leading-relaxed text-tx-primary outline-none placeholder:text-tx-tertiary/60"

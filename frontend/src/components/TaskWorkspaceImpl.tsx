@@ -921,7 +921,7 @@ export default function TaskWorkspace(_props: { hideSidebar?: boolean } = {}) {
             onClick={() => { setCenterMode("inbox"); setSelectedTaskId(null); setSearchQuery(""); setSelectedProjectId(null); }}
             className={chipCls(centerMode === "inbox")}
           >
-            <Inbox size={12} /> {t("tasks.inbox", { defaultValue: "收集箱" })}
+            <Inbox size={12} /> {t("tasks.inbox")}
           </button>
           {filterItems.map((f) => (
             <button
@@ -944,14 +944,14 @@ export default function TaskWorkspace(_props: { hideSidebar?: boolean } = {}) {
             onClick={() => { setCenterMode("my-day"); setSelectedTaskId(null); setSearchQuery(""); setSelectedProjectId(null); }}
             className={chipCls(centerMode === "my-day")}
           >
-            <Sun size={12} /> {t("tasks.myDay", { defaultValue: "我的一天" })}
+            <Sun size={12} /> {t("tasks.myDay")}
           </button>
           <button
             style={{ display: isTaskCenterModuleVisible("planner", userPrefs.hiddenTaskCenterModules) ? undefined : "none" }}
             onClick={() => { setCenterMode("planner"); setSelectedTaskId(null); setSearchQuery(""); setSelectedProjectId(null); }}
             className={chipCls(centerMode === "planner")}
           >
-            <CalendarClock size={12} /> {t("tasks.timePlanning", { defaultValue: "时间规划" })}
+            <CalendarClock size={12} /> {t("tasks.timePlanning")}
           </button>
           <button
             style={{ display: isTaskCenterModuleVisible("habits", userPrefs.hiddenTaskCenterModules) ? undefined : "none" }}
@@ -989,7 +989,7 @@ export default function TaskWorkspace(_props: { hideSidebar?: boolean } = {}) {
                 onClick={() => changeViewMode(viewMode === "list" ? "board" : viewMode === "board" ? "calendar" : viewMode === "calendar" ? "timeline" : "list")}
                 className={cn(chipCls(false), "px-2")}
                 title={viewMode === "list" ? t("tasks.boardView") : viewMode === "board" ? t("tasks.calendarView") : viewMode === "calendar" ? t("tasks.timelineView") : t("tasks.listView")}
-                aria-label={t("tasks.view", { defaultValue: "视图" })}
+                aria-label={t("tasks.view")}
               >
                 {viewMode === "list" ? <LayoutGrid size={12} /> : viewMode === "board" ? <CalendarIcon size={12} /> : viewMode === "calendar" ? <CalendarClock size={12} /> : <LayoutList size={12} />}
               </button>
@@ -1011,7 +1011,7 @@ export default function TaskWorkspace(_props: { hideSidebar?: boolean } = {}) {
                   : filterItems.find((f) => f.key === filter)?.label || t("tasks.allTasks")}
               </h1>
               <p className="mt-0.5 text-[11px] text-tx-tertiary">
-                {t("tasks.visibleTaskCount", { count: displayTasks.length, defaultValue: `${displayTasks.length} 条任务` })}
+                {t("tasks.visibleTaskCount", { count: displayTasks.length })}
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -1054,10 +1054,10 @@ export default function TaskWorkspace(_props: { hideSidebar?: boolean } = {}) {
                     className={primaryBtnCls}
                   >
                     <ClipboardPlus size={12} />
-                    {t("tasks.quickCaptureToInbox", { defaultValue: "快速捕获" })}
+                    {t("tasks.quickCaptureToInbox")}
                   </button>
                   <label className="inline-flex items-center gap-1.5 rounded-[6px] border border-app-border bg-app-surface px-2 py-1 text-[11.5px] text-tx-secondary">
-                    <span className="text-tx-tertiary">{t("tasks.view", { defaultValue: "视图" })}</span>
+                    <span className="text-tx-tertiary">{t("tasks.view")}</span>
                     <select
                       value={viewMode}
                       onChange={(event) => changeViewMode(event.target.value as TaskViewMode)}
@@ -1193,7 +1193,7 @@ export default function TaskWorkspace(_props: { hideSidebar?: boolean } = {}) {
               <details className="group relative">
                 <summary className={cn(secondaryBtnCls, "cursor-pointer list-none")}>
                   <MoreHorizontal size={12} />
-                  {t("tasks.moreTools", { defaultValue: "更多工具" })}
+                  {t("tasks.moreTools")}
                   {reminderBadgeCount > 0 && (
                     <span className="min-w-4 rounded-full bg-accent-primary/10 px-1 text-center text-[9px] leading-4 tabular-nums text-accent-primary">
                       {reminderBadgeCount}

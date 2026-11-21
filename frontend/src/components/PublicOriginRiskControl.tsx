@@ -6,6 +6,7 @@
  * 展开面板用 fixed 定位贴在触发元素右侧，避免被裁掉。
  */
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { AlertTriangle, Copy, Loader2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,23 +25,23 @@ export function getOriginRiskCopy(publicOrigin: PublicWebOriginResolution) {
   switch (publicOrigin.risk) {
     case "localhost":
       return {
-        label: "分享地址仅本机可访问",
-        message: "当前分享地址为 localhost，仅本机可访问。",
+        labelKey: "shareCenter.origin.localhostLabel",
+        messageKey: "shareCenter.origin.localhostMessage",
       };
     case "private-network":
       return {
-        label: "分享地址可能仅限内网",
-        message: "当前分享地址可能仅限局域网或 VPN 内访问，外部访客可能无法打开。",
+        labelKey: "shareCenter.origin.privateLabel",
+        messageKey: "shareCenter.origin.privateMessage",
       };
     case "protected-gateway":
       return {
-        label: "分享地址可能需要登录",
-        message: "当前分享地址可能经过登录网关，未登录访客可能无法打开。",
+        labelKey: "shareCenter.origin.gatewayLabel",
+        messageKey: "shareCenter.origin.gatewayMessage",
       };
     default:
       return {
-        label: "公开地址待验证",
-        message: "公开分享地址尚未验证，建议使用无痕窗口或未登录设备测试。",
+        labelKey: "shareCenter.origin.unverifiedLabel",
+        messageKey: "shareCenter.origin.unverifiedMessage",
       };
   }
 }
@@ -56,6 +57,7 @@ function panelPosition(anchor: HTMLElement | null) {
 }
 
 export function PublicOriginRiskControl({ variant }: { variant: "badge" | "box" }) {
+  const { t } = useTranslation();
   const { siteConfig, updatePublicWebOrigin } = useSiteSettings();
   const [open, setOpen] = useState(false);
   const [canManage, setCanManage] = useState<boolean | null>(null);
@@ -117,10 +119,10 @@ export function PublicOriginRiskControl({ variant }: { variant: "badge" | "box" 
     setSaving(true);
     try {
       await updatePublicWebOrigin(originDraft.trim());
-      toast.success(originDraft.trim() ? "公开分享地址已保存" : "已恢复容器环境变量或当前访问域名");
+      toast.success(originDraft.trim() ? t("shareCenter.origin.saved") : t("shareCenter.origin.reset"));
       setOpen(false);
     } catch (error: any) {
-      toast.error(error?.message || "公开分享地址保存失败");
+      toast.error(error?.message || t("shareCenter.origin.saveFailed"));
     } finally {
       setSaving(false);
     }
@@ -130,27 +132,27 @@ export function PublicOriginRiskControl({ variant }: { variant: "badge" | "box" 
     if (!publicOrigin.origin) return;
     const ok = await copyText(publicOrigin.origin);
     if (ok) {
-      toast.success("公开分享地址已复制");
+      toast.success(t("shareCenter.origin.copied"));
     } else {
-      toast.error("复制失败，请手动复制");
+      toast.error(t("shareCenter.origin.copyFailed"));
     }
   };
 
   const panel = open && (
     <div
       role="dialog"
-      aria-label="公开分享地址详情"
+      aria-label={t("shareCenter.origin.panelTitle")}
       style={position}
       className="fixed z-50 max-h-[70vh] overflow-y-auto rounded-xl border border-app-border bg-app-elevated p-4 text-left shadow-xl"
     >
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-sm font-semibold text-tx-primary">{copy.label}</p>
-          <p className="mt-1 text-xs leading-5 text-tx-secondary">{copy.message}</p>
+          <p className="text-sm font-semibold text-tx-primary">{t(copy.labelKey)}</p>
+          <p className="mt-1 text-xs leading-5 text-tx-secondary">{t(copy.messageKey)}</p>
         </div>
         <button
           type="button"
-          aria-label="关闭公开地址详情"
+          aria-label={t("shareCenter.origin.closePanel")}
           onClick={() => setOpen(false)}
           className="rounded-md p-1 text-tx-tertiary transition-colors hover:bg-app-hover hover:text-tx-primary"
         >
@@ -160,18 +162,18 @@ export function PublicOriginRiskControl({ variant }: { variant: "badge" | "box" 
 
       <div className="mt-3 rounded-lg bg-app-hover/60 p-3">
         <div className="flex items-center justify-between gap-3 text-[11px] text-tx-tertiary">
-          <span>地址来源</span>
+          <span>{t("shareCenter.origin.sourceLabel")}</span>
           <span>{getPublicWebOriginSourceLabel(publicOrigin.source)}</span>
         </div>
         <div className="mt-2 flex items-start gap-2">
           <code className="min-w-0 flex-1 break-all text-xs text-tx-secondary">
-            {publicOrigin.origin || "相对地址"}
+            {publicOrigin.origin || t("shareCenter.origin.relativeOrigin")}
           </code>
           {publicOrigin.origin && (
             <button
               type="button"
-              aria-label="复制公开分享地址"
-              title="复制公开分享地址"
+              aria-label={t("shareCenter.origin.copyAction")}
+              title={t("shareCenter.origin.copyAction")}
               onClick={() => void copyOrigin()}
               className="shrink-0 rounded-md p-1 text-tx-tertiary transition-colors hover:bg-app-surface hover:text-tx-primary"
             >
@@ -184,7 +186,7 @@ export function PublicOriginRiskControl({ variant }: { variant: "badge" | "box" 
       {canManage ? (
         <div className="mt-3">
           <label className="text-xs font-medium text-tx-secondary" htmlFor="share-public-origin">
-            独立公开地址
+            {t("shareCenter.origin.independentOrigin")}
           </label>
           <div className="mt-1.5 flex gap-2">
             <Input
@@ -199,26 +201,26 @@ export function PublicOriginRiskControl({ variant }: { variant: "badge" | "box" 
             />
             <Button size="sm" disabled={saving} onClick={() => void saveOrigin()} className="h-9 shrink-0">
               {saving && <Loader2 size={13} className="mr-1 animate-spin" />}
-              保存
+              {t("shareCenter.origin.save")}
             </Button>
           </div>
           <p className="mt-1.5 text-[11px] leading-4 text-tx-tertiary">
-            留空后优先恢复容器 PUBLIC_WEB_ORIGIN；仍未配置时使用当前访问域名。
+            {t("shareCenter.origin.emptyHint")}
           </p>
         </div>
       ) : canManage === false ? (
         <p className="mt-3 text-xs leading-5 text-tx-tertiary">
-          当前账号无权修改，请让管理员配置独立公开地址或 PUBLIC_WEB_ORIGIN。
+          {t("shareCenter.origin.noPermission")}
         </p>
       ) : (
         <div className="mt-3 flex items-center text-xs text-tx-tertiary">
           <Loader2 size={13} className="mr-1.5 animate-spin" />
-          正在检查配置权限…
+          {t("shareCenter.origin.checkingPermission")}
         </div>
       )}
 
       <p className="mt-3 border-t border-app-border pt-3 text-[11px] leading-4 text-tx-tertiary">
-        配置完成后，仍建议使用无痕窗口或未登录设备验证一次。
+        {t("shareCenter.origin.verifyHint")}
       </p>
     </div>
   );
@@ -227,16 +229,16 @@ export function PublicOriginRiskControl({ variant }: { variant: "badge" | "box" 
     return (
       <div ref={rootRef} className="rounded-lg border border-amber-500/40 bg-amber-500/[0.08] p-2.5 text-[11px] leading-5 text-amber-800 dark:text-amber-200">
         <p className="flex items-center gap-1.5 font-medium">
-          <AlertTriangle size={13} /> {copy.label}
+          <AlertTriangle size={13} /> {t(copy.labelKey)}
         </p>
-        <p className="mt-1">{copy.message}</p>
+        <p className="mt-1">{t(copy.messageKey)}</p>
         <button
           type="button"
           onClick={() => setOpen((value) => !value)}
           aria-expanded={open}
           className="mt-1.5 text-accent-primary underline-offset-4 hover:underline"
         >
-          配置公开地址 →
+          {t("shareCenter.origin.configureAction")}
         </button>
         {panel}
       </div>
@@ -252,7 +254,7 @@ export function PublicOriginRiskControl({ variant }: { variant: "badge" | "box" 
         className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-amber-500/30 bg-amber-500/[0.06] px-3 text-xs font-medium text-amber-700 transition-colors hover:bg-amber-500/10 dark:text-amber-200"
       >
         <AlertTriangle size={14} />
-        {copy.label}
+        {t(copy.labelKey)}
       </button>
       {panel}
     </div>

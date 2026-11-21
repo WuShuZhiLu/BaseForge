@@ -1,11 +1,11 @@
 /**
- * 文件管理共享 UI 状态：来源、类型筛选、排序、视图、分组。
+ * 「文件」视图共享 UI 状态：来源、类型筛选、排序、视图、分组。
  *
  * 侧栏面板与主区 FileManager 共用：任何一端修改都持久化到 localStorage，并通过
  * subscribeFilesUi + useSyncExternalStore 通知 React 重渲染（版本号快照保证
  * 状态变化必然生效，不依赖 DOM 事件监听的生命周期时机）。
  *
- * 统一文件池（v1.0 文件管理重设计）：
+ * 统一文件池（v1.0 文件重设计）：
  *   - 来源从三来源（附件 / 图床 / 远程）收敛为「文件 + 远程」两个；
  *   - 文件类型（图片 / 视频 / 音频 / 文档 / 其他）从"分隔容器"降级为"筛选维度"，
  *     单一选中（不像旧版那样每个来源各维护一套 chips 状态）。
@@ -14,7 +14,7 @@ import type { FileShareStatus, FileSortKey, MimeCategory } from "@/types";
 
 export type FilesViewMode = "grid" | "list";
 /**
- * 文件管理视图来源：
+ * 文件视图来源：
  *   - "all"    ：统一文件池（本地附件与原图床文件混排，不再按上传方式分隔）
  *   - "remote" ：插件远程文件（WebDAV / 百度网盘 / SMB），认证模型不同，保持独立入口
  */
@@ -157,40 +157,44 @@ export function setFilesUi(patch: { source?: FilesSource; types?: FilesTypeFilte
   emit();
 }
 
+/** `label` holds an i18n key; render with t(label) at the call site. */
 export const FILE_SORT_OPTIONS: Array<{ value: FileSortKey; label: string }> = [
-  { value: "created_desc", label: "最新上传" },
-  { value: "created_asc", label: "最早上传" },
-  { value: "size_desc", label: "大小 ↓" },
-  { value: "size_asc", label: "大小 ↑" },
-  { value: "name_asc", label: "名称 A→Z" },
-  { value: "name_desc", label: "名称 Z→A" },
-  { value: "referenced_desc", label: "最近引用" },
+  { value: "created_desc", label: "fileManagerUi.sort.createdDesc" },
+  { value: "created_asc", label: "fileManagerUi.sort.createdAsc" },
+  { value: "size_desc", label: "fileManagerUi.sort.sizeDesc" },
+  { value: "size_asc", label: "fileManagerUi.sort.sizeAsc" },
+  { value: "name_asc", label: "fileManagerUi.sort.nameAsc" },
+  { value: "name_desc", label: "fileManagerUi.sort.nameDesc" },
+  { value: "referenced_desc", label: "fileManagerUi.sort.referencedDesc" },
 ];
 
+/** `label` holds an i18n key; render with t(label) at the call site. */
 /** 分享状态 chips（侧栏「分享状态」分组）。 */
 export const FILE_SHARE_OPTIONS: Array<{ value: FileShareStatus | "all"; label: string }> = [
-  { value: "all", label: "全部" },
-  { value: "shared", label: "已分享" },
-  { value: "unshared", label: "未分享" },
+  { value: "all", label: "fileManagerUi.refFilter.all" },
+  { value: "shared", label: "fileManagerUi.shareState.shared" },
+  { value: "unshared", label: "fileManagerUi.shareState.unshared" },
 ];
 
+/** `label` holds an i18n key; render with t(label) at the call site. */
 /** 统一类型 chips（作用于整个文件池，不再按来源区分）。 */
 export const FILE_TYPE_CHIPS: Array<{ key: FilesTypeFilter; label: string }> = [
-  { key: "all", label: "全部" },
-  { key: "image", label: "图片" },
-  { key: "video", label: "视频" },
-  { key: "audio", label: "音频" },
-  { key: "doc", label: "文档" },
-  { key: "other", label: "其他" },
+  { key: "all", label: "fileManagerUi.refFilter.all" },
+  { key: "image", label: "fileManagerUi.mime.image" },
+  { key: "video", label: "fileManagerUi.mime.video" },
+  { key: "audio", label: "fileManagerUi.mime.audio" },
+  { key: "doc", label: "fileManagerUi.mime.doc" },
+  { key: "other", label: "fileManagerUi.mime.other" },
 ];
 
+/** Values hold i18n keys; render with t(MIME_CATEGORY_LABELS[cat]). */
 /** 类型大类的展示文案（列表"类型"列 / 卡片类型标签共用）。 */
 export const MIME_CATEGORY_LABELS: Record<MimeCategory, string> = {
-  image: "图片",
-  video: "视频",
-  audio: "音频",
-  doc: "文档",
-  other: "其他",
+  image: "fileManagerUi.mime.image",
+  video: "fileManagerUi.mime.video",
+  audio: "fileManagerUi.mime.audio",
+  doc: "fileManagerUi.mime.doc",
+  other: "fileManagerUi.mime.other",
 };
 
 /**
@@ -209,22 +213,24 @@ export function resolveMimeCategory(item: { mimeCategory?: MimeCategory; mimeTyp
 
 export type FilesRemoteSortKey = "name_asc" | "name_desc" | "modified_desc" | "size_desc";
 
+/** `label` holds an i18n key; render with t(label) at the call site. */
 /** 远程来源排序选项（前端对 entries 排序）。 */
 export const FILE_REMOTE_SORT_OPTIONS: Array<{ value: FilesRemoteSortKey; label: string }> = [
-  { value: "name_asc", label: "名称 A→Z" },
-  { value: "name_desc", label: "名称 Z→A" },
-  { value: "modified_desc", label: "修改时间 ↓" },
-  { value: "size_desc", label: "大小 ↓" },
+  { value: "name_asc", label: "filesUi.sort.nameAsc" },
+  { value: "name_desc", label: "filesUi.sort.nameDesc" },
+  { value: "modified_desc", label: "filesUi.sort.modifiedDesc" },
+  { value: "size_desc", label: "filesUi.sort.sizeDesc" },
 ];
 
 export type FilesRemoteTypeKey = "doc" | "image" | "archive" | "other";
 
+/** `label` holds an i18n key; render with t(label) at the call site. */
 /** 远程来源类型 chips（按文件名后缀归类；空选 = 全部）。 */
 export const FILE_REMOTE_TYPE_CHIPS: Array<{ key: FilesRemoteTypeKey; label: string }> = [
-  { key: "doc", label: "文档" },
-  { key: "image", label: "图片" },
-  { key: "archive", label: "压缩包" },
-  { key: "other", label: "其他" },
+  { key: "doc", label: "fileManagerUi.mime.doc" },
+  { key: "image", label: "fileManagerUi.mime.image" },
+  { key: "archive", label: "filesUi.remoteTypeArchive" },
+  { key: "other", label: "fileManagerUi.mime.other" },
 ];
 
 /** 按文件名后缀归类远程文件（文件夹不参与类型过滤）。 */

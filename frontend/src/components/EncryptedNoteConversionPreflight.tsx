@@ -1,25 +1,33 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import i18n from "i18next";
 import { api } from "@/lib/api";
 import { getOfflineQueueStorageKey } from "@/lib/offlineQueue";
 import { inspectBrowserConversionCopies, type BrowserConversionCopies, type EncryptionConversionPreflight } from "@/lib/encryptedNotes/conversionPreflight";
 import { Button } from "./ui/button";
 
+// 值为 securitySettingsUi 命名空间下的 i18n key，由渲染处 t() 取译文
 const labels: Record<string, string> = {
-  history: "版本历史", blocks: "内容块与块历史", collaboration: "协作数据",
-  search: "搜索索引", embeddings: "向量索引与任务", sync: "同步队列与冲突",
-  attachments: "附件与引用", sharing: "分享、评论与授权", templates: "笔记模板",
-  links: "双向链接与摘录", imports: "导入记录", folderSync: "文件夹同步",
-  embeddedData: "嵌入表格", aiReferences: "AI 对话引用",
+  history: "convLabelHistory", blocks: "convLabelBlocks", collaboration: "convLabelCollaboration",
+  search: "convLabelSearch", embeddings: "convLabelEmbeddings", sync: "convLabelSync",
+  attachments: "convLabelAttachments", sharing: "convLabelSharing", templates: "convLabelTemplates",
+  links: "convLabelLinks", imports: "convLabelImports", folderSync: "convLabelFolderSync",
+  embeddedData: "convLabelEmbeddedData", aiReferences: "convLabelAiReferences",
 };
 const blockers: Record<string, string> = {
-  conversion_not_enabled: "既有笔记转换尚未开放，当前检查不会修改正文和历史。",
-  unsupported_format: "当前笔记格式暂不支持转换。", shared_workspace: "工作空间笔记暂不支持转换。",
-  note_unavailable: "笔记已锁定或在回收站中。", active_collaboration: "当前存在协作连接。",
-  audit_incomplete: "部分存储未能完整检查，需要进一步审计。",
+  conversion_not_enabled: "convBlockerNotEnabled",
+  unsupported_format: "convBlockerUnsupportedFormat", shared_workspace: "convBlockerSharedWorkspace",
+  note_unavailable: "convBlockerNoteUnavailable", active_collaboration: "convBlockerActiveCollaboration",
+  audit_incomplete: "convBlockerAuditIncomplete",
 };
-const presence = (value: boolean | null) => value === null ? "未能确认" : value ? "存在" : "未发现";
+const presence = (value: boolean | null) => value === null
+  ? i18n.t("securitySettingsUi.convPresenceUnknown")
+  : value
+    ? i18n.t("securitySettingsUi.convPresencePresent")
+    : i18n.t("securitySettingsUi.convPresenceAbsent");
 
 export default function EncryptedNoteConversionPreflight({ noteId, onClose }: { noteId: string; onClose: () => void }) {
+  const { t } = useTranslation();
   const headingId = useId();
   const panel = useRef<HTMLDivElement>(null);
   const close = useRef(onClose); close.current = onClose;
@@ -75,34 +83,34 @@ export default function EncryptedNoteConversionPreflight({ noteId, onClose }: { 
           else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
         }
       }}>
-      <h2 id={headingId} className="text-base font-semibold">加密转换前检查</h2>
-      <p className="mt-2 text-tx-secondary">仅检查，不修改正文和历史。既有笔记转换尚未开放。</p>
-      {loading && <p role="status" className="mt-4">正在检查…</p>}
-      {error && <p role="alert" className="mt-4 text-red-500">检查失败，无法确认副本情况。请检查连接及笔记所有者权限后重试。</p>}
+      <h2 id={headingId} className="text-base font-semibold">{t("securitySettingsUi.convTitle")}</h2>
+      <p className="mt-2 text-tx-secondary">{t("securitySettingsUi.convIntro")}</p>
+      {loading && <p role="status" className="mt-4">{t("securitySettingsUi.convChecking")}</p>}
+      {error && <p role="alert" className="mt-4 text-red-500">{t("securitySettingsUi.convCheckFailed")}</p>}
       {visible && <>
-        <p className="mt-4 text-tx-secondary">服务器版本：{visible.server.version}。以下为相关记录数量，可能包含引用或任务，不代表同等数量的明文副本。</p>
+        <p className="mt-4 text-tx-secondary">{t("securitySettingsUi.convServerVersion", { version: visible.server.version })}</p>
         <dl className="mt-2 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1">
-          <dt>正文预览文本</dt><dd>{presence(visible.server.previewPresent)}</dd>
-          {visible.server.copies.map((copy) => <span key={copy.kind} className="contents"><dt>{labels[copy.kind] || "其他存储"}</dt><dd>{copy.records}{!copy.complete && "（检查不完整）"}</dd></span>)}
-          <dt>待审计存储</dt><dd>{visible.server.unreviewed.length} 类</dd>
-          <dt>当前协作连接</dt><dd>{visible.server.activeCollaborators}</dd>
+          <dt>{t("securitySettingsUi.convPreviewText")}</dt><dd>{presence(visible.server.previewPresent)}</dd>
+          {visible.server.copies.map((copy) => <span key={copy.kind} className="contents"><dt>{labels[copy.kind] ? t(`securitySettingsUi.${labels[copy.kind]}`) : t("securitySettingsUi.convOtherStorage")}</dt><dd>{copy.records}{!copy.complete && t("securitySettingsUi.convIncomplete")}</dd></span>)}
+          <dt>{t("securitySettingsUi.convPendingAudit")}</dt><dd>{t("securitySettingsUi.convAuditKinds", { num: visible.server.unreviewed.length })}</dd>
+          <dt>{t("securitySettingsUi.convActiveCollaborators")}</dt><dd>{visible.server.activeCollaborators}</dd>
         </dl>
-        <p className="mt-4 font-medium">当前浏览器</p>
+        <p className="mt-4 font-medium">{t("securitySettingsUi.convCurrentBrowser")}</p>
         <dl className="mt-2 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1">
-          <dt>本机草稿（可能来自其他账号）</dt><dd>{presence(visible.browser.draft)}</dd>
-          <dt>当前账号待同步记录</dt><dd>{visible.browser.queue ?? "未能确认"}</dd>
-          <dt>当前账号离线笔记缓存</dt><dd>{presence(visible.browser.cache)}</dd>
-          <dt>当前账号协作缓存数据库</dt><dd>{presence(visible.browser.collaboration)}</dd>
+          <dt>{t("securitySettingsUi.convLocalDrafts")}</dt><dd>{presence(visible.browser.draft)}</dd>
+          <dt>{t("securitySettingsUi.convPendingSync")}</dt><dd>{visible.browser.queue ?? presence(null)}</dd>
+          <dt>{t("securitySettingsUi.convOfflineCache")}</dt><dd>{presence(visible.browser.cache)}</dd>
+          <dt>{t("securitySettingsUi.convCollabDb")}</dt><dd>{presence(visible.browser.collaboration)}</dd>
         </dl>
         <ul className="mt-4 list-disc space-y-1 pl-5 text-amber-600">
-          {visible.server.blockers.map((blocker) => <li key={blocker}>{blockers[blocker] || (labels[blocker] ? `${labels[blocker]}需要另行处理。` : "存在待审计存储。")}</li>)}
+          {visible.server.blockers.map((blocker) => <li key={blocker}>{blockers[blocker] ? t(`securitySettingsUi.${blockers[blocker]}`) : (labels[blocker] ? `${t(`securitySettingsUi.${labels[blocker]}`)}${t("securitySettingsUi.convNeedsSeparateHandling")}` : t("securitySettingsUi.convPendingAuditNotice"))}</li>)}
         </ul>
       </>}
-      <p className="mt-4 text-tx-secondary">检查不证明旧明文已删除。数据库残留、旧备份、导出文件和其他设备中的副本无法在此确认；无引用的摘录也可能遗漏。</p>
+      <p className="mt-4 text-tx-secondary">{t("securitySettingsUi.convNotProof")}</p>
       <div className="mt-5 flex flex-wrap justify-end gap-2">
-        <Button variant="outline" disabled={loading} onClick={() => setRevision((value) => value + 1)}>重新检查</Button>
-        <Button disabled>转换尚未开放</Button>
-        <Button variant="outline" onClick={() => close.current()}>关闭</Button>
+        <Button variant="outline" disabled={loading} onClick={() => setRevision((value) => value + 1)}>{t("securitySettingsUi.convRecheck")}</Button>
+        <Button disabled>{t("securitySettingsUi.convNotAvailable")}</Button>
+        <Button variant="outline" onClick={() => close.current()}>{t("common.close")}</Button>
       </div>
     </div>
   </div>;

@@ -119,7 +119,7 @@ export default function EmojiPicker({ currentIcon, onSelect, onClose, position }
     <motion.div
       ref={panelRef}
       role="dialog"
-      aria-label={t("emojiPicker.title", "选择 Emoji 图标")}
+      aria-label={t("emojiPicker.title")}
       initial={{ opacity: 0, scale: 0.96, y: -4 }}
       animate={{ opacity: 1, scale: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.96, y: -4 }}
@@ -135,8 +135,8 @@ export default function EmojiPicker({ currentIcon, onSelect, onClose, position }
             ref={searchRef}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder={t("emojiPicker.searchPlaceholder", "搜索 Emoji，如：文件夹、猫、rocket")}
-            aria-label={t("emojiPicker.search", "搜索 Emoji")}
+            placeholder={t("emojiPicker.searchPlaceholder")}
+            aria-label={t("emojiPicker.search")}
             className="h-8 w-full rounded-lg border border-app-border bg-app-surface pl-8 pr-8 text-xs text-tx-primary outline-none transition focus:border-accent-primary/60 focus:ring-2 focus:ring-accent-primary/10"
           />
           <AnimatePresence>
@@ -148,7 +148,7 @@ export default function EmojiPicker({ currentIcon, onSelect, onClose, position }
                 exit={{ opacity: 0 }}
                 onClick={() => setQuery("")}
                 className="absolute right-1.5 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded text-tx-tertiary hover:bg-app-hover hover:text-tx-primary"
-                aria-label={t("common.clear", "清空")}
+                aria-label={t("common.clear")}
               >
                 <X size={12} />
               </motion.button>
@@ -159,7 +159,7 @@ export default function EmojiPicker({ currentIcon, onSelect, onClose, position }
           type="button"
           onClick={onClose}
           className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-tx-tertiary transition hover:bg-app-hover hover:text-tx-primary"
-          aria-label={t("common.close", "关闭")}
+          aria-label={t("common.close")}
         >
           <X size={15} />
         </button>
@@ -171,8 +171,8 @@ export default function EmojiPicker({ currentIcon, onSelect, onClose, position }
             type="button"
             onClick={() => setActiveCategory("recent")}
             disabled={recent.length === 0}
-            title={t("emojiPicker.recent", "最近使用")}
-            aria-label={t("emojiPicker.recent", "最近使用")}
+            title={t("emojiPicker.recent")}
+            aria-label={t("emojiPicker.recent")}
             className={cn(
               "flex h-8 min-w-8 items-center justify-center rounded-lg px-2 text-sm transition",
               activeCategory === "recent"
@@ -207,9 +207,9 @@ export default function EmojiPicker({ currentIcon, onSelect, onClose, position }
         <div className="mb-2 flex items-center justify-between px-1">
           <span className="text-[11px] font-medium text-tx-secondary">
             {query.trim()
-              ? t("emojiPicker.searchResults", "搜索结果")
+              ? t("emojiPicker.searchResults")
               : activeCategory === "recent"
-                ? t("emojiPicker.recent", "最近使用")
+                ? t("emojiPicker.recent")
                 : t(activeCategoryMeta?.labelKey || "emojiPicker.all", activeCategoryMeta?.fallbackLabel || "Emoji")}
           </span>
           <span className="text-[10px] tabular-nums text-tx-tertiary">{activeEmojis.length}</span>
@@ -236,13 +236,13 @@ export default function EmojiPicker({ currentIcon, onSelect, onClose, position }
         ) : (
           <div className="flex min-h-32 flex-col items-center justify-center gap-2 px-4 text-center text-tx-tertiary">
             <span className="text-3xl">🔎</span>
-            <p className="text-xs">{t("emojiPicker.noResults", "没有找到匹配的 Emoji")}</p>
+            <p className="text-xs">{t("emojiPicker.noResults")}</p>
           </div>
         )}
       </div>
 
       <div className="shrink-0 border-t border-app-border/60 px-3 py-2 text-[10px] text-tx-tertiary">
-        {t("emojiPicker.hint", "选择后会自动保存；最近使用仅保存在当前设备")}
+        {t("emojiPicker.hint")}
       </div>
     </motion.div>
   );

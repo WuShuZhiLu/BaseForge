@@ -108,20 +108,20 @@ describe("taskDataTransfer", () => {
   });
 
   it("rejects malformed CSV quotes instead of shifting later columns", () => {
-    expect(() => parseCsvRows('title,description\n任务,"未闭合')).toThrow("未闭合");
+    expect(() => parseCsvRows('title,description\n任务,"未闭合')).toThrow("unclosed quote");
   });
 
   it("rejects duplicate source ids before any import can run", () => {
     const duplicated = fixture();
     duplicated.data.tasks.push({ ...duplicated.data.tasks[0], title: "重复", sourceId: "task-parent" });
-    expect(() => normalizeTaskBackup(duplicated)).toThrow("任务 ID 重复");
+    expect(() => normalizeTaskBackup(duplicated)).toThrow("Duplicate task ID");
   });
 
   it("rejects cyclic parent relationships before creating any task", () => {
     const cyclic = fixture();
     cyclic.data.tasks[0].parentSourceId = "task-child";
     cyclic.data.tasks[1].parentSourceId = "task-parent";
-    expect(() => normalizeTaskBackup(cyclic)).toThrow("任务层级存在循环引用");
+    expect(() => normalizeTaskBackup(cyclic)).toThrow("Circular reference in task hierarchy");
   });
 
   it("normalizes unsafe fields and reports missing parent/project references", () => {
