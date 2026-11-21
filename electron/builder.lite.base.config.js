@@ -174,7 +174,6 @@ module.exports = {
   mac: {
     target: [
       { target: "dmg", arch: ["arm64", "x64"] },
-      { target: "zip", arch: ["arm64", "x64"] },
     ],
     icon: "electron/icon.png",
     category: "public.app-category.productivity",

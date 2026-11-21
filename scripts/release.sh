@@ -6,9 +6,8 @@
 #   1. clean the output directory selected for this run, preventing stale output
 #      from winning the legacy candidate-order lookup;
 #   2. stage new GitHub Releases as drafts;
-#   3. replace local Windows candidates with SignPath-signed CI artifacts;
-#   4. collect CI-only macOS artifacts into that draft without letting Actions publish;
-#   5. download and verify remote updater metadata/assets before publishing.
+#   3. collect CI-only macOS artifacts into that draft without letting Actions publish;
+#   4. download and verify remote updater metadata/assets before publishing.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -109,22 +108,7 @@ required_mac_asset_names() {
   cat <<EOF
 BaseForge-${VERSION}-x64.dmg
 BaseForge-${VERSION}-arm64.dmg
-BaseForge-${VERSION}-x64.zip
-BaseForge-${VERSION}-arm64.zip
 latest-mac.yml
-EOF
-}
-
-required_windows_asset_names() {
-  cat <<EOF
-BaseForge-${VERSION}-setup.exe
-BaseForge-${VERSION}-portable.exe
-BaseForge-${VERSION}-setup.exe.blockmap
-latest.yml
-BaseForge-${VERSION}-lite-setup.exe
-BaseForge-${VERSION}-lite-portable.exe
-BaseForge-${VERSION}-lite-setup.exe.blockmap
-latest-lite.yml
 EOF
 }
 
@@ -139,11 +123,6 @@ release_has_complete_mac_assets() {
   return 0
 }
 
-release_contains_windows_candidates() {
-  gh release view "$TAG" --repo "$GITHUB_REPO_SLUG" --json assets --jq '.assets[].name' 2>/dev/null \
-    | grep -Eq "^BaseForge-${VERSION}-(lite-)?(setup|portable)\\.exe$"
-}
-
 ensure_desktop_platform_notes() {
   local body
   local marker="### 桌面端支持"
@@ -151,7 +130,7 @@ ensure_desktop_platform_notes() {
   if printf '%s\n' "$body" | grep -Fq "$marker"; then return 0; fi
 
   local platform_notes
-  platform_notes=$'### 桌面端支持\n- Windows x64（SignPath 签名）\n- macOS Intel x64\n- macOS Apple Silicon arm64\n- Linux x64'
+  platform_notes=$'### 桌面端支持\n- Windows x64\n- macOS Intel x64\n- macOS Apple Silicon arm64\n- Linux x64'
   local updated_body="$platform_notes"
   if [ -n "$body" ]; then updated_body="${body}"$'\n\n'"${platform_notes}"; fi
 
@@ -201,58 +180,6 @@ wait_for_workflow_artifact() {
   return 1
 }
 
-collect_ci_signed_windows_assets() {
-  local timeout_seconds="${BASEFORGE_RELEASE_CI_ARTIFACT_TIMEOUT_SECONDS:-10800}"
-  local deadline=$((SECONDS + timeout_seconds))
-  local tag_sha run_id artifact_id temp_dir
-  tag_sha="$(git -C "$REPO_ROOT" rev-list -n 1 "$TAG" 2>/dev/null || true)"
-  [ -n "$tag_sha" ] || { echo "[release-guard] cannot resolve ${TAG} commit" >&2; return 1; }
-
-  echo
-  echo "==== 汇总 SignPath 已签名 Windows 构建产物 ===="
-  if ! run_id="$(wait_for_tag_workflow_run "$tag_sha" "$deadline")"; then
-    echo "[release-guard] tag workflow did not appear within ${timeout_seconds}s" >&2
-    return 1
-  fi
-  echo "[release-guard] workflow run: ${run_id}"
-
-  if ! artifact_id="$(wait_for_workflow_artifact "$run_id" "baseforge-win-signed" "$deadline")"; then
-    echo "[release-guard] timed out or failed waiting for SignPath-signed Windows artifact" >&2
-    return 1
-  fi
-  [ -n "$artifact_id" ] || return 1
-
-  temp_dir="$(mktemp -d "${TMPDIR:-/tmp}/baseforge-release-win-signed.XXXXXX")"
-  if ! gh run download "$run_id" --repo "$GITHUB_REPO_SLUG" --name baseforge-win-signed --dir "$temp_dir"; then
-    rm -rf -- "$temp_dir"
-    return 1
-  fi
-
-  local required
-  while IFS= read -r required; do
-    [ -n "$required" ] || continue
-    if ! find "$temp_dir" -type f -name "$required" -print -quit | grep -q .; then
-      echo "[release-guard] signed Windows artifact is incomplete; missing ${required}" >&2
-      rm -rf -- "$temp_dir"
-      return 1
-    fi
-  done < <(required_windows_asset_names)
-
-  local windows_assets=()
-  while IFS= read -r file; do windows_assets+=("$file"); done < <(
-    find "$temp_dir" -type f \( \
-      -name "BaseForge-${VERSION}-*.exe" -o \
-      -name "BaseForge-${VERSION}-*.exe.blockmap" -o \
-      -name "latest.yml" -o \
-      -name "latest-lite.yml" \
-    \) -print | sort
-  )
-
-  echo "[release-guard] replacing local Windows candidates with ${#windows_assets[@]} SignPath-verified assets"
-  gh release upload "$TAG" --repo "$GITHUB_REPO_SLUG" --clobber "${windows_assets[@]}"
-  rm -rf -- "$temp_dir"
-}
-
 collect_ci_mac_assets() {
   local timeout_seconds="${BASEFORGE_RELEASE_CI_ARTIFACT_TIMEOUT_SECONDS:-10800}"
   local deadline=$((SECONDS + timeout_seconds))
@@ -283,8 +210,6 @@ collect_ci_mac_assets() {
     find "$CI_ARTIFACT_DIR" -type f \( \
       -name "BaseForge-${VERSION}-*.dmg" -o \
       -name "BaseForge-${VERSION}-*.dmg.blockmap" -o \
-      -name "BaseForge-${VERSION}-*.zip" -o \
-      -name "BaseForge-${VERSION}-*.zip.blockmap" -o \
       -name "latest-mac.yml" \
     \) -print | sort
   )
@@ -306,17 +231,6 @@ collect_ci_mac_assets() {
   echo "[release-guard] uploading ${#mac_assets[@]} macOS assets through the single local publisher"
   gh release upload "$TAG" --repo "$GITHUB_REPO_SLUG" --clobber "${mac_assets[@]}"
 }
-
-# Any Windows EXE initially uploaded by the legacy local publisher is only a Draft candidate.
-# Before publication it must be replaced by the artifact produced by the same tag workflow after
-# SignPath release-signing, Authenticode/CN verification, blockmap rebuild and metadata refresh.
-if release_contains_windows_candidates; then
-  if ! collect_ci_signed_windows_assets; then
-    echo "[release-guard] failed to collect SignPath-signed Windows assets; keeping ${TAG} as draft" >&2
-    gh release edit "$TAG" --repo "$GITHUB_REPO_SLUG" --draft=true >/dev/null 2>&1 || true
-    exit 1
-  fi
-fi
 
 if grep -q "PC 产物" "$LOG_FILE"; then
   if ! release_has_complete_mac_assets; then

@@ -6,6 +6,13 @@
 # 未配置任何仓库时只构建、不推送。
 # 配置项（逗号分隔、按序号对应，免登录写 anon）：vars.IMAGE_REPOSITORIES /
 # vars.REGISTRY_USERS / secrets.REGISTRY_TOKENS；明细与内网 registry 前置条件见 docs/release-pipeline.md。
+#
+# ===== 多架构（linux/amd64 + linux/arm64）=====
+# 用 buildx + QEMU 在一个 runner 上交叉构建：Dockerfile 已有 ARG TARGETARCH（rollup
+# 按架构装 musl 包），无需改 Dockerfile。buildx 多架构镜像无法 --load 到本地 docker，
+# 因此构建与推送合并为 `buildx build --platform ... --push`（逐仓库执行，保留凭据隔离
+# 与失败容忍）；push_image=false 时用 OCI archive 导出验证构建，不推送。
+# QEMU 模拟 arm64 较慢，单架构首次构建可能十几分钟，故 timeout 放宽到 180 分钟。
 
 name: Build Docker Image
 
@@ -37,9 +44,9 @@ concurrency:
 
 jobs:
   build:
-    name: build docker image
+    name: build docker image (amd64 + arm64)
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 180
     env:
       IMAGE_REPOSITORIES: ${{ vars.IMAGE_REPOSITORIES }}
       REGISTRY_USERS: ${{ vars.REGISTRY_USERS }}
@@ -58,6 +65,12 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Set up QEMU (arm64 emulation)
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
 
       - name: Resolve npm source (cn mirror by default)
         # Gitea runner 在国内，默认切国内镜像；GitHub 侧走官方源。
@@ -135,7 +148,6 @@ jobs:
               exit 1
             fi
             TAG="v${VER}"
-            BUILD_REF=""
             echo "latest_only：不重新构建，只把 latest 指向 ${TAG}"
           else
             # 版本号以 CHANGELOG.md 的最新已发布版本为准（标题形如 "## v0.1.0 - 2026-11-05"）；
@@ -169,18 +181,27 @@ jobs:
               echo "::warning::CHANGELOG.md 里没有已发布版本段，回退用 v${VER}"
             fi
             TAG="v${VER}"
-
-            # 本地构建用固定 tag，推送时再 retag 到具体仓库，避免依赖仓库地址
-            BUILD_REF="baseforge-build:${TAG}"
-            docker build -f Dockerfile -t "$BUILD_REF" \
-              --build-arg APP_VERSION="$VER" \
-              --build-arg NPM_REGISTRY="${NPM_REGISTRY:-https://registry.npmjs.org/}" \
-              --build-arg BUILD_DATE="$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-              --build-arg VCS_REF="${GITHUB_SHA:-}" .
           fi
 
+          # buildx 多架构镜像无法 --load 到本地 docker：构建必须与输出（推送或导出）绑定。
+          # 统一构建参数，逐仓库推送时复用；BUILD_DATE 固定一次，避免重试时各架构时间不一致。
+          BUILD_ARGS=(
+            --build-arg "APP_VERSION=${VER}"
+            --build-arg "NPM_REGISTRY=${NPM_REGISTRY:-https://registry.npmjs.org/}"
+            --build-arg "BUILD_DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            --build-arg "VCS_REF=${GITHUB_SHA:-}"
+          )
+          PLATFORMS="linux/amd64,linux/arm64"
+
           if [ "${INPUT_PUSH:-true}" != "true" ]; then
-            echo "push_image=false，只构建不推送"
+            # 只验证构建：导出成 OCI archive（不推送），确认 amd64+arm64 都能构建成功。
+            echo "push_image=false，构建多架构镜像并导出 OCI archive 验证（不推送）"
+            OCI_OUT="$(mktemp -u /tmp/baseforge-multiarch.XXXXXX.tar)"
+            docker buildx build --platform "$PLATFORMS" -f Dockerfile \
+              "${BUILD_ARGS[@]}" \
+              --output "type=oci,dest=${OCI_OUT}" .
+            echo "多架构构建成功：${OCI_OUT}（$(du -h "$OCI_OUT" | cut -f1)）"
+            rm -f "$OCI_OUT"
             exit 0
           fi
 
@@ -223,30 +244,31 @@ jobs:
           fi
 
           # 大层上传到公网仓库时经常被中途 reset，Docker 自带的 blob 级重试
-          # 只在几十秒内放弃；这里按整次 push 重试，已上传成功的层会由 registry
-          # 判定 "Layer already exists" 直接跳过，所以重试成本很低。
-          push_with_retry() {
-            local ref="$1" attempt=1 max_attempts=4 delay=15 rc
+          # 只在几十秒内放弃；这里按整次 buildx push 重试，已上传成功的层会由 registry
+          # 判定 "Layer already exists" 直接跳过，且 buildx 本地层缓存让重复构建几乎无成本。
+          # 参数：$1=版本 tag（repo:vX.Y.Z） $2=latest tag（repo:latest）
+          buildx_push_with_retry() {
+            local ref="$1" latest_ref="$2" attempt=1 max_attempts=4 delay=15 rc
             while [ "$attempt" -le "$max_attempts" ]; do
-              echo "推送 ${ref}（第 ${attempt}/${max_attempts} 次）"
+              echo "构建并推送 ${ref} + ${latest_ref}（${PLATFORMS}，第 ${attempt}/${max_attempts} 次）"
               rc=0
-              # 单次 push 最长 20 分钟；同时落一份日志，用来区分“网络抖动”和“权限拒绝”
-              timeout 1200 docker push "$ref" 2>&1 | tee "$PUSH_LOG"
+              # 单次 buildx 构建+推送最长 60 分钟（QEMU 模拟 arm64 较慢，首次可能十几分钟）
+              timeout 3600 docker buildx build --platform "$PLATFORMS" -f Dockerfile \
+                "${BUILD_ARGS[@]}" \
+                -t "$ref" -t "$latest_ref" --push . 2>&1 | tee "$PUSH_LOG"
               rc=${PIPESTATUS[0]}
               if [ "$rc" -eq 0 ]; then
                 return 0
               fi
-              # 认证 / 权限 / 名字非法：重试结果一样，直接失败，不白等 105 秒和 20 分钟超时
+              # 认证 / 权限 / 名字非法：重试结果一样，直接失败，不白等和重复 60 分钟构建
               if grep -Eqi 'denied|unauthorized|no basic auth|invalid username|invalid reference|repository does not exist' "$PUSH_LOG"; then
                 echo "::warning::${ref} 被拒绝（认证或权限问题），不重试"
                 return 1
               fi
               if [ "$attempt" -eq "$max_attempts" ]; then
                 echo "::warning::推送 ${ref} 连续失败 ${max_attempts} 次"
-                echo "--- 最后一次 push 日志（尾部 20 行）---"
+                echo "--- 最后一次推送日志（尾部 20 行）---"
                 tail -n 20 "$PUSH_LOG" || true
-                echo "--- 各层体积（定位是哪一层过大导致上传失败）---"
-                docker history --no-trunc --format '{{.Size}}  {{.CreatedBy}}' "$ref" | head -n 20 || true
                 return 1
               fi
               echo "第 ${attempt} 次推送失败，${delay} 秒后重试（已成功的层会自动跳过）"
@@ -254,6 +276,21 @@ jobs:
               attempt=$((attempt + 1))
               delay=$((delay * 2))
             done
+          }
+
+          # latest_only：多架构镜像不能 docker pull + tag（只拉到本机单架构），
+          # 改用 buildx imagetools 在 registry 侧基于已有版本 manifest 复制出 latest，
+          # 两个架构都保留。失败模式不重试（权限问题重试无意义）。
+          retag_latest_multiarch() {
+            local ref="$1" latest_ref="$2"
+            echo "从 ${ref} 的远端 manifest 复制出 ${latest_ref}（保留全部架构）"
+            if ! timeout 900 docker buildx imagetools create -t "$latest_ref" "$ref" 2>&1 | tee "$PUSH_LOG"; then
+              if grep -Eqi 'denied|unauthorized|not found|no such' "$PUSH_LOG"; then
+                echo "::warning::${ref} 不存在或无权访问，无法移动 latest"
+              fi
+              return 1
+            fi
+            return 0
           }
 
           # push 退出码为 0 不等于远端一定能拉到；这里回查一次 manifest。
@@ -345,6 +382,7 @@ jobs:
             echo "==> 仓库 ${index}：${repo}（host：${host:-docker.io}，账号：${cred_desc}）"
             if [ "$scheme" = "http" ] && ! registry_is_insecure "$host"; then
               echo "::warning::${host} 不在宿主 daemon 的 insecure-registries 里，HTTP 推送会 404/拒绝；在 daemon.json 加 \"insecure-registries\": [\"${host}\"] 后 systemctl restart docker"
+              echo "::warning::buildx(docker-container driver) 还需 builder 侧允许 HTTP：setup-buildx 时用 --driver-opt 配置，或改用 HTTPS registry"
             fi
             if [ -n "$user" ] && [ -n "$token" ]; then
               if [ -n "$host" ]; then
@@ -369,41 +407,20 @@ jobs:
 
             if [ "$LATEST_ONLY" = "true" ]; then
               # 发布门禁：版本镜像已经推送过，这里只把 latest 指向它，不重复构建/推版本 tag
-              echo "拉取 ${ref} 并把 latest 指向它"
-              if ! docker pull "$ref"; then
-                echo "::warning::拉取 ${ref} 失败，跳过 ${repo}"
-                failed_list="${failed_list} ${repo}"
-                continue
-              fi
-              if ! docker tag "$ref" "$latest_ref"; then
-                echo "::warning::latest 打标失败，跳过 ${repo}"
-                failed_list="${failed_list} ${repo}"
-                continue
-              fi
-              local_tags="${local_tags} ${latest_ref}"
-              if push_with_retry "$latest_ref"; then
+
+              if retag_latest_multiarch "$ref" "$latest_ref"; then
                 verify_pushed "$latest_ref" "$scheme"
                 pushed_list="${pushed_list} ${repo}"
               else
+                echo "::warning::移动 latest 失败，跳过 ${repo}"
                 failed_list="${failed_list} ${repo}"
               fi
             else
-              # 版本 tag 与 latest 都要先在本地打上，push 只能推本地已存在的 tag
-              if ! docker tag "$BUILD_REF" "$ref" || ! docker tag "$BUILD_REF" "$latest_ref"; then
-                echo "::warning::打标失败，跳过 ${repo}"
-                failed_list="${failed_list} ${repo}"
-                continue
-              fi
-              local_tags="${local_tags} ${ref} ${latest_ref}"
-              # 先推版本 tag，成功后才移动 latest：latest 绝不能指向一个没推上去的版本
-              echo "推送 ${ref}"
-              if ! push_with_retry "$ref"; then
-                failed_list="${failed_list} ${repo}"
-                continue
-              fi
-              verify_pushed "$ref" "$scheme"
-              echo "推送 ${latest_ref}"
-              if push_with_retry "$latest_ref"; then
+
+              # 一次 buildx 构建同时打版本 tag 与 latest 并推送（两个架构都进同一个 manifest）。
+              # 构建成功即两个 tag 都已推送，无需再单独 retag/push latest。
+              if buildx_push_with_retry "$ref" "$latest_ref"; then
+                verify_pushed "$ref" "$scheme"
                 verify_pushed "$latest_ref" "$scheme"
                 pushed_list="${pushed_list} ${repo}"
               else
