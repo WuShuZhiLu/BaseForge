@@ -18,12 +18,15 @@ import { useTheme } from "next-themes";
 
 import { useApp, useAppActions } from "@/store/AppContext";
 import { api, broadcastLogout, getCurrentWorkspace } from "@/lib/api";
-import { fetchMe, invalidateMe } from "@/lib/meCache";
+import { fetchMe, invalidateMe, type MeInfo } from "@/lib/meCache";
+import { publicAssetUrl } from "@/lib/publicAsset";
+import { userAvatarSrc } from "@/lib/avatarUrl";
+import { AvatarImage } from "@/components/ui/avatar-image";
 import { isDesktop as isDesktopApp, clearDesktopLocalAuth } from "@/lib/desktopBridge";
 import { BUILTIN_PLUGINS } from "@/plugins/builtin/registry";
 import { OPEN_NOTIFICATIONS_EVENT } from "@/lib/workspaceIssueNavigation";
 import { useRailMode, type RailMode } from "@/hooks/useRailMode";
-import { ViewMode, type User, type WorkspaceFeatures } from "@/types";
+import { ViewMode, type WorkspaceFeatures } from "@/types";
 import { cn } from "@/lib/utils";
 import SettingsModal from "@/components/SettingsModal";
 import { AccountLoginHistoryDialog } from "@/components/AccountLoginHistory";
@@ -209,7 +212,7 @@ export default function NavRailDesktop({ notificationCount = 0 }: { notification
     setBadgeDragMode(null);
     setBadgeDropHint(null);
   }, []);
-  const [me, setMe] = useState<User | null>(null);
+  const [me, setMe] = useState<MeInfo | null>(null);
   const [showSettings, setShowSettings] = useState(false);
   // 设置弹窗当前 tab（URL /settings/:tab 驱动，见下方事件与写侧）
   const [settingsTab, setSettingsTab] = useState<string | null>(null);
@@ -230,11 +233,16 @@ export default function NavRailDesktop({ notificationCount = 0 }: { notification
     setShowSettings(true);
     pushAppPathState(target);
   }, [settingsTab]);
-  // 关闭设置：URL 回常规路径
+  // 关闭设置：URL 回常规路径（聚焦态以地址栏为准，?tree=focus 一并保留）
   const closeSettings = useCallback(() => {
     setShowSettings(false);
     setSettingsTab(null);
-    replaceAppPathState(state.activeNote ? `/notes/${encodeURIComponent(state.activeNote.id)}` : "/");
+    const focusedNow = new URLSearchParams(window.location.search).get("tree") === "focus";
+    replaceAppPathState(
+      state.activeNote
+        ? `/notes/${encodeURIComponent(state.activeNote.id)}${focusedNow ? "?tree=focus" : ""}`
+        : "/",
+    );
   }, [state.activeNote]);
   const popupRef = useRef<HTMLDivElement>(null);
   const avatarBtnRef = useRef<HTMLButtonElement>(null);
@@ -244,12 +252,12 @@ export default function NavRailDesktop({ notificationCount = 0 }: { notification
   useEffect(() => {
     // 走 meCache：启动时预热当前用户缓存，设置弹窗等处可同步拿到身份，
     // 避免"打开后内容瞬间翻转"的闪变。
-    fetchMe().then((u) => setMe(u as never)).catch(() => undefined);
+    fetchMe().then((u) => setMe(u)).catch(() => undefined);
   }, []);
 
   // 头像等用户资料变更后刷新（SecuritySettings 上传/移除头像时广播）
   useEffect(() => {
-    const onUserUpdated = () => { invalidateMe(); fetchMe().then((u) => setMe(u as never)).catch(() => undefined); };
+    const onUserUpdated = () => { invalidateMe(); fetchMe().then((u) => setMe(u)).catch(() => undefined); };
     window.addEventListener("baseforge:user-updated", onUserUpdated);
     return () => window.removeEventListener("baseforge:user-updated", onUserUpdated);
   }, []);
@@ -424,9 +432,9 @@ export default function NavRailDesktop({ notificationCount = 0 }: { notification
     >
       {/* 顶 Logo：与侧栏/编辑器头部同一 48px 线；用项目真实应用图标（原型的笔形 SVG 是占位） */}
       <div className="flex h-12 w-full shrink-0 items-center justify-center border-b border-app-border">
-        {/* 相对路径：桌面端用 file:// 加载，绝对路径 /xxx.svg 会指向磁盘根目录变成裂图 */}
+        {/* 桌面端用 file:// 加载需相对路径，Web 深链接需根绝对路径：统一走 publicAssetUrl */}
         <img
-          src="./base-notes-icon.svg"
+          src={publicAssetUrl("base-notes-icon.svg")}
           width={32}
           height={32}
           alt=""
@@ -632,9 +640,9 @@ export default function NavRailDesktop({ notificationCount = 0 }: { notification
                 onMouseDown={(e) => e.stopPropagation()}
               >
                 <p className="text-sm font-semibold text-tx-primary">
-                  {def?.name ?? t(pluginDetail.titleKey)}
+                  {def ? t(def.nameKey) : t(pluginDetail.titleKey)}
                 </p>
-                <p className="mt-1 text-xs leading-5 text-tx-secondary">{def?.description ?? ""}</p>
+                <p className="mt-1 text-xs leading-5 text-tx-secondary">{def ? t(def.descriptionKey) : ""}</p>
                 <p className="mt-2 text-[11px] text-tx-tertiary">
                   {t("railCustom.version")} {def?.version ?? "—"}
                 </p>
@@ -672,13 +680,12 @@ export default function NavRailDesktop({ notificationCount = 0 }: { notification
           title={t("sidebarNext.nav.account")}
           className="flex h-11 w-full shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-[rgba(17,24,39,0.06)] dark:hover:bg-[rgba(255,255,255,0.07)]"
         >
-          {me?.avatarUrl ? (
-            <img src={api.avatarFileUrl(me.id)} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" />
-          ) : (
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent-primary/12 text-[13px] font-semibold text-accent-primary dark:bg-accent-primary/14">
-              {initials}
-            </span>
-          )}
+          <AvatarImage
+            src={userAvatarSrc(me?.id, me?.avatarUrl)}
+            fallback={initials}
+            className="h-9 w-9 shrink-0 rounded-full object-cover"
+            fallbackClassName="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent-primary/12 text-[13px] font-semibold text-accent-primary dark:bg-accent-primary/14"
+          />
         </button>
 
         {/* 头像浮窗（260px，左下弹出，锚定底部） */}
@@ -689,13 +696,12 @@ export default function NavRailDesktop({ notificationCount = 0 }: { notification
             role="menu"
           >
             <div className="flex items-center gap-2.5 px-2.5 pb-2 pt-2.5">
-              {me?.avatarUrl ? (
-                <img src={api.avatarFileUrl(me.id)} alt="" className="h-8 w-8 shrink-0 rounded-full object-cover" />
-              ) : (
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent-primary/12 text-xs font-semibold text-accent-primary dark:bg-accent-primary/14">
-                  {initials}
-                </span>
-              )}
+              <AvatarImage
+                src={userAvatarSrc(me?.id, me?.avatarUrl)}
+                fallback={initials}
+                className="h-8 w-8 shrink-0 rounded-full object-cover"
+                fallbackClassName="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent-primary/12 text-xs font-semibold text-accent-primary dark:bg-accent-primary/14"
+              />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[13px] font-semibold">{displayName}</span>
                 <span className="block truncate text-[11px] text-tx-tertiary">

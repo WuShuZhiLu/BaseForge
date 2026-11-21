@@ -298,24 +298,16 @@ export default function NoteTransferCenter() {
     }
   };
 
+  useEffect(() => {
+    const openCenter = () => setOpen(true);
+    window.addEventListener("baseforge:open-note-transfer", openCenter);
+    return () => window.removeEventListener("baseforge:open-note-transfer", openCenter);
+  }, []);
+
   if (!authenticated || !isMainAppRoute() || typeof document === "undefined") return null;
 
   return (
     <>
-      {!open && (
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          className="fixed right-4 z-40 inline-flex h-10 items-center gap-2 rounded-full border border-app-border bg-app-elevated px-3 text-xs font-medium text-tx-secondary shadow-lg backdrop-blur transition-colors hover:border-accent-primary/40 hover:text-accent-primary max-md:h-11 max-md:w-11 max-md:justify-center max-md:px-0"
-          style={{ bottom: "calc(var(--safe-area-bottom, 0px) + 5.25rem)" }}
-          title={t("noteTransferUi.launcher.hint")}
-          aria-label={t("noteTransferUi.launcher.ariaLabel")}
-        >
-          <ArrowLeftRight size={16} />
-          <span className="max-md:hidden">{t("noteTransferUi.launcher.label")}</span>
-        </button>
-      )}
-
       {open && createPortal(
         <div
           className="fixed inset-0 z-[140] flex items-center justify-center bg-black/45 p-3 backdrop-blur-sm"

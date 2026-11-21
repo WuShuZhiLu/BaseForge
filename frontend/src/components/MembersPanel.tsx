@@ -6,6 +6,8 @@ import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Copy, Trash2, Plus, ChevronDown, Search, Crown, RefreshCw, Loader2 } from "lucide-react";
 import AvatarCropDialog from "@/components/AvatarCropDialog";
+import { AvatarImage } from "@/components/ui/avatar-image";
+import { userAvatarSrc } from "@/lib/avatarUrl";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -394,11 +396,12 @@ export default function MembersPanel({ workspaceId, onClose }: Props) {
                         addableResults.map((u) => (
                           <div key={u.id} className="flex items-center gap-2 p-2">
                             <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center text-xs font-semibold shrink-0 overflow-hidden">
-                              {u.avatarUrl ? (
-                                <img src={u.avatarUrl} alt="" className="w-full h-full object-cover" />
-                              ) : (
-                                u.username.charAt(0).toUpperCase()
-                              )}
+                              <AvatarImage
+                                src={userAvatarSrc(u.id, u.avatarUrl)}
+                                fallback={u.username.charAt(0).toUpperCase()}
+                                className="w-full h-full object-cover"
+                                fallbackClassName="flex w-full h-full items-center justify-center"
+                              />
                             </div>
                             <div className="flex-1 min-w-0 text-sm truncate">
                               {u.username}
@@ -426,11 +429,12 @@ export default function MembersPanel({ workspaceId, onClose }: Props) {
                     className="flex items-center gap-3 p-2 rounded hover:bg-accent/50"
                   >
                     <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center text-sm font-semibold shrink-0 overflow-hidden">
-                      {m.avatarUrl ? (
-                        <img src={m.avatarUrl} alt="" className="w-full h-full object-cover" />
-                      ) : (
-                        m.username.charAt(0).toUpperCase()
-                      )}
+                      <AvatarImage
+                        src={userAvatarSrc(m.userId, m.avatarUrl)}
+                        fallback={m.username.charAt(0).toUpperCase()}
+                        className="w-full h-full object-cover"
+                        fallbackClassName="flex w-full h-full items-center justify-center"
+                      />
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="text-sm font-medium truncate">{m.username}</div>

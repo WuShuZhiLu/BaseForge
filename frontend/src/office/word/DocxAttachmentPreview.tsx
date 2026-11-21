@@ -14,6 +14,7 @@
 //   - 桌面端 Ctrl/Cmd + 滚轮缩放
 //   - 移动端 touch-action: pinch-zoom 启用原生双指缩放
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Loader2, AlertTriangle, Download, Upload, ZoomIn, ZoomOut, RotateCcw } from "lucide-react";
 import { parseDocx, type DocxIR } from "@/office";
 import WordViewer from "./WordViewer";
@@ -60,6 +61,7 @@ interface Props {
 }
 
 export default function DocxAttachmentPreview({ url, filename, heightClass, onReplace }: Props) {
+  const { t } = useTranslation();
   const [ir, setIr] = useState<DocxIR | null>(null);
   const [loading, setLoading] = useState(true);
   const [errMsg, setErrMsg] = useState<string>("");
@@ -179,7 +181,7 @@ export default function DocxAttachmentPreview({ url, filename, heightClass, onRe
         className={`relative w-full ${minH} flex items-center justify-center text-tx-tertiary`}
       >
         <Loader2 size={16} className="animate-spin mr-2" />
-        正在解析 {filename}…
+        {t("attachmentPreviewUi.docxParsing", { filename })}
       </div>
     );
   }
@@ -190,7 +192,7 @@ export default function DocxAttachmentPreview({ url, filename, heightClass, onRe
         className={`relative w-full ${minH} flex flex-col items-center justify-center gap-2 text-tx-tertiary px-6 text-center`}
       >
         <AlertTriangle size={20} className="text-amber-500" />
-        <div className="text-xs">无法预览此文档</div>
+        <div className="text-xs">{t("attachmentPreviewUi.docxUnavailable")}</div>
         {errMsg && (
           <div className="text-[10px] text-tx-tertiary/70 max-w-full break-all">
             {errMsg}
@@ -202,7 +204,7 @@ export default function DocxAttachmentPreview({ url, filename, heightClass, onRe
           className="mt-1 inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] bg-app-surface border border-app-border hover:bg-app-hover text-tx-primary"
         >
           <Download size={11} />
-          下载原文件
+          {t("attachmentPreviewUi.downloadOriginal")}
         </a>
       </div>
     );
@@ -228,8 +230,8 @@ export default function DocxAttachmentPreview({ url, filename, heightClass, onRe
           onClick={zoomOut}
           disabled={zoom <= ZOOM_STEPS[0] + 1e-6}
           className="p-1.5 rounded-md text-tx-secondary hover:text-tx-primary hover:bg-app-hover disabled:opacity-40 disabled:cursor-not-allowed"
-          title="缩小（Ctrl+滚轮）"
-          aria-label="缩小"
+          title={t("attachmentPreviewUi.zoomOutTitle")}
+          aria-label={t("attachmentPreviewUi.zoomOut")}
         >
           <ZoomOut size={14} />
         </button>
@@ -237,7 +239,7 @@ export default function DocxAttachmentPreview({ url, filename, heightClass, onRe
           type="button"
           onClick={zoomReset}
           className="px-2 py-1 rounded-md text-[11px] text-tx-secondary hover:text-tx-primary hover:bg-app-hover min-w-[44px] tabular-nums"
-          title="重置为 100%"
+          title={t("attachmentPreviewUi.resetZoomTo100")}
         >
           {Math.round(zoom * 100)}%
         </button>
@@ -246,8 +248,8 @@ export default function DocxAttachmentPreview({ url, filename, heightClass, onRe
           onClick={zoomIn}
           disabled={zoom >= ZOOM_STEPS[ZOOM_STEPS.length - 1] - 1e-6}
           className="p-1.5 rounded-md text-tx-secondary hover:text-tx-primary hover:bg-app-hover disabled:opacity-40 disabled:cursor-not-allowed"
-          title="放大（Ctrl+滚轮）"
-          aria-label="放大"
+          title={t("attachmentPreviewUi.zoomInTitle")}
+          aria-label={t("attachmentPreviewUi.zoomIn")}
         >
           <ZoomIn size={14} />
         </button>
@@ -256,8 +258,8 @@ export default function DocxAttachmentPreview({ url, filename, heightClass, onRe
             type="button"
             onClick={zoomReset}
             className="p-1.5 rounded-md text-tx-tertiary hover:text-tx-primary hover:bg-app-hover"
-            title="重置缩放"
-            aria-label="重置缩放"
+            title={t("attachmentPreviewUi.resetZoom")}
+            aria-label={t("attachmentPreviewUi.resetZoom")}
           >
             <RotateCcw size={12} />
           </button>
@@ -271,14 +273,14 @@ export default function DocxAttachmentPreview({ url, filename, heightClass, onRe
           onClick={handlePickReplace}
           disabled={uploading}
           className="absolute top-2 right-2 z-10 inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] bg-app-elevated/95 backdrop-blur border border-app-border shadow-sm hover:bg-app-hover text-tx-primary disabled:opacity-60 disabled:cursor-not-allowed"
-          title="上传修改后的 .docx 覆盖原附件"
+          title={t("attachmentPreviewUi.uploadReplaceTitle")}
         >
           {uploading ? (
             <Loader2 size={11} className="animate-spin" />
           ) : (
             <Upload size={11} />
           )}
-          {uploading ? "上传中…" : "上传新版本"}
+          {uploading ? t("attachmentPreviewUi.uploading") : t("attachmentPreviewUi.uploadNewVersion")}
         </button>
       )}
     </div>

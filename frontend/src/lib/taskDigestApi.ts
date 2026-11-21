@@ -1,3 +1,4 @@
+import i18n from "i18next";
 import { getBaseUrl } from "./api.impl";
 import { fetchWithAuthRefresh, getAccessToken } from "./authSession";
 
@@ -31,11 +32,11 @@ async function request<T>(path: string, init: RequestInit = {}, apiPath = "/task
 }
 export const taskDigestApi = {
   listWebhooks: () => request<Array<{ id: string; url: string; events: string[] }>>("", {}, "/webhooks"),
-  addWebhook: (url: string) => request<{ id: string; secret: string }>("", { method: "POST", body: JSON.stringify({ url, events: ["task.digest.morning", "task.digest.evening", "task.due"], description: "每日任务简报" }) }, "/webhooks"),
+  addWebhook: (url: string) => request<{ id: string; secret: string }>("", { method: "POST", body: JSON.stringify({ url, events: ["task.digest.morning", "task.digest.evening", "task.due"], description: i18n.t("securitySettingsUi.digestTitle") }) }, "/webhooks"),
   createPersonalTask: (title: string) => request<{ id: string }>("?workspaceId=personal", { method: "POST", body: JSON.stringify({ title }) }, "/tasks"),
   completePersonalTask: async (id: string) => {
     const task = await request<{ id: string; workspaceId: string | null }>(`/${encodeURIComponent(id)}`, {}, "/tasks");
-    if (task.workspaceId != null) throw new Error("AI 助手暂不支持修改工作区任务，请在任务中心操作");
+    if (task.workspaceId != null) throw new Error("The AI assistant cannot modify workspace tasks. Please use the task center instead.");
     return request<{ task?: { id: string } }>(`/${encodeURIComponent(id)}`, {
       method: "PUT", body: JSON.stringify({ isCompleted: 1 }),
     }, "/tasks");

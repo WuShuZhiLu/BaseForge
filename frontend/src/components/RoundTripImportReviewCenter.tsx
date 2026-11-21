@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
 import {
   AlertTriangle,
   ArrowRight,
@@ -48,6 +49,7 @@ function count(value: unknown): number {
 }
 
 function RoundTripImportReviewDialog({ request }: { request: RoundTripImportReviewRequest }) {
+  const { t } = useTranslation();
   const zh = isChineseLocale();
   const [strategy, setStrategy] = useState<RoundTripImportStrategy>(request.initialStrategy);
   const [previews, setPreviews] = useState<Partial<Record<RoundTripImportStrategy, RoundTripPackagePreview>>>(() => ({
@@ -70,7 +72,6 @@ function RoundTripImportReviewDialog({ request }: { request: RoundTripImportRevi
   const syncEnabled = syncAvailability?.available === true;
 
   const copy = zh ? {
-    title: "导入预检报告",
     subtitle: "选择导入方式，并核对目录、附件和冲突处理结果",
     packageFile: "数据包",
     target: "导入目标",
@@ -136,7 +137,6 @@ function RoundTripImportReviewDialog({ request }: { request: RoundTripImportRevi
     loadingPlan: "正在重新计算导入计划…",
     loadFailed: "无法生成该策略的预检结果",
   } : {
-    title: "Import preflight report",
     subtitle: "Choose an import mode and review the tree, attachments and conflict plan",
     packageFile: "Package",
     target: "Target",
@@ -202,6 +202,7 @@ function RoundTripImportReviewDialog({ request }: { request: RoundTripImportRevi
     loadingPlan: "Recalculating the import plan…",
     loadFailed: "Unable to build the selected preflight plan",
   };
+  const title = t("roundTripUi.reviewTitle");
 
   const packageKind = pkg.packageKind === "markdown" ? copy.packageKindMarkdown : copy.packageKindBaseForge;
 
@@ -272,7 +273,7 @@ function RoundTripImportReviewDialog({ request }: { request: RoundTripImportRevi
         <header className="flex items-start gap-3 border-b border-zinc-200 px-4 py-4 dark:border-zinc-800 sm:px-5">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400"><PackageCheck size={21} /></span>
           <div className="min-w-0 flex-1">
-            <h2 id="round-trip-import-review-title" className="text-base font-bold text-zinc-900 dark:text-zinc-100">{copy.title}</h2>
+            <h2 id="round-trip-import-review-title" className="text-base font-bold text-zinc-900 dark:text-zinc-100">{title}</h2>
             <p className="mt-0.5 text-xs leading-5 text-zinc-500 dark:text-zinc-400">{copy.subtitle}</p>
           </div>
           <button type="button" onClick={() => decide(false)} disabled={submitting || !!loadingStrategy} className="rounded-lg p-2 text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-700 disabled:opacity-50 dark:hover:bg-zinc-800 dark:hover:text-zinc-200" aria-label={copy.cancel}><X size={18} /></button>

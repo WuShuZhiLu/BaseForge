@@ -116,8 +116,19 @@ const WORKSPACE_KEY = "baseforge-current-workspace";
  *   'personal' → 个人空间（默认）
  *   <workspaceId> → 指定工作区
  */
+/** 团队空间 id 是 uuid；其余非 `personal` 的值都是脏数据。 */
+const WORKSPACE_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export function getCurrentWorkspace(): string {
-  return localStorage.getItem(WORKSPACE_KEY) || "personal";
+  const stored = localStorage.getItem(WORKSPACE_KEY);
+  if (!stored) return "personal";
+  // 脏值防护：URL 空间段改用 username 后，曾把 username 误存成 workspaceId，
+  // 传给后端会 403（notebooks/notes/tags 全空）。非 uuid 一律回落个人空间。
+  if (stored !== "personal" && !WORKSPACE_UUID_RE.test(stored)) {
+    localStorage.setItem(WORKSPACE_KEY, "personal");
+    return "personal";
+  }
+  return stored;
 }
 
 export function setCurrentWorkspace(workspaceId: string) {
@@ -844,7 +855,7 @@ async function requestInternal<T>(url: string, options?: RequestOptions): Promis
   const timeoutId = setTimeout(() => {
     try {
       linkedController.abort(isRemoteFilesCall
-        ? new Error("远程存储响应超时（NAS 连接较慢或不可达），请重试")
+        ? new Error("Remote storage response timed out (the NAS may be slow or unreachable). Please retry.")
         : undefined);
     } catch { /* ignore */ }
   }, TIMEOUT_MS);
@@ -999,10 +1010,10 @@ async function requestInternal<T>(url: string, options?: RequestOptions): Promis
       // 桌面端必须等主进程清除本地认证缓存后再刷新，避免旧 token 被重新注入形成循环。
       await broadcastLogout("session_revoked");
       window.location.reload();
-      throw createHttpRequestError(res, errBody, "未授权");
+      throw createHttpRequestError(res, errBody, "Unauthorized");
     }
     if (res.status === 401) {
-      throw createHttpRequestError(res, errBody, "未授权");
+      throw createHttpRequestError(res, errBody, "Unauthorized");
     }
     // 403 非会话吊销 → 走下方通用错误路径
   }
@@ -1441,7 +1452,7 @@ export const api = {
     const serverUrl = getServerUrl();
     const configuredEndpoint = getServerTransportUrl(serverUrl) === serverUrl;
     const res = await fetch(`${getBaseUrl()}/version`);
-    if (!res.ok) throw new Error(`版本信息获取失败: ${res.status}`);
+    if (!res.ok) throw new Error(`Failed to fetch version info: ${res.status}`);
     const version = await res.json();
     if (configuredEndpoint && typeof version?.serverInstanceId === "string") {
       rememberServerInstanceId(serverUrl, version.serverInstanceId);
@@ -2317,7 +2328,7 @@ export const api = {
     });
     if (!res.ok) {
       const payload = await res.json().catch(() => ({ error: res.statusText }));
-      throw new Error(String((payload as { error?: string }).error || "头像上传失败"));
+      throw new Error(String((payload as { error?: string }).error || "Avatar upload failed"));
     }
     return (await res.json()) as { success: boolean; avatarUrl: string };
   },
@@ -2325,10 +2336,15 @@ export const api = {
     const res = await request<{ success: boolean; avatarUrl: string | null }>("/auth/avatar", { method: "DELETE" });
     return res;
   },
-  /** 头像文件地址：<img> 无法带 Authorization 头，token 走查询参数 */
-  avatarFileUrl: (userId: string): string => {
+  /** 头像文件地址：<img> 无法带 Authorization 头，token 走查询参数；version 用于绕过缓存 */
+  avatarFileUrl: (userId: string, version?: string | null): string => {
+    if (!userId) return "";
     const token = getAccessToken();
-    return `${getBaseUrl()}/auth/avatar-file/${userId}${token ? `?token=${encodeURIComponent(token)}` : ""}`;
+    const params = new URLSearchParams();
+    if (token) params.set("token", token);
+    if (version) params.set("v", version);
+    const query = params.toString();
+    return `${getBaseUrl()}/auth/avatar-file/${userId}${query ? `?${query}` : ""}`;
   },
   factoryReset: async (confirmText: string, sudoToken?: string) => {
     // factory-reset 同样会 bump tokenVersion 并下发新 token，必须更新本地存储，
@@ -2750,7 +2766,7 @@ export const api = {
         job = recovered.job;
         if (recovered.status === 404 && Date.now() - recoveryStartedAt >= SIYUAN_IMPORT_CREATE_RECOVERY_MS) {
           clearSiyuanImportRecovery(recovery.requestId);
-          throw httpError("思源导入任务创建失败，服务端未找到对应任务", 404);
+          throw httpError("Could not create the SiYuan import job; the server did not find a matching job", 404);
         }
       } catch (error) {
         if (isClientHttpError(error)) throw error;
@@ -2758,7 +2774,7 @@ export const api = {
       if (job) break;
       recoveryAttempts += 1;
       if (Date.now() - recoveryStartedAt >= SIYUAN_IMPORT_CREATE_RECOVERY_MS) {
-        throw new Error("思源导入任务状态查询超时，可重新查询状态");
+        throw new Error("Timed out while querying the SiYuan import job status; you can query it again");
       }
       await wait(Math.min(10_000, 1_000 * 2 ** Math.min(Math.floor(recoveryAttempts / 5), 3)));
     }
@@ -2773,22 +2789,22 @@ export const api = {
       opts?.onProgress?.(job);
       if (job.status === "failed") {
         clearSiyuanImportRecovery(recovery.requestId);
-        throw new Error(job.error || job.message || "思源导入失败");
+        throw new Error(job.error || job.message || "SiYuan import failed");
       }
       if (job.status === "completed") {
-        if (!job.result) throw new Error("思源导入任务已完成，但结果缺失");
+        if (!job.result) throw new Error("The SiYuan import job completed but returned no result");
         const parsedNotes = job.result.stats?.parsedNotes ?? job.result.stats?.syFiles ?? 0;
         const createdNotes = job.result.stats?.createdNotes ?? job.result.count ?? 0;
         const failedNotes = job.result.stats?.failedNotes ?? Math.max(0, parsedNotes - createdNotes);
         if (!job.result.success || createdNotes <= 0 || createdNotes !== job.result.count || failedNotes > 0) {
           clearSiyuanImportRecovery(recovery.requestId);
-          throw new Error(`已成功解析 ${parsedNotes} 篇思源文档，但 ${createdNotes} 篇写入成功，${failedNotes} 篇失败`);
+          throw new Error(`Parsed ${parsedNotes} SiYuan documents, but only ${createdNotes} were written and ${failedNotes} failed`);
         }
         clearSiyuanImportRecovery(recovery.requestId);
         return job.result;
       }
       if (Date.now() - pollingStartedAt >= SIYUAN_IMPORT_MAX_WAIT_MS) {
-        throw new Error(`思源导入任务等待超时，可重新查询状态（任务 ${job.id}）`);
+        throw new Error(`Timed out waiting for the SiYuan import job; you can query it again (job ${job.id})`);
       }
       await wait(pollingDelay);
       try {
@@ -2800,7 +2816,7 @@ export const api = {
           lastSuccessfulQueryAt = Date.now();
           pollingDelay = 1_200;
         } else if (current.status === 404) {
-          throw httpError("思源导入任务不存在，无法继续查询", 404);
+          throw httpError("The SiYuan import job no longer exists; polling cannot continue", 404);
         } else {
           pollingDelay = Math.min(15_000, pollingDelay * 2);
         }
@@ -2809,7 +2825,7 @@ export const api = {
         pollingDelay = Math.min(15_000, pollingDelay * 2);
       }
       if (Date.now() - lastSuccessfulQueryAt >= SIYUAN_IMPORT_STATUS_SILENCE_MS) {
-        throw new Error(`思源导入任务状态长时间未更新，可重新查询状态（任务 ${job.id}）`);
+        throw new Error(`The SiYuan import job status has not updated for a long time; you can query it again (job ${job.id})`);
       }
     }
   },
@@ -2925,7 +2941,7 @@ export const api = {
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      throw new Error(err.error || "上传失败");
+      throw new Error(err.error || "Upload failed");
     }
     return res.json();
   },
@@ -2981,7 +2997,7 @@ export const api = {
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        throw new Error(err.error || `附件上传失败: ${res.status}`);
+        throw new Error(err.error || `Attachment upload failed: ${res.status}`);
       }
       const payload = await res.json();
       registerAttachmentAccessResponse(payload);
@@ -3069,7 +3085,7 @@ export const api = {
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        throw new Error(err.error || `任务附件上传失败: ${res.status}`);
+        throw new Error(err.error || `Task attachment upload failed: ${res.status}`);
       }
       return res.json();
     },
@@ -3344,7 +3360,7 @@ export const api = {
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        throw new Error(err.error || `文件上传失败: ${res.status}`);
+        throw new Error(err.error || `File upload failed: ${res.status}`);
       }
       const payload = await res.json();
       registerAttachmentAccessResponse(payload);
@@ -3565,7 +3581,7 @@ export const api = {
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      throw new Error(err.error || `请求失败: ${res.status}`);
+      throw new Error(err.error || `Request failed: ${res.status}`);
     }
     return res.json();
   },
@@ -3577,7 +3593,7 @@ export const api = {
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      throw new Error(err.error || `请求失败: ${res.status}`);
+      throw new Error(err.error || `Request failed: ${res.status}`);
     }
     return res.json();
   },
@@ -3586,7 +3602,7 @@ export const api = {
     const res = await fetch(`${getBaseUrl()}/shared/${token}/content`, { headers, cache: "no-store" });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      throw new Error(err.error || `请求失败: ${res.status}`);
+      throw new Error(err.error || `Request failed: ${res.status}`);
     }
     return res.json();
   },
@@ -3605,7 +3621,7 @@ export const api = {
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      const error = new Error(err.error || `请求失败: ${res.status}`) as Error & { code?: string; currentVersion?: number; status?: number };
+      const error = new Error(err.error || `Request failed: ${res.status}`) as Error & { code?: string; currentVersion?: number; status?: number };
       error.code = err.code;
       error.currentVersion = err.currentVersion;
       error.status = res.status;
@@ -3619,7 +3635,7 @@ export const api = {
     const res = await fetch(`${getBaseUrl()}/shared/${token}/poll`, { headers, cache: "no-store" });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      throw new Error(err.error || `请求失败: ${res.status}`);
+      throw new Error(err.error || `Request failed: ${res.status}`);
     }
     return res.json();
   },
@@ -3640,7 +3656,7 @@ export const api = {
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      throw new Error(err.error || `请求失败: ${res.status}`);
+      throw new Error(err.error || `Request failed: ${res.status}`);
     }
     return res.json();
   },
@@ -3672,7 +3688,7 @@ export const api = {
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      throw new Error(err.error || `AI 请求失败: ${res.status}`);
+      throw new Error(err.error || `AI request failed: ${res.status}`);
     }
 
     let result = "";
@@ -3742,7 +3758,7 @@ export const api = {
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
     });
-    if (!res.ok) throw new Error("获取知识库统计失败");
+    if (!res.ok) throw new Error("Failed to load knowledge base stats");
     return res.json();
   },
 
@@ -3756,7 +3772,7 @@ export const api = {
       headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       body: JSON.stringify({ notebookId, includeChildren }),
     });
-    if (!res.ok) { const err = await res.json().catch(() => ({})); throw new Error(err.error || `请求失败: ${res.status}`); }
+    if (!res.ok) { const err = await res.json().catch(() => ({})); throw new Error(err.error || `Request failed: ${res.status}`); }
     return res.json();
   },
   notebookMermaid: async (notebookId: string, includeChildren = true, diagramType: "mindmap" | "flowchart" = "mindmap"): Promise<{ mermaid: string; diagramType: string; noteCount: number }> => {
@@ -3768,7 +3784,7 @@ export const api = {
       headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       body: JSON.stringify({ notebookId, includeChildren, diagramType }),
     });
-    if (!res.ok) { const err = await res.json().catch(() => ({})); throw new Error(err.error || `请求失败: ${res.status}`); }
+    if (!res.ok) { const err = await res.json().catch(() => ({})); throw new Error(err.error || `Request failed: ${res.status}`); }
     return res.json();
   },
 
@@ -3876,7 +3892,7 @@ export const api = {
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      throw new Error(err.error || `解析失败: ${res.status}`);
+      throw new Error(err.error || `Parse failed: ${res.status}`);
     }
     return res.json();
   },
@@ -3923,7 +3939,7 @@ export const api = {
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      throw new Error(err.error || `导入失败: ${res.status}`);
+      throw new Error(err.error || `Import failed: ${res.status}`);
     }
     return res.json();
   },
@@ -3968,7 +3984,7 @@ export const api = {
     });
     if (!res.ok) {
       const payload = await res.json().catch(() => ({ error: res.statusText }));
-      throw new Error(String((payload as { error?: string }).error || "空间头像上传失败"));
+      throw new Error(String((payload as { error?: string }).error || "Space avatar upload failed"));
     }
     return (await res.json()) as { success: boolean; avatarUrl: string };
   },
@@ -4077,7 +4093,7 @@ export const api = {
       });
       if (!res.ok) {
         const errText = await res.text().catch(() => "");
-        throw new Error(`导出失败: ${res.status} ${errText}`);
+        throw new Error(`Export failed: ${res.status} ${errText}`);
       }
       // 从 Content-Disposition 里提取 filename
       const cd = res.headers.get("Content-Disposition") || "";
@@ -4116,7 +4132,7 @@ export const api = {
       });
       const body = (await res.json().catch(() => ({}))) as { error?: string; code?: string };
       if (!res.ok) {
-        const err = new Error(body?.error || `导入失败: ${res.status}`) as Error & { code?: string; status?: number };
+        const err = new Error(body?.error || `Import failed: ${res.status}`) as Error & { code?: string; status?: number };
         err.code = body?.code;
         err.status = res.status;
         throw err;
@@ -4317,7 +4333,7 @@ export const api = {
       const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
       if (!res.ok) {
         const err = new Error(
-          (body?.error as string) || `导入失败: ${res.status}`,
+          (body?.error as string) || `Import failed: ${res.status}`,
         ) as Error & { code?: string; status?: number };
         err.code = body?.code as string | undefined;
         err.status = res.status;
@@ -4686,7 +4702,7 @@ export const api = {
       });
       const body = (await res.json().catch(() => ({}))) as { error?: string; code?: string };
       if (!res.ok) {
-        const err = new Error(body?.error || `修复失败: ${res.status}`) as Error & { code?: string; status?: number };
+        const err = new Error(body?.error || `Repair failed: ${res.status}`) as Error & { code?: string; status?: number };
         err.code = body?.code;
         err.status = res.status;
         throw err;
@@ -5119,7 +5135,7 @@ export async function registerAccount(
     body: JSON.stringify(data),
   });
   const json = await res.json().catch(() => ({}));
-  if (!res.ok) throw Object.assign(new Error(json.error || `注册失败: ${res.status}`), { status: res.status });
+  if (!res.ok) throw Object.assign(new Error(json.error || `Registration failed: ${res.status}`), { status: res.status });
   return json;
 }
 

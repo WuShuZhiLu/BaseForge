@@ -598,15 +598,15 @@ export default function PmWorkspace() {
   const createProjectCard = (
     <div className="flex items-center gap-2">
       <ClipboardList size={15} className="text-accent-primary" />
-      <span className="text-sm font-semibold">项目管理</span>
-      <span className="sbx-mini-tag">官方插件</span>
+      <span className="text-sm font-semibold">{t("pmUi.pageTitle")}</span>
+      <span className="sbx-mini-tag">{t("pmUi.builtinTag")}</span>
       <span className="flex-1" />
       <button
         type="button"
         className="flex items-center gap-1 rounded-md border border-app-border px-2 py-1 text-xs text-tx-secondary hover:bg-app-hover"
         onClick={() => setNewProjectOpen(true)}
       >
-        <Plus size={12} /> 新建项目
+        <Plus size={12} /> {t("pmUi.newProject")}
       </button>
     </div>
   );

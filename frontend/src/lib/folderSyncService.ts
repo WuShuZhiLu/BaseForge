@@ -79,7 +79,7 @@ export async function runFolderSync(
           // 附件文件：从 Electron 读取文件内容，上传到后端
           const fileResult = await bridge.getUploadFile(config.folderId, item.relativePath);
           if (!fileResult.ok) {
-            throw new Error(fileResult.message || "读取文件失败");
+            throw new Error(fileResult.message || "Failed to read the file");
           }
 
           // base64 转 Blob

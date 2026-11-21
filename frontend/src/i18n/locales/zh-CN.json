@@ -15,6 +15,7 @@
     "close": "关闭"
   },
   "common": {
+    "all": "全部",
     "search": "搜索",
     "selectedCount": "已选 {{count}} 项",
     "selectAll": "全选",
@@ -157,6 +158,20 @@
       "role": "身份",
       "roleAdmin": "管理员",
       "fillButton": "一键填入本机账号"
+    },
+    "loginFailedWithHint": "{{message}}（请检查服务器地址、CORS/CSP、证书或 /api 反代）",
+    "quickLogin": {
+      "unlockFailed": "解锁失败，请使用密码登录",
+      "sessionExpired": "登录态已失效，请重新输入密码",
+      "serverNoResponse": "服务器无响应，请检查网络",
+      "networkError": "网络异常，请使用密码登录",
+      "unlocking": "正在解锁",
+      "verifyPrompt": "请验证你的指纹 / 人脸 / 锁屏密码",
+      "verifyPromptAccount": "，登录账号 {{username}}",
+      "verifying": "正在登录…",
+      "failedTitle": "快速登录失败",
+      "passwordFallback": "请使用密码登录",
+      "usePassword": "使用密码登录"
     }
   },
   "sidebar": {
@@ -277,6 +292,7 @@
     "panelListHint": "面板清单：添加 / 隐藏 / 重置"
   },
   "noteList": {
+    "loadFailed": "加载笔记失败",
     "moveTo": "移动到...",
     "moveNote": "移动笔记",
     "moveButton": "移动",
@@ -384,7 +400,12 @@
     "noDirectNotes": "当前层级暂无文档，可进入上方子文件夹",
     "noRecursiveNotes": "当前目录及子文件夹暂无文档",
     "openFileSuccess": "已打开文件：{{name}}",
-    "openFileFailed": "打开文件失败"
+    "openFileFailed": "打开文件失败",
+    "directoryMatchCount": "当前目录匹配 {{count}} 篇文档",
+    "directorySearchLabel": "搜索本目录文档",
+    "directorySearchPlaceholder": "搜索本目录…",
+    "directorySearchClear": "清空本目录搜索",
+    "loadingNoteList": "正在加载笔记列表…"
   },
   "share": {
     "outline": {
@@ -674,6 +695,7 @@
     "attachmentTooLarge": "文件过大（最大 1024MB）",
     "insertTable": "插入表格",
     "insertMermaid": "插入 Mermaid 流程图",
+    "mermaidFlowSample": "graph TD\n  A[开始] --> B[结束]",
     "insertMindMap": "插入思维导图",
     "insertMath": "插入数学公式（LaTeX）",
     "insertFootnote": "插入脚注",
@@ -805,7 +827,15 @@
     "markdownForceConvert": "强制转换选中的 Markdown",
     "markdownForceSelect": "请先选择需要转换的 Markdown 文本",
     "markdownForceConvertError": "Markdown 转换失败，已保留原文本",
-    "localizingImages": "正在保存 {{count}} 张图片..."
+    "localizingImages": "正在保存 {{count}} 张图片...",
+    "remoteImagesSaved": "已保存 {{success}} 张图片（{{deduplicated}} 张去重）",
+    "remoteImagesSavedPlain": "已保存 {{success}} 张图片",
+    "remoteImagesFailed": "{{failed}} 张图片保存失败，已保留原链接",
+    "remoteImagesPartial": "{{success}} 张图片已保存，{{failed}} 张失败",
+    "sizeSmall": "小",
+    "sizeNormal": "标准",
+    "sizeLarge": "大",
+    "sizeXLarge": "超大"
   },
   "searchReplace": {
     "toolbarTitle": "查找替换 (Ctrl+F)",
@@ -933,7 +963,9 @@
     "sheetEmbed": "嵌入轻量表格",
     "sheetEmbedDesc": "把已有表格文档嵌入当前笔记",
     "boardEmbed": "嵌入画板",
-    "boardEmbedDesc": "把已有画板文档嵌入当前笔记"
+    "boardEmbedDesc": "把已有画板文档嵌入当前笔记",
+    "videoPlaceholder": "https://www.bilibili.com/video/BV...  或 .mp4 直链",
+    "mermaidMindMapSample": "mindmap\n  root((中心主题))\n    主题一\n      子主题一\n      子主题二\n    主题二"
   },
   "settings": {
     "title": "设置",
@@ -1390,6 +1422,18 @@
     "importMethodYuqueTag": "API Token",
     "siyuanImportPanelTitle": "思源笔记导入",
     "siyuanImportPanelDesc": "支持思源 Markdown zip 和 .sy workspace/data 原生数据包。",
+    "siyuanProgress": {
+      "checkingTitle": "正在检查思源导入包",
+      "readingDetail": "正在读取 {{name}} 的目录结构…",
+      "workspaceTitle": "已识别为思源工作空间",
+      "workspaceDetail": "发现 {{num}} 个 .sy 文档，正在准备导入列表…",
+      "readyTitle": "思源导入包已就绪",
+      "readDoneTitle": "文件读取完成",
+      "readyDetail": "请确认导入格式与目标目录，然后点击导入按钮。",
+      "fallbackDetail": "已按通用 ZIP 导入流程继续处理。",
+      "failedTitle": "思源导入包检查失败",
+      "processing": "处理中"
+    },
     "siyuanImportPanelHint": ".sy 原生导入为实验功能，复杂块会安全降级。",
     "siyuanImportPanelDowngradeHint": "降级详情会在导入报告中列出，请在导入后告知客户当前未完全实现的块类型。",
     "siyuanImportFormatLabel": "导入后笔记格式",
@@ -1721,7 +1765,9 @@
       "sendEmailFormatDbOnlyHint": "仅打包 SQLite 数据库快照（.bak），不含附件/字体/插件；体积最小，最适合邮件传输。",
       "dbOnlyRestoreWarningTitle": "该备份不包含附件文件",
       "dbOnlyRestoreWarningDesc": "这是 db-only 数据库快照，只会恢复 SQLite 数据。历史附件二进制不会从该备份恢复；如果当前附件目录里没有对应文件，恢复后这些引用仍会缺失。需要完整迁移请使用 .zip 全量备份。",
-      "attachmentAuditSummary": "附件一致性预检通过：归档 {{archive}} 个物理文件，数据库 {{rows}} 条附件记录 / {{paths}} 个独立路径。"
+      "attachmentAuditSummary": "附件一致性预检通过：归档 {{archive}} 个物理文件，数据库 {{rows}} 条附件记录 / {{paths}} 个独立路径。",
+      "faultReferenceCopyTitle": "复制故障编号",
+      "faultReferenceCopyLabel": "故障编号：{{reference}}（点击复制）"
     },
     "smtp": {
       "title": "邮件通道（SMTP）",
@@ -1830,10 +1876,13 @@
       "taskHint": "导入或导出当前空间的待办、项目、层级、提醒和任务图片。",
       "taskAction": "管理任务导入与导出",
       "restoreDetails": "恢复详情"
-    }
+    },
+    "importedNotesNotebook": "导入的笔记"
   },
   "tasks": {
     "title": "待办事项",
+    "newTask": "新建任务",
+    "newTaskHint": "输入任务内容，按 Enter 快速创建",
     "quickCaptureToInbox": "快速捕获到收集箱",
     "inbox": "收集箱",
     "planning": "计划",
@@ -1857,7 +1906,10 @@
     "taskTitle": "标题",
     "fields": {
       "description": "详情",
-      "descriptionPlaceholder": "添加任务详情、步骤、备注或验收标准..."
+      "descriptionPlaceholder": "添加任务详情、步骤、备注或验收标准...",
+      "richText": "富文本",
+      "richTextHint": "富文本编辑 · Markdown 兼容存储",
+      "richTextPlaceholder": "补充步骤、备注、验收标准…"
     },
     "descriptionMode": {
       "edit": "编辑",
@@ -1917,6 +1969,7 @@
     },
     "reminder": {
       "title": "提醒设置",
+      "createFailedToast": "任务已创建，但提醒创建失败，请在提醒中心检查",
       "comingSoon": "提醒功能即将推出，敬请期待。",
       "atDue": "截止时提醒",
       "before5min": "提前 5 分钟",
@@ -2094,6 +2147,7 @@
     "notifications": {
       "taskReminderTitle": "任务提醒",
       "taskReminderBody": "{{taskTitle}}",
+      "channelDescription": "BaseForge 任务到期与提前提醒",
       "dependencyReadyTitle": "后续任务可以开始",
       "dependencyReadyBody": "前置任务已完成，可以开始：{{taskTitle}}",
       "overdueDailyTitle": "任务已逾期",
@@ -2183,6 +2237,8 @@
       "confirmDisable": "停用后日历同步将中断，是否继续？",
       "rotated": "链接已重置",
       "hint": "日历同步非实时刷新，刷新频率取决于您的设备或日历应用。",
+      "subscribeHint": "在 iOS/macOS 日历 app 中选择「添加订阅」并粘贴上方链接",
+      "localhostWarning": "当前订阅地址是本机地址，手机系统日历无法访问。请改用公网域名或局域网 IP。",
       "alarm0": "准时提醒",
       "alarm5": "提前 5 分钟",
       "alarm10": "提前 10 分钟",
@@ -2198,6 +2254,20 @@
       "clearDeadline": "清除截止日期",
       "noReminder": "不提醒",
       "customReminder": "自定义提前"
+    },
+    "metadata": {
+      "deleteLabelTitle": "删除标签「{{name}}」？",
+      "deleteLabelDescription": "任务不会被删除。",
+      "deleteViewTitle": "删除视图「{{name}}」？"
+    },
+    "myDayPanel": {
+      "empty": "今天还没有安排任务"
+    },
+    "inboxPanel": {
+      "empty": "收集箱已清空"
+    },
+    "quickCapture": {
+      "description": "补充说明"
     }
   },
   "habits": {
@@ -2238,7 +2308,10 @@
       "archived": "习惯已归档",
       "unarchived": "习惯已恢复",
       "deleted": "习惯已删除"
-    }
+    },
+    "deleteConfirmTitle": "永久删除该习惯？",
+    "deleteConfirmDesc": "该操作会同时删除全部打卡历史，且无法恢复。",
+    "deletePermanently": "永久删除"
   },
   "stats": {
     "title": "统计",
@@ -2330,7 +2403,8 @@
     "changeColor": "更换颜色",
     "tagColor": "标签颜色",
     "removeTag": "移除标签 {{name}}",
-    "showMore": "显示其余 {{count}} 个标签"
+    "showMore": "显示其余 {{count}} 个标签",
+    "nameTooLong": "标签最多 {{count}} 个字符"
   },
   "theme": {
     "light": "浅色",
@@ -2357,8 +2431,11 @@
     "exportingNotebook": "正在导出笔记本「{{name}}」...",
     "exportingNote": "正在导出笔记「{{name}}」...",
     "someImagesFailed": "有 {{count}} 张图片下载失败，已在 md 中保留原链接",
+    "imageFailuresHint": "请检查：原始附件是否仍在（/api/attachments/<id>）、网络是否可用。导入到其它实例时可能出现这些图加载失败。",
     "metaCreated": "创建于",
-    "metaUpdated": "更新于"
+    "metaUpdated": "更新于",
+    "docxImageMissing": "[图片缺失]",
+    "docxImageUrlPlaceholder": "[图片：{{src}}]"
   },
   "fonts": {
     "interDefault": "Inter (默认)",
@@ -2414,7 +2491,8 @@
     "importSuccess": "成功导入 {{count}} 条笔记",
     "importPartial": "已导入 {{count}} 条笔记，{{errors}} 条失败",
     "importFailed": "导入失败",
-    "importButton": "导入 {{count}} 条笔记"
+    "importButton": "导入 {{count}} 条笔记",
+    "selectNotesRequired": "请选择要导入的笔记"
   },
   "yuqueImport": {
     "title": "导入 Yuque 文档",
@@ -2651,7 +2729,8 @@
     "deleteFolder": "删除文件夹",
     "starred": "收藏",
     "shortcutSibling": "添加同级节点",
-    "shortcutPromote": "提升层级"
+    "shortcutPromote": "提升层级",
+    "defaultRootText": "中心主题"
   },
   "ai": {
     "title": "AI 智能配置",
@@ -2671,6 +2750,8 @@
     "apiKeySet": "已配置，留空不修改",
     "model": "模型",
     "fetchModels": "获取模型",
+    "embeddingTitle": "向量检索（Embedding）",
+    "embeddingDescription": "选择 Embedding 服务凭据来源，Embedding 模型继续独立配置，不会误用聊天模型。",
     "saveSettings": "保存配置",
     "testConnection": "测试连接",
     "saveSuccess": "配置保存成功",
@@ -3081,7 +3162,10 @@
     },
     "preview": {
       "imageLoadFailed": "图片加载失败",
-      "empty": "暂无内容"
+      "empty": "暂无内容",
+      "invalidIframe": "无法预览不安全或无效的 iframe 地址",
+      "openInNewWindow": "在新窗口打开",
+      "downloadOriginal": "下载原件"
     }
   },
   "folderSync": {
@@ -3165,7 +3249,18 @@
   "noteLink": {
     "searchPlaceholder": "搜索笔记...",
     "noResults": "没有找到匹配的笔记",
-    "linkCreated": "笔记引用已插入"
+    "linkCreated": "笔记引用已插入",
+    "loadingPreview": "加载引用…",
+    "unavailable": "目标不存在、已删除或无权访问",
+    "emptyBlock": "空块",
+    "loading": "加载中…",
+    "searchHint": "搜索笔记",
+    "aliasLabel": "别名：{{alias}}",
+    "createWithQuery": "创建“{{query}}”",
+    "searchPrompt": "输入标题搜索笔记",
+    "displayText": "显示文字（留空则随标题自动更新）",
+    "aliasPlaceholder": "固定别名，可选",
+    "quoteWholeNote": "引用整篇笔记"
   },
   "encryptedUi": {
     "nativeUnsupported": "移动应用暂不支持加密，请使用网页版或桌面端。",
@@ -3180,7 +3275,10 @@
     "locking": "正在锁定…",
     "save": "保存",
     "close": "关闭",
-    "readOnly": "当前笔记仅可查看。"
+    "readOnly": "当前笔记仅可查看。",
+    "convertedReopen": "笔记已加密，请重新打开",
+    "statusUnknownRetry": "无法确认笔记状态，点击重试",
+    "confirmingStatus": "正在确认笔记状态…"
   },
   "encryptedCreate": {
     "defaultTitle": "加密笔记",
@@ -3212,7 +3310,10 @@
     "unsupportedContent": "此内容暂时无法打开，请更新应用后重试。",
     "temporaryBody": "区域临时正文",
     "encrypting": "正在加密…",
-    "encrypt": "加密"
+    "encrypt": "加密",
+    "lockedArea": "已锁定加密区域",
+    "contentUpdated": "内容已更新，请稍后重试。",
+    "encryptedContent": "加密内容"
   },
   "encryptedNote": {
     "saving": "正在保存…",
@@ -3239,7 +3340,9 @@
     "currentPassword": "当前密码",
     "newPassword": "新密码",
     "confirmNewPassword": "确认新密码",
-    "confirmChange": "确认修改"
+    "confirmChange": "确认修改",
+    "richTextBody": "加密富文本正文",
+    "bulletList": "列表"
   },
   "trashCenter": {
     "hiddenPath": "原目录受权限限制",
@@ -3520,8 +3623,11 @@
   "sidebarNext": {
     "close": "关闭",
     "closeAll": "全部关闭",
+    "collapseAll": "折叠全部",
     "empty": "暂无内容",
     "emptyKb": "这个知识库还没有内容",
+    "expandAll": "展开全部",
+    "expandAllTags": "展开全部标签文档",
     "filter": "筛选",
     "focusExit": "退出聚焦",
     "foldAll": "折叠全部文件夹",
@@ -3530,7 +3636,9 @@
     "more": "更多操作",
     "newFolder": "新建",
     "noMatch": "无匹配的文件夹或笔记",
+    "noOpenEditors": "没有打开的编辑器",
     "openEditors": "打开的编辑器",
+    "openKbOverview": "打开库概览",
     "refresh": "刷新",
     "searchLabel": "搜索知识库",
     "searchPlaceholder": "搜索",
@@ -3566,6 +3674,8 @@
   "errors": {
     "generic": "操作失败，请稍后重试",
     "reference": "参考编号：{{id}}",
+    "pageRenderFailed": "页面渲染出现问题",
+    "pageReload": "重新加载",
     "UNAUTHENTICATED": "登录状态已失效，请重新登录",
     "UNAUTHORIZED": "请先登录",
     "LOGIN_REQUIRED": "需要登录后才能继续",
@@ -3737,7 +3847,8 @@
     "attachmentDownloadDisabled": "未开放附件下载",
     "resourceMindmap": "思维导图",
     "resourceSheet": "轻量表格",
-    "resourceDoc": "文档"
+    "resourceDoc": "文档",
+    "sheetTruncated": "为保证公开页性能，当前只展示前 300 行 × 80 列；完整数据仍保存在原表格中。"
   },
   "shareManage": {
     "action": {
@@ -4339,7 +4450,32 @@
     "splitDocument": "拆分文档",
     "unknownError": "未知错误",
     "unlockBeforeConvert": "请先解锁笔记再转换格式",
-    "viewAttachmentDetail": "查看附件详情"
+    "viewAttachmentDetail": "查看附件详情",
+    "lazyImagePending": "图片将在滚动到附近时加载",
+    "downloadOriginal": "下载原件",
+    "docxLoading": "正在加载 Word 原件…",
+    "docxMissing": "找不到原件附件，可能已被删除",
+    "docxRenderFailed": "原件渲染失败：{{error}}",
+    "docxImageFormatUnsupported": "该图片格式（如 WMF/EMF）浏览器无法直接渲染，请下载原件查看",
+    "docxImageRenderFailed": "该图片无法渲染，请下载原件查看",
+    "backToTop": "回到顶部",
+    "loadingEditor": "正在加载编辑器…",
+    "noteThemeLabel": "笔记主题",
+    "noteThemeDefault": "默认（跟随应用外观）",
+    "noteThemePluginUnavailable": "插件不可用（已保留选择）",
+    "noteThemePluginSuffix": "插件",
+    "saveNoteAppearanceFailed": "保存笔记外观失败",
+    "plainTextPlaceholder": "纯文本文档…",
+    "attachmentAccessExpired": "附件访问权限已失效，请刷新笔记后重试",
+    "legacyDocUnsupported": "暂不支持 .doc 老格式，请先用 Word/WPS 另存为 .docx 再导入",
+    "newWordDocument": "新建 Word 文档",
+    "remoteConflictDesc": "这个笔记对应的远程文件在别处被修改过，本地也有未同步的改动。要用远程内容覆盖本地吗？",
+    "remoteConflictKeepLocal": "保留本地",
+    "remoteConflictTitle": "远程文件已更新",
+    "remoteConflictUseRemote": "用远程覆盖",
+    "remoteNotWritable": "远程当前不可写，改动只保存在本地。",
+    "remotePushFailed": "远程写回失败，改动只保存在本地：{{message}}",
+    "remoteWriteBackFailed": "写回远程失败：{{message}}"
   },
   "treeUi": {
     "batchTrashDesc": "可以稍后从回收站恢复。",
@@ -4418,6 +4554,8 @@
     "shared": "共享",
     "sharedLoadFailed": "共享内容加载失败",
     "sharedWithMe": "共享给我",
+    "sortButtonAria": "内容树排序，当前为{{label}}",
+    "sortButtonTitle": "排序：{{label}}",
     "sortCreatedDesc": "最近创建",
     "sortManual": "手动排序",
     "sortSection": "排序方式",
@@ -4436,9 +4574,20 @@
     "treeActions": "目录操作",
     "treeLoadFailed": "加载内容树失败",
     "untitledMindmap": "未命名导图",
-    "viewErrorDetails": "查看错误详情"
+    "viewErrorDetails": "查看错误详情",
+    "scopeTree": "目录",
+    "scopeContent": "全文",
+    "scopeAria": "搜索范围",
+    "scopeAriaCurrent": "搜索范围：{{scope}}",
+    "scopeTreeDetail": "目录与文档名称",
+    "scopeContentDetail": "笔记标题与正文",
+    "searchScopeAria": "搜索范围",
+    "searchScopeTree": "目录",
+    "searchScopeContent": "全文",
+    "searchScopeTreeHint": "仅筛选目录和文档名称"
   },
   "noteListUi": {
+    "backToNoteList": "返回笔记列表",
     "boardBadge": "画板",
     "boardTitle": "画板文档",
     "convertAction": "转换",
@@ -4471,6 +4620,12 @@
     "noNotebookForImport": "当前空间没有可用笔记本，无法导入文件",
     "remoteFileAria": "来自远程文件",
     "remoteFileTitle": "来自远程文件，保存会写回远程",
+    "renameNoteTitle": "重命名笔记",
+    "renameNotePlaceholder": "输入新的笔记标题",
+    "renameNoteEmpty": "笔记标题不能为空",
+    "renameNoteLocked": "笔记已锁定，无法重命名",
+    "renameNoteSuccess": "笔记已重命名",
+    "renameNoteFailed": "重命名失败",
     "reorderDifferentNotebook": "不同笔记本内的笔记不能直接排序",
     "reorderSaveFailed": "排序保存失败",
     "reorderSaved": "排序已保存",
@@ -4616,10 +4771,17 @@
     "fieldDueDate": "截止日期",
     "fieldType": "类型",
     "fieldNoteId": "交付文档",
+    "fieldGitRepo": "仓库",
+    "fieldGitBranch": "分支",
+    "fieldGitIssue": "平台工单",
     "fieldGitIssueState": "平台状态",
     "fieldParentId": "父工作项",
     "fieldNoteLinked": "关联文档",
     "fieldNoteUnlinked": "解除文档关联",
+    "activityTitle": "活动流",
+    "activityLoading": "加载中…",
+    "activityEmpty": "暂无变更记录",
+    "activityLoadFailed": "加载活动流失败",
     "docsLoadFailed": "加载关联失败",
     "docsDeliveryNoteTitle": "【工作项】{{title}}",
     "docsDeliveryNotePlaceholder": "（待补充交付文档）",
@@ -4652,9 +4814,22 @@
     "typeDelete": "删除类型",
     "typeNewPlaceholder": "新类型名称（如：评审）",
     "typeAdd": "新增",
-    "typeOrderHint": "顺序即看板列内类型下拉的顺序；类型 key 生成后不可改（已有工单按 key 关联）。"
+    "typeOrderHint": "顺序即看板列内类型下拉的顺序；类型 key 生成后不可改（已有工单按 key 关联）。",
+    "pageTitle": "项目管理",
+    "builtinTag": "官方插件"
   },
   "pluginsUi": {
+    "panelTitle": "插件",
+    "groupBrowse": "浏览",
+    "groupInstalled": "已安装",
+    "groupSettings": "设置",
+    "entryMarket": "市场",
+    "entryManage": "管理",
+    "entryConfig": "配置",
+    "promptPackTitle": "来自插件的 Prompt Pack",
+    "promptPackDesc": "只声明 Prompt 和最小上下文，不会获得你的 AI Key。",
+    "promptPackContext": "上下文：{{contexts}}",
+    "promptPackNone": "无",
     "status": {
       "quarantined": "待确认",
       "disabled": "已禁用",
@@ -4680,6 +4855,10 @@
       "nameAsc": "名称 A-Z"
     },
     "sortLabel": "排序：",
+    "continueAction": "继续",
+    "fromPlugins": "来自插件",
+    "floatingDragTitle": "拖动悬浮栏",
+    "floatingDragAria": "拖动悬浮栏；按 Enter 切换位置",
     "permission": {
       "notesRead": "读取笔记",
       "notesWrite": "创建和修改笔记",
@@ -4730,6 +4909,24 @@
       "sidebarPanel": "· 侧栏迷你面板：{{title}}（知识库视图内嵌）",
       "mainView": "· 主区视图：{{mode}}",
       "disableHint": "· 停用后入口消失，数据始终保留"
+    },
+    "builtinDef": {
+      "tasks": {
+        "name": "待办事项",
+        "description": "任务 / 提醒 / 统计",
+        "entryHint": "导航栏徽章「待办」",
+        "panelTitle": "待办"
+      },
+      "pm": {
+        "name": "项目管理",
+        "description": "项目 / 工作项（需求·任务·缺陷）看板，联动笔记与 git",
+        "entryHint": "导航栏徽章「项目」",
+        "panelTitle": "项目"
+      },
+      "origin": {
+        "baseforge": "来自 baseforge note",
+        "builtin": "内置插件"
+      }
     },
     "contribution": {
       "commands": "命令",
@@ -4797,6 +4994,9 @@
     "exitSelection": "退出多选（Esc）",
     "select": "选择",
     "deselect": "取消选择",
+    "filterClear": "清除",
+    "filterSearchPlaceholder": "搜索类型",
+    "filterTypeCount": "共 {{count}} 种类型",
     "manageStorage": "管理存储…",
     "configStorage": "配置存储",
     "storageManagerTitle": "管理远程存储",
@@ -5426,6 +5626,11 @@
     "rename": "重命名",
     "editOverview": "编辑总览",
     "coverColor": "封面颜色",
+    "coverColorBlue": "蓝",
+    "coverColorGreen": "绿",
+    "coverColorOrange": "橙",
+    "coverColorRed": "红",
+    "coverColorPurple": "紫",
     "deleteKb": "删除知识库",
     "createFolder": "文件夹",
     "createRichText": "富文本文档",
@@ -5591,7 +5796,12 @@
       "saveFailed": "保存失败",
       "saved": "同步策略已保存",
       "removed": "同步配置已移除"
-    }
+    },
+    "attachmentNone": "没有找到可预览的 PDF 或 DOCX 附件",
+    "attachmentLoadFailed": "同步附件加载失败",
+    "attachmentLoading": "正在加载同步文件…",
+    "attachmentUnavailable": "同步附件不可用",
+    "openAttachmentDirectory": "打开附件目录"
   },
   "conflictUi": {
     "title": "冲突",
@@ -5691,7 +5901,8 @@
       "task": "任务",
       "taskReminder": "任务提醒",
       "mindmap": "思维导图"
-    }
+    },
+    "syncConflictQueuedMessage": "版本冲突：本地内容已保留，等待用户选择最终版本。"
   },
   "mcpUi": {
     "title": "MCP 连接",
@@ -5902,11 +6113,6 @@
     "title": "跨空间复制与移动",
     "subtitle": "个人空间 ↔ 团队空间，先预检、再原子执行",
     "close": "关闭",
-    "launcher": {
-      "label": "跨空间",
-      "hint": "个人空间与团队空间之间复制或移动笔记",
-      "ariaLabel": "跨空间转移笔记"
-    },
     "sourceWorkspace": "源空间",
     "targetWorkspace": "目标空间",
     "targetNotebook": "目标笔记本",
@@ -6148,7 +6354,33 @@
     "videoUrlCopied": "视频地址已复制",
     "copyFailed": "复制失败",
     "copyAddress": "复制地址",
-    "delete": "删除"
+    "attachmentAuthFailed": "附件授权失败，请重新打开笔记",
+    "attachmentSignUrlUnavailable": "无法获取附件签名地址",
+    "delete": "删除",
+    "motionBackToPhoto": "返回静态照片",
+    "motionPlay": "播放动态照片",
+    "motionStop": "停止",
+    "motionMissingCompanion": "LIVE · 缺少配对视频",
+    "motionPlayFailed": "动态内容暂时无法播放，仍可查看照片或下载原件",
+    "motionOriginal": "动态原件",
+    "photoPreviewFailed": "照片暂时无法预览",
+    "downloadOriginal": "下载原件",
+    "cameraErrorPermissionTitle": "无法使用摄像头",
+    "cameraErrorPermissionMessage": "摄像头权限被拒绝。请在系统或浏览器权限设置中允许 BaseForge 使用摄像头，然后重试。",
+    "cameraErrorNotFoundTitle": "未找到摄像头",
+    "cameraErrorNotFoundMessage": "当前设备没有可用摄像头，或摄像头未被系统识别。",
+    "cameraErrorBusyTitle": "摄像头暂时不可用",
+    "cameraErrorBusyMessage": "摄像头可能正被其它应用占用。关闭其它相机应用后再试。",
+    "cameraErrorConstraintsTitle": "摄像头不支持当前条件",
+    "cameraErrorConstraintsMessage": "无法按当前摄像头条件启动预览，请切换摄像头或重试。",
+    "cameraErrorUnsupportedTitle": "当前环境不支持直接拍照",
+    "cameraErrorUnsupportedMessage": "浏览器未提供摄像头 API，或当前页面不是安全上下文。你仍可以从文件中选择图片。",
+    "cameraErrorFailedTitle": "无法打开摄像头",
+    "cameraErrorFailedMessage": "摄像头启动失败，请重试；如果问题持续，可以改用“选择图片文件”。",
+    "imageUploadOffline": "当前处于离线状态，图片尚未上传；请恢复网络后重试",
+    "imageUploadNoteIdRequired": "附件上传需要 noteId",
+    "imageUploadAttachmentFailed": "附件上传失败",
+    "imageUploadFailed": "图片上传失败"
   },
   "workspaceSwitcherUi": {
     "personal": "个人空间",
@@ -6476,6 +6708,18 @@
     "projectManagement": "项目管理",
     "searchInKbNamed": "在“{{name}}”内搜索",
     "teamSpace": "团队空间",
+    "folderExportAllFailed": "{{count}} 篇文档全部导出失败：{{reason}}",
+    "folderExportCompressing": "正在压缩 {{percent}}%",
+    "folderExportConverting": "正在转换「{{title}}」（{{current}}/{{total}}）",
+    "folderExportEmpty": "该目录下没有可导出的文档",
+    "folderExportFailuresHint": "这些文档没有进入压缩包：可能是内容无法转换为该格式、图片资源全部加载失败，或单页超出图片尺寸上限。",
+    "folderExportPacking": "正在打包…",
+    "folderExportPartialFailed": "{{count}} 篇文档导出失败，详见 export-failures.json",
+    "folderExportReading": "正在读取目录下的文档…",
+    "folderExportUnknownReason": "未知原因",
+    "refreshCurrentSpace": "刷新当前空间",
+    "refreshFailed": "刷新失败，请检查网络后重试",
+    "refreshedCurrentSpace": "已刷新当前空间",
     "untitledNote": "未命名笔记"
   },
   "navRailUi": {
@@ -6589,7 +6833,15 @@
       "ariaLabel": "筛选当前列",
       "clear": "清除筛选"
     },
-    "filteredSummary": "已筛选：{{visible}} / {{total}} 行"
+    "filteredSummary": "已筛选：{{visible}} / {{total}} 行",
+    "dragColumnReorder": "拖拽调整列顺序",
+    "dragRowReorder": "拖拽调整行顺序",
+    "dragRowBlockedByFilter": "筛选状态下暂不支持拖动行",
+    "cellAria": "第 {{row}} 行 {{column}} 列",
+    "saveFailedReopen": "保存失败，请打开表格编辑器重试",
+    "invalidEmbed": "无效的表格嵌入链接",
+    "openEditor": "打开表格编辑器",
+    "embedMissing": "表格不存在或已被删除"
   },
   "mindMapUi": {
     "toast": {
@@ -6662,7 +6914,36 @@
       "autoPaused": "源导图已在其他窗口更新。为避免覆盖他人修改，自动保存已暂停。",
       "loadLatest": "载入最新版",
       "keepMine": "保留我的版本"
-    }
+    },
+    "appearanceLabel": "节点样式",
+    "appearanceCard": "卡片",
+    "appearanceMinimal": "简洁",
+    "appearanceSaveFailed": "思维导图样式保存失败"
+  },
+  "attachmentPreviewUi": {
+    "loadingPdf": "正在加载 PDF…",
+    "pdfLoadFailed": "PDF 预览加载失败",
+    "pdfRenderFailed": "PDF 页面渲染失败",
+    "pdfUnavailable": "PDF 预览不可用",
+    "pdfPreviewLabel": "PDF 预览",
+    "mediaUnsupported": "浏览器不支持该格式的内联预览",
+    "unknownType": "未知类型",
+    "unsupportedHint": "{{mimeType}} · 请下载后用本地播放器打开",
+    "audioTagUnsupported": "您的浏览器不支持 audio 标签。",
+    "loadingDocx": "正在加载 docx 预览…",
+    "unsupportedInline": "该格式不支持内联预览",
+    "docxParsing": "正在解析 {{filename}}…",
+    "docxUnavailable": "无法预览此文档",
+    "downloadOriginal": "下载原文件",
+    "zoomOutTitle": "缩小（Ctrl+滚轮）",
+    "zoomOut": "缩小",
+    "resetZoomTo100": "重置为 100%",
+    "zoomInTitle": "放大（Ctrl+滚轮）",
+    "zoomIn": "放大",
+    "resetZoom": "重置缩放",
+    "uploading": "上传中…",
+    "uploadNewVersion": "上传新版本",
+    "uploadReplaceTitle": "上传修改后的 .docx 覆盖原附件"
   },
   "pdfUi": {
     "tools": {
@@ -6711,7 +6992,18 @@
       "pageLabel": "第 {{page}} 页",
       "delete": "删除标注",
       "shapePlaceholder": "给这处标注加点说明…",
-      "notePlaceholder": "写点什么…"
+      "notePlaceholder": "写点什么…",
+      "colorAmber": "黄",
+      "colorBlue": "蓝",
+      "colorGreen": "绿",
+      "colorRed": "红",
+      "colorPurple": "紫",
+      "labelInk": "手绘笔迹",
+      "labelRect": "矩形标注",
+      "labelArrow": "箭头标注",
+      "labelHighlight": "高亮",
+      "labelEmpty": "空白批注",
+      "noteBadgeTitle": "批注"
     }
   },
   "markdownUi": {
@@ -6728,12 +7020,35 @@
     },
     "toolbar": {
       "more": "更多"
+    },
+    "math": {
+      "fallbackBlock": "块级公式",
+      "fallbackInline": "公式",
+      "manualTitle": "轻量编辑模式：单击渲染，双击编辑",
+      "manualHint": "轻量编辑模式下暂不渲染公式",
+      "autoHint": "滚动到附近后自动渲染",
+      "renderNow": "立即渲染",
+      "blockPlaceholder": "输入 LaTeX，Cmd/Ctrl+Enter 保存，Esc 取消",
+      "inlinePlaceholder": "输入 LaTeX，Enter 保存",
+      "emptyBlockPlaceholder": "公式（双击编辑）",
+      "errorLabel": "LaTeX 错误"
+    },
+    "mermaid": {
+      "deferredTitle": "Mermaid 图表暂未渲染",
+      "manualHint": "轻量编辑模式下需手动加载，源码仍可正常编辑和保存",
+      "autoHint": "滚动到图表附近后会自动渲染",
+      "renderNow": "立即渲染"
+    },
+    "codeBlock": {
+      "expandCode": "展开代码",
+      "collapseCode": "折叠代码"
     }
   },
   "settingsModalUi": {
     "checkDesktopUpdates": "检查桌面端更新",
     "checking": "检查中",
     "codeBlockTheme": "代码块主题",
+    "codeBlockThemeDefault": "默认",
     "currentClient": "当前客户端",
     "defaultEditor": "默认编辑器",
     "disableWebUi": "关闭网页端页面",
@@ -6850,7 +7165,10 @@
     "securityCheck": "安全校验",
     "updateIncomplete": "更新未完成",
     "updateIncompleteDesc": "网络连接、磁盘空间或安装包校验出现问题。当前版本仍可继续使用。",
-    "updateNow": "立即更新"
+    "updateNow": "立即更新",
+    "assetFallbackClose": "关闭手动下载提示",
+    "assetFallbackTitle": "更新文件未正确发布",
+    "assetManualDownload": "前往 Release 页面手动下载"
   },
   "dockerUpdateUi": {
     "adminVerification": "管理员二次验证",
@@ -7059,7 +7377,23 @@
     "precheckAndRestore": "预检并恢复全部数据",
     "footerNote": "完整备份不包含运行日志、缓存、临时文件和历史备份副本；这些不属于可恢复的业务数据。旧 `.data` 仅包含 SQLite 数据库，无法恢复图片，已不再作为此处默认格式。"
   },
+  "quickLoginUi": {
+    "skipAria": "跳过",
+    "title": "开启快速登录？",
+    "description": "下次打开 BaseForge 时使用 <feature>{{feature}}</feature> 即可登录 <user>{{user}}</user>，无需再输入密码。",
+    "keystoreNote": "登录凭证使用 Android Keystore 加密保存在本机，不会上传到服务器。卸载或清除应用数据后会自动失效。",
+    "enabling": "正在启用…",
+    "enableWithFeature": "启用{{feature}}",
+    "skipForNow": "暂不启用",
+    "currentAccount": "当前账号",
+    "enableFailed": "启用失败",
+    "featureBiometrics": "生物识别",
+    "featureFingerprintFace": "指纹 / 人脸",
+    "featurePasscode": "锁屏密码",
+    "featureQuickLogin": "快速登录"
+  },
   "roundTripUi": {
+    "reviewTitle": "导入预检报告",
     "modeSync": "安全增量同步",
     "modeMerge": "合并导入",
     "modeIntoTarget": "导入到目标目录",
@@ -7105,7 +7439,32 @@
     "noErrorsOrWarnings": "导入过程未报告错误或警告。",
     "conflictTitle": "变更与冲突 · {{count}}",
     "resource": "资源",
-    "noConflicts": "没有需要展示的重命名、同步更新或本地冲突。"
+    "noConflicts": "没有需要展示的重命名、同步更新或本地冲突。",
+    "exportTitle": "导出 BaseForge 无损包",
+    "exportPermissionsOffDesc": "权限数据默认不导出。只有需要跨实例恢复团队成员时才应开启。",
+    "exportDefaultAria": "按默认方式导出",
+    "exportIncludePermissions": "包含成员与权限",
+    "exportIncludePermissionsDesc": "包中会加入成员用户名、显示名、邮箱、工作区角色及本次导出范围内的目录直接授权。不会包含密码、令牌、OAuth 或系统管理员身份。",
+    "exportImportNote": "即使包含权限，目标实例导入时仍默认关闭恢复，并要求逐个确认来源账号到现有目标账号的映射。",
+    "exportWithoutPermissions": "不含权限导出",
+    "exportWithPermissions": "包含权限并导出",
+    "exportContinue": "继续导出",
+    "selectedWorkspace": "所选工作区",
+    "packageMustImportAlone": "BaseForge 数据包必须单独导入",
+    "verifyingPackage": "正在校验目录、附件和来源映射…",
+    "importCancelled": "已取消导入，未写入任何数据",
+    "importingSync": "正在执行安全增量同步…",
+    "importingSyncConflicts": "正在执行安全增量同步（{{count}} 项变更或冲突）…",
+    "importingMerge": "正在按合并计划导入…",
+    "importingMergeConflicts": "正在按合并计划导入（{{count}} 项处理）…",
+    "importingCopies": "已确认 {{count}} 个重名处理方案，正在创建独立副本",
+    "importingRestore": "预检已确认，正在原样恢复目录和附件…",
+    "syncDone": "同步完成，新增 {{created}} 篇、更新 {{updated}} 篇、无需变更 {{unchanged}} 篇",
+    "syncDoneWithLocal": "同步完成，新增 {{created}} 篇、更新 {{updated}} 篇、无需变更 {{unchanged}} 篇，{{local}} 项本地修改已保留",
+    "mergeDone": "导入完成，共 {{notes}} 篇笔记，复用 {{folders}} 个目录",
+    "mergeDoneRenamed": "导入完成，共 {{notes}} 篇笔记，复用 {{folders}} 个目录，{{renamed}} 篇同名笔记已编号",
+    "copyDoneWarnings": "导入完成，共 {{notes}} 篇笔记，{{warnings}} 项需要检查",
+    "copyDone": "导入完成，共 {{notes}} 篇笔记"
   },
   "kbImportUi": {
     "importingWord": "正在导入 Word 文档…",
@@ -7220,6 +7579,20 @@
     "favoriteTypeChannels": "视频号",
     "favoriteTypeEmoji": "表情",
     "favoriteTypeOther": "其他",
+    "wechatFavoritesTitle": "微信收藏导入",
+    "wechatFavoritesDescription": "导入 WeChatDataAnalysis 导出的微信收藏 JSON ZIP，保留文本、媒体、来源、时间和标签。",
+    "wechatFavoritesGuideTitle": "如何获取微信收藏 ZIP",
+    "wechatPreflightDetected": "识别到 {{total}} 条收藏，{{available}}/{{references}} 个媒体引用可用。",
+    "wechatStatFavorites": "收藏",
+    "wechatStatLocalMedia": "本地媒体",
+    "wechatStatExisting": "重复来源",
+    "wechatStatMediaSize": "媒体体积",
+    "wechatReportCreated": "新增",
+    "wechatReportUpdated": "更新",
+    "wechatReportSkipped": "跳过",
+    "wechatReportPartial": "部分",
+    "wechatReportFailed": "失败",
+    "wechatReportFiles": "附件",
     "detailsBlock": "可折叠块",
     "detailsBlockDesc": "插入一个可折叠的内容区块（点击标题展开/收起）",
     "calloutBlock": "高亮块",
@@ -7252,6 +7625,7 @@
     "docxWorkerHint": "解析在独立 Worker 中执行；图片不会以 Base64 写入正文。失败或取消时会清理已创建的笔记和附件。",
     "docxCancelAndRollback": "取消并回滚",
     "docxRetryWithOriginal": "使用原文件重试",
+    "docxImagePlaceholder": "[图片]",
     "docxDone": "完成",
     "fontSizeLabel": "字号",
     "fontSizeTitle": "字号: {{size}}",
@@ -7501,6 +7875,29 @@
   "securitySettingsUi": {
     "speechTabLabel": "语音转写",
     "automationTabLabel": "自动化",
+    "automationTitle": "自动化中心",
+    "automationDescription": "事件进入一条可审计的执行轨道；每一步都记录、可重试、可停止，工作区权限始终按工作流所有者检查。",
+    "automationNewWorkflow": "新建流程",
+    "automationRecentRuns": "最近运行",
+    "automationNoRuns": "尚无执行记录",
+    "automationWebhookCredentialsOnce": "Webhook 凭据只显示一次：",
+    "automationCredentialsSaved": "我已保存",
+    "automationLoading": "加载自动化",
+    "automationNextRunAt": "下次 {{time}}",
+    "automationConfirmDelete": "删除 {{name}}？",
+    "automationEmpty": "还没有自动化。先把一个事件连接到插件动作。",
+    "automationStatusRunning": "运行中",
+    "automationDialogTitle": "建立执行轨道",
+    "automationNameLabel": "名称",
+    "automationTriggerLabel": "触发方式",
+    "automationTriggerEvent": "BaseForge 事件",
+    "automationTriggerSchedule": "定时",
+    "automationTriggerManual": "仅手动",
+    "automationEventLabel": "事件",
+    "automationStepsLabel": "步骤",
+    "automationSaveDisabled": "保存为停用状态",
+    "automationDefaultName": "新笔记处理",
+    "automationDefaultDescription": "由自动化中心创建",
     "demoAccountLocked": "体验账号不允许修改账号密码、用户名或启用两步验证。如需完整体验，请注册个人账号。",
     "avatarUploadFailed": "上传失败",
     "avatarRemoveFailed": "移除失败",
@@ -7519,6 +7916,8 @@
     "pluginPermStorageWrite": "保存插件自己的数据",
     "pluginPermCaptureWrite": "抓取公网 HTTPS 文章和图片，保存到有写入权限的笔记本",
     "pluginPermExternalFetch": "访问声明的外部网络服务",
+    "pluginExternalHostsIntro": "将访问以下域名：",
+    "pluginExternalHostsMore": "还有 {{count}} 个",
     "pluginPermSecretsUse": "使用你配置的连接密钥（插件看不到原值）",
     "pluginPermMindmapsRead": "读取思维导图",
     "pluginPermMindmapsWrite": "创建和修改思维导图",
@@ -7776,6 +8175,11 @@
     "folderAutoLockDesc": "该设置跟随账号同步，在 Web、桌面端和手机端使用相同策略。服务端解锁令牌仍保留 12 小时绝对有效期上限。",
     "folderAutoLockIdleLabel": "闲置多久后自动锁定",
     "folderAutoLockIdleHint": "鼠标、键盘、触摸和滚动会重新计时；正在编辑时不会因持续操作而突然锁定。",
+    "folderAutoLockOptionNever": "不按闲置时间锁定",
+    "folderAutoLockOptionIdle5": "闲置 5 分钟",
+    "folderAutoLockOptionIdle15": "闲置 15 分钟（推荐）",
+    "folderAutoLockOptionIdle30": "闲置 30 分钟",
+    "folderAutoLockOptionIdle60": "闲置 1 小时",
     "folderAutoLockBackgroundLabel": "切到后台后自动锁定",
     "folderAutoLockBackgroundHint": "页面隐藏、桌面窗口失焦或手机应用进入后台超过 {{num}} 分钟后锁定。",
     "folderAutoLockUnlockedCount": "当前会话已解锁 {{num}} 个密码文件夹",
@@ -7804,7 +8208,12 @@
     "roundTripNotebookGrants": "目录直接授权 {{num}}",
     "roundTripMappedCount": "已映射 {{num}}",
     "roundTripCannotApply": "当前目标不能恢复成员与权限",
-    "roundTripUnmappedNote": "未映射成员会被跳过，不影响目录、笔记和附件导入。一个目标账号只能对应一个来源成员。"
+    "roundTripUnmappedNote": "未映射成员会被跳过，不影响目录、笔记和附件导入。一个目标账号只能对应一个来源成员。",
+    "roundTripConfirmTitle": "成员与权限恢复确认",
+    "roundTripConfirmDesc": "内容导入可以独立完成。权限恢复默认关闭，只有明确映射的目标账号会获得权限。",
+    "roundTripSkip": "跳过权限恢复",
+    "roundTripContentOnly": "仅导入内容",
+    "roundTripConfirmApply": "确认映射并恢复权限"
   },
   "taskMiscUi": {
     "weekdaySun": "日",
@@ -7947,7 +8356,8 @@
     "mdDropFailed": "文档导入失败",
     "mdDropOmittedSuffix": "；另有 {{num}} 个失败",
     "mdDropFileTooLarge": "文件超过 {{size}} 限制",
-    "mdDropTotalTooLarge": "本次累计大小超过 {{size}} 限制"
+    "mdDropTotalTooLarge": "本次累计大小超过 {{size}} 限制",
+    "exportMissingImagesWarning": "检测到 {{count}} 张历史任务图片已失效，完整备份已使用“图片已丢失”占位图继续生成。"
   },
   "workspaceLayout": {
     "title": "布局模式",
@@ -8004,5 +8414,257 @@
     "settingsDesc": "将历史笔记中的网络图片保存为本地附件，避免原图失效",
     "viewProgress": "查看进度",
     "openTool": "打开工具"
+  },
+  "avatarCropUi": {
+    "title": "选择头像区域",
+    "zoom": "缩放",
+    "confirm": "确认并上传"
+  },
+  "spaceActionsUi": {
+    "label": "空间",
+    "title": "空间操作",
+    "description": "管理内容流转与公开知识库",
+    "transferTitle": "跨空间转移",
+    "transferDescription": "在个人空间和团队空间之间复制或安全移动笔记",
+    "publicDescription": "浏览公开发布的知识库"
+  },
+  "backlinksUi": {
+    "title": "知识关系",
+    "tabBacklinks": "反向链接 {{count}}",
+    "tabGraph": "关系图谱",
+    "emptyLinks": "暂无反向链接",
+    "linkTypeBlock": "块引用",
+    "linkTypeNote": "笔记引用",
+    "noContext": "无上下文",
+    "graphLocal": "当前笔记局部图",
+    "graphGlobal": "全局关系图",
+    "edgeAll": "全部链接",
+    "edgeNote": "笔记链接",
+    "edgeBlock": "块链接",
+    "emptyGraph": "暂无可见关系",
+    "legendNote": "实线：笔记",
+    "legendBlock": "虚线：块",
+    "stats": "{{nodes}} 节点 / {{edges}} 边"
+  },
+  "blockEmbedUi": {
+    "loading": "加载嵌入块…",
+    "sourceMissing": "源块已删除或无权访问",
+    "emptyBlock": "空块",
+    "pending": "嵌入{{kind}}暂未加载",
+    "kindMindMap": "思维导图",
+    "kindBoard": "画板",
+    "kindBlock": "块",
+    "clickToLoad": "点击加载预览",
+    "autoLoad": "滚动到附近后自动加载"
+  },
+  "noteIconPickerUi": {
+    "title": "设置笔记图标",
+    "subtitle": "选择 emoji，或粘贴一个自定义短图标。",
+    "common": "常用",
+    "allIcons": "全部图标",
+    "searchPlaceholder": "搜索分类，如：工作、开发、旅行…",
+    "noIcons": "没有匹配的图标",
+    "custom": "自定义图标",
+    "importedImage": "从思源笔记导入的图片图标",
+    "importedImageHint": "可直接保留，也可以选择 emoji 或输入新图标进行替换。",
+    "placeholder": "例如：📝",
+    "remove": "移除图标",
+    "saving": "保存中…",
+    "success": "笔记图标已更新",
+    "failed": "更新笔记图标失败",
+    "locked": "笔记已锁定，无法修改图标",
+    "invalid": "图标最多 {{max}} 个字符，且不能包含换行"
+  },
+  "noteImageExportUi": {
+    "title": "导出笔记图片",
+    "subtitle": "基于最终阅读预览生成，保留 Markdown、代码块、表格和图片样式。",
+    "format": "图片格式",
+    "destination": "保存方式",
+    "layout": "超长内容",
+    "theme": "导出主题",
+    "pngHint": "默认推荐，清晰无损",
+    "jpgHint": "体积更小，可调质量",
+    "svgHint": "高级矢量格式",
+    "gallery": "保存到相册",
+    "files": "保存到系统文件",
+    "filesHint": "打开 Android 文件选择器",
+    "share": "分享到其他 App",
+    "shareHint": "微信、QQ、邮件等",
+    "download": "下载文件",
+    "downloadHint": "保存到浏览器下载目录",
+    "auto": "自动",
+    "autoHint": "长内容自动分页，避免空白图",
+    "long": "长图",
+    "longHint": "安全范围内生成一张长图",
+    "pages": "分页图片",
+    "pagesHint": "按内容块拆成多张图片",
+    "current": "跟随当前",
+    "light": "浅色",
+    "dark": "深色",
+    "quality": "JPEG 质量",
+    "export": "开始导出",
+    "exportAgain": "重新导出",
+    "open": "打开结果",
+    "copyPath": "复制位置",
+    "pdf": "改为导出 PDF",
+    "pdfHint": "超长文档也可以使用分页 PDF。",
+    "resultTitle": "导出完成",
+    "savedAt": "保存位置",
+    "pagesCount": "生成文件",
+    "warnings": "导出提示",
+    "failedAssets": "加载失败的图片/资源",
+    "canceled": "已取消保存",
+    "preparing": "正在准备…",
+    "savedPdf": "已保存 PDF",
+    "browserDownloads": "浏览器下载目录",
+    "handledBySystem": "已交给系统处理",
+    "shareTitle": "BaseForge 导出",
+    "failedImageLabel": "图片加载失败",
+    "failedImageAlt": "图片加载失败：{{src}}",
+    "progressPreparing": "正在生成最终预览…",
+    "progressAssets": "正在加载图片和字体…",
+    "progressAssetsReady": "图片和字体已准备完成",
+    "metaCreated": "创建：{{date}}",
+    "metaUpdated": "更新：{{date}}",
+    "tableOverflow": "有 {{count}} 个表格仍超出导出画布，已停止生成可能缺列的图片",
+    "pagesWarning": "内容超过浏览器安全 Canvas 尺寸，已自动改为分页图片，避免生成空白图。",
+    "scaleWarning": "为避免 Canvas 超限，导出倍率已自动调整为 {{scale}}x。",
+    "pagedZipReadme": "该压缩包由 BaseForge 分页图片导出生成。按文件名序号从上到下阅读。\n",
+    "galleryDisplayPath": "Pictures/BaseForge（{{count}} 张）",
+    "browserDownloadPath": "浏览器下载目录（具体位置由浏览器设置决定）",
+    "androidShareOpened": "已打开 Android 系统分享面板",
+    "systemShareOpened": "已打开系统分享面板",
+    "shareUnsupportedFallback": "当前浏览器不支持文件分享，已改为下载。 ",
+    "progressSvgRendering": "正在生成 SVG…",
+    "progressSvgReady": "SVG 已生成",
+    "progressRenderingPage": "正在渲染第 {{current}}/{{total}} 页…",
+    "progressRenderingImage": "正在渲染高清图片…",
+    "progressRenderDone": "图片渲染完成",
+    "failedResourcesWarning": "有 {{count}} 张图片或资源加载失败，导出结果中已放置占位图。",
+    "progressSaving": "正在保存导出结果…",
+    "progressSaved": "导出完成"
+  },
+  "noteUnavailableUi": {
+    "missingTitle": "文档不存在或已被删除",
+    "forbiddenTitle": "你没有访问这篇文档的权限",
+    "genericTitle": "无法打开这篇文档",
+    "missingDescription": "链接可能已经失效，或作者删除了这篇文档。如果你的账号有权限，它可能还在回收站里。",
+    "forbiddenDescription": "作者可能收回了共享权限，或该文档已移动到其他空间。请联系作者确认。",
+    "genericDescription": "加载文档时出错，可能是网络或服务端问题，可以稍后重试。",
+    "backToLibrary": "返回知识库",
+    "trashedNotice": "该笔记位于回收站，恢复后即可重新查看和编辑内容"
+  },
+  "searchCenterUi": {
+    "title": "全文搜索",
+    "all": "全部",
+    "titleOnly": "仅标题",
+    "contentOnly": "仅正文",
+    "relevance": "相关度",
+    "titleMatch": "标题命中",
+    "contentMatch": "正文命中",
+    "bothMatch": "标题与正文",
+    "emptyTitle": "输入关键词开始搜索",
+    "emptyDescription": "支持标题和正文全文检索，点击结果即可打开笔记。",
+    "noResultTitle": "没有找到匹配的笔记",
+    "noResultDescription": "尝试更换关键词，或切换到“全部”范围。",
+    "loadFailed": "搜索失败，请稍后重试",
+    "unknownNotebook": "未知笔记本",
+    "close": "退出搜索",
+    "shortcut": "↑↓ 选择 · Enter 打开 · Esc 退出",
+    "resultSuffix": "个搜索结果",
+    "filteredResultSuffix": "个筛选结果",
+    "matchesSuffix": "个匹配项"
+  },
+  "lazyRuntimeUi": {
+    "loadingSharedNotebook": "正在加载共享笔记本…",
+    "loadingShareCenter": "正在加载分享中心…",
+    "loadingSharedContent": "正在加载分享内容…",
+    "loadingFileManager": "正在加载文件…",
+    "loadingSidebar": "正在加载目录…",
+    "loadingMindMap": "正在加载思维导图…",
+    "loadingSplitEditor": "正在加载分屏编辑器…",
+    "loadingTaskWorkspace": "正在加载任务中心…"
+  },
+  "footnoteUi": {
+    "editHint": "Esc 取消 · Cmd/Ctrl+Enter 保存",
+    "contentPlaceholder": "脚注内容",
+    "jumpBackTitle": "跳回正文引用",
+    "emptyHint": "（点击双击编辑）",
+    "identifierTitle": "标识符"
+  },
+  "presenceBarUi": {
+    "disconnected": "实时协作未连接",
+    "offline": "离线",
+    "viewingCount": "{{count}} 人同时在看此笔记",
+    "moreViewers": "还有 {{count}} 人",
+    "editingTooltip": "{{name}}（正在编辑）",
+    "editingByOne": "{{name}} 正在编辑此笔记",
+    "editingByMany": "{{names}} 等 {{count}} 人正在编辑此笔记",
+    "nameSeparator": "、",
+    "remoteTrashed": "已将此笔记放入回收站",
+    "remoteDeleted": "已永久删除此笔记"
+  },
+  "knowledgeDocEmbedUi": {
+    "sheetTitle": "选择要嵌入的轻量表格",
+    "sheetSearch": "搜索表格标题…",
+    "sheetEmpty": "没有找到轻量表格。可在知识树「＋ 新建」里先创建一个。",
+    "sheetUntitled": "无标题表格",
+    "boardTitle": "选择要嵌入的画板",
+    "boardSearch": "搜索画板标题…",
+    "boardEmpty": "没有找到画板文档。可在知识树「＋ 新建 → 画板文档」里先创建一个。",
+    "boardUntitled": "无标题画板",
+    "mindmapTitle": "选择要嵌入的导图",
+    "mindmapSearch": "搜索导图标题…",
+    "mindmapEmpty": "没有找到导图文档。可在知识树「＋ 新建 → 思维导图」里先创建一个。",
+    "mindmapUntitled": "无标题导图",
+    "createAndInsert": "新建空白{{kind}}并插入",
+    "kindBoard": "画板",
+    "kindMindmap": "导图",
+    "kindDocument": "文档",
+    "anonymous": "匿名",
+    "listFailed": "无法获取文档列表，请检查网络和访问权限"
+  },
+  "mindMapOverviewUi": {
+    "summary": "共 {{count}} 张脑图 · 与笔记共用左侧目录",
+    "saveIn": "保存到",
+    "workspaceRoot": "当前空间根目录",
+    "newMap": "新建脑图",
+    "searchPlaceholder": "搜索脑图或所在目录",
+    "searchLabel": "搜索脑图",
+    "filterLabel": "脑图筛选",
+    "filterAll": "全部",
+    "filterRecent": "最近使用",
+    "filterFavorites": "收藏",
+    "empty": "还没有脑图，可从左侧目录或这里新建",
+    "noResults": "没有匹配的脑图",
+    "deleteConfirmTitle": "将“{{title}}”移入回收站？",
+    "deleteConfirmDesc": "可在回收站中恢复。",
+    "deleteConfirmText": "移入回收站",
+    "deleteLabel": "删除脑图"
+  },
+  "confirmUi": {
+    "defaultConfirm": "确定",
+    "emptyValueError": "不能为空"
+  },
+  "qrCodeUi": {
+    "generateFailed": "二维码生成失败，请使用密钥手动绑定"
+  },
+  "splitViewUi": {
+    "resizeHint": "拖拽调整面板高度 / 双击恢复默认"
+  },
+  "attachmentDetail": {
+    "fileInfo": "文件信息"
+  },
+  "treeActionUi": {
+    "targetTitle": "选择知识库",
+    "targetCreateTitle": "将「{{format}}」新建到哪个知识库？",
+    "targetImportTitle": "将「{{format}}」导入到哪个知识库？",
+    "targetSub": "根目录 · 未选中节点",
+    "targetSearch": "搜索知识库",
+    "targetEmpty": "没有匹配的知识库",
+    "targetNewKb": "新建知识库",
+    "targetNewKbHint": "先建库，再继续",
+    "targetNoPermission": "没有新建权限",
+    "targetClose": "关闭"
   }
 }

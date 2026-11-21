@@ -126,8 +126,8 @@ export function CalloutNodeView({ node, updateAttributes, editor }: NodeViewProp
             height: 16,
             zIndex: 3,
           }}
-          title="切换高亮样式"
-          aria-label="切换高亮样式"
+          title={t("richText.calloutStyle")}
+          aria-label={t("richText.calloutStyle")}
         >
           <Palette size={10} className="text-tx-secondary" />
         </button>

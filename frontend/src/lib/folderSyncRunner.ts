@@ -236,7 +236,7 @@ export async function runFolderSyncOnce(
         ? await (async () => {
             const fileResult = await fs.getUploadFile(folderId, candidate.relativePath);
             if (!fileResult.ok || !fileResult.buffer) {
-              throw new Error(fileResult.message || "读取附件失败");
+              throw new Error(fileResult.message || "Failed to read the attachment");
             }
             return importFolderSyncAttachment({
               ...common,

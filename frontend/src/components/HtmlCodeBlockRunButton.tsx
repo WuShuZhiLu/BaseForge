@@ -36,21 +36,21 @@ function HtmlPlayground({ source, onRun, onClose }: {
       onMouseDown={(event) => event.stopPropagation()}
     >
       <div className="flex items-center gap-2 border-b border-app-border px-3 py-2">
-        <h2 id={titleId} className="min-w-0 flex-1 text-sm font-medium">{t("htmlPlayground.title", "HTML 运行预览")}</h2>
+        <h2 id={titleId} className="min-w-0 flex-1 text-sm font-medium">{t("htmlPlayground.title")}</h2>
         <button type="button" onClick={onRun} className="flex items-center gap-1 rounded px-2 py-1 text-xs hover:bg-app-hover">
-          <RotateCcw size={14} />{t("htmlPlayground.rerun", "重新运行")}
+          <RotateCcw size={14} />{t("htmlPlayground.rerun")}
         </button>
-        <button type="button" onClick={onClose} autoFocus className="rounded p-1 hover:bg-app-hover" aria-label={t("htmlPlayground.close", "关闭预览")}>
+        <button type="button" onClick={onClose} autoFocus className="rounded p-1 hover:bg-app-hover" aria-label={t("htmlPlayground.close")}>
           <X size={18} />
         </button>
       </div>
-      <p className="border-b border-app-border px-3 py-2 text-xs text-tx-secondary">{t("htmlPlayground.description", "支持 HTML、CSS 和内联 JavaScript。预览与笔记隔离，外部脚本和网络请求受限。")}</p>
+      <p className="border-b border-app-border px-3 py-2 text-xs text-tx-secondary">{t("htmlPlayground.description")}</p>
       <iframe
         srcDoc={srcDoc}
         sandbox="allow-scripts"
         referrerPolicy="no-referrer"
         allow="camera 'none'; microphone 'none'; geolocation 'none'; clipboard-read 'none'; clipboard-write 'none'"
-        title={t("htmlPlayground.title", "HTML 运行预览")}
+        title={t("htmlPlayground.title")}
         className="block h-[70dvh] min-h-48 w-full border-0 bg-white"
       />
     </dialog>,
@@ -67,7 +67,7 @@ export function HtmlCodeBlockRunButton({ language, source }: { language: string;
     if (!supported) setRun(null);
   }, [supported]);
   if (!supported) return null;
-  const label = t("htmlPlayground.run", "运行 HTML");
+  const label = t("htmlPlayground.run");
   const startRun = () => setRun((previous) => ({ source, id: (previous?.id ?? 0) + 1 }));
   return (
     <>

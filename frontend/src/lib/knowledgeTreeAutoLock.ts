@@ -1,3 +1,5 @@
+import i18n from "i18next";
+
 import type { FolderAutoLockMinutes } from "@/lib/userPreferenceAccountCache";
 import {
   clearFolderUnlockTokens,
@@ -12,11 +14,11 @@ export const FOLDER_AUTO_LOCK_OPTIONS: ReadonlyArray<{
   value: FolderAutoLockMinutes;
   label: string;
 }> = [
-  { value: 0, label: "不按闲置时间锁定" },
-  { value: 5, label: "闲置 5 分钟" },
-  { value: 15, label: "闲置 15 分钟（推荐）" },
-  { value: 30, label: "闲置 30 分钟" },
-  { value: 60, label: "闲置 1 小时" },
+  { value: 0, get label() { return i18n.t("securitySettingsUi.folderAutoLockOptionNever"); } },
+  { value: 5, get label() { return i18n.t("securitySettingsUi.folderAutoLockOptionIdle5"); } },
+  { value: 15, get label() { return i18n.t("securitySettingsUi.folderAutoLockOptionIdle15"); } },
+  { value: 30, get label() { return i18n.t("securitySettingsUi.folderAutoLockOptionIdle30"); } },
+  { value: 60, get label() { return i18n.t("securitySettingsUi.folderAutoLockOptionIdle60"); } },
 ];
 
 export interface KnowledgeTreeAutoLockOptions {

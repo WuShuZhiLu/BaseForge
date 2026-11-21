@@ -18,6 +18,7 @@
 //
 // 失败哲学与 tiptap-to-ir 一致：个别节点异常不炸整篇，能转多少转多少。
 
+import i18n from "i18next";
 import type {
   DocxIR,
   ParagraphNode,
@@ -345,6 +346,6 @@ async function imageToTip(
   } catch {
     ctx.failedImageCount += 1;
     recordDowngrade(ctx, "image-failed", "图片上传失败，已降级为占位文本");
-    return { type: "text", text: "[图片]" };
+    return { type: "text", text: i18n.t("editorImportUi.docxImagePlaceholder") };
   }
 }

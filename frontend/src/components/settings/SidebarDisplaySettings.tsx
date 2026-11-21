@@ -17,10 +17,10 @@ export default function SidebarDisplaySettings() {
     <>
       <div className="flex items-center justify-between gap-4 p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-800/30">
         <div className="min-w-0">
-          <span className="text-sm font-medium text-zinc-700 dark:text-zinc-300">{t("settings.sidebarTextStyle", { defaultValue: "侧栏文字风格" })}</span>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">{t("settings.sidebarTextStyleDesc", { defaultValue: "调整侧栏、目录树与笔记列表的字号" })}</p>
+          <span className="text-sm font-medium text-zinc-700 dark:text-zinc-300">{t("settings.sidebarTextStyle")}</span>
+          <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">{t("settings.sidebarTextStyleDesc")}</p>
         </div>
-        <div role="group" aria-label={t("settings.sidebarTextStyle", { defaultValue: "侧栏文字风格" })} className="flex shrink-0 gap-1 rounded-lg bg-zinc-100 p-1 dark:bg-zinc-800">
+        <div role="group" aria-label={t("settings.sidebarTextStyle")} className="flex shrink-0 gap-1 rounded-lg bg-zinc-100 p-1 dark:bg-zinc-800">
           {(["readable", "classic"] as const).map((style) => (
             <button
               key={style}
@@ -34,7 +34,7 @@ export default function SidebarDisplaySettings() {
                   : "text-zinc-500 hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-200",
               )}
             >
-              {t(style === "readable" ? "settings.sidebarTextReadable" : "settings.sidebarTextClassic", { defaultValue: style === "readable" ? "可读" : "经典" })}
+              {t(style === "readable" ? "settings.sidebarTextReadable" : "settings.sidebarTextClassic")}
             </button>
           ))}
         </div>
@@ -42,14 +42,14 @@ export default function SidebarDisplaySettings() {
 
       <div className="flex items-center justify-between gap-4 p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-800/30">
         <div className="min-w-0">
-          <span className="text-sm font-medium text-zinc-700 dark:text-zinc-300">{t("settings.mobileRailHidden", { defaultValue: "隐藏移动端导航条" })}</span>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">{t("settings.mobileRailHiddenDesc", { defaultValue: "手机端隐藏底部导航条；隐藏后可在侧栏顶部找回" })}</p>
+          <span className="text-sm font-medium text-zinc-700 dark:text-zinc-300">{t("settings.mobileRailHidden")}</span>
+          <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">{t("settings.mobileRailHiddenDesc")}</p>
         </div>
         <button
           type="button"
           role="switch"
           aria-checked={mobileRailHidden}
-          aria-label={t("settings.mobileRailHidden", { defaultValue: "隐藏移动端导航条" })}
+          aria-label={t("settings.mobileRailHidden")}
           onClick={() => setMobileRailHidden(!mobileRailHidden)}
           className={cn(
             "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors",

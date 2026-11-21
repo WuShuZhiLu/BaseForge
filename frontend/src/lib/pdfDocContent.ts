@@ -11,6 +11,7 @@
  * 向后兼容：老数据只有 { page, text, quote }，没有 kind/rects → 视为 note 类批注，
  * 渲染成页边数字角标而不是可视高亮。
  */
+import i18n from "i18next";
 
 export type PdfAnnotationKind = "note" | "highlight" | "rect" | "arrow" | "ink";
 
@@ -59,11 +60,11 @@ export interface PdfDocContent {
  * 深色界面下高亮也必须能在白纸上读清。
  */
 export const PDF_ANNOTATION_COLORS = {
-  amber: { stroke: "#BA7517", fill: "rgba(239, 159, 39, 0.34)", dot: "#EF9F27", label: "黄" },
-  blue: { stroke: "#185FA5", fill: "rgba(55, 138, 221, 0.26)", dot: "#378ADD", label: "蓝" },
-  green: { stroke: "#3B6D11", fill: "rgba(99, 153, 34, 0.26)", dot: "#639922", label: "绿" },
-  red: { stroke: "#A32D2D", fill: "rgba(226, 75, 74, 0.26)", dot: "#E24B4A", label: "红" },
-  purple: { stroke: "#534AB7", fill: "rgba(127, 119, 221, 0.28)", dot: "#7F77DD", label: "紫" },
+  amber: { stroke: "#BA7517", fill: "rgba(239, 159, 39, 0.34)", dot: "#EF9F27", get label() { return i18n.t("pdfUi.annotation.colorAmber"); } },
+  blue: { stroke: "#185FA5", fill: "rgba(55, 138, 221, 0.26)", dot: "#378ADD", get label() { return i18n.t("pdfUi.annotation.colorBlue"); } },
+  green: { stroke: "#3B6D11", fill: "rgba(99, 153, 34, 0.26)", dot: "#639922", get label() { return i18n.t("pdfUi.annotation.colorGreen"); } },
+  red: { stroke: "#A32D2D", fill: "rgba(226, 75, 74, 0.26)", dot: "#E24B4A", get label() { return i18n.t("pdfUi.annotation.colorRed"); } },
+  purple: { stroke: "#534AB7", fill: "rgba(127, 119, 221, 0.28)", dot: "#7F77DD", get label() { return i18n.t("pdfUi.annotation.colorPurple"); } },
 } as const;
 
 export type PdfAnnotationColor = keyof typeof PDF_ANNOTATION_COLORS;
@@ -204,14 +205,14 @@ export function pdfAnnotationLabel(annotation: PdfAnnotation): string {
   if (annotation.text) return annotation.text;
   switch (resolvePdfAnnotationKind(annotation)) {
     case "ink":
-      return "手绘笔迹";
+      return i18n.t("pdfUi.annotation.labelInk");
     case "rect":
-      return "矩形标注";
+      return i18n.t("pdfUi.annotation.labelRect");
     case "arrow":
-      return "箭头标注";
+      return i18n.t("pdfUi.annotation.labelArrow");
     case "highlight":
-      return "高亮";
+      return i18n.t("pdfUi.annotation.labelHighlight");
     default:
-      return "空白批注";
+      return i18n.t("pdfUi.annotation.labelEmpty");
   }
 }

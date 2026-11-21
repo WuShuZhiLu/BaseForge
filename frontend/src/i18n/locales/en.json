@@ -15,6 +15,7 @@
     "close": "Close"
   },
   "common": {
+    "all": "All",
     "search": "Search",
     "selectedCount": "{{count}} selected",
     "selectAll": "Select all",
@@ -157,6 +158,20 @@
       "role": "Role",
       "roleAdmin": "Administrator",
       "fillButton": "Fill local account"
+    },
+    "loginFailedWithHint": "{{message}} (check the server address, CORS/CSP, certificate or /api reverse proxy)",
+    "quickLogin": {
+      "unlockFailed": "Unlock failed. Please use your password to sign in.",
+      "sessionExpired": "Your session has expired. Please enter your password again.",
+      "serverNoResponse": "The server is not responding. Check your network connection.",
+      "networkError": "Network error. Please use your password to sign in.",
+      "unlocking": "Unlocking",
+      "verifyPrompt": "Verify your fingerprint, face, or screen lock",
+      "verifyPromptAccount": ", signing in as {{username}}",
+      "verifying": "Signing in...",
+      "failedTitle": "Quick sign-in failed",
+      "passwordFallback": "Please use your password to sign in",
+      "usePassword": "Use password to sign in"
     }
   },
   "sidebar": {
@@ -270,6 +285,7 @@
     "panelListHint": "Panel list: show / hide / reset"
   },
   "noteList": {
+    "loadFailed": "Failed to load note",
     "moveTo": "Move to...",
     "moveNote": "Move Note",
     "moveButton": "Move",
@@ -377,7 +393,12 @@
     "noDirectNotes": "No notes at this level. Open a subfolder above to browse.",
     "noRecursiveNotes": "No notes in this folder or its subfolders",
     "openFileSuccess": "Opened file: {{name}}",
-    "openFileFailed": "Failed to open file"
+    "openFileFailed": "Failed to open file",
+    "directoryMatchCount": "{{count}} documents match in this folder",
+    "directorySearchLabel": "Search documents in this folder",
+    "directorySearchPlaceholder": "Search this folder...",
+    "directorySearchClear": "Clear folder search",
+    "loadingNoteList": "Loading notes..."
   },
   "editor": {
     "selectNote": "Pick a document from a knowledge base",
@@ -550,6 +571,7 @@
     "attachmentTooLarge": "File too large (max 1024MB)",
     "insertTable": "Insert Table",
     "insertMermaid": "Insert Mermaid Flowchart",
+    "mermaidFlowSample": "graph TD\n  A[Start] --> B[End]",
     "insertMindMap": "Insert Mind Map",
     "insertMath": "Insert Math Formula (LaTeX)",
     "insertFootnote": "Insert Footnote",
@@ -589,6 +611,10 @@
     "imageUploadSuccess": "Image uploaded",
     "imageUploadFailed": "Image upload failed",
     "localizingImages": "Saving {{count}} image(s)...",
+    "remoteImagesSaved": "Saved {{success}} image(s) ({{deduplicated}} duplicates skipped)",
+    "remoteImagesSavedPlain": "Saved {{success}} image(s)",
+    "remoteImagesFailed": "Failed to save {{failed}} image(s); original links kept",
+    "remoteImagesPartial": "Saved {{success}} image(s), {{failed}} failed",
     "rtfRescueProcessing": "Processing {{count}} image(s) from pasted content...",
     "rtfRescueDone": "Pasted {{count}} image(s)",
     "rtfRescueUploading": "Uploading images to server ({{done}}/{{total}})...",
@@ -681,7 +707,11 @@
     "tableColumnWidthFailed": "Failed to adjust column width",
     "markdownForceConvert": "Force-convert selected Markdown",
     "markdownForceSelect": "Select the Markdown text to convert first",
-    "markdownForceConvertError": "Markdown conversion failed; the original text was kept"
+    "markdownForceConvertError": "Markdown conversion failed; the original text was kept",
+    "sizeSmall": "Small",
+    "sizeNormal": "Standard",
+    "sizeLarge": "Large",
+    "sizeXLarge": "Extra large"
   },
   "searchReplace": {
     "toolbarTitle": "Find & Replace (Ctrl+F)",
@@ -809,7 +839,9 @@
     "sheetEmbed": "Embed sheet",
     "sheetEmbedDesc": "Embed an existing sheet document into this note",
     "boardEmbed": "Embed board",
-    "boardEmbedDesc": "Embed an existing board document into this note"
+    "boardEmbedDesc": "Embed an existing board document into this note",
+    "videoPlaceholder": "https://www.bilibili.com/video/BV...  or a direct .mp4 link",
+    "mermaidMindMapSample": "mindmap\n  root((Central theme))\n    Topic one\n      Subtopic one\n      Subtopic two\n    Topic two"
   },
   "settings": {
     "title": "Settings",
@@ -1266,6 +1298,18 @@
     "importMethodYuqueTag": "API Token",
     "siyuanImportPanelTitle": "Siyuan note import",
     "siyuanImportPanelDesc": "Import Siyuan Markdown zip and native .sy workspace/data packages.",
+    "siyuanProgress": {
+      "checkingTitle": "Checking the Siyuan package",
+      "readingDetail": "Reading the folder structure of {{name}}…",
+      "workspaceTitle": "Siyuan workspace detected",
+      "workspaceDetail": "Found {{num}} .sy documents. Preparing the import list…",
+      "readyTitle": "Siyuan package ready",
+      "readDoneTitle": "File read complete",
+      "readyDetail": "Confirm the import format and target folder, then click Import.",
+      "fallbackDetail": "Continuing with the standard ZIP import flow.",
+      "failedTitle": "Failed to check the Siyuan package",
+      "processing": "Processing"
+    },
     "siyuanImportPanelHint": "Native .sy import is experimental. Complex blocks will be safely downgraded.",
     "siyuanImportPanelDowngradeHint": "Downgrade details will be listed in the import report so you can clearly communicate unsupported block types to customers.",
     "siyuanImportFormatLabel": "Imported note format",
@@ -1597,7 +1641,9 @@
       "sendEmailFormatDbOnlyHint": "SQLite snapshot only (.bak) — no attachments/fonts/plugins. Smallest size, best suited for email.",
       "dbOnlyRestoreWarningTitle": "This backup does not contain attachment files",
       "dbOnlyRestoreWarningDesc": "This is a db-only SQLite snapshot. Attachment binaries are not restored from it. If the current attachment directory does not already contain a referenced file, that attachment will still be missing after restore. Use a full .zip backup for complete migration.",
-      "attachmentAuditSummary": "Attachment integrity check passed: {{archive}} archived files, {{rows}} database rows / {{paths}} distinct physical paths."
+      "attachmentAuditSummary": "Attachment integrity check passed: {{archive}} archived files, {{rows}} database rows / {{paths}} distinct physical paths.",
+      "faultReferenceCopyTitle": "Copy fault reference",
+      "faultReferenceCopyLabel": "Fault reference: {{reference}} (click to copy)"
     },
     "smtp": {
       "title": "Email channel (SMTP)",
@@ -1706,10 +1752,13 @@
       "taskHint": "Import or export tasks, projects, hierarchy, reminders and images from the current space.",
       "taskAction": "Manage task import and export",
       "restoreDetails": "Restore details"
-    }
+    },
+    "importedNotesNotebook": "Imported Notes"
   },
   "tasks": {
     "title": "Tasks",
+    "newTask": "New task",
+    "newTaskHint": "Type a task and press Enter to create it",
     "quickCaptureToInbox": "Quick capture to Inbox",
     "inbox": "Inbox",
     "planning": "Plan",
@@ -1732,7 +1781,10 @@
     "taskTitle": "Title",
     "fields": {
       "description": "Description",
-      "descriptionPlaceholder": "Add details, steps, notes, or acceptance criteria..."
+      "descriptionPlaceholder": "Add details, steps, notes, or acceptance criteria...",
+      "richText": "Rich text",
+      "richTextHint": "Rich text editing · Markdown-compatible storage",
+      "richTextPlaceholder": "Add steps, notes, or acceptance criteria…"
     },
     "descriptionMode": {
       "edit": "Edit",
@@ -1795,6 +1847,7 @@
     },
     "reminder": {
       "title": "Reminders",
+      "createFailedToast": "Task created, but the reminder could not be created. Check the Reminder Center.",
       "comingSoon": "Reminders are coming soon.",
       "atDue": "At due time",
       "before5min": "5 min before",
@@ -1923,6 +1976,8 @@
       "confirmDisable": "Disabling will stop calendar sync. Continue?",
       "rotated": "Link has been reset",
       "hint": "Calendar sync is not real-time. Refresh frequency depends on your device or calendar app.",
+      "subscribeHint": "In the iOS/macOS Calendar app, choose “Add Subscription” and paste the link above",
+      "localhostWarning": "This subscription URL is a local address that phone calendars cannot reach. Use a public domain or a LAN IP instead.",
       "alarm0": "At due time",
       "alarm5": "5 minutes before",
       "alarm10": "10 minutes before",
@@ -1940,6 +1995,20 @@
       "clearDeadline": "Clear deadline",
       "noReminder": "No reminder",
       "customReminder": "Custom advance"
+    },
+    "metadata": {
+      "deleteLabelTitle": "Delete label “{{name}}”?",
+      "deleteLabelDescription": "Tasks will not be deleted.",
+      "deleteViewTitle": "Delete view “{{name}}”?"
+    },
+    "myDayPanel": {
+      "empty": "Nothing planned for today"
+    },
+    "inboxPanel": {
+      "empty": "Inbox zero"
+    },
+    "quickCapture": {
+      "description": "Details"
     },
     "timelineView": "Timeline",
     "gantt": {
@@ -2011,6 +2080,7 @@
     "notifications": {
       "taskReminderTitle": "Task reminder",
       "taskReminderBody": "{{taskTitle}}",
+      "channelDescription": "BaseForge task due and advance reminders",
       "dependencyReadyTitle": "A successor task is ready",
       "dependencyReadyBody": "Its predecessor is complete. You can start: {{taskTitle}}",
       "overdueDailyTitle": "Task overdue",
@@ -2114,7 +2184,10 @@
       "archived": "Habit archived",
       "unarchived": "Habit restored",
       "deleted": "Habit deleted"
-    }
+    },
+    "deleteConfirmTitle": "Permanently delete this habit?",
+    "deleteConfirmDesc": "All check-in history for this habit will also be deleted and cannot be restored.",
+    "deletePermanently": "Delete permanently"
   },
   "stats": {
     "title": "Statistics",
@@ -2206,7 +2279,8 @@
     "changeColor": "Change color",
     "tagColor": "Tag color",
     "removeTag": "Remove tag {{name}}",
-    "showMore": "Show {{count}} more tags"
+    "showMore": "Show {{count}} more tags",
+    "nameTooLong": "Tags can be at most {{count}} characters"
   },
   "theme": {
     "light": "Light",
@@ -2233,8 +2307,11 @@
     "exportingNotebook": "Exporting notebook \"{{name}}\"...",
     "exportingNote": "Exporting note \"{{name}}\"...",
     "someImagesFailed": "{{count}} image(s) failed to download; original URLs kept in md",
+    "imageFailuresHint": "Check that the original attachments still exist (/api/attachments/<id>) and that the network is available. These images may fail to load when importing into another instance.",
     "metaCreated": "Created",
-    "metaUpdated": "Updated"
+    "metaUpdated": "Updated",
+    "docxImageMissing": "[Image missing]",
+    "docxImageUrlPlaceholder": "[Image: {{src}}]"
   },
   "fonts": {
     "interDefault": "Inter (Default)",
@@ -2290,7 +2367,8 @@
     "importSuccess": "Successfully imported {{count}} notes",
     "importPartial": "Imported {{count}} notes, {{errors}} failed",
     "importFailed": "Import failed",
-    "importButton": "Import {{count}} notes"
+    "importButton": "Import {{count}} notes",
+    "selectNotesRequired": "Select the notes to import"
   },
   "yuqueImport": {
     "title": "Import Yuque Documents",
@@ -2527,7 +2605,8 @@
     "deleteFolder": "Delete folder",
     "starred": "Starred",
     "shortcutSibling": "Add sibling",
-    "shortcutPromote": "Promote level"
+    "shortcutPromote": "Promote level",
+    "defaultRootText": "Central theme"
   },
   "ai": {
     "title": "AI Configuration",
@@ -2547,6 +2626,8 @@
     "apiKeySet": "Configured, leave blank to keep",
     "model": "Model",
     "fetchModels": "Fetch Models",
+    "embeddingTitle": "Vector search (Embedding)",
+    "embeddingDescription": "Choose where embedding credentials come from, while keeping the embedding model independent from chat models.",
     "saveSettings": "Save Settings",
     "testConnection": "Test Connection",
     "saveSuccess": "Settings saved",
@@ -2957,7 +3038,10 @@
     },
     "preview": {
       "imageLoadFailed": "Image failed to load",
-      "empty": "No content"
+      "empty": "No content",
+      "invalidIframe": "Cannot preview an unsafe or invalid iframe URL",
+      "openInNewWindow": "Open in new window",
+      "downloadOriginal": "Download original"
     }
   },
   "folderSync": {
@@ -3041,7 +3125,18 @@
   "noteLink": {
     "searchPlaceholder": "Search notes...",
     "noResults": "No matching notes found",
-    "linkCreated": "Note link inserted"
+    "linkCreated": "Note link inserted",
+    "loadingPreview": "Loading reference…",
+    "unavailable": "The target does not exist, was deleted, or you do not have access",
+    "emptyBlock": "Empty block",
+    "loading": "Loading…",
+    "searchHint": "Search notes",
+    "aliasLabel": "Alias: {{alias}}",
+    "createWithQuery": "Create “{{query}}”",
+    "searchPrompt": "Type a title to search notes",
+    "displayText": "Display text (auto-updates with the title when empty)",
+    "aliasPlaceholder": "Fixed alias (optional)",
+    "quoteWholeNote": "Link the whole note"
   },
   "encryptedUi": {
     "nativeUnsupported": "Encryption is not supported in the mobile app yet. Use the web or desktop app.",
@@ -3056,7 +3151,10 @@
     "locking": "Locking…",
     "save": "Save",
     "close": "Close",
-    "readOnly": "This note is read-only."
+    "readOnly": "This note is read-only.",
+    "convertedReopen": "The note is now encrypted — reopen it",
+    "statusUnknownRetry": "Couldn't confirm the note status — click to retry",
+    "confirmingStatus": "Checking note status…"
   },
   "encryptedCreate": {
     "defaultTitle": "Encrypted note",
@@ -3088,7 +3186,10 @@
     "unsupportedContent": "This content cannot be opened. Update the app and try again.",
     "temporaryBody": "Temporary encrypted block body",
     "encrypting": "Encrypting…",
-    "encrypt": "Encrypt"
+    "encrypt": "Encrypt",
+    "lockedArea": "Locked encrypted area",
+    "contentUpdated": "The content has changed. Please try again later.",
+    "encryptedContent": "Encrypted content"
   },
   "encryptedNote": {
     "saving": "Saving…",
@@ -3115,7 +3216,9 @@
     "currentPassword": "Current password",
     "newPassword": "New password",
     "confirmNewPassword": "Confirm new password",
-    "confirmChange": "Change password"
+    "confirmChange": "Change password",
+    "richTextBody": "Encrypted rich text body",
+    "bulletList": "List"
   },
   "trashCenter": {
     "hiddenPath": "Original location is restricted",
@@ -3513,8 +3616,11 @@
   "sidebarNext": {
     "close": "Close",
     "closeAll": "Close All",
+    "collapseAll": "Collapse all",
     "empty": "Nothing here yet",
     "emptyKb": "This knowledge base is empty",
+    "expandAll": "Expand all",
+    "expandAllTags": "Expand all tag groups",
     "filter": "Filter",
     "focusExit": "Exit focus",
     "foldAll": "Collapse all folders",
@@ -3523,7 +3629,9 @@
     "more": "More",
     "newFolder": "New",
     "noMatch": "No matching folders or notes",
+    "noOpenEditors": "No open editors",
     "openEditors": "Open Editors",
+    "openKbOverview": "Open KB overview",
     "refresh": "Refresh",
     "searchLabel": "Search knowledge base",
     "searchPlaceholder": "Search",
@@ -3559,6 +3667,8 @@
   "errors": {
     "generic": "Operation failed. Please try again.",
     "reference": "Reference: {{id}}",
+    "pageRenderFailed": "Something went wrong while rendering this page",
+    "pageReload": "Reload",
     "UNAUTHENTICATED": "Your session has expired. Please sign in again.",
     "UNAUTHORIZED": "Please sign in to continue.",
     "LOGIN_REQUIRED": "Sign in to continue.",
@@ -3730,7 +3840,8 @@
     "attachmentDownloadDisabled": "Attachments can't be downloaded",
     "resourceMindmap": "Mind map",
     "resourceSheet": "Light sheet",
-    "resourceDoc": "Document"
+    "resourceDoc": "Document",
+    "sheetTruncated": "For public page performance only the first 300 rows × 80 columns are shown; the full data stays in the original table."
   },
   "shareManage": {
     "action": {
@@ -4332,7 +4443,32 @@
     "splitDocument": "Split document",
     "unknownError": "Unknown error",
     "unlockBeforeConvert": "Unlock the note before converting its format",
-    "viewAttachmentDetail": "View attachment details"
+    "viewAttachmentDetail": "View attachment details",
+    "lazyImagePending": "Image will load when scrolled into view",
+    "downloadOriginal": "Download original",
+    "docxLoading": "Loading Word original…",
+    "docxMissing": "Original attachment not found; it may have been deleted",
+    "docxRenderFailed": "Failed to render the original: {{error}}",
+    "docxImageFormatUnsupported": "The browser cannot render this image format (e.g. WMF/EMF). Download the original to view it.",
+    "docxImageRenderFailed": "This image cannot be rendered. Download the original to view it.",
+    "backToTop": "Back to top",
+    "loadingEditor": "Loading editor…",
+    "noteThemeLabel": "Note theme",
+    "noteThemeDefault": "Default (follow app appearance)",
+    "noteThemePluginUnavailable": "Plugin unavailable (selection kept)",
+    "noteThemePluginSuffix": "Plugin",
+    "saveNoteAppearanceFailed": "Failed to save note appearance",
+    "plainTextPlaceholder": "Plain text document…",
+    "attachmentAccessExpired": "Attachment access has expired. Refresh the note and try again.",
+    "legacyDocUnsupported": "The legacy .doc format is not supported. Save it as .docx in Word or WPS, then import it.",
+    "newWordDocument": "New Word document",
+    "remoteConflictDesc": "The remote file for this note was changed elsewhere, and there are unsynced local changes. Overwrite the local copy with the remote content?",
+    "remoteConflictKeepLocal": "Keep local",
+    "remoteConflictTitle": "Remote file updated",
+    "remoteConflictUseRemote": "Use remote version",
+    "remoteNotWritable": "The remote file is not writable right now. Changes are only saved locally.",
+    "remotePushFailed": "Remote write-back failed. Changes are only saved locally: {{message}}",
+    "remoteWriteBackFailed": "Failed to write back to the remote file: {{message}}"
   },
   "treeUi": {
     "batchTrashDesc": "You can restore them from the trash later.",
@@ -4411,6 +4547,8 @@
     "shared": "Shared",
     "sharedLoadFailed": "Failed to load shared content",
     "sharedWithMe": "Shared with me",
+    "sortButtonAria": "Content tree sorting. Current: {{label}}",
+    "sortButtonTitle": "Sort: {{label}}",
     "sortCreatedDesc": "Recently created",
     "sortManual": "Manual order",
     "sortSection": "Sort by",
@@ -4429,9 +4567,20 @@
     "treeActions": "Tree actions",
     "treeLoadFailed": "Failed to load the content tree",
     "untitledMindmap": "Untitled mind map",
-    "viewErrorDetails": "View error details"
+    "viewErrorDetails": "View error details",
+    "scopeTree": "Folders",
+    "scopeContent": "Full text",
+    "scopeAria": "Search scope",
+    "scopeAriaCurrent": "Search scope: {{scope}}",
+    "scopeTreeDetail": "Folder and document names",
+    "scopeContentDetail": "Note titles and content",
+    "searchScopeAria": "Search scope",
+    "searchScopeTree": "Folder",
+    "searchScopeContent": "Full text",
+    "searchScopeTreeHint": "Filter folders and document names only"
   },
   "noteListUi": {
+    "backToNoteList": "Back to note list",
     "boardBadge": "Board",
     "boardTitle": "Whiteboard document",
     "convertAction": "Convert",
@@ -4464,6 +4613,12 @@
     "noNotebookForImport": "No notebook is available in this workspace, so files can't be imported.",
     "remoteFileAria": "Linked to a remote file",
     "remoteFileTitle": "Linked to a remote file. Saving writes back to the remote file.",
+    "renameNoteTitle": "Rename note",
+    "renameNotePlaceholder": "Enter a new note title",
+    "renameNoteEmpty": "Note title cannot be empty",
+    "renameNoteLocked": "This note is locked and cannot be renamed",
+    "renameNoteSuccess": "Note renamed",
+    "renameNoteFailed": "Failed to rename note",
     "reorderDifferentNotebook": "Notes in different notebooks cannot be reordered directly",
     "reorderSaveFailed": "Failed to save the order",
     "reorderSaved": "Order saved",
@@ -4609,10 +4764,17 @@
     "fieldDueDate": "Due date",
     "fieldType": "Type",
     "fieldNoteId": "Delivery document",
+    "fieldGitRepo": "Repository",
+    "fieldGitBranch": "Branch",
+    "fieldGitIssue": "Platform issue",
     "fieldGitIssueState": "Platform status",
     "fieldParentId": "Parent item",
     "fieldNoteLinked": "Document linked",
     "fieldNoteUnlinked": "Document unlinked",
+    "activityTitle": "Activity",
+    "activityLoading": "Loading…",
+    "activityEmpty": "No changes yet",
+    "activityLoadFailed": "Failed to load activity",
     "docsLoadFailed": "Failed to load links",
     "docsDeliveryNoteTitle": "[Work item] {{title}}",
     "docsDeliveryNotePlaceholder": "(delivery document to be filled in)",
@@ -4645,9 +4807,22 @@
     "typeDelete": "Delete type",
     "typeNewPlaceholder": "New type name (e.g. Review)",
     "typeAdd": "Add",
-    "typeOrderHint": "The order defines the type dropdown order within board columns; type keys cannot be changed after creation (existing items reference them)."
+    "typeOrderHint": "The order defines the type dropdown order within board columns; type keys cannot be changed after creation (existing items reference them).",
+    "pageTitle": "Project management",
+    "builtinTag": "Built-in plugin"
   },
   "pluginsUi": {
+    "panelTitle": "Plugins",
+    "groupBrowse": "Browse",
+    "groupInstalled": "Installed",
+    "groupSettings": "Settings",
+    "entryMarket": "Marketplace",
+    "entryManage": "Manage",
+    "entryConfig": "Configure",
+    "promptPackTitle": "Plugin prompt packs",
+    "promptPackDesc": "Declares prompts and minimal context only; your AI key is never exposed.",
+    "promptPackContext": "Context: {{contexts}}",
+    "promptPackNone": "None",
     "status": {
       "quarantined": "Pending review",
       "disabled": "Disabled",
@@ -4673,6 +4848,10 @@
       "nameAsc": "Name A-Z"
     },
     "sortLabel": "Sort: ",
+    "continueAction": "Continue",
+    "fromPlugins": "From plugins",
+    "floatingDragTitle": "Drag the floating bar",
+    "floatingDragAria": "Drag the floating bar; press Enter to change position",
     "permission": {
       "notesRead": "Read notes",
       "notesWrite": "Create and edit notes",
@@ -4723,6 +4902,24 @@
       "sidebarPanel": "· Sidebar mini panel: {{title}} (embedded in the knowledge base view)",
       "mainView": "· Main view: {{mode}}",
       "disableHint": "· Disabling hides the entry point; data is always kept"
+    },
+    "builtinDef": {
+      "tasks": {
+        "name": "To-dos",
+        "description": "Tasks / reminders / statistics",
+        "entryHint": "Navigation bar badge “To-dos”",
+        "panelTitle": "To-dos"
+      },
+      "pm": {
+        "name": "Project management",
+        "description": "Kanban for projects and work items (requirements, tasks, bugs), linked to notes and git",
+        "entryHint": "Navigation bar badge “Projects”",
+        "panelTitle": "Projects"
+      },
+      "origin": {
+        "baseforge": "From baseforge note",
+        "builtin": "Built-in plugin"
+      }
     },
     "contribution": {
       "commands": "Commands",
@@ -4790,6 +4987,9 @@
     "exitSelection": "Exit selection (Esc)",
     "select": "Select",
     "deselect": "Deselect",
+    "filterClear": "Clear",
+    "filterSearchPlaceholder": "Search types",
+    "filterTypeCount": "{{count}} types",
     "manageStorage": "Manage storage…",
     "configStorage": "Configure storage",
     "storageManagerTitle": "Manage remote storage",
@@ -5419,6 +5619,11 @@
     "rename": "Rename",
     "editOverview": "Edit overview",
     "coverColor": "Cover color",
+    "coverColorBlue": "Blue",
+    "coverColorGreen": "Green",
+    "coverColorOrange": "Orange",
+    "coverColorRed": "Red",
+    "coverColorPurple": "Purple",
     "deleteKb": "Delete knowledge base",
     "createFolder": "Folder",
     "createRichText": "Rich text document",
@@ -5584,7 +5789,12 @@
       "saveFailed": "Failed to save",
       "saved": "Sync policy saved",
       "removed": "Sync configuration removed"
-    }
+    },
+    "attachmentNone": "No previewable PDF or DOCX attachment found",
+    "attachmentLoadFailed": "Failed to load the synced attachment",
+    "attachmentLoading": "Loading synced file…",
+    "attachmentUnavailable": "Synced attachment unavailable",
+    "openAttachmentDirectory": "Open attachment folder"
   },
   "conflictUi": {
     "title": "Conflicts",
@@ -5684,7 +5894,8 @@
       "task": "Task",
       "taskReminder": "Task reminder",
       "mindmap": "Mind map"
-    }
+    },
+    "syncConflictQueuedMessage": "Version conflict: the local content was kept and is waiting for you to choose the final version."
   },
   "mcpUi": {
     "title": "MCP connection",
@@ -5895,11 +6106,6 @@
     "title": "Copy & move across spaces",
     "subtitle": "Personal ↔ team spaces: precheck first, then run atomically",
     "close": "Close",
-    "launcher": {
-      "label": "Cross-space",
-      "hint": "Copy or move notes between personal and team spaces",
-      "ariaLabel": "Transfer notes across spaces"
-    },
     "sourceWorkspace": "Source space",
     "targetWorkspace": "Target space",
     "targetNotebook": "Target notebook",
@@ -6141,7 +6347,33 @@
     "videoUrlCopied": "Video URL copied",
     "copyFailed": "Copy failed",
     "copyAddress": "Copy URL",
-    "delete": "Delete"
+    "attachmentAuthFailed": "Could not authorize this attachment. Reopen the note to try again.",
+    "attachmentSignUrlUnavailable": "Could not get a signed URL for this attachment.",
+    "delete": "Delete",
+    "motionBackToPhoto": "Back to still photo",
+    "motionPlay": "Play motion photo",
+    "motionStop": "Stop",
+    "motionMissingCompanion": "LIVE · Missing paired video",
+    "motionPlayFailed": "Motion content cannot play right now. You can still view the photo or download the original.",
+    "motionOriginal": "Motion original",
+    "photoPreviewFailed": "Photo preview unavailable",
+    "downloadOriginal": "Download original",
+    "cameraErrorPermissionTitle": "Camera unavailable",
+    "cameraErrorPermissionMessage": "Camera permission was denied. Allow BaseForge to use the camera in your system or browser permissions, then try again.",
+    "cameraErrorNotFoundTitle": "No camera found",
+    "cameraErrorNotFoundMessage": "This device has no usable camera, or the system does not recognize it.",
+    "cameraErrorBusyTitle": "Camera unavailable right now",
+    "cameraErrorBusyMessage": "Another app may be using the camera. Close other camera apps and try again.",
+    "cameraErrorConstraintsTitle": "Camera does not support these settings",
+    "cameraErrorConstraintsMessage": "The preview cannot start with the current camera settings. Switch cameras or try again.",
+    "cameraErrorUnsupportedTitle": "This environment cannot take photos directly",
+    "cameraErrorUnsupportedMessage": "The browser does not provide a camera API, or this page is not a secure context. You can still choose an image file.",
+    "cameraErrorFailedTitle": "Cannot open the camera",
+    "cameraErrorFailedMessage": "The camera failed to start. Try again; if the problem persists, use \"Choose image file\" instead.",
+    "imageUploadOffline": "You are offline, so the image was not uploaded. Reconnect and try again.",
+    "imageUploadNoteIdRequired": "Attachment upload requires a noteId",
+    "imageUploadAttachmentFailed": "Attachment upload failed",
+    "imageUploadFailed": "Image upload failed"
   },
   "workspaceSwitcherUi": {
     "personal": "Personal space",
@@ -6469,6 +6701,18 @@
     "projectManagement": "Project management",
     "searchInKbNamed": "Search in “{{name}}”",
     "teamSpace": "Team space",
+    "folderExportAllFailed": "All {{count}} documents failed to export: {{reason}}",
+    "folderExportCompressing": "Compressing {{percent}}%",
+    "folderExportConverting": "Converting “{{title}}” ({{current}}/{{total}})",
+    "folderExportEmpty": "This folder has no documents to export",
+    "folderExportFailuresHint": "These documents were left out of the archive: the content may not be convertible to this format, all image resources may have failed to load, or a single page may exceed the image size limit.",
+    "folderExportPacking": "Packing…",
+    "folderExportPartialFailed": "{{count}} document(s) failed to export; see export-failures.json",
+    "folderExportReading": "Reading documents in this folder…",
+    "folderExportUnknownReason": "Unknown reason",
+    "refreshCurrentSpace": "Refresh current space",
+    "refreshFailed": "Refresh failed. Check the connection and try again.",
+    "refreshedCurrentSpace": "Current space refreshed",
     "untitledNote": "Untitled note"
   },
   "navRailUi": {
@@ -6582,7 +6826,15 @@
       "ariaLabel": "Filter current column",
       "clear": "Clear filter"
     },
-    "filteredSummary": "Filtered: {{visible}} / {{total}} rows"
+    "filteredSummary": "Filtered: {{visible}} / {{total}} rows",
+    "dragColumnReorder": "Drag to reorder columns",
+    "dragRowReorder": "Drag to reorder rows",
+    "dragRowBlockedByFilter": "Rows cannot be dragged while a filter is active",
+    "cellAria": "Row {{row}}, column {{column}}",
+    "saveFailedReopen": "Failed to save. Open the sheet editor and try again.",
+    "invalidEmbed": "Invalid sheet embed link",
+    "openEditor": "Open sheet editor",
+    "embedMissing": "Sheet not found or deleted"
   },
   "mindMapUi": {
     "toast": {
@@ -6655,7 +6907,36 @@
       "autoPaused": "The source map was updated in another window. Auto-save is paused to avoid overwriting other people's changes.",
       "loadLatest": "Load latest version",
       "keepMine": "Keep my version"
-    }
+    },
+    "appearanceLabel": "Node style",
+    "appearanceCard": "Card",
+    "appearanceMinimal": "Minimal",
+    "appearanceSaveFailed": "Failed to save mind map style"
+  },
+  "attachmentPreviewUi": {
+    "loadingPdf": "Loading PDF…",
+    "pdfLoadFailed": "Failed to load PDF preview",
+    "pdfRenderFailed": "Failed to render PDF page",
+    "pdfUnavailable": "PDF preview unavailable",
+    "pdfPreviewLabel": "PDF preview",
+    "mediaUnsupported": "This format can't be previewed inline in your browser",
+    "unknownType": "Unknown type",
+    "unsupportedHint": "{{mimeType}} · Download it and open in a local player",
+    "audioTagUnsupported": "Your browser does not support the audio tag.",
+    "loadingDocx": "Loading DOCX preview…",
+    "unsupportedInline": "This format can't be previewed inline",
+    "docxParsing": "Parsing {{filename}}…",
+    "docxUnavailable": "This document can't be previewed",
+    "downloadOriginal": "Download original file",
+    "zoomOutTitle": "Zoom out (Ctrl+scroll)",
+    "zoomOut": "Zoom out",
+    "resetZoomTo100": "Reset to 100%",
+    "zoomInTitle": "Zoom in (Ctrl+scroll)",
+    "zoomIn": "Zoom in",
+    "resetZoom": "Reset zoom",
+    "uploading": "Uploading…",
+    "uploadNewVersion": "Upload new version",
+    "uploadReplaceTitle": "Upload the edited .docx to replace the original attachment"
   },
   "pdfUi": {
     "tools": {
@@ -6704,7 +6985,18 @@
       "pageLabel": "Page {{page}}",
       "delete": "Delete annotation",
       "shapePlaceholder": "Add a note to this annotation…",
-      "notePlaceholder": "Write something…"
+      "notePlaceholder": "Write something…",
+      "colorAmber": "Yellow",
+      "colorBlue": "Blue",
+      "colorGreen": "Green",
+      "colorRed": "Red",
+      "colorPurple": "Purple",
+      "labelInk": "Freehand drawing",
+      "labelRect": "Rectangle annotation",
+      "labelArrow": "Arrow annotation",
+      "labelHighlight": "Highlight",
+      "labelEmpty": "Empty annotation",
+      "noteBadgeTitle": "Annotation"
     }
   },
   "markdownUi": {
@@ -6721,12 +7013,35 @@
     },
     "toolbar": {
       "more": "More"
+    },
+    "math": {
+      "fallbackBlock": "Block formula",
+      "fallbackInline": "Formula",
+      "manualTitle": "Lightweight edit mode: click to render, double-click to edit",
+      "manualHint": "Formulas are not rendered in lightweight edit mode",
+      "autoHint": "Renders automatically when scrolled into view",
+      "renderNow": "Render now",
+      "blockPlaceholder": "Enter LaTeX. Cmd/Ctrl+Enter to save, Esc to cancel",
+      "inlinePlaceholder": "Enter LaTeX, Enter to save",
+      "emptyBlockPlaceholder": "Formula (double-click to edit)",
+      "errorLabel": "LaTeX error"
+    },
+    "mermaid": {
+      "deferredTitle": "Mermaid diagram not rendered yet",
+      "manualHint": "Loads manually in lightweight edit mode; the source stays editable and saved",
+      "autoHint": "Renders automatically when the diagram scrolls into view",
+      "renderNow": "Render now"
+    },
+    "codeBlock": {
+      "expandCode": "Expand code",
+      "collapseCode": "Collapse code"
     }
   },
   "settingsModalUi": {
     "checkDesktopUpdates": "Check for desktop updates",
     "checking": "Checking",
     "codeBlockTheme": "Code block theme",
+    "codeBlockThemeDefault": "Default",
     "currentClient": "Current client",
     "defaultEditor": "Default editor",
     "disableWebUi": "Disable Web UI",
@@ -6843,7 +7158,10 @@
     "securityCheck": "Security verification",
     "updateIncomplete": "Update incomplete",
     "updateIncompleteDesc": "A network, disk space, or installer verification issue occurred. You can keep using the current version.",
-    "updateNow": "Update now"
+    "updateNow": "Update now",
+    "assetFallbackClose": "Dismiss manual download notice",
+    "assetFallbackTitle": "Update files were not published correctly",
+    "assetManualDownload": "Open the Release page to download manually"
   },
   "dockerUpdateUi": {
     "adminVerification": "Administrator verification",
@@ -7052,7 +7370,23 @@
     "precheckAndRestore": "Precheck and restore all data",
     "footerNote": "Full backups do not include runtime logs, caches, temporary files, or historical backup copies; these are not restorable business data. Legacy `.data` files contain only the SQLite database and cannot restore images, so they are no longer the default format here."
   },
+  "quickLoginUi": {
+    "skipAria": "Skip",
+    "title": "Turn on quick sign-in?",
+    "description": "Next time you open BaseForge, sign in with <feature>{{feature}}</feature> as <user>{{user}}</user> — no password needed.",
+    "keystoreNote": "Your credentials are encrypted with Android Keystore and kept on this device; they are never uploaded to the server. They stop working after you uninstall the app or clear its data.",
+    "enabling": "Enabling…",
+    "enableWithFeature": "Enable {{feature}}",
+    "skipForNow": "Not now",
+    "currentAccount": "current account",
+    "enableFailed": "Could not enable quick sign-in",
+    "featureBiometrics": "biometrics",
+    "featureFingerprintFace": "fingerprint or face",
+    "featurePasscode": "device passcode",
+    "featureQuickLogin": "quick sign-in"
+  },
   "roundTripUi": {
+    "reviewTitle": "Import preflight report",
     "modeSync": "Safe incremental sync",
     "modeMerge": "Merge import",
     "modeIntoTarget": "Import into target directory",
@@ -7098,7 +7432,32 @@
     "noErrorsOrWarnings": "The import reported no errors or warnings.",
     "conflictTitle": "Changes and conflicts · {{count}}",
     "resource": "Resource",
-    "noConflicts": "No renames, sync updates, or local conflicts to display."
+    "noConflicts": "No renames, sync updates, or local conflicts to display.",
+    "exportTitle": "Export BaseForge lossless package",
+    "exportPermissionsOffDesc": "Permission data is not exported by default. Turn this on only when team members must be restored on another instance.",
+    "exportDefaultAria": "Export with the default options",
+    "exportIncludePermissions": "Include members and permissions",
+    "exportIncludePermissionsDesc": "The package will contain member usernames, display names, emails, workspace roles, and direct directory grants within this export scope. Passwords, tokens, OAuth, and system administrator identities are never included.",
+    "exportImportNote": "Even when permissions are included, restoring them stays off by default on the target instance, and every source account must be mapped to an existing target account individually.",
+    "exportWithoutPermissions": "Export without permissions",
+    "exportWithPermissions": "Include permissions and export",
+    "exportContinue": "Continue export",
+    "selectedWorkspace": "Selected workspace",
+    "packageMustImportAlone": "BaseForge packages must be imported one at a time",
+    "verifyingPackage": "Verifying directories, attachments and source mappings…",
+    "importCancelled": "Import cancelled. Nothing was written.",
+    "importingSync": "Running safe incremental sync…",
+    "importingSyncConflicts": "Running safe incremental sync ({{count}} changes or conflicts)…",
+    "importingMerge": "Importing according to the merge plan…",
+    "importingMergeConflicts": "Importing according to the merge plan ({{count}} items)…",
+    "importingCopies": "{{count}} duplicate-name decisions confirmed; creating independent copies",
+    "importingRestore": "Preflight confirmed; restoring directories and attachments as they were…",
+    "syncDone": "Sync complete: {{created}} added, {{updated}} updated, {{unchanged}} unchanged",
+    "syncDoneWithLocal": "Sync complete: {{created}} added, {{updated}} updated, {{unchanged}} unchanged, {{local}} local changes kept",
+    "mergeDone": "Import complete: {{notes}} notes, {{folders}} directories reused",
+    "mergeDoneRenamed": "Import complete: {{notes}} notes, {{folders}} directories reused, {{renamed}} same-name notes numbered",
+    "copyDoneWarnings": "Import complete: {{notes}} notes, {{warnings}} items need review",
+    "copyDone": "Import complete: {{notes}} notes"
   },
   "kbImportUi": {
     "importingWord": "Importing Word document…",
@@ -7213,6 +7572,20 @@
     "favoriteTypeChannels": "Channels",
     "favoriteTypeEmoji": "Emoji",
     "favoriteTypeOther": "Other",
+    "wechatFavoritesTitle": "WeChat Favorites Import",
+    "wechatFavoritesDescription": "Import a WeChatDataAnalysis favorites JSON ZIP with text, media, source metadata, timestamps and tags.",
+    "wechatFavoritesGuideTitle": "How to get a WeChat Favorites ZIP",
+    "wechatPreflightDetected": "Detected {{total}} favorites; {{available}}/{{references}} media references are available.",
+    "wechatStatFavorites": "Favorites",
+    "wechatStatLocalMedia": "Local media",
+    "wechatStatExisting": "Existing",
+    "wechatStatMediaSize": "Media size",
+    "wechatReportCreated": "Created",
+    "wechatReportUpdated": "Updated",
+    "wechatReportSkipped": "Skipped",
+    "wechatReportPartial": "Partial",
+    "wechatReportFailed": "Failed",
+    "wechatReportFiles": "Files",
     "detailsBlock": "Collapsible block",
     "detailsBlockDesc": "Insert a collapsible content block (click the title to expand/collapse)",
     "calloutBlock": "Highlight block",
@@ -7245,6 +7618,7 @@
     "docxWorkerHint": "Parsing runs in a dedicated Worker; images are never written into the content as Base64. Created notes and attachments are cleaned up on failure or cancellation.",
     "docxCancelAndRollback": "Cancel and roll back",
     "docxRetryWithOriginal": "Retry with original file",
+    "docxImagePlaceholder": "[Image]",
     "docxDone": "Done",
     "fontSizeLabel": "Font size",
     "fontSizeTitle": "Font size: {{size}}",
@@ -7494,6 +7868,29 @@
   "securitySettingsUi": {
     "speechTabLabel": "Speech Transcription",
     "automationTabLabel": "Automation",
+    "automationTitle": "Automation center",
+    "automationDescription": "Events run on an auditable execution rail; every step is logged, retryable and stoppable, and workspace permissions are always checked against the workflow owner.",
+    "automationNewWorkflow": "New workflow",
+    "automationRecentRuns": "Recent runs",
+    "automationNoRuns": "No runs yet",
+    "automationWebhookCredentialsOnce": "Webhook credentials are shown only once:",
+    "automationCredentialsSaved": "I've saved them",
+    "automationLoading": "Loading automations",
+    "automationNextRunAt": "next run {{time}}",
+    "automationConfirmDelete": "Delete {{name}}?",
+    "automationEmpty": "No automations yet. Connect an event to a plugin action first.",
+    "automationStatusRunning": "Running",
+    "automationDialogTitle": "Build an execution rail",
+    "automationNameLabel": "Name",
+    "automationTriggerLabel": "Trigger",
+    "automationTriggerEvent": "BaseForge event",
+    "automationTriggerSchedule": "Scheduled",
+    "automationTriggerManual": "Manual only",
+    "automationEventLabel": "Event",
+    "automationStepsLabel": "Steps",
+    "automationSaveDisabled": "Save as disabled",
+    "automationDefaultName": "New note processing",
+    "automationDefaultDescription": "Created from the automation center",
     "demoAccountLocked": "Demo accounts cannot change credentials, username, or enable two-factor authentication. Register a personal account for the full experience.",
     "avatarUploadFailed": "Upload failed",
     "avatarRemoveFailed": "Remove failed",
@@ -7512,6 +7909,8 @@
     "pluginPermStorageWrite": "Save the plugin's own data",
     "pluginPermCaptureWrite": "Capture public HTTPS articles and images into notebooks you can write to",
     "pluginPermExternalFetch": "Access declared external network services",
+    "pluginExternalHostsIntro": "Will access the following domains:",
+    "pluginExternalHostsMore": "{{count}} more",
     "pluginPermSecretsUse": "Use your configured connection secrets (plugins never see the raw values)",
     "pluginPermMindmapsRead": "Read mind maps",
     "pluginPermMindmapsWrite": "Create and modify mind maps",
@@ -7769,6 +8168,11 @@
     "folderAutoLockDesc": "This setting syncs with your account and applies the same policy on web, desktop and mobile. Server unlock tokens still keep a 12-hour absolute lifetime cap.",
     "folderAutoLockIdleLabel": "Auto-lock after idle time",
     "folderAutoLockIdleHint": "Mouse, keyboard, touch and scrolling reset the timer; you won't be suddenly locked while actively editing.",
+    "folderAutoLockOptionNever": "Never lock when idle",
+    "folderAutoLockOptionIdle5": "After 5 minutes idle",
+    "folderAutoLockOptionIdle15": "After 15 minutes idle (recommended)",
+    "folderAutoLockOptionIdle30": "After 30 minutes idle",
+    "folderAutoLockOptionIdle60": "After 1 hour idle",
     "folderAutoLockBackgroundLabel": "Auto-lock when in background",
     "folderAutoLockBackgroundHint": "Locks after the page is hidden, the desktop window loses focus, or the mobile app is backgrounded for more than {{num}} minutes.",
     "folderAutoLockUnlockedCount": "{{num}} password folders unlocked in this session",
@@ -7797,7 +8201,12 @@
     "roundTripNotebookGrants": "Notebook grants {{num}}",
     "roundTripMappedCount": "Mapped {{num}}",
     "roundTripCannotApply": "The current target cannot restore members and permissions",
-    "roundTripUnmappedNote": "Unmapped members are skipped without affecting notebook, note or attachment imports. Each target account can map to exactly one source member."
+    "roundTripUnmappedNote": "Unmapped members are skipped without affecting notebook, note or attachment imports. Each target account can map to exactly one source member.",
+    "roundTripConfirmTitle": "Confirm member and permission restore",
+    "roundTripConfirmDesc": "Content import can be completed on its own. Permission restore is off by default; only explicitly mapped target accounts receive permissions.",
+    "roundTripSkip": "Skip permission restore",
+    "roundTripContentOnly": "Import content only",
+    "roundTripConfirmApply": "Confirm mapping and restore permissions"
   },
   "taskMiscUi": {
     "weekdaySun": "Su",
@@ -7940,7 +8349,8 @@
     "mdDropFailed": "Failed to import documents",
     "mdDropOmittedSuffix": "; {{num}} more failures",
     "mdDropFileTooLarge": "File exceeds the {{size}} limit",
-    "mdDropTotalTooLarge": "Total size exceeds the {{size}} limit"
+    "mdDropTotalTooLarge": "Total size exceeds the {{size}} limit",
+    "exportMissingImagesWarning": "{{count}} legacy task image(s) are no longer available. The full backup continued with the \"image missing\" placeholder."
   },
   "workspaceLayout": {
     "title": "Layout mode",
@@ -7997,5 +8407,257 @@
     "settingsDesc": "Save remote images in past notes as local attachments to prevent broken images",
     "viewProgress": "View progress",
     "openTool": "Open tool"
+  },
+  "avatarCropUi": {
+    "title": "Choose the avatar area",
+    "zoom": "Zoom",
+    "confirm": "Confirm and upload"
+  },
+  "spaceActionsUi": {
+    "label": "Spaces",
+    "title": "Space actions",
+    "description": "Manage content flow and public knowledge bases",
+    "transferTitle": "Transfer across spaces",
+    "transferDescription": "Copy or safely move notes between personal and team spaces",
+    "publicDescription": "Browse published public knowledge bases"
+  },
+  "backlinksUi": {
+    "title": "Knowledge links",
+    "tabBacklinks": "Backlinks {{count}}",
+    "tabGraph": "Relationship graph",
+    "emptyLinks": "No backlinks yet",
+    "linkTypeBlock": "Block reference",
+    "linkTypeNote": "Note reference",
+    "noContext": "No context",
+    "graphLocal": "This note only",
+    "graphGlobal": "Global graph",
+    "edgeAll": "All links",
+    "edgeNote": "Note links",
+    "edgeBlock": "Block links",
+    "emptyGraph": "No visible relationships",
+    "legendNote": "Solid: notes",
+    "legendBlock": "Dashed: blocks",
+    "stats": "{{nodes}} nodes / {{edges}} edges"
+  },
+  "blockEmbedUi": {
+    "loading": "Loading embedded block…",
+    "sourceMissing": "Source block was deleted or is inaccessible",
+    "emptyBlock": "Empty block",
+    "pending": "{{kind}} embed not loaded yet",
+    "kindMindMap": "Mind map",
+    "kindBoard": "Board",
+    "kindBlock": "Block",
+    "clickToLoad": "Click to load preview",
+    "autoLoad": "Loads automatically when scrolled into view"
+  },
+  "noteIconPickerUi": {
+    "title": "Set note icon",
+    "subtitle": "Choose an emoji or paste a short custom icon.",
+    "common": "Common",
+    "allIcons": "All icons",
+    "searchPlaceholder": "Search categories, e.g. work, dev, travel…",
+    "noIcons": "No matching icons",
+    "custom": "Custom icon",
+    "importedImage": "Image icon imported from SiYuan",
+    "importedImageHint": "Keep it as-is, or replace it with an emoji or another short icon.",
+    "placeholder": "For example: 📝",
+    "remove": "Remove icon",
+    "saving": "Saving…",
+    "success": "Note icon updated",
+    "failed": "Failed to update note icon",
+    "locked": "This note is locked and its icon cannot be changed",
+    "invalid": "The icon must be at most {{max}} characters without line breaks"
+  },
+  "noteImageExportUi": {
+    "title": "Export note as image",
+    "subtitle": "Rendered from the final reading preview with Markdown, code, tables and image styling preserved.",
+    "format": "Format",
+    "destination": "Destination",
+    "layout": "Long content",
+    "theme": "Theme",
+    "pngHint": "Recommended, lossless",
+    "jpgHint": "Smaller file with quality control",
+    "svgHint": "Advanced vector format",
+    "gallery": "Save to gallery",
+    "files": "Save to Files",
+    "filesHint": "Open the Android file picker",
+    "share": "Share to another app",
+    "shareHint": "Messages, mail and more",
+    "download": "Download",
+    "downloadHint": "Use the browser download folder",
+    "auto": "Auto",
+    "autoHint": "Paginate when needed to avoid blank canvases",
+    "long": "Long image",
+    "longHint": "One image when within safe limits",
+    "pages": "Paged images",
+    "pagesHint": "Split on nearby content blocks",
+    "current": "Current",
+    "light": "Light",
+    "dark": "Dark",
+    "quality": "JPEG quality",
+    "export": "Export",
+    "exportAgain": "Export again",
+    "open": "Open result",
+    "copyPath": "Copy location",
+    "pdf": "Export PDF instead",
+    "pdfHint": "Paged PDF is also available for very long notes.",
+    "resultTitle": "Export complete",
+    "savedAt": "Saved to",
+    "pagesCount": "Files",
+    "warnings": "Export warnings",
+    "failedAssets": "Images/resources that failed to load",
+    "canceled": "Save canceled",
+    "preparing": "Preparing…",
+    "savedPdf": "PDF saved",
+    "browserDownloads": "Browser downloads folder",
+    "handledBySystem": "Handled by the system",
+    "shareTitle": "BaseForge export",
+    "failedImageLabel": "Image failed to load",
+    "failedImageAlt": "Image failed to load: {{src}}",
+    "progressPreparing": "Generating the final preview…",
+    "progressAssets": "Loading images and fonts…",
+    "progressAssetsReady": "Images and fonts are ready",
+    "metaCreated": "Created: {{date}}",
+    "metaUpdated": "Updated: {{date}}",
+    "tableOverflow": "{{count}} tables still overflow the export canvas; generation stopped to avoid images with missing columns",
+    "pagesWarning": "The content exceeds the browser's safe canvas size, so it was split into page images to avoid blank output.",
+    "scaleWarning": "To stay within canvas limits, the export scale was adjusted to {{scale}}x.",
+    "pagedZipReadme": "This archive was created by the BaseForge paged image export. Read the files in filename order from top to bottom.\n",
+    "galleryDisplayPath": "Pictures/BaseForge ({{count}} files)",
+    "browserDownloadPath": "Browser downloads folder (exact location depends on browser settings)",
+    "androidShareOpened": "Opened the Android share sheet",
+    "systemShareOpened": "Opened the system share sheet",
+    "shareUnsupportedFallback": "This browser does not support file sharing, so the file was downloaded instead. ",
+    "progressSvgRendering": "Generating SVG…",
+    "progressSvgReady": "SVG generated",
+    "progressRenderingPage": "Rendering page {{current}}/{{total}}…",
+    "progressRenderingImage": "Rendering a high-resolution image…",
+    "progressRenderDone": "Image rendering complete",
+    "failedResourcesWarning": "{{count}} images or resources failed to load; placeholders were placed in the export.",
+    "progressSaving": "Saving the export result…",
+    "progressSaved": "Export complete"
+  },
+  "noteUnavailableUi": {
+    "missingTitle": "This document doesn't exist or has been deleted",
+    "forbiddenTitle": "You don't have permission to view this document",
+    "genericTitle": "Can't open this document",
+    "missingDescription": "The link may have expired, or the author deleted this document. If your account has access, it may still be in the trash.",
+    "forbiddenDescription": "The author may have revoked sharing access, or moved the document to another workspace. Please check with the author.",
+    "genericDescription": "Something went wrong while loading the document. It may be a network or server issue, so try again later.",
+    "backToLibrary": "Back to library",
+    "trashedNotice": "This note is in the trash. Restore it to view and edit it again."
+  },
+  "searchCenterUi": {
+    "title": "Full-text search",
+    "all": "All",
+    "titleOnly": "Title",
+    "contentOnly": "Content",
+    "relevance": "Relevance",
+    "titleMatch": "Title match",
+    "contentMatch": "Content match",
+    "bothMatch": "Title & content",
+    "emptyTitle": "Type to search your notes",
+    "emptyDescription": "Search across note titles and content, then open a result in one click.",
+    "noResultTitle": "No matching notes",
+    "noResultDescription": "Try another keyword or switch the scope back to All.",
+    "loadFailed": "Search failed. Please try again.",
+    "unknownNotebook": "Unknown notebook",
+    "close": "Exit search",
+    "shortcut": "↑↓ select · Enter open · Esc exit",
+    "resultSuffix": " results",
+    "filteredResultSuffix": " filtered results",
+    "matchesSuffix": " matches"
+  },
+  "lazyRuntimeUi": {
+    "loadingSharedNotebook": "Loading shared notebook…",
+    "loadingShareCenter": "Loading share center…",
+    "loadingSharedContent": "Loading shared content…",
+    "loadingFileManager": "Loading files…",
+    "loadingSidebar": "Loading sidebar…",
+    "loadingMindMap": "Loading mind map…",
+    "loadingSplitEditor": "Loading split editor…",
+    "loadingTaskWorkspace": "Loading task center…"
+  },
+  "footnoteUi": {
+    "editHint": "Esc to cancel · Cmd/Ctrl+Enter to save",
+    "contentPlaceholder": "Footnote content",
+    "jumpBackTitle": "Jump back to the reference",
+    "emptyHint": "(Double-click to edit)",
+    "identifierTitle": "Identifier"
+  },
+  "presenceBarUi": {
+    "disconnected": "Live collaboration disconnected",
+    "offline": "Offline",
+    "viewingCount": "{{count}} viewing this note",
+    "moreViewers": "{{count}} more",
+    "editingTooltip": "{{name}} (editing)",
+    "editingByOne": "{{name}} is editing this note",
+    "editingByMany": "{{names}} and others are editing this note ({{count}} people total)",
+    "nameSeparator": ", ",
+    "remoteTrashed": "This note was moved to the trash",
+    "remoteDeleted": "This note was permanently deleted"
+  },
+  "knowledgeDocEmbedUi": {
+    "sheetTitle": "Choose a sheet to embed",
+    "sheetSearch": "Search sheet titles...",
+    "sheetEmpty": "No sheets found. Create one from “＋ New” in the knowledge tree first.",
+    "sheetUntitled": "Untitled sheet",
+    "boardTitle": "Choose a board to embed",
+    "boardSearch": "Search board titles...",
+    "boardEmpty": "No board documents found. Create one from “＋ New → Board document” in the knowledge tree first.",
+    "boardUntitled": "Untitled board",
+    "mindmapTitle": "Choose a mind map to embed",
+    "mindmapSearch": "Search mind map titles...",
+    "mindmapEmpty": "No mind map documents found. Create one from “＋ New → Mind map” in the knowledge tree first.",
+    "mindmapUntitled": "Untitled mind map",
+    "createAndInsert": "Create a blank {{kind}} and insert",
+    "kindBoard": "board",
+    "kindMindmap": "mind map",
+    "kindDocument": "document",
+    "anonymous": "Anonymous",
+    "listFailed": "Could not load the document list. Check your network connection and access permissions."
+  },
+  "mindMapOverviewUi": {
+    "summary": "{{count}} mind maps · Organized in the same tree as notes",
+    "saveIn": "Save in",
+    "workspaceRoot": "Workspace root",
+    "newMap": "New mind map",
+    "searchPlaceholder": "Search mind maps or folders",
+    "searchLabel": "Search mind maps",
+    "filterLabel": "Mind map filter",
+    "filterAll": "All",
+    "filterRecent": "Recent",
+    "filterFavorites": "Favorites",
+    "empty": "No mind maps yet. Create one here or in the tree.",
+    "noResults": "No matching mind maps",
+    "deleteConfirmTitle": "Move “{{title}}” to Trash?",
+    "deleteConfirmDesc": "You can restore it from Trash.",
+    "deleteConfirmText": "Move to Trash",
+    "deleteLabel": "Delete mind map"
+  },
+  "confirmUi": {
+    "defaultConfirm": "OK",
+    "emptyValueError": "Value cannot be empty"
+  },
+  "qrCodeUi": {
+    "generateFailed": "Failed to generate the QR code. Use the secret key to bind manually."
+  },
+  "splitViewUi": {
+    "resizeHint": "Drag to resize the panel / double-click to restore the default height"
+  },
+  "attachmentDetail": {
+    "fileInfo": "File info"
+  },
+  "treeActionUi": {
+    "targetTitle": "Choose a knowledge base",
+    "targetCreateTitle": "Create \"{{format}}\" in which knowledge base?",
+    "targetImportTitle": "Import \"{{format}}\" into which knowledge base?",
+    "targetSub": "Root · nothing selected",
+    "targetSearch": "Search knowledge bases",
+    "targetEmpty": "No matching knowledge base",
+    "targetNewKb": "New knowledge base",
+    "targetNewKbHint": "Create it, then continue",
+    "targetNoPermission": "No create permission",
+    "targetClose": "Close"
   }
 }

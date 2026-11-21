@@ -1,3 +1,4 @@
+import i18n from "i18next";
 import { BookMarked, File, FileCode, FileText, FileType2, Folder, Link2, Network, PenTool, Table } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -14,11 +15,11 @@ import type { KnowledgeTreeNode } from "@/lib/knowledgeTreeApi";
 export type NotebookCoverKey = "indigo" | "emerald" | "amber" | "rose" | "violet";
 
 export const NOTEBOOK_COVERS: Array<{ key: NotebookCoverKey; label: string; className: string }> = [
-  { key: "indigo", label: "蓝", className: "text-indigo-600 dark:text-indigo-400" },
-  { key: "emerald", label: "绿", className: "text-emerald-600 dark:text-emerald-400" },
-  { key: "amber", label: "橙", className: "text-amber-600 dark:text-amber-400" },
-  { key: "rose", label: "红", className: "text-rose-600 dark:text-rose-400" },
-  { key: "violet", label: "紫", className: "text-violet-600 dark:text-violet-400" },
+  { key: "indigo", get label() { return i18n.t("kbDetailUi.coverColorBlue"); }, className: "text-indigo-600 dark:text-indigo-400" },
+  { key: "emerald", get label() { return i18n.t("kbDetailUi.coverColorGreen"); }, className: "text-emerald-600 dark:text-emerald-400" },
+  { key: "amber", get label() { return i18n.t("kbDetailUi.coverColorOrange"); }, className: "text-amber-600 dark:text-amber-400" },
+  { key: "rose", get label() { return i18n.t("kbDetailUi.coverColorRed"); }, className: "text-rose-600 dark:text-rose-400" },
+  { key: "violet", get label() { return i18n.t("kbDetailUi.coverColorPurple"); }, className: "text-violet-600 dark:text-violet-400" },
 ];
 
 /** 历史 emoji 封面 → 最近色系；其余 emoji / 脏数据统一回落默认蓝。 */

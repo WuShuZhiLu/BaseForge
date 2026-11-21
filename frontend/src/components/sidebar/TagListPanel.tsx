@@ -130,7 +130,7 @@ export default function TagListPanel({
                       e.stopPropagation();
                       onOpenRowMenu({ kind: "tag-group", tagId: tag.id, x: e.clientX, y: e.clientY });
                     }}
-                    title={t("sidebarNext.more", { defaultValue: "更多操作" })}
+                    title={t("sidebarNext.more")}
                     className="hidden h-5 w-5 items-center justify-center rounded text-tx-tertiary hover:bg-app-hover hover:text-tx-primary group-hover:flex"
                   >
                     <Ellipsis size={15} strokeWidth={2} />
@@ -163,7 +163,7 @@ export default function TagListPanel({
                       e.stopPropagation();
                       onOpenRowMenu({ kind: "tag-doc", tagId: tag.id, docId: doc.id, x: e.clientX, y: e.clientY });
                     }}
-                    title={t("sidebarNext.more", { defaultValue: "更多操作" })}
+                    title={t("sidebarNext.more")}
                     className="hidden h-5 w-5 items-center justify-center rounded text-tx-tertiary hover:bg-app-hover hover:text-tx-primary group-hover:flex"
                   >
                     <Ellipsis size={15} strokeWidth={2} />

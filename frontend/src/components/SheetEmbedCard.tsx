@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Table2, ExternalLink, Loader2, AlertTriangle } from "lucide-react";
 import SheetGrid from "@/components/SheetGrid";
 import { getSheet, saveSheet } from "@/lib/sheetApi";
@@ -25,9 +26,10 @@ export function buildSheetEmbedMarkdown(id: string): string | null {
 }
 
 export default function SheetEmbedCard({ href }: { href: string }) {
+  const { t } = useTranslation();
   const sheetId = parseSheetEmbedHref(href);
   const [data, setData] = useState<SheetDataModel | null>(null);
-  const [title, setTitle] = useState<string>("轻量表格");
+  const [title, setTitle] = useState<string>(() => t("sheetUi.untitled"));
   const [canEdit, setCanEdit] = useState(false);
   const [updatedAt, setUpdatedAt] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -42,14 +44,14 @@ export default function SheetEmbedCard({ href }: { href: string }) {
       setData(normalizeSheetData(doc.data));
       setCanEdit(Boolean(doc.canEdit));
       setUpdatedAt(doc.updatedAt ?? null);
-      setTitle(doc.title || "轻量表格");
+      setTitle(doc.title || t("sheetUi.untitled"));
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
       setData(null);
     } finally {
       setLoading(false);
     }
-  }, [sheetId]);
+  }, [sheetId, t]);
 
   useEffect(() => {
     void load();
@@ -66,17 +68,17 @@ export default function SheetEmbedCard({ href }: { href: string }) {
           setUpdatedAt(saved.updatedAt ?? null);
         })
         .catch(() => {
-          setError("保存失败，请打开表格编辑器重试");
+          setError(t("sheetUi.saveFailedReopen"));
         });
     },
-    [data, sheetId, updatedAt],
+    [data, sheetId, updatedAt, t],
   );
 
   if (!sheetId) {
     return (
       <div className="flex items-center gap-2 p-3 text-xs text-amber-600">
         <AlertTriangle size={14} />
-        无效的表格嵌入链接
+        {t("sheetUi.invalidEmbed")}
       </div>
     );
   }
@@ -103,22 +105,22 @@ export default function SheetEmbedCard({ href }: { href: string }) {
               event.stopPropagation();
               pushSheetAppPath(sheetId);
             }}
-            title="打开表格编辑器"
+            title={t("sheetUi.openEditor")}
           >
             <ExternalLink size={12} />
-            打开
+            {t("common.open")}
           </button>
         </div>
       </div>
       {loading ? (
         <div className="flex h-24 items-center justify-center gap-2 text-xs text-tx-tertiary">
           <Loader2 size={14} className="animate-spin" />
-          正在加载表格…
+          {t("sheetUi.loading")}
         </div>
       ) : error || !data ? (
         <div className="flex h-24 items-center justify-center gap-2 text-xs text-tx-tertiary">
           <AlertTriangle size={14} className="text-amber-500" />
-          {error || "表格不存在或已被删除"}
+          {error || t("sheetUi.embedMissing")}
         </div>
       ) : (
         <div className="max-h-[420px] overflow-auto">

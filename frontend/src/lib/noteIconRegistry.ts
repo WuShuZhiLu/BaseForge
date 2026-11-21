@@ -25,11 +25,11 @@ export const ALL_NOTE_ICONS = Array.from(
   new Set(NOTE_ICON_GROUPS.flatMap((group) => group.icons)),
 );
 
-export function searchNoteIcons(query: string): string[] {
+export function searchNoteIcons(query: string, labelOf: (labelKey: string) => string = (labelKey) => labelKey): string[] {
   const normalized = query.trim().toLocaleLowerCase();
   if (!normalized) return ALL_NOTE_ICONS;
   const matchedGroups = NOTE_ICON_GROUPS.filter((group) => (
-    group.labelKey.toLocaleLowerCase().includes(normalized)
+    labelOf(group.labelKey).toLocaleLowerCase().includes(normalized)
     || group.id.includes(normalized)
     || group.keywords.some((keyword) => keyword.toLocaleLowerCase().includes(normalized))
   ));

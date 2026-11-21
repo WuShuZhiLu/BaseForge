@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { knowledgeTreeApi } from "@/lib/knowledgeTreeApi";
 
 /**
@@ -19,16 +20,18 @@ export interface KbBatchBarProps {
 }
 
 export default function KbBatchBar({ count, selectedIds, onClearSelection }: KbBatchBarProps) {
+  const { t } = useTranslation();
+
   return (
     <div className="sticky bottom-0 z-20 mx-2 mb-2 flex items-center gap-2 rounded-lg border border-app-border bg-app-elevated px-2 py-1.5 shadow-md">
-      <span className="text-[11px] text-tx-secondary">已选 {count} 项</span>
+      <span className="text-[11px] text-tx-secondary">{t("common.selectedCount", { count })}</span>
       <span className="flex-1" />
       <button
         type="button"
         onClick={() => onClearSelection()}
         className="rounded px-1.5 py-0.5 text-[11px] text-tx-tertiary hover:bg-app-hover"
       >
-        取消
+        {t("common.cancel")}
       </button>
       <button
         type="button"
@@ -46,7 +49,7 @@ export default function KbBatchBar({ count, selectedIds, onClearSelection }: KbB
         }}
         className="rounded px-1.5 py-0.5 text-[11px] text-accent-danger hover:bg-app-hover"
       >
-        删除
+        {t("common.delete")}
       </button>
     </div>
   );

@@ -118,10 +118,10 @@ export const EditorFormatToolbar = React.memo(function EditorFormatToolbar({
       .insertContent({
         type: "codeBlock",
         attrs: { language: "mermaid" },
-        content: [{ type: "text", text: "graph TD\n  A[开始] --> B[结束]" }],
+        content: [{ type: "text", text: t("tiptap.mermaidFlowSample") }],
       })
       .run();
-  }, [editor]);
+  }, [editor, t]);
 
   const insertMath = useCallback(() => {
     editor.chain().focus().insertContent({ type: "mathBlock", attrs: { latex: "" } }).run();
@@ -170,7 +170,7 @@ export const EditorFormatToolbar = React.memo(function EditorFormatToolbar({
             onClick={() => editor.chain().focus().toggleFirstLineIndent().run()}
             isActive={editor.isActive("paragraph", { firstLineIndent: 2 })}
             disabled={!editor.isActive("paragraph")}
-            title={t("tiptap.firstLineIndent2", { defaultValue: "首行缩进 2 字符" })}
+            title={t("tiptap.firstLineIndent2")}
           >
             <span className="text-[10px] font-semibold leading-none">{t("editorImportUi:firstLineIndentShort")}</span>
           </ToolbarButton>
@@ -391,19 +391,19 @@ export const EditorFormatToolbar = React.memo(function EditorFormatToolbar({
         </ToolbarButton>
         <ToolbarButton
           onClick={handleAttachmentUpload}
-          title={t("tiptap.uploadAndInsertAttachment", { defaultValue: "上传新附件" })}
+          title={t("tiptap.uploadAndInsertAttachment")}
         >
           <Paperclip size={iconSize} />
         </ToolbarButton>
         <ToolbarButton
           onClick={openAttachmentLibrary}
-          title={t("tiptap.insertExistingAttachment", { defaultValue: "从文件插入" })}
+          title={t("tiptap.insertExistingAttachment")}
         >
           <FolderSearch size={iconSize} />
         </ToolbarButton>
         <ToolbarButton
           onClick={openVoiceRecorder}
-          title={t("voice.record", { defaultValue: "录音" })}
+          title={t("voice.record")}
           disabled={!editable || isGuest || !!noteIsTrashed}
         >
           <Mic size={iconSize} />
@@ -481,7 +481,7 @@ export const EditorFormatToolbar = React.memo(function EditorFormatToolbar({
             onClick={() => editor.chain().focus().toggleFirstLineIndent().run()}
             isActive={editor.isActive("paragraph", { firstLineIndent: 2 })}
             disabled={!editor.isActive("paragraph")}
-            title={t("tiptap.firstLineIndent2", { defaultValue: "首行缩进 2 字符" })}
+            title={t("tiptap.firstLineIndent2")}
           >
             <span className="text-[10px] font-semibold leading-none">{t("editorImportUi:firstLineIndentShort")}</span>
           </ToolbarButton>
@@ -552,7 +552,7 @@ export const EditorFormatToolbar = React.memo(function EditorFormatToolbar({
             <ToolbarDivider />
             <ToolbarButton
               onClick={openTaskCapture}
-              title={t("tasks.quickCaptureToInbox", { defaultValue: "快速捕获到收集箱" })}
+              title={t("tasks.quickCaptureToInbox")}
             >
               <ClipboardPlus size={iconSize} className="text-blue-500" />
             </ToolbarButton>

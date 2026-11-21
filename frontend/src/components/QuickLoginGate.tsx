@@ -21,6 +21,7 @@
  */
 
 import React, { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Loader2, Fingerprint } from "lucide-react";
 import {
   isQuickLoginPlatformSupported,
@@ -51,6 +52,7 @@ interface Props {
 type Phase = "probing" | "authenticating" | "verifying" | "fallback";
 
 export default function QuickLoginGate({ isClientMode, onSettled }: Props) {
+  const { t } = useTranslation();
   const [phase, setPhase] = useState<Phase>("probing");
   const [username, setUsername] = useState<string>("");
   const [errorMsg, setErrorMsg] = useState<string>("");
@@ -113,7 +115,7 @@ export default function QuickLoginGate({ isClientMode, onSettled }: Props) {
           onSettled(false);
           return;
         }
-        setErrorMsg(result.message || "解锁失败，请使用密码登录");
+        setErrorMsg(result.message || t("auth.quickLogin.unlockFailed"));
         setPhase("fallback");
         return;
       }
@@ -150,7 +152,7 @@ export default function QuickLoginGate({ isClientMode, onSettled }: Props) {
             await disableQuickLogin();
           }
           if (cancelled) return;
-          setErrorMsg("登录态已失效，请重新输入密码");
+          setErrorMsg(t("auth.quickLogin.sessionExpired"));
           setPhase("fallback");
           return;
         }
@@ -161,8 +163,8 @@ export default function QuickLoginGate({ isClientMode, onSettled }: Props) {
         if (cancelled) return;
         setErrorMsg(
           e?.name === "AbortError"
-            ? "服务器无响应，请检查网络"
-            : "网络异常，请使用密码登录",
+            ? t("auth.quickLogin.serverNoResponse")
+            : t("auth.quickLogin.networkError"),
         );
         setPhase("fallback");
       }
@@ -202,11 +204,11 @@ export default function QuickLoginGate({ isClientMode, onSettled }: Props) {
         {phase === "authenticating" && (
           <>
             <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
-              正在解锁
+              {t("auth.quickLogin.unlocking")}
             </h2>
             <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1.5">
-              请验证你的指纹 / 人脸 / 锁屏密码
-              {username ? `，登录账号 ${username}` : ""}
+              {t("auth.quickLogin.verifyPrompt")}
+              {username ? t("auth.quickLogin.verifyPromptAccount", { username }) : ""}
             </p>
           </>
         )}
@@ -215,7 +217,7 @@ export default function QuickLoginGate({ isClientMode, onSettled }: Props) {
           <>
             <div className="flex items-center justify-center gap-2 text-sm text-zinc-600 dark:text-zinc-300">
               <Loader2 className="w-4 h-4 animate-spin" />
-              正在登录…
+              {t("auth.quickLogin.verifying")}
             </div>
           </>
         )}
@@ -223,17 +225,17 @@ export default function QuickLoginGate({ isClientMode, onSettled }: Props) {
         {phase === "fallback" && (
           <>
             <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
-              快速登录失败
+              {t("auth.quickLogin.failedTitle")}
             </h2>
             <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1.5">
-              {errorMsg || "请使用密码登录"}
+              {errorMsg || t("auth.quickLogin.passwordFallback")}
             </p>
             <button
               type="button"
               onClick={() => onSettled(false)}
               className="mt-4 w-full py-2.5 rounded-xl text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 transition-colors"
             >
-              使用密码登录
+              {t("auth.quickLogin.usePassword")}
             </button>
           </>
         )}

@@ -10,6 +10,7 @@
  * 没有域名数据时不渲染，调用方无需额外判断。
  */
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 
 /** 超过该条数折叠 */
@@ -19,13 +20,14 @@ export function ExternalHostList({ hosts, className }: {
   hosts: string[];
   className?: string;
 }) {
+  const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
   if (!hosts.length) return null;
   const visible = expanded ? hosts : hosts.slice(0, EXTERNAL_HOST_FOLD_LIMIT);
   const hidden = hosts.length - visible.length;
   return (
     <div className={cn("mt-1 pl-5", className)}>
-      <p className="text-[11px] text-tx-tertiary">将访问以下域名：</p>
+      <p className="text-[11px] text-tx-tertiary">{t("securitySettingsUi.pluginExternalHostsIntro")}</p>
       <div className="mt-1 flex flex-wrap items-center gap-1">
         {visible.map((host) => (
           <span
@@ -41,7 +43,7 @@ export function ExternalHostList({ hosts, className }: {
             onClick={() => setExpanded(true)}
             className="rounded-full px-1.5 py-0.5 text-[11px] text-accent-primary hover:underline"
           >
-            还有 {hidden} 个
+            {t("securitySettingsUi.pluginExternalHostsMore", { count: hidden })}
           </button>
         )}
       </div>

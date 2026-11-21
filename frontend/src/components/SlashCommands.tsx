@@ -234,14 +234,14 @@ function SlashMenu({
     } else if (action === "copy") {
       const ok = await copyBlock(editor, target);
       onClose();
-      if (ok) toast.success(t("slash.blockCopied", { defaultValue: "已复制块到剪贴板" }));
-      else toast.error(t("slash.blockCopyFailed", { defaultValue: "复制失败" }));
+      if (ok) toast.success(t("slash.blockCopied"));
+      else toast.error(t("slash.blockCopyFailed"));
       return;
     } else if (action === "paste") {
       const ok = await pasteBlock(editor, target);
       onClose();
-      if (ok) toast.success(t("slash.blockPasted", { defaultValue: "已粘贴" }));
-      else toast.error(t("slash.blockPasteFailed", { defaultValue: "粘贴失败，请检查剪贴板权限或内容" }));
+      if (ok) toast.success(t("slash.blockPasted"));
+      else toast.error(t("slash.blockPasteFailed"));
       return;
     } else {
       void cutBlock(editor, target);
@@ -900,7 +900,7 @@ export function getDefaultSlashCommands(
         void (async () => {
           const url = await promptDialog({
             title: t("slash.link"),
-            placeholder: 'https://example.com  或  https://example.com "标题"',
+            placeholder: t("editorUi.linkPlaceholder"),
             defaultValue,
             confirmText: t("common.confirm"),
             cancelText: t("common.cancel"),
@@ -1004,7 +1004,7 @@ export function getDefaultSlashCommands(
         insertContentPreservingBlockEmbed(editor, {
           type: "codeBlock",
           attrs: { language: "mermaid" },
-          content: [{ type: "text", text: "mindmap\n  root((中心主题))\n    主题一\n      子主题一\n      子主题二\n    主题二" }],
+          content: [{ type: "text", text: t("slash.mermaidMindMapSample") }],
         });
       },
       addBelowType: "mermaid",
@@ -1033,7 +1033,7 @@ export function getDefaultSlashCommands(
         void (async () => {
           const url = await promptDialog({
             title: t("slash.video"),
-            placeholder: "https://www.bilibili.com/video/BV...  或 .mp4 直链",
+            placeholder: t("slash.videoPlaceholder"),
             defaultValue: "",
             confirmText: t("common.confirm"),
             cancelText: t("common.cancel"),

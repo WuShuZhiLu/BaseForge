@@ -95,7 +95,7 @@ async function createStableFileShareUrl(attachmentId: string): Promise<string> {
     error?: string;
   };
   if (!response.ok || !payload.url) {
-    throw new Error(payload.error || "无法创建稳定文件分享链接");
+    throw new Error(payload.error || "Could not create a stable file share link");
   }
   return absoluteStableShareUrl(payload.url, apiBase);
 }

@@ -352,7 +352,10 @@ export const PDF_TOO_LARGE_FLAG = "__PDF_TOO_LARGE__";
 // 笔记本名的最大长度（超出会被截断），与后端 notebooks.name 字段兼容
 const MAX_NOTEBOOK_NAME_LENGTH = 60;
 // 默认笔记本名（清洗后为空时的回退）
-const DEFAULT_FALLBACK_NOTEBOOK_NAME = "导入的笔记";
+/** 兜底笔记本名按当前语言取值，不能在模块加载时求值。 */
+function defaultFallbackNotebookName(): string {
+  return i18n.t("dataManager.importedNotesNotebook");
+}
 
 /**
  * 从文件名派生出一个合法的笔记本名
@@ -577,7 +580,7 @@ export async function readMarkdownFiles(
         if (err && err.flag) throw err;
         // 其他解析失败：包装成统一错误
         console.error("PDF 解析失败:", file.name, err);
-        const wrapped = new Error(`PDF 解析失败：${file.name}`);
+        const wrapped = new Error(`Failed to parse PDF: ${file.name}`);
         (wrapped as any).fileName = file.name;
         throw wrapped;
       }
@@ -786,7 +789,7 @@ export async function readMarkdownFromZipWithMeta(
 
   // 用 zip 文件名（去掉 .zip 扩展）作为最外层笔记本名，保证"导出前的顶层目录"在导入后依然存在
   const rawZipBase = (file.name || "archive.zip").replace(/\.zip$/i, "");
-  const outerFolderName = sanitizeSegment(rawZipBase) || "导入的笔记";
+  const outerFolderName = sanitizeSegment(rawZipBase) || defaultFallbackNotebookName();
 
   // 第一轮：扫描所有图片与音频文件，构建路径 → base64 的映射
   const imageMap: Record<string, string> = {};
@@ -857,7 +860,7 @@ export async function readMarkdownFromZipWithMeta(
       } catch (err: any) {
         if (err && err.flag) throw err;
         console.error("PDF 解析失败:", path, err);
-        const wrapped = new Error(`PDF 解析失败：${fileName}`);
+        const wrapped = new Error(`Failed to parse PDF: ${fileName}`);
         (wrapped as any).fileName = fileName;
         throw wrapped;
       }
@@ -1418,7 +1421,7 @@ export async function importNotes(
   const duplicateStrategy = options?.duplicateStrategy ?? "merge";
   const fallbackNotebookName =
     (options?.fallbackNotebookName && options.fallbackNotebookName.trim()) ||
-    DEFAULT_FALLBACK_NOTEBOOK_NAME;
+    defaultFallbackNotebookName();
 
   // 批次内"名字 -> 已出现次数"，用于 duplicateStrategy=unique 时自动编号
   const usedNotebookNames = new Map<string, number>();
@@ -1522,10 +1525,10 @@ export async function importMarkdownAsNote(params: {
   file: File;
 }): Promise<ImportMarkdownAsNoteResult> {
   const { notebookId, file } = params;
-  if (!file) throw new Error("未选择文件");
+  if (!file) throw new Error("No file selected");
   if (file.size > IMPORT_TEXT_MAX_SIZE) {
     throw new Error(
-      `文件过大（${(file.size / 1024 / 1024).toFixed(1)} MB），上限 ${IMPORT_TEXT_MAX_SIZE / 1024 / 1024} MB`,
+      `File is too large (${(file.size / 1024 / 1024).toFixed(1)} MB); the limit is ${IMPORT_TEXT_MAX_SIZE / 1024 / 1024} MB`,
     );
   }
 

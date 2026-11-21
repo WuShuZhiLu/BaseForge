@@ -20,12 +20,11 @@ import {
  *   - 其余主题才真正换配色/版心/行距；深色由应用的深浅色模式自动选 dark tokens。
  */
 export default function NoteThemeMenuSelect({ noteId, disabled = false }: { noteId: string; disabled?: boolean }) {
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [themeId, setThemeId] = useState<string | null>(null);
   const [registryRevision, setRegistryRevision] = useState(0);
   const [saving, setSaving] = useState(false);
-  const isZh = i18n.language.startsWith("zh");
-  const label = isZh ? "笔记主题" : "Note theme";
+  const label = t("editorUi.noteThemeLabel");
   const themes = useMemo(
     () => listAvailableNoteThemes(i18n.language).filter((theme) => theme.id !== "default"),
     [i18n.language, registryRevision],
@@ -61,19 +60,19 @@ export default function NoteThemeMenuSelect({ noteId, disabled = false }: { note
             const saved = await setNoteAppearance(noteId, next);
             setThemeId(saved.themeId);
           } catch (error) {
-            void alert({ title: "保存笔记外观失败", description: error instanceof Error ? error.message : String(error) });
+            void alert({ title: t("editorUi.saveNoteAppearanceFailed"), description: error instanceof Error ? error.message : String(error) });
           } finally {
             setSaving(false);
           }
         }}
       >
-        <option value="">{isZh ? "默认（跟随应用外观）" : "Default (follow app appearance)"}</option>
+        <option value="">{t("editorUi.noteThemeDefault")}</option>
         {!selectedAvailable && selected && (
-          <option value={selected}>{isZh ? "插件不可用（已保留选择）" : "Plugin unavailable (selection kept)"}</option>
+          <option value={selected}>{t("editorUi.noteThemePluginUnavailable")}</option>
         )}
         {themes.map((theme) => (
           <option key={theme.id} value={theme.id}>
-            {theme.source === "plugin" ? `${theme.name} · ${isZh ? "插件" : "Plugin"}` : theme.name}
+            {theme.source === "plugin" ? `${theme.name} · ${t("editorUi.noteThemePluginSuffix")}` : theme.name}
           </option>
         ))}
       </select>

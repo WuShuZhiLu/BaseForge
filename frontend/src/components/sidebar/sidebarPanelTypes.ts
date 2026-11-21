@@ -6,13 +6,16 @@
  * 避免各拆各的、形状漂移。
  */
 import type { NoteListItem, Tag } from "@/types";
+import type { KnowledgeTreeInlineCreateKind } from "@/lib/knowledgeTreeInlineCreate";
 
-/** 行内重命名：isNew = 刚新建、正处于「先建后改名」流程（清空名字等于撤销创建）。 */
+/** 行内重命名：isNew = 刚新建、正处于「先建后改名」流程（清空名字等于撤销创建）。
+ *  createDraft = 延迟创建流程：占位节点已插入本地树，确认提交时才真正发创建请求。 */
 export type RenamingState = {
   kind: "kb" | "tag";
   id: string;
   value: string;
   isNew?: boolean;
+  createDraft?: { parentId: string | null; kind: KnowledgeTreeInlineCreateKind };
 } | null;
 
 /** 标签区段的一行：标签本体 + 是否展开 + 该标签下的文档。 */

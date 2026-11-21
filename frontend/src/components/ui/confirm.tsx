@@ -21,6 +21,7 @@
  *    / tx-* 等）。危险操作（danger: true）按钮用红色，并默认聚焦在"取消"。
  */
 import * as React from "react";
+import { useTranslation } from "react-i18next";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { AlertTriangle, X } from "lucide-react";
@@ -297,6 +298,7 @@ function DialogShell({
   onConfirm: (value?: string) => void;
 }) {
   const options = item.options as ConfirmOptions;
+  const { t } = useTranslation();
   const { title, description, confirmText, cancelText } = options;
   // alert 没有取消/危险语义，只渲染一个按钮
   const isAlert = item.kind === "alert";
@@ -328,7 +330,7 @@ function DialogShell({
     if (isPrompt) {
       const v = value;
       if (!promptOpts!.allowEmpty && v.trim() === "") {
-        setError("不能为空");
+        setError(t("confirmUi.emptyValueError"));
         return;
       }
       const err = promptOpts!.validate?.(v);
@@ -393,7 +395,7 @@ function DialogShell({
           type="button"
           onClick={onCancel}
           className="absolute right-3 top-3 p-1 rounded-md text-tx-tertiary hover:text-tx-primary hover:bg-app-hover transition-colors"
-          aria-label={cancelText || "关闭"}
+          aria-label={cancelText || t("common.close")}
         >
           <X size={16} />
         </button>
@@ -447,7 +449,7 @@ function DialogShell({
               size="sm"
               onClick={onCancel}
             >
-              {cancelText || "取消"}
+              {cancelText || t("common.cancel")}
             </Button>
           )}
           {isChoice ? (
@@ -474,7 +476,7 @@ function DialogShell({
                   "bg-red-500 hover:bg-red-500/90 text-white border-transparent",
               )}
             >
-              {confirmText || "确定"}
+              {confirmText || t("confirmUi.defaultConfirm")}
             </Button>
           )}
         </div>

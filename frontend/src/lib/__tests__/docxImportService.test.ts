@@ -75,7 +75,7 @@ describe("DOCX import conversion", () => {
     expect(() => replaceDocxImagePlaceholders(
       '<img src="baseforge-docx-image://docx-image-1" data-docx-image-id="docx-image-1">',
       {},
-    )).toThrow(/没有对应的附件地址/);
+    )).toThrow(/has no corresponding attachment URL/);
   });
 
   it("creates explicit Tiptap JSON for headings, tables and lists", () => {

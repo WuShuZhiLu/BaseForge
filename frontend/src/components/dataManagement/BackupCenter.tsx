@@ -1096,17 +1096,17 @@ function BackupRestoreDialog(props: {
                 <div className="text-xs mt-0.5 break-all">{errorMsg}</div>
                 {errorReference && (
                   <button type="button"
-                    title="复制故障编号"
+                    title={t("dataManager.backup.faultReferenceCopyTitle")}
                     className="mt-2 text-xs underline underline-offset-2"
                     onClick={() => {
                       if (!navigator.clipboard?.writeText) {
-                        window.prompt("复制故障编号", errorReference);
+                        window.prompt(t("dataManager.backup.faultReferenceCopyTitle"), errorReference);
                         return;
                       }
                       void navigator.clipboard.writeText(errorReference);
                     }}
                   >
-                    故障编号：{errorReference}（点击复制）
+                    {t("dataManager.backup.faultReferenceCopyLabel", { reference: errorReference })}
                   </button>
                 )}
               </div>

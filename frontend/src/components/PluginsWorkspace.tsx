@@ -58,7 +58,7 @@ import {
 } from "@/components/plugins/PluginAdminPanel";
 import { ExternalHostList } from "@/components/plugins/ExternalHostList";
 import {
-  BUILTIN_ORIGIN_LABEL,
+  BUILTIN_ORIGIN_LABEL_KEY,
   BUILTIN_PLUGINS,
   isBuiltinPluginEnabled,
   setBuiltinPluginDisabled,
@@ -560,13 +560,13 @@ function BuiltinDetail({ plug }: { plug: BuiltinPluginDef }) {
     <div>
       <DetailHeader
         icon={iconFor(plug, 22)}
-        name={plug.name}
+        name={t(plug.nameKey)}
         uniqueId={t("pluginsUi.builtinUniqueId", { id: plug.id })}
         version={plug.version}
-        description={plug.description}
+        description={t(plug.descriptionKey)}
         badges={
           <>
-            <Badge tone="info">{BUILTIN_ORIGIN_LABEL[plug.origin]}</Badge>
+            <Badge tone="info">{t(BUILTIN_ORIGIN_LABEL_KEY[plug.origin])}</Badge>
             <Badge tone={enabled ? "ok" : "neutral"}>{enabled ? t("pluginsUi.status.enabled") : t("pluginsUi.status.inactive")}</Badge>
           </>
         }
@@ -586,13 +586,13 @@ function BuiltinDetail({ plug }: { plug: BuiltinPluginDef }) {
         </button>
         {enabled && (
           <span className="text-xs text-tx-tertiary">
-            {t("pluginsUi.entry", { hint: plug.entryHint })}
+            {t("pluginsUi.entry", { hint: t(plug.entryHintKey) })}
           </span>
         )}
       </div>
       <SectionCard title={t("pluginsUi.section.contributions")}>
         <ul className="mt-2 space-y-1 text-xs text-tx-secondary">
-          <li>{t("pluginsUi.builtin.sidebarPanel", { title: plug.sidebarPanel.title })}</li>
+          <li>{t("pluginsUi.builtin.sidebarPanel", { title: t(plug.sidebarPanel.titleKey) })}</li>
           <li>{t("pluginsUi.builtin.mainView", { mode: plug.viewMode })}</li>
           <li>{t("pluginsUi.builtin.disableHint")}</li>
         </ul>
@@ -1269,8 +1269,8 @@ export default function PluginsWorkspace() {
                         key={item.id}
                         rowId={`builtin-${item.id}`}
                         icon={iconFor(item, 14)}
-                        name={item.name}
-                        meta={item.description}
+                        name={t(item.nameKey)}
+                        meta={t(item.descriptionKey)}
                         state={{ label: itemEnabled ? t("pluginsUi.status.enabled") : t("pluginsUi.status.inactive"), tone: itemEnabled ? "ok" : "neutral" }}
                         controls={(
                           <RowSwitch

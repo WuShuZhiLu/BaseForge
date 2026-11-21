@@ -25,6 +25,8 @@ import { Input } from "@/components/ui/input";
 import { confirm } from "@/components/ui/confirm";
 import UserPickerCombobox from "@/components/UserPickerCombobox";
 import { api } from "@/lib/api";
+import { AvatarImage } from "@/components/ui/avatar-image";
+import { userAvatarSrc } from "@/lib/avatarUrl";
 import { copyText } from "@/lib/clipboard";
 import { buildPublicWebUrl } from "@/lib/publicWebOrigin";
 import { toast } from "@/lib/toast";
@@ -86,12 +88,13 @@ function memberSourceKey(member: NotebookMember): string {
 
 function Avatar({ member }: { member: NotebookMember }) {
   const name = memberName(member);
-  return member.avatarUrl ? (
-    <img src={member.avatarUrl} alt="" className="h-10 w-10 shrink-0 rounded-md object-cover" />
-  ) : (
-    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-accent-primary/10 text-sm font-semibold text-accent-primary">
-      {name.slice(0, 1).toUpperCase()}
-    </div>
+  return (
+    <AvatarImage
+      src={userAvatarSrc(member.userId, member.avatarUrl)}
+      fallback={name.slice(0, 1).toUpperCase()}
+      className="h-10 w-10 shrink-0 rounded-md object-cover"
+      fallbackClassName="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-accent-primary/10 text-sm font-semibold text-accent-primary"
+    />
   );
 }
 

@@ -26,6 +26,7 @@ import { Node, mergeAttributes, InputRule } from "@tiptap/core";
 import { ReactNodeViewRenderer, NodeViewWrapper, NodeViewProps } from "@tiptap/react";
 import { TextSelection } from "@tiptap/pm/state";
 import React, { useCallback, useEffect, useRef, useState, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 
 // ---------------------------------------------------------------------------
 // 工具：扫描整个文档，按出现顺序为每个 identifier 分配显示序号
@@ -188,6 +189,7 @@ const FootnoteDefView: React.FC<NodeViewProps> = ({
   updateAttributes,
   deleteNode,
 }) => {
+  const { t } = useTranslation();
   const identifier: string = node.attrs.identifier || "";
   const content: string = node.attrs.content || "";
   const [editing, setEditing] = useState(false);
@@ -300,7 +302,7 @@ const FootnoteDefView: React.FC<NodeViewProps> = ({
               spellCheck={false}
             />
             <span className="font-mono">]:</span>
-            <span className="ml-auto text-[10px] opacity-70">Esc 取消 · Cmd/Ctrl+Enter 保存</span>
+            <span className="ml-auto text-[10px] opacity-70">{t("footnoteUi.editHint")}</span>
           </div>
           <textarea
             ref={textareaRef}
@@ -318,7 +320,7 @@ const FootnoteDefView: React.FC<NodeViewProps> = ({
             }}
             rows={Math.max(2, draftContent.split("\n").length)}
             className="w-full text-[13px] bg-transparent text-tx-primary outline-none resize-none"
-            placeholder="脚注内容"
+            placeholder={t("footnoteUi.contentPlaceholder")}
             spellCheck={false}
           />
         </div>
@@ -340,7 +342,7 @@ const FootnoteDefView: React.FC<NodeViewProps> = ({
           type="button"
           className="footnote-def-back"
           onClick={handleJumpBack}
-          title="跳回正文引用"
+          title={t("footnoteUi.jumpBackTitle")}
           tabIndex={-1}
         >
           ↩
@@ -348,9 +350,9 @@ const FootnoteDefView: React.FC<NodeViewProps> = ({
         <span className="footnote-def-index">{index || "?"}.</span>
       </span>
       <span className="footnote-def-content">
-        {content || <span className="footnote-def-empty">（点击双击编辑）</span>}
+        {content || <span className="footnote-def-empty">{t("footnoteUi.emptyHint")}</span>}
       </span>
-      <span className="footnote-def-id" title="标识符">[^{identifier}]</span>
+      <span className="footnote-def-id" title={t("footnoteUi.identifierTitle")}>[^{identifier}]</span>
     </NodeViewWrapper>
   );
 };

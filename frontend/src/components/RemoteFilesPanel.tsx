@@ -47,6 +47,7 @@ import {
 
 import { api, getCurrentWorkspace } from "@/lib/api";
 import { navigateToAppPath } from "@/lib/appPathNavigation";
+import { toSpaceSegment } from "@/lib/spaceKey";
 import { invalidateRemoteNoteLinks, setRemoteNoteLinksCache } from "@/lib/remoteNoteSync";
 import RemoteLinkDialog, { rememberRemoteLinkNotebook, type RemoteLinkTarget } from "@/components/RemoteLinkDialog";
 import { markdownToTiptapJSON, normalizeToMarkdown } from "@/lib/contentFormat";
@@ -242,7 +243,7 @@ const BS = String.fromCharCode(92);
 
 /** 跳到知识库里的某条笔记（远程投影笔记的落点）：/kb/:space/:kb/notes/:noteId */
 function navigateToNote(noteId: string, notebookId?: string): void {
-  const space = getCurrentWorkspace();
+  const space = toSpaceSegment(getCurrentWorkspace());
   if (!notebookId) {
     navigateToAppPath(`/kb/${encodeURIComponent(space)}`);
     return;

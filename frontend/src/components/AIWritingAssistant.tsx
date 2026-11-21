@@ -127,7 +127,7 @@ export default function AIWritingAssistant({
       const ctx = buildAiContext({ action, selectedText: visibleSelectedText, contentText: visibleFullText, maxInputTokens: 1800, question: action === "custom" ? prompt : undefined });
       const editActions = new Set(["polish", "rewrite", "shorten", "expand", "fix_grammar", "format_markdown", "format_code"]);
       if (!visibleSelectedText && editActions.has(action) && ctx.truncated) {
-        toast.info(t("ai.noteTooLongSelectFirst") || "当前笔记较长，建议先选中一段文字处理，或使用分段处理全文。");
+        toast.info(t("ai.noteTooLongSelectFirst"));
       } else if (ctx.notice) {
         toast.info(ctx.notice);
       }

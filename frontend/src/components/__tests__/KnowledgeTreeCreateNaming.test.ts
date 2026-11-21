@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 
 const runtimeSource = readFileSync(path.resolve(__dirname, "../KnowledgeTreeCreateMenuRuntime.tsx"), "utf8");
 const menuSource = readFileSync(path.resolve(__dirname, "../KnowledgeTreeCreateDropdown.tsx"), "utf8");
+const sharedMenuSource = readFileSync(path.resolve(__dirname, "../../lib/knowledgeTreeActionMenuItems.ts"), "utf8");
 const panelSource = readFileSync(path.resolve(__dirname, "../KnowledgeTreePanel.tsx"), "utf8");
 const quickPanelSource = readFileSync(path.resolve(__dirname, "../MobileKnowledgeTreePanel.tsx"), "utf8");
 const nodeMenuSource = readFileSync(path.resolve(__dirname, "../KnowledgeTreeNodeMenu.tsx"), "utf8");
@@ -22,10 +23,10 @@ describe("knowledge tree create naming", () => {
 
   it("offers Markdown, Word and WeChat article imports from the plus menu", () => {
     // i18n 治理后菜单项存 key（labelKey），渲染时 t(labelKey)；断言 key 而非译文。
-    expect(menuSource).toContain('labelKey: "treeCreateUi.importMarkdownFile"');
-    expect(menuSource).toContain('labelKey: "treeCreateUi.importWordToMarkdown"');
-    expect(menuSource).toContain('labelKey: "treeCreateUi.importWordOriginal"');
-    expect(menuSource).toContain('labelKey: "treeCreateUi.importWechatArticle"');
+    expect(sharedMenuSource).toContain('labelKey: "treeCreateUi.importMarkdownFile"');
+    expect(sharedMenuSource).toContain('labelKey: "treeCreateUi.importWordToMarkdown"');
+    expect(sharedMenuSource).toContain('labelKey: "treeCreateUi.importWordOriginal"');
+    expect(sharedMenuSource).toContain('labelKey: "treeCreateUi.importWechatArticle"');
     expect(menuSource).toContain('t("treeCreateUi.importDragHintSimple")');
     expect(runtimeSource).toContain("setImportRequest({");
     expect(runtimeSource).toContain("importRequest={importRequest}");

@@ -296,12 +296,12 @@ export function TaskCalendarFeedSettings() {
                 </button>
               </div>
               <p className="text-[10px] text-tx-tertiary mt-1">
-                {t("tasks.calendarFeed.subscribeHint", { defaultValue: "在 iOS/macOS 日历 app 中选择「添加订阅」并粘贴上方链接" })}
+                {t("tasks.calendarFeed.subscribeHint")}
               </p>
               {/* 本机地址警告：手机无法访问 localhost */}
               {isLocalhost(icsUrl) && (
                 <p className="text-[10px] text-amber-600 dark:text-amber-400 mt-1">
-                  ⚠️ 当前订阅地址是本机地址，手机系统日历无法访问。请改用公网域名或局域网 IP。
+                  ⚠️ {t("tasks.calendarFeed.localhostWarning")}
                 </p>
               )}
             </div>

@@ -12,6 +12,7 @@
 // 关键：URL 必须带 ?inline=1，否则后端会带 Content-Disposition: attachment，
 // 浏览器会触发下载而不是渲染 <video>/<audio>。
 import React, { useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { Download, Film } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -68,6 +69,7 @@ export default function AttachmentMediaPreview({
   kind,
   heightClass,
 }: Props) {
+  const { t } = useTranslation();
   // 必须带 inline=1，否则后端会强制 Content-Disposition: attachment
   const inlineUrl = useMemo(() => {
     const sep = url.includes("?") ? "&" : "?";
@@ -81,9 +83,9 @@ export default function AttachmentMediaPreview({
     return (
       <div className={cn("relative w-full flex flex-col items-center justify-center gap-2 text-tx-tertiary px-6 text-center py-8", minH)}>
         <Film size={20} className="text-tx-tertiary" />
-        <div className="text-xs">浏览器不支持该格式的内联预览</div>
+        <div className="text-xs">{t("attachmentPreviewUi.mediaUnsupported")}</div>
         <div className="text-[10px] text-tx-tertiary/70">
-          {mimeType || "未知类型"} · 请下载后用本地播放器打开
+          {t("attachmentPreviewUi.unsupportedHint", { mimeType: mimeType || t("attachmentPreviewUi.unknownType") })}
         </div>
         <a
           href={url}
@@ -91,7 +93,7 @@ export default function AttachmentMediaPreview({
           className="mt-1 inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] bg-app-surface border border-app-border hover:bg-app-hover text-tx-primary"
         >
           <Download size={11} />
-          下载原文件
+          {t("xlsxPreview.download")}
         </a>
       </div>
     );
@@ -107,7 +109,7 @@ export default function AttachmentMediaPreview({
           className="max-w-full max-h-full"
           // crossOrigin 不设：附件下载是同源 /api/attachments/<id>，浏览器自动带 cookie 即可
         >
-          您的浏览器不支持 video 标签。
+          {t("taskMiscUi.videoTagUnsupported")}
         </video>
       </div>
     );
@@ -118,7 +120,7 @@ export default function AttachmentMediaPreview({
     <div className="w-full p-4 flex flex-col items-center gap-2">
       <div className="text-xs text-tx-secondary truncate max-w-full">{filename}</div>
       <audio src={inlineUrl} controls preload="metadata" className="w-full">
-        您的浏览器不支持 audio 标签。
+        {t("attachmentPreviewUi.audioTagUnsupported")}
       </audio>
     </div>
   );

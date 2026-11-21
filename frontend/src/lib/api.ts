@@ -1,3 +1,4 @@
+import i18n from "i18next";
 import { getOfflineQueueStorageKey } from "./offlineScope";
 import { withConversionRequestLease } from "./encryptedNotes/conversionBarrier";
 import { withEncryptedBlocksSupport } from "./encryptedNotes/blockDocument";
@@ -126,7 +127,7 @@ async function confirmedNoteJson<T>(path: string, init: RequestInit): Promise<T>
     return await authenticatedJson<T>(path, { ...init, signal: controller.signal });
   } catch (error) {
     if ((error as { name?: string })?.name === "AbortError") {
-      throw new Error("服务器确认超时，请检查网络后重试。");
+      throw new Error("The server did not confirm in time. Check your network and try again.");
     }
     throw error;
   } finally {
@@ -260,7 +261,7 @@ api.search = ((q: string, options: SearchRequestOptions = {}) => {
 
 api.attachments.upload = (async (noteId: string, file: File) => {
   if (isExplicitlyOffline() && !isDesktopFullLocalUploadRuntime()) {
-    throw offlineUploadError("当前处于离线状态，图片尚未上传；请恢复网络后重试");
+    throw offlineUploadError("You are offline, so the image has not been uploaded. Restore the network and try again");
   }
   const token = localStorage.getItem("baseforge-token");
   const form = new FormData();
@@ -276,8 +277,8 @@ api.attachments.upload = (async (noteId: string, file: File) => {
     },
     {
       timeoutMs: ATTACHMENT_UPLOAD_MIN_TIMEOUT_MS,
-      timeoutMessage: "附件上传超时，请检查本地服务或网络后重试",
-      httpErrorMessage: "附件上传失败",
+      timeoutMessage: "Attachment upload timed out. Check the local service or network and try again",
+      httpErrorMessage: "Attachment upload failed",
     },
   );
   registerAttachmentAccessUrls(payload.accessUrls, fullUrl);
@@ -446,7 +447,7 @@ api.createTaskReminder = (async (taskId: string, offsetMinutes: number) => {
   const now = Date.now();
   if (now - lastReminderFailureToastAt > 2_000) {
     lastReminderFailureToastAt = now;
-    toast.error("任务已创建，但提醒创建失败，请在提醒中心检查");
+    toast.error(i18n.t("tasks.reminder.createFailedToast"));
   }
   if (lastError instanceof Error) throw lastError;
   throw new Error("Task reminder creation failed");

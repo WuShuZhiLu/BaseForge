@@ -1,41 +1,48 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { BrainCircuit, Copy, FileArchive, FileCode, FileSpreadsheet, FileText, FileType, FileType2, Folder, LayoutTemplate, Link2, Table2, PenTool } from "lucide-react";
+import { BrainCircuit, CloudDownload, Copy, FileArchive, FileCode, FileSpreadsheet, Files, FileText, FileType, FileType2, Folder, LayoutTemplate, Link2, PenTool, Table2, type LucideIcon } from "lucide-react";
 import type { KnowledgeTreeInlineCreateKind } from "@/lib/knowledgeTreeInlineCreate";
+import {
+  CREATE_MENU_WIDTH,
+  KNOWLEDGE_CREATE_MENU_ITEMS,
+  KNOWLEDGE_IMPORT_MENU_ITEMS,
+  type KnowledgeCreateMenuId,
+  type KnowledgeImportMenuKind,
+} from "@/lib/knowledgeTreeActionMenuItems";
 import { duplicateKnowledgeTreeNoteAsChild, resolveDuplicableKnowledgeTreeNote } from "@/lib/knowledgeTreeDuplicateAsChild";
 import { revealCreatedKnowledgeTreeNote } from "@/lib/knowledgeTreeCreateVisibility";
 import { toast } from "@/lib/toast";
 
 const KNOWLEDGE_TREE_CHANGED_EVENT = "baseforge:knowledge-tree-changed";
 
-const CREATE_MENU_WIDTH = 232;
+/** 图标属视觉，留在组件内；清单本身来自 lib/knowledgeTreeActionMenuItems。 */
+const CREATE_ICONS: Record<KnowledgeCreateMenuId, LucideIcon> = {
+  note: FileText,
+  markdown: FileCode,
+  plain: Files,
+  mindmap: BrainCircuit,
+  board: PenTool,
+  sheet: Table2,
+  folder: Folder,
+  template: LayoutTemplate,
+};
 
-const CREATE_ITEMS = [
-  { kind: "note", labelKey: "kbDetailUi.createRichText", icon: FileText },
-  { kind: "markdown", labelKey: "treeMenuUi.newMarkdownDocument", icon: FileCode },
-  { kind: "mindmap", labelKey: "kbDetailUi.createMindmap", icon: BrainCircuit },
-  { kind: "sheet", labelKey: "kbDetailUi.createSheet", icon: Table2 },
-  { kind: "board", labelKey: "kbDetailUi.createBoard", icon: PenTool },
-] as const;
-const FOLDER_CREATE_ITEM = { kind: "folder", labelKey: "treeMenuUi.newFolder" } as const;
-
-const IMPORT_ITEMS = [
-  { kind: "markdown", labelKey: "treeCreateUi.importMarkdownFile", icon: FileCode },
-  { kind: "markdown-zip", labelKey: "treeCreateUi.importMarkdownZip", icon: FileArchive },
-  { kind: "word", labelKey: "treeCreateUi.importWordToMarkdown", icon: FileType2 },
-  { kind: "word-original", labelKey: "treeCreateUi.importWordOriginal", icon: FileType2 },
-  { kind: "excel", labelKey: "treeCreateUi.importExcel", icon: FileSpreadsheet },
-  { kind: "pdf", labelKey: "treeCreateUi.importPdf", icon: FileType },
-  { kind: "wechat", labelKey: "treeCreateUi.importWechatArticle", icon: Link2 },
-] as const;
+const IMPORT_ICONS: Record<KnowledgeImportMenuKind, LucideIcon> = {
+  markdown: FileCode,
+  "markdown-zip": FileArchive,
+  word: FileType2,
+  "word-original": FileType2,
+  excel: FileSpreadsheet,
+  pdf: FileType,
+  wechat: Link2,
+  yuque: CloudDownload,
+};
 
 export interface KnowledgeTreeCreateMenuState {
   parentId: string | null;
   anchor: DOMRect;
 }
-
-type ImportKind = (typeof IMPORT_ITEMS)[number]["kind"];
 
 interface KnowledgeTreeCreateDropdownProps {
   menu: KnowledgeTreeCreateMenuState | null;
@@ -43,7 +50,7 @@ interface KnowledgeTreeCreateDropdownProps {
   onCreate: (parentId: string | null, kind: KnowledgeTreeInlineCreateKind) => void;
   onCreateFromTemplate: (parentId: string | null) => void;
   onCreateEncrypted?: (parentId: string | null) => void;
-  onImport: (parentId: string | null, kind: ImportKind) => void;
+  onImport: (parentId: string | null, kind: KnowledgeImportMenuKind) => void;
 }
 
 function menuPosition(anchor: DOMRect, menuHeight: number): React.CSSProperties {
@@ -155,19 +162,25 @@ export function KnowledgeTreeCreateDropdown({
       style={position || { left: 8, top: 8, width: CREATE_MENU_WIDTH, visibility: "hidden" }}
       onPointerDown={(event) => event.stopPropagation()}
     >
-      {CREATE_ITEMS.map((item) => {
-        const Icon = item.icon;
+      {KNOWLEDGE_CREATE_MENU_ITEMS.map((item) => {
+        const Icon = CREATE_ICONS[item.id];
         return (
           <button
-            key={item.kind}
+            key={item.id}
             type="button"
             role="menuitem"
             className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-xs text-tx-secondary transition-colors hover:bg-app-hover hover:text-tx-primary focus:bg-app-hover focus:text-tx-primary focus:outline-none"
-            onClick={() => onCreate(menu.parentId, item.kind)}
+            onClick={() => {
+              if (item.id === "template") {
+                onCreateFromTemplate(menu.parentId);
+                return;
+              }
+              if (item.kind) onCreate(menu.parentId, item.kind);
+            }}
           >
             <Icon
               size={15}
-              className={item.kind === "markdown" ? "text-emerald-500" : "text-accent-primary"}
+              className={item.id === "markdown" ? "text-emerald-500" : item.id === "folder" ? "text-amber-500" : item.id === "template" ? "text-violet-500" : "text-accent-primary"}
             />
             <span>{t(item.labelKey)}</span>
           </button>
@@ -176,24 +189,6 @@ export function KnowledgeTreeCreateDropdown({
       {onCreateEncrypted && <button type="button" role="menuitem" className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-xs text-tx-secondary hover:bg-app-hover" onClick={() => onCreateEncrypted(menu.parentId)}>
         <FileText size={15} /><span>{t("encryptedNote.ariaNote")}</span>
       </button>}
-      <button
-        type="button"
-        role="menuitem"
-        className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-xs text-tx-secondary transition-colors hover:bg-app-hover hover:text-tx-primary focus:bg-app-hover focus:text-tx-primary focus:outline-none"
-        onClick={() => onCreateFromTemplate(menu.parentId)}
-      >
-        <LayoutTemplate size={15} className="text-violet-500" />
-        <span>{t("treeCreateUi.createFromTemplate")}</span>
-      </button>
-      <button
-        type="button"
-        role="menuitem"
-        className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-xs text-tx-secondary transition-colors hover:bg-app-hover hover:text-tx-primary focus:bg-app-hover focus:text-tx-primary focus:outline-none"
-        onClick={() => onCreate(menu.parentId, FOLDER_CREATE_ITEM.kind)}
-      >
-        <Folder size={15} className="text-amber-500" />
-        <span>{t(FOLDER_CREATE_ITEM.labelKey)}</span>
-      </button>
       {canDuplicateAsChild && menu.parentId && (
         <button
           type="button"
@@ -207,8 +202,8 @@ export function KnowledgeTreeCreateDropdown({
         </button>
       )}
       <div className="my-1 border-t border-app-border" />
-      {IMPORT_ITEMS.map((item) => {
-        const Icon = item.icon;
+      {KNOWLEDGE_IMPORT_MENU_ITEMS.map((item) => {
+        const Icon = IMPORT_ICONS[item.kind];
         return (
           <button
             key={item.kind}

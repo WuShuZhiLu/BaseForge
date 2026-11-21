@@ -57,7 +57,7 @@ export async function runObsidianImport(scan: ObsidianScanResult, options: Obsid
       const placeholder = formatNote(`# ${title}\n\n正在导入 Obsidian 笔记及附件…`, entry, options.contentFormat);
       const createdResult = await api.importNotes([{ title, content: placeholder.content, contentText: title, contentFormat: options.contentFormat, notebookPath, notebookName: notebookPath.at(-1), updatedAt: entry.lastModified ? new Date(entry.lastModified).toISOString() : undefined }]);
       const created = createdResult.notes?.[0];
-      if (!createdResult.success || !created?.id) throw new Error("创建笔记占位记录失败");
+      if (!createdResult.success || !created?.id) throw new Error("Failed to create the placeholder note record");
       noteId = created.id;
 
       const resolvedAssets = new Map<string, ObsidianEntry>();
@@ -77,7 +77,7 @@ export async function runObsidianImport(scan: ObsidianScanResult, options: Obsid
         try {
           const file = new File([asset.file], uploadName(asset.fileName), { type: asset.file.type || obsidianMime(asset.fileName), lastModified: asset.lastModified || Date.now() });
           const uploaded = await api.attachments.upload(noteId, file);
-          if (!uploaded?.url) throw new Error("附件接口未返回 URL");
+          if (!uploaded?.url) throw new Error("The attachment API did not return a URL");
           urls.set(asset.vaultPath, uploaded.url);
           attachmentCount++;
         } catch (error) {

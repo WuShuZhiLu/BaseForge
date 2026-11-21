@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { FileArchive, FileCode, FileSpreadsheet, Files, FileText, FileType, FileType2, Folder, LayoutTemplate, Link2, CloudDownload, Lock, Table2, BrainCircuit , PenTool, ChevronDown,
+import {
+  BrainCircuit, CloudDownload, FileArchive, FileCode, FileSpreadsheet, Files, FileText, FileType,
+  FileType2, Folder, LayoutTemplate, Link2, Lock, PenTool, Table2, type LucideIcon,
 } from "lucide-react";
 import { FaBook } from "react-icons/fa";
 
@@ -18,6 +20,13 @@ import KnowledgeTreePanelBase, {
 } from "./KnowledgeTreePanel";
 import { type KnowledgeTreeInlineCreateKind } from "@/lib/knowledgeTreeInlineCreate";
 import {
+  CREATE_MENU_WIDTH,
+  KNOWLEDGE_CREATE_MENU_ITEMS,
+  KNOWLEDGE_IMPORT_MENU_ITEMS,
+  type KnowledgeCreateMenuId,
+  type KnowledgeImportMenuKind,
+} from "@/lib/knowledgeTreeActionMenuItems";
+import {
   loadNoteWorkspaceLayoutMode,
   NOTE_WORKSPACE_LAYOUT_CHANGED_EVENT,
   NOTE_WORKSPACE_LAYOUT_STORAGE_KEY,
@@ -31,27 +40,45 @@ export type { KnowledgeTreePanelProps };
 
 const CREATE_SCOPE_ATTR = "data-baseforge-create-scope";
 const ALL_NOTES_HOST_ATTR = "data-knowledge-tree-all-notes-host";
-const CREATE_MENU_WIDTH = 232;
+/** 图标属视觉，留在组件内；清单本身来自 lib/knowledgeTreeActionMenuItems。 */
+const CREATE_ITEM_ICONS: Record<KnowledgeCreateMenuId, LucideIcon> = {
+  note: FileText,
+  markdown: FileCode,
+  plain: Files,
+  mindmap: BrainCircuit,
+  board: PenTool,
+  sheet: Table2,
+  folder: Folder,
+  template: LayoutTemplate,
+};
 
-const CREATE_ITEMS = [
-  { kind: "note", labelKey: "kbDetailUi.createRichText", icon: FileText },
-  { kind: "markdown", labelKey: "treeMenuUi.newMarkdownDocument", icon: FileCode },
-  { kind: "plain", labelKey: "commandPaletteUi.docLabelPlain", icon: Files },
-  { kind: "board", labelKey: "kbDetailUi.createBoard", icon: PenTool },
-{ kind: "mindmap", labelKey: "kbDetailUi.createMindmap", icon: BrainCircuit },
-] as const;
-const FOLDER_CREATE_ITEM = { kind: "folder", labelKey: "treeMenuUi.newFolder" } as const;
+const IMPORT_ITEM_ICONS: Record<KnowledgeImportMenuKind, LucideIcon> = {
+  markdown: FileCode,
+  "markdown-zip": FileArchive,
+  word: FileType2,
+  "word-original": FileType2,
+  excel: FileSpreadsheet,
+  pdf: FileType,
+  wechat: Link2,
+  yuque: CloudDownload,
+};
 
-const IMPORT_ITEMS = [
-  { kind: "markdown", labelKey: "treeCreateUi.importMarkdownFile", icon: FileCode },
-  { kind: "markdown-zip", labelKey: "treeCreateUi.importMarkdownZip", icon: FileArchive },
-  { kind: "word", labelKey: "treeCreateUi.importWordToMarkdown", icon: FileType2 },
-  { kind: "word-original", labelKey: "treeCreateUi.importWordOriginal", icon: FileType2 },
-  { kind: "excel", labelKey: "treeCreateUi.importExcel", icon: FileSpreadsheet },
-  { kind: "pdf", labelKey: "treeCreateUi.importPdf", icon: FileType },
-  { kind: "wechat", labelKey: "treeCreateUi.importWechatArticle", icon: Link2 },
-  { kind: "yuque", labelKey: "treeUi.importFromYuque", icon: CloudDownload },
-] as const;
+function createItemIconClass(id: KnowledgeCreateMenuId): string {
+  if (id === "markdown") return "text-emerald-500";
+  if (id === "board") return "text-teal-500";
+  if (id === "sheet") return "text-sky-500";
+  if (id === "folder") return "text-amber-500";
+  if (id === "template") return "text-violet-500";
+  return "text-accent-primary";
+}
+
+function importItemIconClass(kind: KnowledgeImportMenuKind): string {
+  if (kind === "markdown") return "text-emerald-500";
+  if (kind === "markdown-zip") return "text-amber-500";
+  if (kind === "word") return "text-violet-500";
+  if (kind === "pdf") return "text-red-500";
+  return "text-sky-500";
+}
 
 export interface KnowledgeTreeCreateMenuState {
   parentId: string | null;
@@ -61,13 +88,49 @@ export interface KnowledgeTreeCreateMenuState {
 interface KnowledgeTreeCreateDropdownProps {
   menu: KnowledgeTreeCreateMenuState | null;
   onClose: () => void;
-  onCreate: (parentId: string | null, kind: KnowledgeTreeInlineCreateKind) => void;
-  onCreateFromTemplate: (parentId: string | null) => void;
-  onImport: (parentId: string | null, kind: KnowledgeTreeImportRequest["kind"]) => void;
+  /** 「import」时跳过新建段，主弹层直接列出导入格式。 */
+  mode?: "create" | "import";
+  onCreate?: (parentId: string | null, kind: KnowledgeTreeInlineCreateKind) => void;
+  onCreateFromTemplate?: (parentId: string | null) => void;
+  onImport?: (parentId: string | null, kind: KnowledgeImportMenuKind) => void;
   /** 新建轻量表格：由调用方建 sheet 节点并跳转。 */
   onCreateSheet?: (parentId: string | null) => void;
   /** 新建加密笔记：由调用方弹出密码设置对话框。 */
   onCreateEncrypted?: (parentId: string | null) => void;
+  /**
+   * 根路径（parentId === null）没有明确目标时，列出完整清单并只回调所选类型，
+   * 由调用方先让用户选目标知识库，再执行创建/导入。
+   */
+  onRequiresTarget?: (action: "create" | "import", id: string) => void;
+  /**
+   * 移动端/内嵌面板：create 弹层底部保留一条「导入」入口，
+   * 点击关闭本弹层并请调用方打开同级导入弹层（不再有嵌套 flyout）。
+   */
+  onRequestImportMenu?: (parentId: string | null) => void;
+}
+
+/** 导入格式列表：平铺展示，无二级 flyout。 */
+function ImportMenuItems({ onPick }: { onPick: (kind: KnowledgeImportMenuKind) => void }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      {KNOWLEDGE_IMPORT_MENU_ITEMS.map((item) => {
+        const Icon = IMPORT_ITEM_ICONS[item.kind];
+        return (
+          <button
+            key={item.kind}
+            type="button"
+            role="menuitem"
+            className="flex h-8 w-full items-center gap-2.5 rounded-lg px-2 text-left text-tx-primary transition-colors hover:bg-app-hover focus:bg-app-hover focus:outline-none"
+            onClick={() => onPick(item.kind)}
+          >
+            <Icon size={14} className={cn("shrink-0", importItemIconClass(item.kind))} />
+            <span className="min-w-0 flex-1 truncate whitespace-nowrap">{t(item.labelKey)}</span>
+          </button>
+        );
+      })}
+    </>
+  );
 }
 
 function markCreateButtons(root: HTMLElement): void {
@@ -211,19 +274,18 @@ function menuPosition(anchor: DOMRect, menuHeight: number): React.CSSProperties 
 export function KnowledgeTreeCreateDropdown({
   menu,
   onClose,
+  mode = "create",
   onCreate,
   onCreateFromTemplate,
   onImport,
   onCreateSheet,
   onCreateEncrypted,
+  onRequiresTarget,
+  onRequestImportMenu,
 }: KnowledgeTreeCreateDropdownProps) {
   const { t } = useTranslation();
   const menuRef = useRef<HTMLDivElement>(null);
   const [position, setPosition] = useState<React.CSSProperties | null>(null);
-  // 「导入」子菜单：锚定父项右侧弹出，点外/执行后关闭
-  const [importSubmenu, setImportSubmenu] = useState<{ anchor: DOMRect } | null>(null);
-  const importSubmenuRef = useRef<HTMLDivElement>(null);
-  const [importSubmenuPosition, setImportSubmenuPosition] = useState<React.CSSProperties | null>(null);
 
   useLayoutEffect(() => {
     if (!menu || !menuRef.current) {
@@ -233,44 +295,11 @@ export function KnowledgeTreeCreateDropdown({
     setPosition(menuPosition(menu.anchor, menuRef.current.scrollHeight));
   }, [menu]);
 
-  useLayoutEffect(() => {
-    if (!importSubmenu || !importSubmenuRef.current) {
-      setImportSubmenuPosition(null);
-      return;
-    }
-    setImportSubmenuPosition(menuPosition(importSubmenu.anchor, importSubmenuRef.current.scrollHeight));
-  }, [importSubmenu]);
-
-  useEffect(() => {
-    if (!importSubmenu) return;
-    const closeFromPointer = (event: PointerEvent) => {
-      const target = event.target;
-      if (target instanceof Node && (importSubmenuRef.current?.contains(target) || menuRef.current?.contains(target))) return;
-      setImportSubmenu(null);
-    };
-    const closeFromKeyboard = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      event.preventDefault();
-      setImportSubmenu(null);
-    };
-    window.addEventListener("pointerdown", closeFromPointer, true);
-    window.addEventListener("keydown", closeFromKeyboard, true);
-    const onResize = () => setImportSubmenu(null);
-    window.addEventListener("resize", onResize);
-    return () => {
-      window.removeEventListener("pointerdown", closeFromPointer, true);
-      window.removeEventListener("keydown", closeFromKeyboard, true);
-      window.removeEventListener("resize", onResize);
-    };
-  }, [importSubmenu]);
-
   useEffect(() => {
     if (!menu) return;
     const closeFromPointer = (event: PointerEvent) => {
       const target = event.target;
-      // 子菜单是 portal 到 body 的，不在 menuRef 内——漏判会导致点子菜单项时
-      // 主菜单先被关闭、目标 unmount，click 永远无法触发（导入点不动）。
-      if (target instanceof Node && (menuRef.current?.contains(target) || importSubmenuRef.current?.contains(target))) return;
+      if (target instanceof Node && menuRef.current?.contains(target)) return;
       onClose();
     };
     const closeFromKeyboard = (event: KeyboardEvent) => {
@@ -290,17 +319,60 @@ export function KnowledgeTreeCreateDropdown({
     };
   }, [menu, onClose]);
 
+  /** 根路径没有目标节点时只回传所选类型，由调用方先选知识库；否则直接执行。 */
+  const pickCreate = (id: KnowledgeCreateMenuId) => {
+    const parentId = menu?.parentId ?? null;
+    if (onRequiresTarget && parentId === null) {
+      onRequiresTarget("create", id);
+      return;
+    }
+    if (id === "template") {
+      onCreateFromTemplate?.(parentId);
+      return;
+    }
+    const item = KNOWLEDGE_CREATE_MENU_ITEMS.find((entry) => entry.id === id);
+    if (!item?.kind) return;
+    if (item.kind === "sheet" && onCreateSheet) {
+      onCreateSheet(parentId);
+      return;
+    }
+    onCreate?.(parentId, item.kind);
+  };
+
+  const pickImport = (kind: KnowledgeImportMenuKind) => {
+    const parentId = menu?.parentId ?? null;
+    if (onRequiresTarget && parentId === null) {
+      onRequiresTarget("import", kind);
+      return;
+    }
+    onImport?.(parentId, kind);
+  };
+
   if (!menu || typeof document === "undefined") return null;
+  // 根级默认只给「新建知识库」；调用方声明 onRequiresTarget（先选类型再选目标）时列完整清单。
+  const showCreateList = menu.parentId !== null || Boolean(onRequiresTarget);
   return createPortal(
     <div
       ref={menuRef}
       role="menu"
-      aria-label={menu.parentId ? t("sidebarNext.createUnder") : t("sidebarNext.createAtRoot")}
+      aria-label={mode === "import" ? t("treeMenuUi.import") : menu.parentId ? t("sidebarNext.createUnder") : t("sidebarNext.createAtRoot")}
       className="fixed z-[420] overflow-y-auto overscroll-contain rounded-xl border border-app-border bg-app-elevated p-1.5 text-[12.5px] shadow-[0_12px_32px_rgba(15,23,42,0.14)]"
       style={position || { left: 8, top: 8, width: CREATE_MENU_WIDTH, visibility: "hidden" }}
       onPointerDown={(event) => event.stopPropagation()}
     >
-      {menu.parentId === null ? (
+      {mode === "import" ? (
+        /* 导入入口：平铺列出导入格式，无二级 flyout */
+        <>
+          <div className="px-2 pb-1 pt-1 text-[10.5px] font-medium uppercase tracking-[0.08em] text-tx-tertiary">{t("treeMenuUi.import")}</div>
+          <ImportMenuItems onPick={pickImport} />
+          <div className="mt-1 flex items-start gap-1.5 border-t border-app-border px-2 pb-1 pt-2">
+            <span className="mt-[1px] shrink-0 text-[10.5px] leading-4 text-tx-tertiary">ⓘ</span>
+            <p className="min-w-0 text-[10.5px] leading-4 text-tx-tertiary">
+              {t("treeCreateUi.importDragHint")}
+            </p>
+          </div>
+        </>
+      ) : !showCreateList ? (
         /* 根级（未选中任何节点）：只能新建知识库 */
         <>
           <div className="px-2 pb-1 pt-1 text-[10.5px] font-medium uppercase tracking-[0.08em] text-tx-tertiary">{t("treeUi.rootFolder")}</div>
@@ -308,7 +380,7 @@ export function KnowledgeTreeCreateDropdown({
             type="button"
             role="menuitem"
             className="flex h-8 w-full items-center gap-2.5 rounded-lg px-2 text-left text-tx-primary transition-colors hover:bg-app-hover focus:bg-app-hover focus:outline-none"
-            onClick={() => onCreate(null, "folder")}
+            onClick={() => onCreate?.(null, "folder")}
           >
             <FaBook size={13} className="shrink-0 text-accent-primary" />
             <span className="min-w-0 flex-1 truncate">{t("sidebarNext.newKnowledgeBase")}</span>
@@ -318,53 +390,33 @@ export function KnowledgeTreeCreateDropdown({
       <div className="px-2 pb-1 pt-1 text-[10.5px] font-medium uppercase tracking-[0.08em] text-tx-tertiary">
         {menu.parentId ? t("sidebarNext.createUnder") : t("sidebarNext.createAtRoot")}
       </div>
-      {CREATE_ITEMS.map((item) => {
-        const Icon = item.icon;
+      {menu.parentId === null && (
+        /* 根级直建知识库：不经过目标选择，落点就是空间根 */
+        <button
+          type="button"
+          role="menuitem"
+          className="flex h-8 w-full items-center gap-2.5 rounded-lg px-2 text-left text-tx-primary transition-colors hover:bg-app-hover focus:bg-app-hover focus:outline-none"
+          onClick={() => onCreate?.(null, "folder")}
+        >
+          <FaBook size={13} className="shrink-0 text-accent-primary" />
+          <span className="min-w-0 flex-1 truncate">{t("sidebarNext.newKnowledgeBase")}</span>
+        </button>
+      )}
+      {KNOWLEDGE_CREATE_MENU_ITEMS.map((item) => {
+        const Icon = CREATE_ITEM_ICONS[item.id];
         return (
           <button
-            key={item.kind}
+            key={item.id}
             type="button"
             role="menuitem"
             className="flex h-8 w-full items-center gap-2 rounded-lg px-2 text-left text-tx-primary transition-colors hover:bg-app-hover focus:bg-app-hover focus:outline-none"
-            onClick={() => onCreate(menu.parentId, item.kind)}
+            onClick={() => pickCreate(item.id)}
           >
-            <Icon
-              size={14}
-              className={item.kind === "markdown" ? "text-emerald-500" : item.kind === "board" ? "text-teal-500" : "text-accent-primary"}
-            />
+            <Icon size={14} className={createItemIconClass(item.id)} />
             <span>{t(item.labelKey)}</span>
           </button>
         );
       })}
-      <button
-        type="button"
-        role="menuitem"
-        className="flex h-8 w-full items-center gap-2 rounded-lg px-2 text-left text-tx-primary transition-colors hover:bg-app-hover focus:bg-app-hover focus:outline-none"
-        onClick={() => onCreateFromTemplate(menu.parentId)}
-      >
-        <LayoutTemplate size={14} className="text-violet-500" />
-        <span>{t("treeCreateUi.createFromTemplate")}</span>
-      </button>
-      <button
-        type="button"
-        role="menuitem"
-        className="flex h-8 w-full items-center gap-2 rounded-lg px-2 text-left text-tx-primary transition-colors hover:bg-app-hover focus:bg-app-hover focus:outline-none"
-        onClick={() => onCreate(menu.parentId, FOLDER_CREATE_ITEM.kind)}
-      >
-        <Folder size={14} className="text-amber-500" />
-        <span>{t(FOLDER_CREATE_ITEM.labelKey)}</span>
-      </button>
-      {menu.parentId !== null && onCreateSheet && (
-        <button
-          type="button"
-        role="menuitem"
-          className="flex h-8 w-full items-center gap-2 rounded-lg px-2 text-left text-tx-primary transition-colors hover:bg-app-hover focus:bg-app-hover focus:outline-none"
-          onClick={() => onCreateSheet(menu.parentId)}
-        >
-          <Table2 size={14} className="text-sky-500" />
-          <span>{t("kbDetailUi.createSheet")}</span>
-        </button>
-      )}
       {onCreateEncrypted && (
         <button
           type="button"
@@ -376,72 +428,7 @@ export function KnowledgeTreeCreateDropdown({
           <span>{t("encryptedNote.ariaNote")}</span>
         </button>
       )}
-      <div className="my-1 border-t border-app-border" />
-      {/* 导入：折叠为单个父项，点击弹出右侧子菜单 */}
-      <button
-        type="button"
-        role="menuitem"
-        aria-haspopup="menu"
-        aria-expanded={Boolean(importSubmenu)}
-        className="flex h-8 w-full items-center gap-2 rounded-lg px-2 text-left text-tx-primary transition-colors hover:bg-app-hover focus:bg-app-hover focus:outline-none"
-        onClick={(event) => {
-          const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
-          setImportSubmenu((current) => current ? null : { anchor: new DOMRect(rect.right - 4, rect.top, rect.width, rect.height) });
-        }}
-      >
-        <CloudDownload size={14} className="text-sky-500" />
-        <span>{t("treeMenuUi.import")}</span>
-        <ChevronDown size={13} className={cn("ml-auto shrink-0 -rotate-90 text-tx-tertiary", importSubmenu && "rotate-0")} />
-      </button>
-      <div className="mt-1 flex items-start gap-1.5 border-t border-app-border px-2 pb-1 pt-2">
-        <span className="mt-[1px] shrink-0 text-[10.5px] leading-4 text-tx-tertiary">ⓘ</span>
-        <p className="min-w-0 text-[10.5px] leading-4 text-tx-tertiary">
-          {t("treeCreateUi.importDragHint")}
-        </p>
-      </div>
       </>)}
-      {importSubmenu && createPortal(
-        <div
-          ref={importSubmenuRef}
-          role="menu"
-          aria-label={t("treeMenuUi.import")}
-          className="fixed z-[421] max-h-[60vh] min-w-[252px] overflow-y-auto overscroll-contain rounded-xl border border-app-border bg-app-elevated p-1.5 text-[12.5px] shadow-[0_12px_32px_rgba(15,23,42,0.14)]"
-          style={importSubmenuPosition || { left: importSubmenu.anchor.right + 4, top: importSubmenu.anchor.top, visibility: importSubmenuPosition ? undefined : "hidden" }}
-          onPointerDown={(event) => event.stopPropagation()}
-        >
-          <div className="px-2 pb-1 pt-1 text-[10.5px] font-medium uppercase tracking-[0.08em] text-tx-tertiary">{t("treeMenuUi.import")}</div>
-          {IMPORT_ITEMS.map((item) => {
-            const Icon = item.icon;
-            return (
-              <button
-                key={item.kind}
-                type="button"
-                role="menuitem"
-                className="flex h-8 w-full items-center gap-2.5 rounded-lg px-2 text-left text-tx-primary transition-colors hover:bg-app-hover focus:bg-app-hover focus:outline-none"
-                onClick={() => {
-                  setImportSubmenu(null);
-                  onImport(menu.parentId, item.kind);
-                }}
-              >
-                <Icon
-                  size={14}
-                  className={cn("shrink-0", item.kind === "markdown"
-                    ? "text-emerald-500"
-                    : item.kind === "markdown-zip"
-                      ? "text-amber-500"
-                      : item.kind === "word"
-                        ? "text-violet-500"
-                        : item.kind === "pdf"
-                          ? "text-red-500"
-                          : "text-sky-500")}
-                />
-                <span className="min-w-0 flex-1 truncate whitespace-nowrap">{t(item.labelKey)}</span>
-              </button>
-            );
-          })}
-        </div>,
-        document.body,
-      )}
     </div>,
     document.body,
   );
@@ -452,6 +439,8 @@ export function KnowledgeTreePanel(props: KnowledgeTreePanelProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const requestCounterRef = useRef(0);
   const [createMenu, setCreateMenu] = useState<KnowledgeTreeCreateMenuState | null>(null);
+  // 同级导入弹层：由新建弹层底部的「导入」入口打开，锚点沿用新建菜单（无嵌套 flyout）。
+  const [importMenu, setImportMenu] = useState<KnowledgeTreeCreateMenuState | null>(null);
   const [createRequest, setCreateRequest] = useState<KnowledgeTreeInlineCreateRequest | undefined>();
   const [importRequest, setImportRequest] = useState<KnowledgeTreeImportRequest | undefined>();
   const [templateCreateRequest, setTemplateCreateRequest] = useState<KnowledgeTreeTemplateCreateRequest | undefined>();
@@ -522,6 +511,7 @@ export function KnowledgeTreePanel(props: KnowledgeTreePanelProps) {
     kind: KnowledgeTreeImportRequest["kind"],
   ) => {
     setCreateMenu(null);
+    setImportMenu(null);
     requestCounterRef.current += 1;
     setImportRequest({
       requestId: requestCounterRef.current,
@@ -529,6 +519,13 @@ export function KnowledgeTreePanel(props: KnowledgeTreePanelProps) {
       kind,
     });
   }, []);
+
+  /** 新建弹层底部「导入」：关掉新建弹层，在同一锚点打开导入弹层。 */
+  const openImportMenu = useCallback((parentId: string | null) => {
+    const anchor = createMenu?.anchor;
+    setCreateMenu(null);
+    if (anchor) setImportMenu({ parentId, anchor });
+  }, [createMenu]);
 
   const openTemplatePicker = useCallback((parentId: string | null) => {
     setCreateMenu(null);
@@ -598,6 +595,13 @@ export function KnowledgeTreePanel(props: KnowledgeTreePanelProps) {
           setCreateMenu(null);
           setEncryptedParent({ parentId });
         }}
+        onRequestImportMenu={openImportMenu}
+      />
+      <KnowledgeTreeCreateDropdown
+        mode="import"
+        menu={importMenu}
+        onClose={() => setImportMenu(null)}
+        onImport={requestImport}
       />
       <NoteTemplatePickerDialog
         open={Boolean(templatePicker)}

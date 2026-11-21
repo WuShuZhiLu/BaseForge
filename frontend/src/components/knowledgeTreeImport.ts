@@ -1,5 +1,6 @@
 import i18n from "i18next";
 import { choose, prompt as appPrompt } from "@/components/ui/confirm";
+import type { KnowledgeTreeImportRequest } from "@/components/KnowledgeTreePanel";
 import { api, getCurrentWorkspace } from "@/lib/api";
 import { getSheet, saveSheet } from "@/lib/sheetApi";
 import { parseWorkbookXlsx } from "@/lib/sheetXlsx";
@@ -16,13 +17,14 @@ import { toast } from "@/lib/toast";
 
 type LoadedNote = Awaited<ReturnType<typeof api.getNote>>;
 
-interface KnowledgeTreeImportOptions {
+export interface KnowledgeTreeImportOptions {
   parent: KnowledgeTreeNode | null;
   nodes: KnowledgeTreeNode[];
   fallbackNotebookId: string | null;
 }
 
-async function resolvePhysicalNotebookId({
+/** Resolve the physical notebook that owns a tree node (used by flows needing a notebookId, e.g. Yuque). */
+export async function resolvePhysicalNotebookId({
   parent,
   nodes,
   fallbackNotebookId,
@@ -43,7 +45,7 @@ async function resolvePhysicalNotebookId({
   if (fallbackNotebookId) return fallbackNotebookId;
   const notebooks = await api.getNotebooks();
   if (notebooks[0]?.id) return notebooks[0].id;
-  throw new Error("请先创建一个目录，再导入内容");
+  throw new Error("Create a folder before importing content");
 }
 
 async function moveImportedNote(
@@ -109,7 +111,7 @@ export async function importExcelIntoKnowledgeTree(
   try {
     const workbook = await parseWorkbookXlsx(file);
     const sheet = workbook.sheets[0];
-    if (!sheet) throw new Error("该 XLSX 没有可导入的工作表");
+    if (!sheet) throw new Error("This XLSX file has no importable worksheet");
     const title = file.name.replace(/\.xlsx$/i, "").trim() || sheet.name || i18n.t("kbImportUi.excelTitleFallback");
     // 目标树节点：优先用 parent 本身；否则找 notebookId 对应的 notebook 节点
     const parent = options.parent
@@ -280,7 +282,7 @@ export async function importMarkdownIntoKnowledgeTree(
       throw new Error(
         result.failures.length > 0
           ? formatMarkdownImportFailures(result.failures)
-          : "Markdown 文件导入失败",
+          : "Failed to import Markdown files",
       );
     }
     if (result.failures.length > 0) {
@@ -303,7 +305,7 @@ export async function importMarkdownIntoKnowledgeTree(
   }
 
   if (importedNotes.length === 0) {
-    throw new Error("没有可导入的文件");
+    throw new Error("No files to import");
   }
   return importedNotes[0];
 }
@@ -359,7 +361,7 @@ export async function importMarkdownZipIntoKnowledgeTree(
     throw new Error(
       result.failures.length > 0
         ? formatMarkdownImportFailures(result.failures)
-        : "Markdown 附件 ZIP 导入失败",
+        : "Failed to import the Markdown attachment ZIP",
     );
   }
   if (result.failures.length > 0) {
@@ -405,5 +407,32 @@ export async function importWeChatArticleIntoKnowledgeTree(
     toast.dismiss(toastId);
     throw error;
   }
+}
+
+/**
+ * Single dispatch for every import format except Yuque (Yuque needs a modal flow and a
+ * physical notebookId obtained via resolvePhysicalNotebookId).
+ *
+ * Keep all import entry points (sidebar, desktop tree, mobile tree) routed through here so
+ * a new format only has to be wired once. The excel branch still returns { id } only, because
+ * callers open the generated sheet through its deep link instead of a note.
+ */
+export async function importContentIntoKnowledgeTree(
+  kind: Exclude<KnowledgeTreeImportRequest["kind"], "yuque">,
+  options: KnowledgeTreeImportOptions,
+): Promise<LoadedNote | null> {
+  return kind === "markdown"
+    ? await importMarkdownIntoKnowledgeTree(options)
+    : kind === "markdown-zip"
+      ? await importMarkdownZipIntoKnowledgeTree(options)
+      : kind === "word"
+        ? await importWordIntoKnowledgeTree(options)
+        : kind === "word-original"
+          ? await importWordOriginalIntoKnowledgeTree(options)
+          : kind === "excel"
+            ? await importExcelIntoKnowledgeTree(options)
+            : kind === "pdf"
+              ? await importPdfIntoKnowledgeTree(options)
+              : await importWeChatArticleIntoKnowledgeTree(options);
 }
 

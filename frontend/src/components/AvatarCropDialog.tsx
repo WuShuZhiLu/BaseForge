@@ -2,6 +2,7 @@
  * 头像裁切弹窗：react-easy-crop 方形裁切 + 缩放，确认后输出 512×512 PNG File。
  */
 import { useCallback, useState } from "react";
+import { useTranslation } from "react-i18next";
 import Cropper, { type Area } from "react-easy-crop";
 import { Loader2 } from "lucide-react";
 
@@ -32,6 +33,7 @@ async function cropToSquareFile(imageSrc: string, area: Area, quality: number): 
 }
 
 export default function AvatarCropDialog({ imageSrc, onConfirm, onCancel }: AvatarCropDialogProps) {
+  const { t } = useTranslation();
   const [crop, setCrop] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
   const [areaPixels, setAreaPixels] = useState<Area | null>(null);
@@ -53,7 +55,7 @@ export default function AvatarCropDialog({ imageSrc, onConfirm, onCancel }: Avat
   return (
     <div className="fixed inset-0 z-[300] flex items-center justify-center bg-black/50 p-4" onMouseDown={(e) => { if (e.target === e.currentTarget) onCancel(); }}>
       <div className="w-full max-w-sm rounded-xl border border-app-border bg-app-elevated p-4 shadow-xl">
-        <p className="mb-3 text-sm font-semibold text-tx-primary">选择头像区域</p>
+        <p className="mb-3 text-sm font-semibold text-tx-primary">{t("avatarCropUi.title")}</p>
         <div className="relative h-64 w-full overflow-hidden rounded-lg bg-app-bg">
           <Cropper
             image={imageSrc}
@@ -68,7 +70,7 @@ export default function AvatarCropDialog({ imageSrc, onConfirm, onCancel }: Avat
           />
         </div>
         <div className="mt-3 flex items-center gap-2">
-          <span className="shrink-0 text-xs text-tx-tertiary">缩放</span>
+          <span className="shrink-0 text-xs text-tx-tertiary">{t("avatarCropUi.zoom")}</span>
           <input
             type="range"
             min={1}
@@ -85,7 +87,7 @@ export default function AvatarCropDialog({ imageSrc, onConfirm, onCancel }: Avat
             onClick={onCancel}
             className="rounded-md border border-app-border px-3 py-1.5 text-sm text-tx-secondary transition-colors hover:bg-app-hover"
           >
-            取消
+            {t("common.cancel")}
           </button>
           <button
             type="button"
@@ -94,7 +96,7 @@ export default function AvatarCropDialog({ imageSrc, onConfirm, onCancel }: Avat
             className="flex items-center gap-1.5 rounded-md bg-accent-primary px-3 py-1.5 text-sm font-medium text-white transition-colors hover:opacity-90 disabled:opacity-50"
           >
             {exporting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-            确认并上传
+            {t("avatarCropUi.confirm")}
           </button>
         </div>
       </div>
