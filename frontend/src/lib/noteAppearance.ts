@@ -36,7 +36,7 @@ export async function setNoteAppearance(
   noteId: string,
   themeId: string | null,
 ): Promise<NoteAppearanceState & { updated: boolean }> {
-  if (themeId !== null && !isStoredNoteThemeId(themeId)) throw new Error("无效的笔记主题标识");
+  if (themeId !== null && !isStoredNoteThemeId(themeId)) throw new Error("Invalid note theme identifier");
   const result = await appearanceRequest<NoteAppearanceState & { updated: boolean }>(noteId, {
     method: "PUT",
     body: JSON.stringify({ themeId }),

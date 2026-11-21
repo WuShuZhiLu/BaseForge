@@ -8,7 +8,7 @@ export type ExistingAttachmentInsertItem = Pick<
 > & Partial<Pick<FileItem, "id">>;
 
 /**
- * 文件管理中的图片应按图片节点插入，而不是退化成普通附件链接。
+ * 文件中的图片应按图片节点插入，而不是退化成普通附件链接。
  * MIME 判断作为兼容兜底，覆盖旧服务端或历史数据 category 未正确归类的情况。
  */
 export function isInlineImageAttachment(
@@ -18,7 +18,7 @@ export function isInlineImageAttachment(
 }
 
 /**
- * 文件管理目前只区分 image/file，视频会落在 file 分类中，因此同时根据
+ * 文件目前只区分 image/file，视频会落在 file 分类中，因此同时根据
  * MIME 和扩展名识别，兼容浏览器未提供 MIME、旧数据 MIME 缺失等情况。
  */
 export function isInlineVideoAttachment(
@@ -60,7 +60,7 @@ function encodeMarkdownUrl(url: string): string {
 }
 
 /**
- * Markdown 编辑器从文件管理插入时：
+ * Markdown 编辑器从文件插入时：
  * - 图片生成 `![alt](url)`，预览区直接渲染图片；
  * - 视频生成 BaseForge 的 `@[video](url "title")` 语法，预览区直接播放；
  * - 其他文件继续生成带大小的附件链接。

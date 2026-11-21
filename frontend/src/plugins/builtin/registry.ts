@@ -10,7 +10,7 @@
  * contributions 消费链路（registry → host → 面板），未来可平移为独立插件包。
  *
  * 注意：远程文件（WebDAV / SMB / 百度网盘）是内核能力，不从属于本注册表——
- * 它是文件管理里的一个来源，没有启停开关，也不在插件工作区里出现。
+ * 它是文件里的一个来源，没有启停开关，也不在插件工作区里出现。
  */
 export type BuiltinPluginId = "tasks" | "pm";
 
@@ -23,8 +23,10 @@ export type BuiltinPluginOrigin = "baseforge" | "builtin";
 
 export interface BuiltinPluginDef {
   id: BuiltinPluginId;
-  name: string;
-  description: string;
+  /** 展示名 i18n key */
+  nameKey: string;
+  /** 简介 i18n key */
+  descriptionKey: string;
   version: string;
   icon: "tasks" | "pm";
   /** 主区 viewMode（ Rail / 打开主区用） */
@@ -35,41 +37,42 @@ export interface BuiltinPluginDef {
   origin: BuiltinPluginOrigin;
   /** 首次安装时的默认启停；false 的插件需用户手动开启 */
   defaultEnabled: boolean;
-  /** 启用后进入该插件的入口位置（详情页展示，避免用户找不到） */
-  entryHint: string;
+  /** 启用后进入该插件的入口位置 i18n key（详情页展示，避免用户找不到） */
+  entryHintKey: string;
   /** 侧栏迷你面板贡献 */
   sidebarPanel: {
     id: string;
-    title: string;
+    /** 面板标题 i18n key */
+    titleKey: string;
   };
 }
 
 export const BUILTIN_PLUGINS: BuiltinPluginDef[] = [
   {
     id: "tasks",
-    name: "待办事项",
-    description: "任务 / 提醒 / 统计",
+    nameKey: "pluginsUi.builtinDef.tasks.name",
+    descriptionKey: "pluginsUi.builtinDef.tasks.description",
     version: "1.0.0",
     icon: "tasks",
     viewMode: "tasks",
     workspaceFeature: "tasks",
     origin: "baseforge",
     defaultEnabled: false,
-    entryHint: "导航栏徽章「待办」",
-    sidebarPanel: { id: "tasks-panel", title: "待办" },
+    entryHintKey: "pluginsUi.builtinDef.tasks.entryHint",
+    sidebarPanel: { id: "tasks-panel", titleKey: "pluginsUi.builtinDef.tasks.panelTitle" },
   },
   {
     id: "pm",
-    name: "项目管理",
-    description: "项目 / 工作项（需求·任务·缺陷）看板，联动笔记与 git",
+    nameKey: "pluginsUi.builtinDef.pm.name",
+    descriptionKey: "pluginsUi.builtinDef.pm.description",
     version: "0.1.0",
     icon: "pm",
     viewMode: "projects",
     workspaceFeature: "notes",
     origin: "builtin",
     defaultEnabled: false,
-    entryHint: "导航栏徽章「项目」",
-    sidebarPanel: { id: "pm-panel", title: "项目" },
+    entryHintKey: "pluginsUi.builtinDef.pm.entryHint",
+    sidebarPanel: { id: "pm-panel", titleKey: "pluginsUi.builtinDef.pm.panelTitle" },
   },
 ];
 
@@ -123,10 +126,10 @@ export function seedBuiltinPluginDefaults(): void {
   }
 }
 
-/** 来源徽标文案（内置插件没有"官方内置"这种含糊说法，按实际来源标注） */
-export const BUILTIN_ORIGIN_LABEL: Record<BuiltinPluginOrigin, string> = {
-  baseforge: "来自 baseforge note",
-  builtin: "内置插件",
+/** 来源徽标文案 i18n key（内置插件没有"官方内置"这种含糊说法，按实际来源标注） */
+export const BUILTIN_ORIGIN_LABEL_KEY: Record<BuiltinPluginOrigin, string> = {
+  baseforge: "pluginsUi.builtinDef.origin.baseforge",
+  builtin: "pluginsUi.builtinDef.origin.builtin",
 };
 
 // 模块加载即播种默认启停（幂等，只在首次运行时写一次）：

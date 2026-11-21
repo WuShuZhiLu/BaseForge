@@ -140,12 +140,12 @@ export const TextStyleKit = [
   ...RichTextLayoutExtensions,
 ];
 
-/** 预设字号档位（px） */
-export const FONT_SIZE_PRESETS: { label: string; value: string; key: string }[] = [
-  { label: "小", value: "12px", key: "small" },
-  { label: "标准", value: "16px", key: "normal" },
-  { label: "大", value: "20px", key: "large" },
-  { label: "超大", value: "24px", key: "xLarge" },
+/** 预设字号档位（px）；labelKey 由渲染方按当前语言翻译 */
+export const FONT_SIZE_PRESETS: { labelKey: string; value: string; key: string }[] = [
+  { labelKey: "tiptap.sizeSmall", value: "12px", key: "small" },
+  { labelKey: "tiptap.sizeNormal", value: "16px", key: "normal" },
+  { labelKey: "tiptap.sizeLarge", value: "20px", key: "large" },
+  { labelKey: "tiptap.sizeXLarge", value: "24px", key: "xLarge" },
 ];
 
 /** 颜色 swatch 预设：暗色模式下也能保持可读 */

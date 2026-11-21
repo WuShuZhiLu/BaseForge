@@ -86,28 +86,22 @@ export default function NoteWorkspaceLayoutController() {
   const choices = useMemo<LayoutChoice[]>(() => [
     {
       id: "standard",
-      title: t("workspaceLayout.standard", { defaultValue: "标准模式" }),
-      description: t("workspaceLayout.standardDescription", {
-        defaultValue: "知识结构与编辑器，保留更宽的写作区域",
-      }),
+      title: t("workspaceLayout.standard"),
+      description: t("workspaceLayout.standardDescription"),
       icon: <PanelLeftClose size={16} />,
       previewColumns: 2,
     },
     {
       id: "three-column",
-      title: t("workspaceLayout.threeColumn", { defaultValue: "三栏模式" }),
-      description: t("workspaceLayout.threeColumnDescription", {
-        defaultValue: "知识结构、笔记列表和编辑器；窄窗口自动降级",
-      }),
+      title: t("workspaceLayout.threeColumn"),
+      description: t("workspaceLayout.threeColumnDescription"),
       icon: <PanelLeft size={16} />,
       previewColumns: 3,
     },
     {
       id: "focus",
-      title: t("workspaceLayout.focus", { defaultValue: "专注模式" }),
-      description: t("workspaceLayout.focusDescription", {
-        defaultValue: "只显示编辑器，隐藏外侧导航",
-      }),
+      title: t("workspaceLayout.focus"),
+      description: t("workspaceLayout.focusDescription"),
       icon: <Maximize2 size={16} />,
       previewColumns: 1,
     },
@@ -251,8 +245,8 @@ export default function NoteWorkspaceLayoutController() {
           ? "absolute right-11 top-1/2 z-10 w-8 -translate-y-1/2"
           : "gap-1 border border-app-border bg-app-elevated px-2 shadow-lg",
       )}
-      title={t("workspaceLayout.title", { defaultValue: "布局模式" })}
-      aria-label={t("workspaceLayout.title", { defaultValue: "布局模式" })}
+      title={t("workspaceLayout.title")}
+      aria-label={t("workspaceLayout.title")}
       aria-haspopup="menu"
       aria-expanded={open}
       data-testid="note-workspace-layout-trigger"
@@ -276,14 +270,14 @@ export default function NoteWorkspaceLayoutController() {
         <div
           ref={menuRef}
           role="menu"
-          aria-label={t("workspaceLayout.title", { defaultValue: "布局模式" })}
+          aria-label={t("workspaceLayout.title")}
           className="fixed z-[100] w-[304px] overflow-hidden rounded-xl border border-app-border bg-app-elevated p-1.5 shadow-2xl"
           style={menuPosition}
           data-testid="note-workspace-layout-menu"
           data-note-workspace-surface={surface}
         >
           <div className="px-2.5 pb-1.5 pt-1 text-[11px] font-semibold uppercase tracking-wide text-tx-tertiary">
-            {t("workspaceLayout.title", { defaultValue: "布局模式" })}
+            {t("workspaceLayout.title")}
           </div>
           {choices.map((choice) => {
             const selected = currentMode === choice.id;
@@ -338,10 +332,10 @@ export default function NoteWorkspaceLayoutController() {
           {automaticCollapseReason && preferredMode === "three-column" && (
             <div className="mx-2 mt-1 rounded-lg bg-amber-500/10 px-2.5 py-2 text-xs leading-5 text-amber-600 dark:text-amber-400">
               {automaticCollapseReason === "viewport"
-                ? t("workspaceLayout.narrowFallback", { defaultValue: "当前窗口较窄，笔记列表已暂时收起；扩大窗口后会自动恢复。" })
+                ? t("workspaceLayout.narrowFallback")
                 : automaticCollapseReason === "right-split"
-                  ? t("workspaceLayout.splitFallback", { defaultValue: "左右分屏期间笔记列表会暂时收起，关闭分屏后自动恢复。" })
-                  : t("workspaceLayout.focusFallback", { defaultValue: "退出专注模式后会恢复之前的布局。" })}
+                  ? t("workspaceLayout.splitFallback")
+                  : t("workspaceLayout.focusFallback")}
             </div>
           )}
         </div>,

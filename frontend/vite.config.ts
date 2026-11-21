@@ -200,35 +200,20 @@ export default defineConfig({
       output: {
         // 把首屏必需依赖与低频导出/Markdown 依赖分开。此前 vendor-lib 同时包含
         // framer-motion 和 JSZip/Turndown，登录页只要使用动画就会把低频工具一起下载。
-        manualChunks: {
-          'vendor-react': ['react', 'react-dom'],
-          'vendor-tiptap': [
-            '@tiptap/react',
-            '@tiptap/starter-kit',
-            '@tiptap/extension-code-block-lowlight',
-            '@tiptap/extension-highlight',
-            '@tiptap/extension-image',
-            '@tiptap/extension-placeholder',
-            '@tiptap/extension-task-item',
-            '@tiptap/extension-task-list',
-            '@tiptap/extension-underline',
-          ],
-          'vendor-ui': [
-            'framer-motion',
-            'lucide-react',
-            'react-icons',
-          ],
-          'vendor-i18n': [
-            'i18next',
-            'react-i18next',
-          ],
-          'vendor-markdown': [
-            'react-markdown',
-            'remark-gfm',
-            'turndown',
-          ],
-          'vendor-archive': ['jszip'],
-          'vendor-date': ['date-fns'],
+        // 用路径匹配代替包名列表：手动分包的包名列表只命中包主入口，
+        // 像 `react-dom/client` 这种子路径入口会被漏掉，进而被 @tiptap/react 的
+        // 依赖关系吞进 vendor-tiptap，最终把整个编辑器 chunk 绑到首屏。
+        manualChunks(id: string) {
+          if (!id.includes("node_modules")) return undefined;
+          const p = id.replace(/\\/g, "/");
+          if (/node_modules\/(react|react-dom|scheduler)\//.test(p)) return "vendor-react";
+          if (/node_modules\/(@tiptap|prosemirror-)/.test(p)) return "vendor-tiptap";
+          if (/node_modules\/(framer-motion|lucide-react|react-icons)\//.test(p)) return "vendor-ui";
+          if (/node_modules\/(i18next|react-i18next)\//.test(p)) return "vendor-i18n";
+          if (/node_modules\/(react-markdown|remark-gfm|turndown)\//.test(p)) return "vendor-markdown";
+          if (/node_modules\/jszip\//.test(p)) return "vendor-archive";
+          if (/node_modules\/date-fns\//.test(p)) return "vendor-date";
+          return undefined;
         },
       },
     },

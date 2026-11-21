@@ -48,7 +48,7 @@ function emptyPlan(date: string): TaskDayPlan {
 }
 
 export function MyDayPanel({ onTaskMutated, initiallyExpanded = false, standalone = false }: MyDayPanelProps) {
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const chinese = i18n.language.toLowerCase().startsWith("zh");
   const today = useMemo(() => formatMyDayDate(), []);
   const [expanded, setExpanded] = useState(() => {
@@ -68,14 +68,14 @@ export function MyDayPanel({ onTaskMutated, initiallyExpanded = false, standalon
 
   const labels = useMemo(() => chinese
     ? {
-        title: "我的一天",
+        title: t("tasks.myDay"),
         subtitle: "主动选择今天要完成的任务，不修改原截止日期",
         focus: "今日重点",
         planned: "今日计划",
         suggestions: "建议加入",
         searchResults: "搜索结果",
         search: "搜索其他任务加入今天…",
-        empty: "今天还没有安排任务",
+        empty: t("tasks.myDayPanel.empty"),
         emptyHint: "从下方建议中加入，或搜索任意未完成任务。",
         completed: "已完成",
         refresh: "刷新任务",
@@ -114,7 +114,7 @@ export function MyDayPanel({ onTaskMutated, initiallyExpanded = false, standalon
         overdue: "Overdue",
         dueToday: "Due today",
         noSuggestions: "No urgent suggestions right now",
-      }, [chinese]);
+      }, [chinese, t]);
 
   const load = useCallback(async () => {
     setLoading(true);

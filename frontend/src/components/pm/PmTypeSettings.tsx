@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import type { PmItemTypeConfig } from "@/types";
 
@@ -24,6 +25,7 @@ export default function PmTypeSettings({
 }) {
   const [newLabel, setNewLabel] = useState("");
   const [newColor, setNewColor] = useState(PM_TYPE_PALETTE[0]);
+  const { t } = useTranslation();
 
   const move = (index: number, delta: -1 | 1) => {
     const target = index + delta;
@@ -63,15 +65,15 @@ export default function PmTypeSettings({
                 onChange(typeConfig.map((t, i) => (i === index ? { ...t, label: e.target.value.slice(0, 24) } : t)))
               }
             />
-            <span className="shrink-0 font-mono text-[9px] text-zinc-400" title="类型 key 生成后不可修改（已有工单按 key 关联）">
+            <span className="shrink-0 font-mono text-[9px] text-zinc-400" title={t("pmUi.typeKeyImmutable")}>
               {type.key}
             </span>
-            {used > 0 ? <span className="shrink-0 text-[9px] text-zinc-400">{used} 单</span> : null}
+            {used > 0 ? <span className="shrink-0 text-[9px] text-zinc-400">{t("pmUi.typeUsedCount", { num: used })}</span> : null}
             <button
               type="button"
               className="shrink-0 rounded p-0.5 text-zinc-400 hover:bg-app-hover hover:text-tx-primary disabled:opacity-30"
               disabled={index === 0}
-              title="上移"
+              title={t("pmUi.typeMoveUp")}
               onClick={() => move(index, -1)}
             >
               <ArrowUp size={11} />
@@ -80,7 +82,7 @@ export default function PmTypeSettings({
               type="button"
               className="shrink-0 rounded p-0.5 text-zinc-400 hover:bg-app-hover hover:text-tx-primary disabled:opacity-30"
               disabled={index === typeConfig.length - 1}
-              title="下移"
+              title={t("pmUi.typeMoveDown")}
               onClick={() => move(index, 1)}
             >
               <ArrowDown size={11} />
@@ -89,7 +91,7 @@ export default function PmTypeSettings({
               type="button"
               className="shrink-0 rounded p-0.5 text-zinc-400 hover:bg-app-hover hover:text-red-500 disabled:opacity-30"
               disabled={!deletable}
-              title={used > 0 ? `仍被 ${used} 个工单使用，无法删除` : typeConfig.length <= 1 ? "至少保留一个类型" : "删除类型"}
+              title={used > 0 ? t("pmUi.typeInUse", { num: used }) : typeConfig.length <= 1 ? t("pmUi.typeAtLeastOne") : t("pmUi.typeDelete")}
               onClick={() => remove(index)}
             >
               <Trash2 size={11} />
@@ -103,7 +105,7 @@ export default function PmTypeSettings({
         <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: newColor }} />
         <input
           className="min-w-0 flex-1 bg-transparent text-xs text-tx-primary outline-none placeholder:text-zinc-400"
-          placeholder="新类型名称（如：评审）"
+          placeholder={t("pmUi.typeNewPlaceholder")}
           maxLength={24}
           value={newLabel}
           onChange={(e) => setNewLabel(e.target.value)}
@@ -129,11 +131,11 @@ export default function PmTypeSettings({
           disabled={!newLabel.trim()}
           onClick={add}
         >
-          <Plus size={10} /> 新增
+          <Plus size={10} /> {t("pmUi.typeAdd")}
         </button>
       </div>
       <p className="text-[10px] leading-4 text-zinc-400">
-        顺序即看板列内类型下拉的顺序；类型 key 生成后不可改（已有工单按 key 关联）。
+        {t("pmUi.typeOrderHint")}
       </p>
     </div>
   );

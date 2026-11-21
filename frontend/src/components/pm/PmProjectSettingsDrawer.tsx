@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Trash2, X } from "lucide-react";
 import type { PmItemTypeConfig, PmProject } from "@/types";
 import { api } from "@/lib/api";
@@ -27,12 +28,13 @@ export default function PmProjectSettingsDrawer({
   const [typeConfig, setTypeConfig] = useState<PmItemTypeConfig[]>(project.typeConfig ?? []);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const { t } = useTranslation();
 
   const PM_COLORS = ["#3b82f6", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6"];
 
   const save = async () => {
     if (!name.trim()) {
-      setError("项目名称不能为空");
+      setError(t("pmUi.projectNameRequired"));
       return;
     }
     setBusy(true);
@@ -46,7 +48,7 @@ export default function PmProjectSettingsDrawer({
       });
       onSaved(res.project);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "保存失败");
+      setError(err instanceof Error ? err.message : t("pmUi.saveFailed"));
     } finally {
       setBusy(false);
     }
@@ -61,14 +63,14 @@ export default function PmProjectSettingsDrawer({
     >
       <div className="flex h-full w-[440px] flex-col border-l border-zinc-200 bg-white shadow-2xl dark:border-zinc-700 dark:bg-zinc-900">
         <div className="flex items-center justify-between border-b border-zinc-200 px-4 py-3 dark:border-zinc-700">
-          <p className="text-sm font-semibold text-tx-primary">项目设置</p>
+          <p className="text-sm font-semibold text-tx-primary">{t("pmUi.projectSettings")}</p>
           <div className="flex items-center gap-2">
             <button
               type="button"
               className="flex items-center gap-1 text-[11px] text-red-500 hover:text-red-600"
               onClick={() => onDeleteRequest(project)}
             >
-              <Trash2 size={11} /> 删除项目
+              <Trash2 size={11} /> {t("pmUi.deleteProject")}
             </button>
             <button type="button" className="rounded p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-600 dark:hover:bg-zinc-800" onClick={onClose}>
               <X size={14} />
@@ -78,24 +80,24 @@ export default function PmProjectSettingsDrawer({
 
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
           {/* 基本信息 */}
-          <p className="text-[11px] font-semibold text-tx-secondary">基本信息</p>
+          <p className="text-[11px] font-semibold text-tx-secondary">{t("pmUi.basicInfo")}</p>
           <div className="mt-1.5 space-y-2">
             <input
               className="h-8 w-full rounded border border-zinc-200 bg-transparent px-2 text-xs dark:border-zinc-700"
-              placeholder="项目名称"
+              placeholder={t("pmUi.projectNamePlaceholder")}
               value={name}
               maxLength={120}
               onChange={(e) => setName(e.target.value)}
             />
             <textarea
               className="min-h-16 w-full resize-y rounded border border-zinc-200 bg-transparent p-2 text-xs dark:border-zinc-700"
-              placeholder="项目描述（可选）"
+              placeholder={t("pmUi.projectDescPlaceholder")}
               value={description}
               maxLength={2000}
               onChange={(e) => setDescription(e.target.value)}
             />
             <div className="flex items-center gap-1.5">
-              <span className="text-[10px] text-zinc-400">颜色</span>
+              <span className="text-[10px] text-zinc-400">{t("pmUi.color")}</span>
               {PM_COLORS.map((c) => (
                 <button
                   key={c}
@@ -109,7 +111,7 @@ export default function PmProjectSettingsDrawer({
           </div>
 
           {/* 工单类型管理 */}
-          <p className="mt-4 text-[11px] font-semibold text-tx-secondary">工单类型</p>
+          <p className="mt-4 text-[11px] font-semibold text-tx-secondary">{t("pmUi.itemTypes")}</p>
           <div className="mt-1.5">
             <PmTypeSettings typeConfig={typeConfig} usedCounts={usedTypeCounts} onChange={setTypeConfig} />
           </div>
@@ -123,7 +125,7 @@ export default function PmProjectSettingsDrawer({
             className="rounded-md border border-zinc-200 px-3 py-1 text-xs text-tx-secondary dark:border-zinc-700"
             onClick={onClose}
           >
-            取消
+            {t("pmUi.cancel")}
           </button>
           <button
             type="button"
@@ -131,7 +133,7 @@ export default function PmProjectSettingsDrawer({
             className="rounded-md bg-accent-primary px-3 py-1 text-xs font-medium text-white disabled:opacity-50"
             onClick={() => void save()}
           >
-            {busy ? "保存中…" : "保存设置"}
+            {busy ? t("pmUi.saving") : t("pmUi.saveSettings")}
           </button>
         </div>
       </div>

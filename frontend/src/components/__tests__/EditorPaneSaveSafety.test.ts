@@ -127,7 +127,9 @@ describe("EditorPane save safety", () => {
       "const scheduleSave = useCallback",
     );
 
-    expect(updateListener).toContain('if (!collabEnabledRef.current || /nowen-encrypted/i.test(text))');
+    // 加密判定统一走 lib/encryptedNotes 的 containsEncryptedBlockMarker：
+    // 这里断言行为（含密文时仍走 REST 保存），不再绑定内联正则的写法。
+    expect(updateListener).toContain("if (!collabEnabledRef.current || containsEncryptedBlockMarker(text))");
     expect(updateListener).toContain("scheduleSave();");
     expect(emitSave).toContain("title !== noteRef.current.title");
   });

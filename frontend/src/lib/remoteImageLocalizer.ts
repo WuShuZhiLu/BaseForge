@@ -1,7 +1,7 @@
 /**
  * PASTE-REMOTE-IMAGE-LOCALIZE-01: 远程图片本地化服务
  *
- * 粘贴图文时，自动把远程图片下载并上传到 baseforge 的文件管理/附件系统，
+ * 粘贴图文时，自动把远程图片下载并上传到 baseforge 的文件/附件系统，
  * 然后把正文中的图片链接替换成 baseforge 自己的文件地址。
  *
  * 核心流程：
@@ -9,6 +9,8 @@
  *   2. 调用后端接口下载并保存远程图片
  *   3. 替换原始链接为本地附件链接
  */
+
+import i18n from "i18next";
 
 import { api } from "./api";
 import { toast } from "./toast";
@@ -236,12 +238,12 @@ export function showLocalizationToast(
 
   if (failed === 0) {
     const msg = deduplicated > 0
-      ? `已保存 ${success} 张图片（${deduplicated} 张去重）`
-      : `已保存 ${success} 张图片`;
+      ? i18n.t("tiptap.remoteImagesSaved", { success, deduplicated })
+      : i18n.t("tiptap.remoteImagesSavedPlain", { success });
     toast.success(msg);
   } else if (success === 0) {
-    toast.error(`${failed} 张图片保存失败，已保留原链接`);
+    toast.error(i18n.t("tiptap.remoteImagesFailed", { failed }));
   } else {
-    toast.warning(`${success} 张图片已保存，${failed} 张失败`);
+    toast.warning(i18n.t("tiptap.remoteImagesPartial", { success, failed }));
   }
 }

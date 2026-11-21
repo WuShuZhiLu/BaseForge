@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { cn } from "@/lib/utils";
 
@@ -89,6 +90,7 @@ export function SplitView({
   renderItem,
   className,
 }: SplitViewProps) {
+  const { t } = useTranslation();
   const containerRef = useRef<HTMLDivElement>(null);
   const [containerHeight, setContainerHeight] = useState(0);
 
@@ -205,7 +207,7 @@ export function SplitView({
                 aria-orientation="horizontal"
                 className="flex shrink-0 cursor-row-resize items-center justify-center border-t border-app-border transition-colors hover:bg-accent-primary/20"
                 style={{ height: sashSize }}
-                title="拖拽调整面板高度 / 双击恢复默认"
+                title={t("splitViewUi.resizeHint")}
                 onPointerDown={handleSashPointerDown(id, nextExpanded)}
                 onDoubleClick={handleSashDoubleClick}
               />

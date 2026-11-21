@@ -82,12 +82,12 @@ describe("shortcutOverrides", () => {
       validCommandIds,
       customizableCommandIds,
       validateChord: () => null,
-    })).toThrow("未知命令");
+    })).toThrow("Unknown command");
   });
 
   it("rejects dangerous or input-hostile chords", () => {
-    expect(validateShortcutChord(["Mod", "R"], "windows", "web", "bold")).toContain("不可覆盖");
-    expect(validateShortcutChord(["Shift", "B"], "windows", "web", "bold")).toContain("必须包含");
+    expect(validateShortcutChord(["Mod", "R"], "windows", "web", "bold")).toBe("windowControls");
+    expect(validateShortcutChord(["Shift", "B"], "windows", "web", "bold")).toBe("missingModifier");
     expect(validateShortcutChord(["Alt", "B"], "windows", "web", "bold")).toBeNull();
   });
 

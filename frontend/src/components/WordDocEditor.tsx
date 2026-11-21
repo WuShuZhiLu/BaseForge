@@ -6,6 +6,7 @@
  * 表格 / 图片 / 原始样式，只读不编辑；工具栏提供下载原件与缩放。
  */
 import React, { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { FileWarning, Loader2 } from "lucide-react";
 
 import type { NoteEditorHandle, NoteEditorProps } from "@/components/editors/types";
@@ -17,6 +18,7 @@ const ZOOM_STEP = 1.15;
 
 const WordDocEditor = forwardRef<NoteEditorHandle, NoteEditorProps>(
   function WordDocEditor({ note }, ref) {
+    const { t } = useTranslation();
     const [attachmentId, setAttachmentId] = useState<string>("");
     const [attachmentUrl, setAttachmentUrl] = useState("");
     const [filename, setFilename] = useState(note.title || "document.docx");
@@ -93,13 +95,13 @@ const WordDocEditor = forwardRef<NoteEditorHandle, NoteEditorProps>(
                 if (img.complete && img.naturalWidth === 0) {
                   const box = document.createElement("div");
                   box.style.cssText = "display:flex;align-items:center;justify-content:center;border:1px dashed #bbb;color:#8f939b;font-size:12px;padding:16px;margin:8px auto;min-width:120px;min-height:60px;max-width:60%";
-                  box.textContent = "该图片格式（如 WMF/EMF）浏览器无法直接渲染，请下载原件查看";
+                  box.textContent = t("editorUi.docxImageFormatUnsupported");
                   img.replaceWith(box);
                 } else {
                   img.addEventListener("error", () => {
                     const box = document.createElement("div");
                     box.style.cssText = "display:flex;align-items:center;justify-content:center;border:1px dashed #bbb;color:#8f939b;font-size:12px;padding:16px;margin:8px auto;min-width:120px;min-height:60px;max-width:60%";
-                    box.textContent = "该图片无法渲染，请下载原件查看";
+                    box.textContent = t("editorUi.docxImageRenderFailed");
                     img.replaceWith(box);
                   }, { once: true });
                 }
@@ -144,17 +146,17 @@ const WordDocEditor = forwardRef<NoteEditorHandle, NoteEditorProps>(
         <div className="min-h-0 flex-1 overflow-hidden">
           {loading ? (
             <div className="flex h-full items-center justify-center text-sm text-tx-tertiary">
-              <Loader2 size={18} className="mr-2 animate-spin" />正在加载 Word 原件…
+              <Loader2 size={18} className="mr-2 animate-spin" />{t("editorUi.docxLoading")}
             </div>
           ) : notFound || !attachmentUrl ? (
             <div className="flex h-full flex-col items-center justify-center gap-2 text-sm text-tx-tertiary">
               <FileWarning size={30} className="opacity-50" />
-              <p>找不到原件附件，可能已被删除</p>
+              <p>{t("editorUi.docxMissing")}</p>
             </div>
           ) : renderError ? (
             <div className="flex h-full flex-col items-center justify-center gap-2 text-sm text-tx-tertiary">
               <FileWarning size={30} className="opacity-50" />
-              <p>原件渲染失败：{renderError}</p>
+              <p>{t("editorUi.docxRenderFailed", { error: renderError })}</p>
             </div>
           ) : (
             <div className="flex h-full min-h-0 flex-col">
@@ -163,7 +165,7 @@ const WordDocEditor = forwardRef<NoteEditorHandle, NoteEditorProps>(
                 <button className="rounded px-1.5 hover:bg-app-hover" onClick={() => setZoom((z) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z / ZOOM_STEP)))}>−</button>
                 <span className="w-12 text-center tabular-nums">{Math.round(zoom * 100)}%</span>
                 <button className="rounded px-1.5 hover:bg-app-hover" onClick={() => setZoom((z) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z * ZOOM_STEP)))}>＋</button>
-                <button className="rounded px-1.5 hover:bg-app-hover" onClick={() => setZoom(1)}>重置</button>
+                <button className="rounded px-1.5 hover:bg-app-hover" onClick={() => setZoom(1)}>{t("common.reset")}</button>
               </div>
               <div className="min-h-0 flex-1 overflow-auto bg-app-panel py-4 flex justify-center">
                 {/* 覆盖 docx-preview 默认样式（其默认样式注入在渲染容器内、晚于本规则，

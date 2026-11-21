@@ -34,6 +34,7 @@ import {
 } from "@/lib/embeddingProfileSelection";
 import { cn } from "@/lib/utils";
 import { confirm } from "@/components/ui/confirm";
+import { useTranslation } from "react-i18next";
 
 interface AISettingsResponse {
   ai_provider: string;
@@ -73,7 +74,7 @@ const EMPTY_DRAFT: EmbeddingDraft = {
 
 const MODEL_SUGGESTIONS = ["text-embedding-3-small", "text-embedding-v3", "bge-m3"];
 
-function getCopy() {
+function getCopy(t: (key: string) => string) {
   const language = (localStorage.getItem("i18nextLng") || navigator.language || "").toLowerCase();
   if (!language.startsWith("zh")) {
     return {
@@ -143,8 +144,8 @@ function getCopy() {
     };
   }
   return {
-    title: "向量检索（Embedding）",
-    description: "选择 Embedding 服务凭据来源，Embedding 模型继续独立配置，不会误用聊天模型。",
+    title: t("ai.embeddingTitle"),
+    description: t("ai.embeddingDescription"),
     enabled: "已配置",
     disabled: "关键词降级",
     sourceLabel: "Embedding 服务",
@@ -229,7 +230,8 @@ async function rebuildEmbeddingIndex(): Promise<void> {
 }
 
 export default function EmbeddingSettingsPanel() {
-  const copy = useMemo(getCopy, []);
+  const { t } = useTranslation();
+  const copy = useMemo(() => getCopy(t), [t]);
   const [draft, setDraft] = useState<EmbeddingDraft>(EMPTY_DRAFT);
   const [profiles, setProfiles] = useState<AIProfile[]>([]);
   const [status, setStatus] = useState<ReliableStatus | null>(null);

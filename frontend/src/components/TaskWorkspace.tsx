@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { confirm } from "@/components/ui/confirm";
 import TaskWorkspaceImpl from "./TaskWorkspaceImpl";
 import { TaskMetadataWorkspace } from "./tasks/TaskMetadataWorkspace";
@@ -13,13 +14,13 @@ export const TOOL_PAGE_HEADER_MODE: ToolPageHeaderMode = "own";
 export * from "./TaskWorkspaceImpl";
 
 export default function TaskWorkspace({ hideSidebar }: { hideSidebar?: boolean } = {}) {
+  const { t } = useTranslation();
   // 确认通过后重新派发的点击不再重复拦截
   const bypass = useRef(false);
   useEffect(() => {
     const handleDeleteCapture = (event: MouseEvent) => {
       if (bypass.current) { bypass.current = false; return; }
       if (!shouldConfirmHabitDelete(event.target)) return;
-      const chinese = document.documentElement.lang.toLowerCase().startsWith("zh");
       // 先同步阻断原始点击（事件已经分发，无法等待异步结果），再弹应用内确认；
       // 确认通过后重新派发一次点击，由原监听器完成删除。
       event.preventDefault();
@@ -28,11 +29,9 @@ export default function TaskWorkspace({ hideSidebar }: { hideSidebar?: boolean }
       const target = event.target;
       if (!(target instanceof Element)) return;
       void confirm({
-        title: chinese ? "永久删除该习惯？" : "Permanently delete this habit?",
-        description: chinese
-          ? "该操作会同时删除全部打卡历史，且无法恢复。"
-          : "All check-in history will also be deleted and cannot be restored.",
-        confirmText: chinese ? "永久删除" : "Delete permanently",
+        title: t("habits.deleteConfirmTitle"),
+        description: t("habits.deleteConfirmDesc"),
+        confirmText: t("habits.deletePermanently"),
         danger: true,
       }).then((accepted) => {
         if (!accepted) return;
@@ -44,7 +43,7 @@ export default function TaskWorkspace({ hideSidebar }: { hideSidebar?: boolean }
     };
     document.addEventListener("click", handleDeleteCapture, true);
     return () => document.removeEventListener("click", handleDeleteCapture, true);
-  }, []);
+  }, [t]);
 
   return (
     <TaskMetadataWorkspace>

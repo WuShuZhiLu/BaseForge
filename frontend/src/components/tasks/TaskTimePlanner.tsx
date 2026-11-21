@@ -76,7 +76,7 @@ function dateLabel(dateKey: string, chinese: boolean): string {
 }
 
 export function TaskTimePlanner({ onTaskMutated, initiallyExpanded = false, standalone = false }: TaskTimePlannerProps) {
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const chinese = i18n.language.toLowerCase().startsWith("zh");
   const [expanded, setExpanded] = useState(() => {
     if (initiallyExpanded || standalone) return true;
@@ -99,7 +99,7 @@ export function TaskTimePlanner({ onTaskMutated, initiallyExpanded = false, stan
   const [editDurationMinutes, setEditDurationMinutes] = useState(30);
 
   const labels = useMemo(() => chinese ? {
-    title: "时间规划",
+    title: t("tasks.timePlanning"),
     subtitle: "把任务放进日程，不修改截止时间",
     today: "今天",
     task: "选择任务",
@@ -154,7 +154,7 @@ export function TaskTimePlanner({ onTaskMutated, initiallyExpanded = false, stan
     overCapacity: "This day exceeds the 8-hour planning capacity",
     conflictHint: "Some time blocks overlap",
     refresh: "Refresh",
-  }, [chinese]);
+  }, [chinese, t]);
 
   const load = useCallback(async () => {
     setLoading(true);

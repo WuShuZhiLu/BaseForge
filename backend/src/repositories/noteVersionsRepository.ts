@@ -467,7 +467,10 @@ export const noteVersionsRepository = {
       contentFormat,
     });
     const source: VersionSource = input.source ?? (input.kind === "auto" ? "auto" : "manual");
+    let recordVersion = 0;
     db.transaction(() => {
+      // 记录 version 是版本记录自身序号（MAX+1），不是 notes.version（乐观锁计数）
+      recordVersion = noteVersionsRepository.nextVersionNumber(input.noteId);
       db.prepare(
         `INSERT INTO note_versions (id, "noteId", "userId", title, content, "contentText", "contentFormat", version, "changeType", "changeSummary", kind, source, label, description, "contentHash")
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -479,7 +482,7 @@ export const noteVersionsRepository = {
         input.snapshot.content,
         input.snapshot.contentText,
         contentFormat,
-        input.snapshot.version,
+        recordVersion,
         input.changeType,
         input.changeSummary ?? null,
         source,
@@ -496,7 +499,14 @@ export const noteVersionsRepository = {
         for (const attachmentId of attachmentIds) insertRef.run(id, attachmentId);
       }
     })();
-    return { id, version: input.snapshot.version };
+    return { id, version: recordVersion };
+  },
+
+  /** 版本记录自身序号：该 note 现有最大记录 version + 1（首条为 1）。须在写入事务内调用。 */
+  nextVersionNumber(noteId: string): number {
+    const db = getDb();
+    const row = db.prepare('SELECT COALESCE(MAX(version), 0) + 1 AS v FROM note_versions WHERE "noteId" = ?').get(noteId) as { v: number };
+    return Number(row.v) || 1;
   },
 
   /** 旧版本 contentHash 为 NULL 时按行内容补算并写回；已有值直接返回。 */

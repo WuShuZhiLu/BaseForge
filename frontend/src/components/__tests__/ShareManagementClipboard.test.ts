@@ -17,6 +17,7 @@ describe("ShareManagementPage clipboard fallback", () => {
   });
 
   it("keeps the manual-copy error when both clipboard strategies fail", () => {
-    expect(pageSource).toContain('toast.error("复制失败，请手动复制")');
+    // 文案走 i18n，断言"手动复制"这条兜底分支仍然接到 toast.error，而不是断言中文
+    expect(pageSource).toContain('toast.error(t("shareManage.toast.copyFailedManual"))');
   });
 });

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
 import { ShieldCheck, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import RoundTripPermissionMappingPanel from "@/components/RoundTripPermissionMappingPanel";
@@ -11,6 +12,7 @@ import {
 } from "@/lib/roundTripPermissionReview";
 
 function MappingDialog({ request }: { request: RoundTripPermissionReviewRequest }) {
+  const { t } = useTranslation();
   const [enabled, setEnabled] = useState(false);
   const [mappings, setMappings] = useState<Record<string, string>>(
     () => suggestedPermissionMappings(request.inspection),
@@ -30,13 +32,13 @@ function MappingDialog({ request }: { request: RoundTripPermissionReviewRequest 
           <div className="flex min-w-0 items-start gap-2.5">
             <ShieldCheck size={20} className="mt-0.5 shrink-0 text-violet-600" />
             <div>
-              <h2 className="font-semibold text-zinc-900 dark:text-zinc-100">成员与权限恢复确认</h2>
+              <h2 className="font-semibold text-zinc-900 dark:text-zinc-100">{t("securitySettingsUi.roundTripConfirmTitle")}</h2>
               <p className="mt-0.5 text-xs leading-5 text-zinc-500 dark:text-zinc-400">
-                内容导入可以独立完成。权限恢复默认关闭，只有明确映射的目标账号会获得权限。
+                {t("securitySettingsUi.roundTripConfirmDesc")}
               </p>
             </div>
           </div>
-          <button type="button" onClick={() => finish(false)} className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-900" aria-label="跳过权限恢复">
+          <button type="button" onClick={() => finish(false)} className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-900" aria-label={t("securitySettingsUi.roundTripSkip")}>
             <X size={18} />
           </button>
         </header>
@@ -52,9 +54,9 @@ function MappingDialog({ request }: { request: RoundTripPermissionReviewRequest 
         </div>
 
         <footer className="flex flex-wrap justify-end gap-2 border-t border-zinc-200 px-4 py-3 dark:border-zinc-800">
-          <Button variant="outline" onClick={() => finish(false)}>仅导入内容</Button>
+          <Button variant="outline" onClick={() => finish(false)}>{t("securitySettingsUi.roundTripContentOnly")}</Button>
           <Button onClick={() => finish(enabled)} disabled={!enabled}>
-            确认映射并恢复权限
+            {t("securitySettingsUi.roundTripConfirmApply")}
           </Button>
         </footer>
       </div>

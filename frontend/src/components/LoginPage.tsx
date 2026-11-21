@@ -11,6 +11,7 @@ import {
   testServerConnection,
 } from "@/lib/api";
 import { buildServerUrl, parseServerUrl, type ServerAddressParts } from "@/lib/serverUrl";
+import { publicAssetUrl } from "@/lib/publicAsset";
 import { safeLoginRequestTarget } from "@/lib/loginRequestDiagnostics";
 import ServerAddressInput from "@/components/ServerAddressInput";
 import LanDiscoveryPanel from "@/components/LanDiscoveryPanel";
@@ -427,7 +428,7 @@ export default function LoginPage({ onLogin, onAccountLogin, isClientMode = fals
     } catch (err: any) {
       const message = err?.message || String(err || t("auth.networkError"));
       console.error("[login] request failed", { url: safeLoginRequestTarget(loginUrl || "(resolveBaseUrl)"), error: message });
-      setError(`${message}（请检查服务器地址、CORS/CSP、证书或 /api 反代）`);
+      setError(t("auth.loginFailedWithHint", { message }));
     } finally {
       setIsLoading(false);
     }
@@ -567,7 +568,7 @@ export default function LoginPage({ onLogin, onAccountLogin, isClientMode = fals
               transition={{ delay: 0.1, duration: 0.4 }}
               className="inline-flex items-center justify-center w-12 h-12 mb-4"
             >
-              <img src="./base-notes-icon.svg" alt="BaseForge" width={48} height={48} className="w-12 h-12 drop-shadow-md" />
+              <img src={publicAssetUrl("base-notes-icon.svg")} alt="BaseForge" width={48} height={48} className="w-12 h-12 drop-shadow-md" />
             </motion.div>
             <h1 className="text-xl font-bold text-zinc-900 dark:text-zinc-100 tracking-tight">
               {isTwoFactorStep ? t("auth.twoFactor.title") : siteConfig.title || t("auth.appTitle")}

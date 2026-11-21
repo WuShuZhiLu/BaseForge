@@ -1,3 +1,5 @@
+import i18n from "i18next";
+
 export type CameraCaptureErrorCode =
   | "unsupported"
   | "permission-denied"
@@ -148,41 +150,41 @@ export function describeCameraError(error: unknown): CameraCaptureErrorInfo {
     case "SecurityError":
       return {
         code: "permission-denied",
-        title: "无法使用摄像头",
-        message: "摄像头权限被拒绝。请在系统或浏览器权限设置中允许 BaseForge 使用摄像头，然后重试。",
+        title: i18n.t("mediaUi.cameraErrorPermissionTitle"),
+        message: i18n.t("mediaUi.cameraErrorPermissionMessage"),
       };
     case "NotFoundError":
     case "DevicesNotFoundError":
       return {
         code: "not-found",
-        title: "未找到摄像头",
-        message: "当前设备没有可用摄像头，或摄像头未被系统识别。",
+        title: i18n.t("mediaUi.cameraErrorNotFoundTitle"),
+        message: i18n.t("mediaUi.cameraErrorNotFoundMessage"),
       };
     case "NotReadableError":
     case "TrackStartError":
       return {
         code: "not-readable",
-        title: "摄像头暂时不可用",
-        message: "摄像头可能正被其它应用占用。关闭其它相机应用后再试。",
+        title: i18n.t("mediaUi.cameraErrorBusyTitle"),
+        message: i18n.t("mediaUi.cameraErrorBusyMessage"),
       };
     case "OverconstrainedError":
     case "ConstraintNotSatisfiedError":
       return {
         code: "overconstrained",
-        title: "摄像头不支持当前条件",
-        message: "无法按当前摄像头条件启动预览，请切换摄像头或重试。",
+        title: i18n.t("mediaUi.cameraErrorConstraintsTitle"),
+        message: i18n.t("mediaUi.cameraErrorConstraintsMessage"),
       };
     case "NotSupportedError":
       return {
         code: "unsupported",
-        title: "当前环境不支持直接拍照",
-        message: "浏览器未提供摄像头 API，或当前页面不是安全上下文。你仍可以从文件中选择图片。",
+        title: i18n.t("mediaUi.cameraErrorUnsupportedTitle"),
+        message: i18n.t("mediaUi.cameraErrorUnsupportedMessage"),
       };
     default:
       return {
         code: "unknown",
-        title: "无法打开摄像头",
-        message: "摄像头启动失败，请重试；如果问题持续，可以改用“选择图片文件”。",
+        title: i18n.t("mediaUi.cameraErrorFailedTitle"),
+        message: i18n.t("mediaUi.cameraErrorFailedMessage"),
       };
   }
 }

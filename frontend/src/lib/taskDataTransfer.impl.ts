@@ -237,7 +237,7 @@ export function parseCsvRows(text: string): string[][] {
     } else field += char;
   }
 
-  if (quoted) throw new Error("CSV 存在未闭合的引号");
+  if (quoted) throw new Error("The CSV contains an unclosed quote");
   row.push(field.replace(/\r$/, ""));
   if (row.some((item) => item.length > 0)) rows.push(row);
   return rows;
@@ -296,7 +296,7 @@ function buildTaskPathMap(tasks: Array<{ sourceId: string; parentSourceId: strin
     if (cache.has(id)) return cache.get(id)!;
     const task = byId.get(id);
     if (!task) return "";
-    if (visiting.has(id)) throw new Error(`任务层级存在循环引用：${task.title}`);
+    if (visiting.has(id)) throw new Error(`Circular reference in task hierarchy: ${task.title}`);
     visiting.add(id);
     const parentPath = task.parentSourceId ? resolve(task.parentSourceId, visiting) : "";
     visiting.delete(id);
@@ -336,9 +336,9 @@ export function buildTaskCsv(pkg: TaskBackupPackage): string {
 
 export function taskBackupFromCsv(text: string): TaskBackupPackage {
   const rows = parseCsvRows(text);
-  if (rows.length < 2) throw new Error("CSV 中没有可导入的任务");
+  if (rows.length < 2) throw new Error("The CSV contains no importable tasks");
   const headers = rows[0].map(normalizeHeader);
-  if (!headers.includes("title")) throw new Error("CSV 缺少 title/标题 列");
+  if (!headers.includes("title")) throw new Error("The CSV is missing the title column");
 
   const projects = new Map<string, TaskBackupProject>();
   const tasks: TaskBackupTask[] = [];
@@ -395,7 +395,7 @@ export function taskBackupFromCsv(text: string): TaskBackupPackage {
     rawParentPaths.set(sourceId, normalizeText(record.parentPath, 4000).trim());
   });
 
-  if (tasks.length === 0) throw new Error("CSV 中没有有效标题");
+  if (tasks.length === 0) throw new Error("The CSV contains no valid titles");
   const fullPathToId = new Map<string, string>();
   for (const task of tasks) {
     const parentPath = rawParentPaths.get(task.sourceId) || "";
@@ -421,7 +421,7 @@ export function taskBackupFromCsv(text: string): TaskBackupPackage {
 function sanitizeProject(input: unknown, index: number): TaskBackupProject {
   const row = input && typeof input === "object" ? input as Record<string, unknown> : {};
   const name = normalizeText(row.name, 200).trim();
-  if (!name) throw new Error(`第 ${index + 1} 个项目缺少名称`);
+  if (!name) throw new Error(`Project #${index + 1} is missing a name`);
   return {
     sourceId: normalizeText(row.sourceId ?? row.id, 200).trim() || `project-${index + 1}`,
     name,
@@ -436,7 +436,7 @@ function sanitizeProject(input: unknown, index: number): TaskBackupProject {
 function sanitizeTask(input: unknown, index: number): TaskBackupTask {
   const row = input && typeof input === "object" ? input as Record<string, unknown> : {};
   const title = normalizeText(row.title, 500).trim();
-  if (!title) throw new Error(`第 ${index + 1} 个任务缺少标题`);
+  if (!title) throw new Error(`Task #${index + 1} is missing a title`);
   const status = normalizeStatus(row.status ?? (normalizeBooleanNumber(row.isCompleted) ? "done" : "todo"));
   const repeatRule = normalizeRepeatRule(row.repeatRule);
   return {
@@ -481,7 +481,7 @@ function validateTaskHierarchy(tasks: TaskBackupTask[]): void {
       const position = positions.get(current.sourceId);
       if (position !== undefined) {
         const cycle = path.slice(position).map((id) => byId.get(id)?.title || id).join(" → ");
-        throw new Error(`任务层级存在循环引用：${cycle}`);
+        throw new Error(`Circular reference in task hierarchy: ${cycle}`);
       }
       positions.set(current.sourceId, path.length);
       path.push(current.sourceId);
@@ -492,12 +492,12 @@ function validateTaskHierarchy(tasks: TaskBackupTask[]): void {
 }
 
 export function normalizeTaskBackup(input: unknown): TaskBackupPackage {
-  if (!input || typeof input !== "object") throw new Error("不是有效的待办备份文件");
+  if (!input || typeof input !== "object") throw new Error("Not a valid task backup file");
   const root = input as Record<string, unknown>;
-  if (root.format !== TASK_BACKUP_FORMAT) throw new Error("不支持的备份格式");
+  if (root.format !== TASK_BACKUP_FORMAT) throw new Error("Unsupported backup format");
   const version = Number(root.version);
   if (!Number.isFinite(version) || version < 1 || version > TASK_BACKUP_VERSION) {
-    throw new Error(`不支持的备份版本：${String(root.version)}`);
+    throw new Error(`Unsupported backup version: ${String(root.version)}`);
   }
 
   const data = root.data && typeof root.data === "object" ? root.data as Record<string, unknown> : {};
@@ -505,22 +505,22 @@ export function normalizeTaskBackup(input: unknown): TaskBackupPackage {
   const rawTasks = Array.isArray(data.tasks) ? data.tasks : [];
   const rawDependencies = Array.isArray(data.dependencies) ? data.dependencies : [];
   const rawReminders = Array.isArray(data.reminders) ? data.reminders : [];
-  if (rawProjects.length > TASK_IMPORT_MAX_PROJECTS) throw new Error(`项目数量超过 ${TASK_IMPORT_MAX_PROJECTS}`);
-  if (rawTasks.length > TASK_IMPORT_MAX_TASKS) throw new Error(`任务数量超过 ${TASK_IMPORT_MAX_TASKS}`);
+  if (rawProjects.length > TASK_IMPORT_MAX_PROJECTS) throw new Error(`Project count exceeds ${TASK_IMPORT_MAX_PROJECTS}`);
+  if (rawTasks.length > TASK_IMPORT_MAX_TASKS) throw new Error(`Task count exceeds ${TASK_IMPORT_MAX_TASKS}`);
   if (rawDependencies.length > TASK_IMPORT_MAX_RELATIONS || rawReminders.length > TASK_IMPORT_MAX_RELATIONS) {
-    throw new Error(`依赖或提醒数量超过 ${TASK_IMPORT_MAX_RELATIONS}`);
+    throw new Error(`Dependency or reminder count exceeds ${TASK_IMPORT_MAX_RELATIONS}`);
   }
 
   const projects = rawProjects.map(sanitizeProject);
   const tasks = rawTasks.map(sanitizeTask);
   const projectIds = new Set<string>();
   for (const project of projects) {
-    if (projectIds.has(project.sourceId)) throw new Error(`项目 ID 重复：${project.sourceId}`);
+    if (projectIds.has(project.sourceId)) throw new Error(`Duplicate project ID: ${project.sourceId}`);
     projectIds.add(project.sourceId);
   }
   const taskIds = new Set<string>();
   for (const task of tasks) {
-    if (taskIds.has(task.sourceId)) throw new Error(`任务 ID 重复：${task.sourceId}`);
+    if (taskIds.has(task.sourceId)) throw new Error(`Duplicate task ID: ${task.sourceId}`);
     taskIds.add(task.sourceId);
   }
   validateTaskHierarchy(tasks);
@@ -529,14 +529,14 @@ export function normalizeTaskBackup(input: unknown): TaskBackupPackage {
     const row = value && typeof value === "object" ? value as Record<string, unknown> : {};
     const predecessorSourceId = normalizeText(row.predecessorSourceId ?? row.predecessorTaskId, 200).trim();
     const successorSourceId = normalizeText(row.successorSourceId ?? row.successorTaskId, 200).trim();
-    if (!predecessorSourceId || !successorSourceId) throw new Error(`第 ${index + 1} 条依赖缺少任务 ID`);
+    if (!predecessorSourceId || !successorSourceId) throw new Error(`Dependency #${index + 1} is missing a task ID`);
     return { predecessorSourceId, successorSourceId, type: "finish_to_start" };
   });
 
   const reminders: TaskBackupReminder[] = rawReminders.map((value, index) => {
     const row = value && typeof value === "object" ? value as Record<string, unknown> : {};
     const taskSourceId = normalizeText(row.taskSourceId ?? row.taskId, 200).trim();
-    if (!taskSourceId) throw new Error(`第 ${index + 1} 条提醒缺少任务 ID`);
+    if (!taskSourceId) throw new Error(`Reminder #${index + 1} is missing a task ID`);
     return {
       taskSourceId,
       offsetMinutes: normalizeInteger(row.offsetMinutes, 0, -525600, 525600),
@@ -667,7 +667,7 @@ export function summarizeTaskBackup(pkg: TaskBackupPackage): Omit<TaskImportPrev
 }
 
 export async function parseTaskImportFile(file: File): Promise<TaskImportPreview> {
-  if (file.size > TASK_IMPORT_MAX_FILE_BYTES) throw new Error("文件超过 10MB，无法导入");
+  if (file.size > TASK_IMPORT_MAX_FILE_BYTES) throw new Error("The file exceeds 10MB and cannot be imported");
   const text = await file.text();
   const isCsv = /\.csv$/i.test(file.name) || /csv/i.test(file.type);
   let pkg: TaskBackupPackage;
@@ -676,7 +676,7 @@ export async function parseTaskImportFile(file: File): Promise<TaskImportPreview
     try {
       pkg = normalizeTaskBackup(JSON.parse(text));
     } catch (error) {
-      if (error instanceof SyntaxError) throw new Error("JSON 文件格式错误，无法解析");
+      if (error instanceof SyntaxError) throw new Error("Invalid JSON file; unable to parse");
       throw error;
     }
   }
@@ -992,7 +992,7 @@ export async function importTaskBackup(rawPackage: TaskBackupPackage, options: T
   } catch (error) {
     await rollbackImport(created);
     const message = error instanceof Error ? error.message : String(error);
-    throw new Error(`导入失败，本次新建数据已尽量回滚：${message}`);
+    throw new Error(`Import failed; newly created data has been rolled back as far as possible: ${message}`);
   }
 }
 

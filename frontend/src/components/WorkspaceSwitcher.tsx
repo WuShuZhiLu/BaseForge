@@ -124,7 +124,7 @@ export default function WorkspaceSwitcher({ onWorkspaceChange, collapsed }: Work
   };
 
   const currentWs = workspaces.find((w) => w.id === current);
-  const displayName = current === "personal" ? "个人空间" : currentWs?.name || "个人空间";
+  const displayName = current === "personal" ? t("workspaceSwitcherUi.personal") : currentWs?.name || t("workspaceSwitcherUi.personal");
   const displayIcon = current === "personal" ? "🏠" : currentWs?.icon || DEFAULT_WORKSPACE_ICON;
 
   // 在入口按钮（展开/收起态）上右键当前工作区时，直接弹出对应右键菜单。
@@ -189,7 +189,7 @@ export default function WorkspaceSwitcher({ onWorkspaceChange, collapsed }: Work
           if (canManage) {
             items.push({
               id: "members",
-              label: t("workspaceSwitcher.contextMenu.manageMembers", "管理成员"),
+              label: t("workspaceSwitcher.contextMenu.manageMembers"),
               icon: <Users className="w-3.5 h-3.5" />,
             });
           }
@@ -197,14 +197,14 @@ export default function WorkspaceSwitcher({ onWorkspaceChange, collapsed }: Work
             if (items.length > 0) items.push({ id: "sep1", label: "", separator: true });
             items.push({
               id: "edit",
-              label: t("workspaceSwitcher.contextMenu.edit", "编辑团队空间"),
+              label: t("workspaceSwitcher.contextMenu.edit"),
               icon: <Pencil className="w-3.5 h-3.5" />,
             });
           }
           if (canDelete) {
             items.push({
               id: "delete",
-              label: t("workspaceSwitcher.contextMenu.delete", "删除团队空间"),
+              label: t("workspaceSwitcher.contextMenu.delete"),
               icon: <Trash2 className="w-3.5 h-3.5" />,
               danger: true,
             });
@@ -296,7 +296,7 @@ export default function WorkspaceSwitcher({ onWorkspaceChange, collapsed }: Work
             <div className="font-medium truncate">{displayName}</div>
             {currentWs && (
               <div className="truncate text-xs text-muted-foreground">
-                {currentWs.role} · {currentWs.memberCount} 位成员
+                {t("workspaceSwitcherUi.memberCount", { role: currentWs.role, count: currentWs.memberCount })}
               </div>
             )}
           </div>
@@ -316,8 +316,8 @@ export default function WorkspaceSwitcher({ onWorkspaceChange, collapsed }: Work
                 {/* 个人空间 */}
                 <WorkspaceItem
                   icon="🏠"
-                  name="个人空间"
-                  subtitle="个人内容"
+                  name={t("workspaceSwitcherUi.personal")}
+                  subtitle={t("workspaceSwitcherUi.personalContent")}
                   active={current === "personal"}
                   onClick={() => switchTo("personal")}
                 />
@@ -330,7 +330,7 @@ export default function WorkspaceSwitcher({ onWorkspaceChange, collapsed }: Work
                     icon={w.icon || DEFAULT_WORKSPACE_ICON}
                     avatarSrc={w.avatarUrl ? api.workspaceAvatarFileUrl(w.id, w.updatedAt) : undefined}
                     name={w.name}
-                    subtitle={`${w.role} · ${w.memberCount} 位成员`}
+                    subtitle={t("workspaceSwitcherUi.memberCount", { role: w.role, count: w.memberCount })}
                     active={current === w.id}
                     onClick={() => switchTo(w.id)}
                     onManage={
@@ -359,7 +359,7 @@ export default function WorkspaceSwitcher({ onWorkspaceChange, collapsed }: Work
                   }}
                 >
                   <Plus className="w-4 h-4" />
-                  创建团队空间
+                  {t("workspaceSwitcherUi.createWorkspace")}
                 </button>
                 <button
                   className="w-full flex items-center gap-2 px-2 py-1.5 text-sm rounded hover:bg-accent"
@@ -369,7 +369,7 @@ export default function WorkspaceSwitcher({ onWorkspaceChange, collapsed }: Work
                   }}
                 >
                   <LogIn className="w-4 h-4" />
-                  使用邀请码加入
+                  {t("workspaceSwitcherUi.joinWithInvite")}
                 </button>
               </div>
             </motion.div>
@@ -429,6 +429,7 @@ function WorkspaceItem({
   onManage?: () => void;
   onContextMenu?: (e: React.MouseEvent) => void;
 }) {
+  const { t } = useTranslation();
   return (
     <div
       className={cn(
@@ -454,7 +455,7 @@ function WorkspaceItem({
             e.stopPropagation();
             onManage();
           }}
-          title="管理成员"
+          title={t("workspaceSwitcher.contextMenu.manageMembers")}
         >
           <Users className="w-3.5 h-3.5" />
         </button>
@@ -471,9 +472,7 @@ export function CreateWorkspaceDialog({
   onClose: () => void;
   onCreated: (ws: Workspace) => void;
 }) {
-  const { i18n } = useTranslation();
-  const zh = i18n.language.toLowerCase().startsWith("zh");
-  const copy = (cnText: string, enText: string) => zh ? cnText : enText;
+  const { t } = useTranslation();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [loading, setLoading] = useState(false);
@@ -485,11 +484,11 @@ export function CreateWorkspaceDialog({
   const handleAvatarFile = (file: File | undefined) => {
     if (!file) return;
     if (!["image/png", "image/jpeg", "image/webp", "image/gif"].includes(file.type)) {
-      toast.error(copy("仅支持 PNG/JPEG/WebP/GIF 图片", "PNG/JPEG/WebP/GIF only"));
+      toast.error(t("workspaceSwitcherUi.avatarTypeUnsupported"));
       return;
     }
     if (file.size > 20 * 1024 * 1024) {
-      toast.error(copy("图片文件不能超过 20MB", "Image must be under 20MB"));
+      toast.error(t("workspaceSwitcherUi.avatarTooLarge"));
       return;
     }
     const reader = new FileReader();
@@ -508,7 +507,7 @@ export function CreateWorkspaceDialog({
 
   const handleCreate = async () => {
     if (!name.trim()) {
-      toast.error(copy("请输入团队空间名称", "Enter a team workspace name"));
+      toast.error(t("workspaceSwitcherUi.enterName"));
       return;
     }
     setLoading(true);
@@ -518,20 +517,20 @@ export function CreateWorkspaceDialog({
         try {
           await api.uploadWorkspaceAvatar(ws.id, avatarFile);
         } catch (e) {
-          toast.error(e instanceof Error ? e.message : copy("空间头像上传失败", "Avatar upload failed"));
+          toast.error(e instanceof Error ? e.message : t("workspaceSwitcherUi.avatarUploadFailed"));
         }
       }
-      toast.success(copy("团队空间创建成功", "Team workspace created"));
+      toast.success(t("workspaceSwitcherUi.createSuccess"));
       onCreated(ws);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : copy("创建失败", "Create failed"));
+      toast.error(e instanceof Error ? e.message : t("workspaceSwitcherUi.createFailed"));
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <Modal title={copy("创建团队空间", "Create team workspace")} onClose={onClose}>
+    <Modal title={t("workspaceSwitcherUi.createWorkspace")} onClose={onClose}>
       <div className="space-y-4">
         <div className="flex items-center gap-3">
           {avatarPreview ? (
@@ -550,8 +549,8 @@ export function CreateWorkspaceDialog({
                 className="rounded-md border border-app-border px-3 py-1.5 text-sm text-tx-secondary transition-colors hover:bg-app-hover disabled:opacity-50"
               >
                 {avatarPreview
-                  ? copy("更换头像", "Change avatar")
-                  : copy("上传头像", "Upload avatar")}
+                  ? t("workspaceSwitcherUi.changeAvatar")
+                  : t("workspaceSwitcherUi.uploadAvatar")}
               </button>
               {avatarPreview && (
                 <button
@@ -560,12 +559,12 @@ export function CreateWorkspaceDialog({
                   onClick={() => { setAvatarFile(null); setAvatarPreview(null); }}
                   className="rounded-md px-2 py-1.5 text-sm text-accent-danger transition-colors hover:bg-app-hover disabled:opacity-50"
                 >
-                  {copy("移除", "Remove")}
+                  {t("workspaceSwitcherUi.removeAvatar")}
                 </button>
               )}
             </div>
             <p className="text-xs text-tx-tertiary">
-              {copy("支持 PNG/JPEG/WebP/GIF，上传时可裁切", "PNG/JPEG/WebP/GIF, crop after upload")}
+              {t("workspaceSwitcherUi.avatarHint")}
             </p>
           </div>
           <input
@@ -585,29 +584,29 @@ export function CreateWorkspaceDialog({
         )}
         <div>
           <label className="text-sm mb-1 block">
-            {copy("名称", "Name")} <span className="text-destructive">*</span>
+            {t("workspaceManagement.fieldName")} <span className="text-destructive">*</span>
           </label>
           <Input
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder={copy("例如：研发团队", "e.g. Product team")}
+            placeholder={t("workspaceSwitcherUi.namePlaceholder")}
             autoFocus
           />
         </div>
         <div>
-          <label className="text-sm mb-1 block">{copy("描述（可选）", "Description (optional)")}</label>
+          <label className="text-sm mb-1 block">{t("workspaceSwitcherUi.descriptionOptional")}</label>
           <Input
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder={copy("简短说明", "Short description")}
+            placeholder={t("workspaceSwitcherUi.descriptionPlaceholder")}
           />
         </div>
         <div className="flex justify-end gap-2 pt-2">
           <Button variant="outline" onClick={onClose} disabled={loading}>
-            {copy("取消", "Cancel")}
+            {t("common.cancel")}
           </Button>
           <Button onClick={handleCreate} disabled={loading || !name.trim()}>
-            {loading ? copy("创建中...", "Creating...") : copy("创建", "Create")}
+            {loading ? t("workspaceSwitcherUi.creating") : t("workspaceSwitcherUi.create")}
           </Button>
         </div>
       </div>
@@ -623,36 +622,37 @@ export function JoinWorkspaceDialog({
   onClose: () => void;
   onJoined: (workspaceId: string) => void;
 }) {
+  const { t } = useTranslation();
   const [code, setCode] = useState("");
   const [loading, setLoading] = useState(false);
 
   const handleJoin = async () => {
     if (!code.trim()) {
-      toast.error("请输入邀请码");
+      toast.error(t("workspaceSwitcherUi.enterInviteCode"));
       return;
     }
     setLoading(true);
     try {
       const res = await api.joinWorkspace(code.trim());
       if (res.alreadyMember) {
-        toast.info("您已是该团队空间成员");
+        toast.info(t("workspaceSwitcherUi.alreadyMember"));
         onJoined(res.workspaceId!);
       } else {
-        toast.success(`已加入团队空间：${res.workspace?.name}`);
+        toast.success(t("workspaceSwitcherUi.joinSuccess", { name: res.workspace?.name }));
         onJoined(res.workspace!.id);
       }
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "加入失败");
+      toast.error(e instanceof Error ? e.message : t("workspaceSwitcherUi.joinFailed"));
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <Modal title="使用邀请码加入团队空间" onClose={onClose}>
+    <Modal title={t("workspaceSwitcherUi.joinDialogTitle")} onClose={onClose}>
       <div className="space-y-3">
         <div>
-          <label className="text-sm mb-1 block">邀请码</label>
+          <label className="text-sm mb-1 block">{t("workspaceSwitcherUi.inviteCode")}</label>
           <Input
             value={code}
             onChange={(e) => setCode(e.target.value.toUpperCase())}
@@ -660,14 +660,14 @@ export function JoinWorkspaceDialog({
             autoFocus
             className="font-mono"
           />
-          <p className="text-xs text-muted-foreground mt-1">向团队空间管理员索要邀请码</p>
+          <p className="text-xs text-muted-foreground mt-1">{t("workspaceSwitcherUi.askAdminForCode")}</p>
         </div>
         <div className="flex justify-end gap-2 pt-2">
           <Button variant="outline" onClick={onClose} disabled={loading}>
-            取消
+            {t("common.cancel")}
           </Button>
           <Button onClick={handleJoin} disabled={loading}>
-            {loading ? "加入中..." : "加入"}
+            {loading ? t("workspaceSwitcherUi.joining") : t("workspaceSwitcherUi.join")}
           </Button>
         </div>
       </div>
@@ -694,7 +694,7 @@ function EditWorkspaceDialog({
   const handleSave = async () => {
     const trimmed = name.trim();
     if (!trimmed) {
-      toast.error(t("workspaceManagement.fieldName", "名称"));
+      toast.error(t("workspaceManagement.fieldName"));
       return;
     }
     const payload: { name?: string; description?: string; icon?: string } = {};
@@ -708,10 +708,10 @@ function EditWorkspaceDialog({
     setLoading(true);
     try {
       const saved = await api.updateWorkspace(workspace.id, payload);
-      toast.success(t("workspaceManagement.saveSuccess", "已保存"));
+      toast.success(t("workspaceManagement.saveSuccess"));
       onSaved(saved);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : t("workspaceManagement.saveFailed", "保存失败"));
+      toast.error(e instanceof Error ? e.message : t("workspaceManagement.saveFailed"));
     } finally {
       setLoading(false);
     }
@@ -719,7 +719,7 @@ function EditWorkspaceDialog({
 
   return (
     <Modal
-      title={t("workspaceManagement.editTitle", { name: workspace.name, defaultValue: `编辑：${workspace.name}` })}
+      title={t("workspaceManagement.editTitle", { name: workspace.name })}
       onClose={() => !loading && onClose()}
     >
       <div className="space-y-4">
@@ -727,18 +727,18 @@ function EditWorkspaceDialog({
           icon={icon}
           onChange={setIcon}
           disabled={loading}
-          label={t("workspaceManagement.fieldIcon", "图标")}
+          label={t("workspaceManagement.fieldIcon")}
         />
         <div>
           <label className="text-sm mb-1 block">
-            {t("workspaceManagement.fieldName", "名称")} {" "}
+            {t("workspaceManagement.fieldName")} {" "}
             <span className="text-destructive">*</span>
           </label>
           <Input value={name} onChange={(e) => setName(e.target.value)} autoFocus />
         </div>
         <div>
           <label className="text-sm mb-1 block">
-            {t("workspaceManagement.fieldDescription", "描述")}
+            {t("workspaceManagement.fieldDescription")}
           </label>
           <Input
             value={description}
@@ -747,11 +747,11 @@ function EditWorkspaceDialog({
         </div>
         <div className="flex justify-end gap-2 pt-2">
           <Button variant="outline" onClick={onClose} disabled={loading}>
-            {t("common.cancel", "取消")}
+            {t("common.cancel")}
           </Button>
           <Button onClick={handleSave} disabled={loading || !name.trim()}>
             {loading && <Loader2 className="w-3 h-3 animate-spin mr-1" />}
-            {t("workspaceManagement.save", "保存")}
+            {t("workspaceManagement.save")}
           </Button>
         </div>
       </div>
@@ -776,36 +776,30 @@ function DeleteWorkspaceDialog({
     setLoading(true);
     try {
       await api.deleteWorkspace(workspace.id);
-      toast.success(t("workspaceManagement.deleteSuccess", "已删除"));
+      toast.success(t("workspaceManagement.deleteSuccess"));
       onDeleted();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : t("workspaceManagement.deleteFailed", "删除失败"));
+      toast.error(e instanceof Error ? e.message : t("workspaceManagement.deleteFailed"));
       setLoading(false);
     }
   };
 
   return (
     <Modal
-      title={t("workspaceManagement.deleteTitle", {
-        name: workspace.name,
-        defaultValue: `删除：${workspace.name}`,
-      })}
+      title={t("workspaceManagement.deleteTitle", { name: workspace.name })}
       onClose={() => !loading && onClose()}
     >
       <div className="space-y-4 text-sm">
         <div className="p-3 rounded-lg bg-red-50/60 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 flex items-start gap-2">
           <AlertTriangle className="w-4 h-4 text-red-500 mt-0.5 shrink-0" />
           <p className="text-xs text-red-700 dark:text-red-300 leading-relaxed">
-            {t(
-              "workspaceManagement.deleteConfirmHintNoOwner",
-              "删除后该团队空间下的笔记本将归还到所有者的个人空间，邀请码、成员关系会被清除，此操作不可撤销。",
-            )}
+            {t("workspaceManagement.deleteConfirmHintNoOwner")}
           </p>
         </div>
 
         <div className="flex justify-end gap-2 pt-1">
           <Button variant="outline" onClick={onClose} disabled={loading}>
-            {t("common.cancel", "取消")}
+            {t("common.cancel")}
           </Button>
           <Button
             variant="destructive"
@@ -814,7 +808,7 @@ function DeleteWorkspaceDialog({
             className="bg-red-600 hover:bg-red-700 text-white"
           >
             {loading && <Loader2 className="w-3 h-3 animate-spin mr-1" />}
-            {t("workspaceManagement.confirmDelete", "确认删除")}
+            {t("workspaceManagement.confirmDelete")}
           </Button>
         </div>
       </div>
@@ -840,6 +834,7 @@ export function Modal({
    */
   heightClass?: string;
 }) {
+  const { t } = useTranslation();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
@@ -876,7 +871,7 @@ export function Modal({
           <button
             onClick={onClose}
             className="p-1 rounded hover:bg-accent"
-            aria-label="关闭"
+            aria-label={t("common.close")}
           >
             <X className="w-4 h-4" />
           </button>

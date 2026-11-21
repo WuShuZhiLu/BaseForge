@@ -9,6 +9,8 @@ import {
   removeAccountLoginHistory,
 } from "@/lib/accountLoginHistory";
 import { switchAccountLogin } from "@/lib/accountLoginSwitch";
+import { AvatarImage } from "@/components/ui/avatar-image";
+import { userAvatarSrc } from "@/lib/avatarUrl";
 import { getServerUrl } from "@/lib/api";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
@@ -156,7 +158,12 @@ export function AccountLoginHistoryList({
                 className="flex min-w-0 flex-1 items-center gap-2.5 rounded-md px-1.5 py-0.5 text-left disabled:cursor-default disabled:opacity-70"
               >
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent-primary/10 text-xs font-semibold text-accent-primary">
-                  {item.avatarUrl ? <img src={item.avatarUrl} alt="" className="h-8 w-8 rounded-lg object-cover" /> : initials(item)}
+                  {/* 其它服务器没有可用 token，取图必然 401 → 只显示首字母 */}
+                  <AvatarImage
+                    src={sameServer && hasActiveToken ? userAvatarSrc(item.userId, item.avatarUrl) : null}
+                    fallback={initials(item)}
+                    className="h-8 w-8 rounded-lg object-cover"
+                  />
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-2">

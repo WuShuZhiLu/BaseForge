@@ -15,6 +15,7 @@ import {
   Zap,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "react-i18next";
 import { confirm } from "@/components/ui/confirm";
 import PluginPromptPackSettingsSection from "@/components/settings/PluginPromptPackSettingsSection";
 import McpSettings from "@/components/settings/McpSettings";
@@ -28,22 +29,23 @@ import {
 
 interface ProviderPreset {
   id: string;
-  name: string;
-  desc: string;
+  nameKey: string;
+  descKey: string;
   url: string;
   defaultModel: string;
   needsKey: boolean;
 }
 
+// nameKey/descKey 为 securitySettingsUi 命名空间下的 i18n key，由渲染处 t() 取译文
 export const PROVIDER_PRESETS: ProviderPreset[] = [
-  { id: "qwen", name: "通义千问", desc: "DashScope OpenAI 兼容接口", url: "https://dashscope.aliyuncs.com/compatible-mode/v1", defaultModel: "qwen-plus", needsKey: true },
-  { id: "openai", name: "OpenAI", desc: "OpenAI 官方接口", url: "https://api.openai.com/v1", defaultModel: "gpt-4o-mini", needsKey: true },
-  { id: "gemini", name: "Google Gemini", desc: "Gemini OpenAI 兼容接口", url: "https://generativelanguage.googleapis.com/v1beta/openai", defaultModel: "gemini-2.0-flash", needsKey: true },
-  { id: "deepseek", name: "DeepSeek", desc: "DeepSeek 官方接口", url: "https://api.deepseek.com/v1", defaultModel: "deepseek-chat", needsKey: true },
-  { id: "doubao", name: "豆包（火山引擎）", desc: "火山方舟 OpenAI 兼容接口", url: "https://ark.cn-beijing.volces.com/api/v3", defaultModel: "doubao-1.5-pro-32k", needsKey: true },
-  { id: "lmstudio", name: "LM Studio", desc: "本地或局域网 OpenAI 兼容服务", url: "http://127.0.0.1:1234/v1", defaultModel: "", needsKey: false },
-  { id: "ollama", name: "Ollama", desc: "本地或局域网模型", url: "http://localhost:11434/v1", defaultModel: "qwen2.5:7b", needsKey: false },
-  { id: "custom", name: "自定义 API", desc: "任意 OpenAI 兼容服务", url: "", defaultModel: "", needsKey: true },
+  { id: "qwen", nameKey: "providerQwenName", descKey: "providerQwenDesc", url: "https://dashscope.aliyuncs.com/compatible-mode/v1", defaultModel: "qwen-plus", needsKey: true },
+  { id: "openai", nameKey: "providerOpenaiName", descKey: "providerOpenaiDesc", url: "https://api.openai.com/v1", defaultModel: "gpt-4o-mini", needsKey: true },
+  { id: "gemini", nameKey: "providerGeminiName", descKey: "providerGeminiDesc", url: "https://generativelanguage.googleapis.com/v1beta/openai", defaultModel: "gemini-2.0-flash", needsKey: true },
+  { id: "deepseek", nameKey: "providerDeepseekName", descKey: "providerDeepseekDesc", url: "https://api.deepseek.com/v1", defaultModel: "deepseek-chat", needsKey: true },
+  { id: "doubao", nameKey: "providerDoubaoName", descKey: "providerDoubaoDesc", url: "https://ark.cn-beijing.volces.com/api/v3", defaultModel: "doubao-1.5-pro-32k", needsKey: true },
+  { id: "lmstudio", nameKey: "providerLmstudioName", descKey: "providerLmstudioDesc", url: "http://127.0.0.1:1234/v1", defaultModel: "", needsKey: false },
+  { id: "ollama", nameKey: "providerOllamaName", descKey: "providerOllamaDesc", url: "http://localhost:11434/v1", defaultModel: "qwen2.5:7b", needsKey: false },
+  { id: "custom", nameKey: "providerCustomName", descKey: "providerCustomDesc", url: "", defaultModel: "", needsKey: true },
 ];
 
 const EMPTY_DRAFT: AIProfileDraft = {
@@ -56,69 +58,36 @@ const EMPTY_DRAFT: AIProfileDraft = {
 
 const FIELD_CLASS = "w-full rounded-[8px] border border-app-border bg-app-bg px-2.5 py-1.5 text-[11.5px] text-tx-primary outline-none transition-colors placeholder:text-tx-tertiary focus:border-accent-primary/50 focus:ring-2 focus:ring-accent-primary/30";
 
-function getCopy() {
-  const language = (localStorage.getItem("i18nextLng") || navigator.language || "").toLowerCase();
-  if (!language.startsWith("zh")) {
-    return {
-      title: "AI service profiles",
-      description: "Save multiple AI service profiles for document tidy-up, writing assistance and collaboration features.",
-      profiles: "Saved profiles",
-      newProfile: "New profile",
-      profileName: "Profile name",
-      provider: "Provider",
-      apiUrl: "API URL",
-      apiKey: "API key",
-      model: "Model",
-      active: "Active",
-      activate: "Use this profile",
-      save: "Save profile",
-      test: "Save & test",
-      delete: "Delete",
-      autoModels: "Models are fetched automatically after the URL and key are ready.",
-      fetching: "Fetching models…",
-      fetchModels: "Refresh models",
-      noModels: "No model list returned. You can still enter a model manually.",
-      saved: "Profile saved",
-      activated: "Profile activated",
-      testSuccess: "Connection succeeded",
-      deleteConfirm: "Delete this AI profile?",
-      atLeastOne: "At least one profile must remain.",
-      loadFailed: "Failed to load AI profiles",
-      nameRequired: "Enter a profile name",
-      keyConfigured: "Saved key",
-      customModel: "Enter model name",
-    };
-  }
-  return {
-    title: "AI 服务配置",
-    description: "保存多个 AI 服务，供 AI 整理文档、辅助协作等功能使用。",
-    profiles: "已保存配置",
-    newProfile: "新建配置",
-    profileName: "配置名称",
-    provider: "服务商",
-    apiUrl: "API 地址",
-    apiKey: "API Key",
-    model: "模型",
-    active: "当前使用",
-    activate: "设为当前配置",
-    save: "保存配置",
-    test: "保存并测试",
-    delete: "删除",
-    autoModels: "API 地址和密钥就绪后会自动获取模型列表。",
-    fetching: "正在获取模型…",
-    fetchModels: "刷新模型",
-    noModels: "接口没有返回模型列表，仍可手动填写模型名称。",
-    saved: "配置已保存",
-    activated: "已切换当前配置",
-    testSuccess: "连接成功",
-    deleteConfirm: "确定删除这个 AI 配置吗？",
-    atLeastOne: "至少需要保留一个配置。",
-    loadFailed: "AI 配置加载失败",
-    nameRequired: "请输入配置名称",
-    keyConfigured: "已保存密钥",
-    customModel: "手动输入模型名称",
-  };
-}
+// 文案统一走 securitySettingsUi 命名空间下的 i18n key，由组件内 t() 取译文
+const COPY_KEYS = {
+  title: "aiProfilesTitle",
+  description: "aiProfilesDescription",
+  profiles: "aiProfilesSaved",
+  newProfile: "aiProfilesNew",
+  profileName: "aiProfilesName",
+  provider: "aiProfilesProvider",
+  apiUrl: "aiProfilesApiUrl",
+  apiKey: "aiProfilesApiKey",
+  model: "aiProfilesModel",
+  active: "aiProfilesActive",
+  activate: "aiProfilesActivate",
+  save: "aiProfilesSave",
+  test: "aiProfilesSaveTest",
+  delete: "common.delete",
+  autoModels: "aiProfilesAutoModels",
+  fetching: "aiProfilesFetching",
+  fetchModels: "aiProfilesFetchModels",
+  noModels: "aiProfilesNoModels",
+  saved: "aiProfilesSavedMsg",
+  activated: "aiProfilesActivatedMsg",
+  testSuccess: "aiProfilesTestSuccess",
+  deleteConfirm: "aiProfilesDeleteConfirm",
+  atLeastOne: "aiProfilesAtLeastOne",
+  loadFailed: "aiProfilesLoadFailed",
+  nameRequired: "aiProfilesNameRequired",
+  keyConfigured: "aiProfilesKeyConfigured",
+  customModel: "aiProfilesCustomModel",
+} as const;
 
 function profileToDraft(profile: AIProfile): AIProfileDraft {
   return {
@@ -131,7 +100,16 @@ function profileToDraft(profile: AIProfile): AIProfileDraft {
 }
 
 export default function AISettingsPanel() {
-  const copy = useMemo(getCopy, []);
+  const { t } = useTranslation();
+  const copy = useMemo(() => {
+    const out = {} as Record<keyof typeof COPY_KEYS, string>;
+    (Object.keys(COPY_KEYS) as Array<keyof typeof COPY_KEYS>).forEach((key) => {
+      const raw = COPY_KEYS[key];
+      // 已带命名空间（如 common.delete）的原样使用，裸 key 默认挂 securitySettingsUi
+      out[key] = raw.includes(".") ? t(raw) : t(`securitySettingsUi.${raw}`);
+    });
+    return out;
+  }, [t]);
   const [profiles, setProfiles] = useState<AIProfile[]>([]);
   const [activeProfileId, setActiveProfileId] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -222,7 +200,7 @@ export default function AISettingsPanel() {
 
   const startNew = () => {
     setSelectedId(null);
-    setDraft({ ...EMPTY_DRAFT, name: profiles.length ? `AI ${profiles.length + 1}` : "默认配置" });
+    setDraft({ ...EMPTY_DRAFT, name: profiles.length ? `AI ${profiles.length + 1}` : t("securitySettingsUi.aiProfilesDefaultName") });
     setModels([]);
     setModelError("");
     setMessage(null);
@@ -390,7 +368,7 @@ export default function AISettingsPanel() {
               <span className="text-[11px] font-medium text-tx-tertiary">{copy.provider}</span>
               <div className="relative">
                 <select value={draft.provider} onChange={(event) => changeProvider(event.target.value)} className={cn(FIELD_CLASS, "appearance-none pr-8")}>
-                  {PROVIDER_PRESETS.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+                  {PROVIDER_PRESETS.map((item) => <option key={item.id} value={item.id}>{t(`securitySettingsUi.${item.nameKey}`)}</option>)}
                 </select>
                 <ChevronDown size={14} className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-tx-tertiary" />
               </div>
@@ -400,8 +378,8 @@ export default function AISettingsPanel() {
           <div className="flex items-center gap-2.5 rounded-[8px] border border-app-border bg-app-hover/50 px-2.5 py-2">
             <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[6px] bg-accent-primary/10 text-accent-primary"><Zap size={13} /></div>
             <div className="min-w-0">
-              <div className="text-[11.5px] font-medium text-tx-primary">{preset.name}</div>
-              <div className="truncate text-[10px] text-tx-tertiary">{preset.desc}</div>
+              <div className="text-[11.5px] font-medium text-tx-primary">{t(`securitySettingsUi.${preset.nameKey}`)}</div>
+              <div className="truncate text-[10px] text-tx-tertiary">{t(`securitySettingsUi.${preset.descKey}`)}</div>
             </div>
             {selectedId === activeProfileId && selectedId !== null && (
               <span className="ml-auto shrink-0 rounded-full border border-accent-primary/30 bg-accent-primary/10 px-2 py-0.5 text-[10px] font-medium text-accent-primary">{copy.active}</span>

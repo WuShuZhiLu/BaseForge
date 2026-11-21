@@ -1130,14 +1130,14 @@ export async function exportAllNotes(
     let job = created.job;
     const deadline = Date.now() + 30 * 60 * 1000;
     while (job.state === "queued" || job.state === "building") {
-      if (Date.now() > deadline) throw new Error("导出任务超时，请缩小导出范围后重试");
+      if (Date.now() > deadline) throw new Error("The export job timed out. Narrow the export scope and try again");
       await new Promise((resolve) => setTimeout(resolve, 500));
       job = (await api.getMarkdownExportJob(job.id)).job;
       const percent = job.total > 0 ? Math.min(99, Math.round((job.current / job.total) * 95)) : 0;
       onProgress?.({ phase: "packing", current: percent, total: 100, message: job.message });
     }
-    if (job.state === "error") throw new Error(job.message || "生成 ZIP 失败");
-    if (!job.downloadToken) throw new Error("导出任务完成但没有生成下载链接");
+    if (job.state === "error") throw new Error(job.message || "Failed to generate the ZIP");
+    if (!job.downloadToken) throw new Error("The export job finished but no download link was generated");
     api.downloadMarkdownExport(job.downloadToken, job.filename);
 
     if (job.warnings > 0) {
@@ -1365,7 +1365,7 @@ export async function exportNotebook(
           rootNotebookName: notebookName,
           summary: { ok: imgStats.ok, failed: imgStats.failed },
           failures: imgStats.failures,
-          hint: "请检查：原始附件是否仍在（/api/attachments/<id>）、网络是否可用。导入到其它实例时可能出现这些图加载失败。",
+          hint: i18n.t("export.imageFailuresHint"),
         }, null, 2)
       );
     }
@@ -1472,12 +1472,12 @@ export async function exportSingleNote(
       let job = created.job;
       const deadline = Date.now() + 30 * 60 * 1000;
       while (job.state === "queued" || job.state === "building") {
-        if (Date.now() > deadline) throw new Error("导出任务超时，请稍后重试");
+        if (Date.now() > deadline) throw new Error("The export job timed out. Try again later");
         await new Promise((resolve) => setTimeout(resolve, 300));
         job = (await api.getMarkdownExportJob(job.id)).job;
       }
-      if (job.state === "error") throw new Error(job.message || "生成 ZIP 失败");
-      if (!job.downloadToken) throw new Error("导出任务完成但没有生成下载链接");
+      if (job.state === "error") throw new Error(job.message || "Failed to generate the ZIP");
+      if (!job.downloadToken) throw new Error("The export job finished but no download link was generated");
       api.downloadMarkdownExport(job.downloadToken, job.filename);
       if (job.warnings > 0) console.warn(`[exportSingleNote] ${job.message}`);
     } else {

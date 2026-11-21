@@ -95,7 +95,7 @@ interface ConfirmedRequestOptions {
 }
 
 function createAbortError(): DocxImportError {
-  const error = new DocxImportError("IMPORT_CANCELLED", "Word 文档导入已取消");
+  const error = new DocxImportError("IMPORT_CANCELLED", "Word document import was cancelled");
   error.name = "AbortError";
   return error;
 }
@@ -150,7 +150,7 @@ async function confirmedJson<T>(
       const status = response.status;
       const message = typeof payload.error === "string" ? payload.error : `HTTP ${status}`;
       if (status === 409) {
-        throw new DocxImportError("SAVE_CONFLICT", `保存时检测到版本冲突：${message}`, {
+        throw new DocxImportError("SAVE_CONFLICT", `Version conflict detected while saving: ${message}`, {
           status,
           details: payload,
         });
@@ -158,7 +158,7 @@ async function confirmedJson<T>(
       if (status === 413) {
         throw new DocxImportError(
           "SAVE_PAYLOAD_TOO_LARGE",
-          "转换后的文档仍超过服务器请求上限。请压缩文档、拆分章节或减少超大对象后重试。",
+          "The converted document still exceeds the server request limit. Compress the document, split chapters, or reduce oversized objects and try again.",
           { status, details: payload },
         );
       }
@@ -170,7 +170,7 @@ async function confirmedJson<T>(
     if (timedOut) {
       throw new DocxImportError(
         "SAVE_TIMEOUT",
-        `服务器在 ${Math.round(timeoutMs / 1000)} 秒内未确认写入，导入已停止并尝试回滚。`,
+        `The server did not confirm the write within ${Math.round(timeoutMs / 1000)} seconds. The import stopped and rollback was attempted.`,
         { cause: error },
       );
     }
@@ -293,7 +293,7 @@ async function parseDocxInWorker(
       if (message.type === "result") {
         const archiveStats = message.archiveStats as DocxArchiveStats | undefined;
         if (!archiveStats) {
-          finishReject(new DocxImportError("DOCX_PARSE_FAILED", "Worker 未返回 DOCX 预检结果"));
+          finishReject(new DocxImportError("DOCX_PARSE_FAILED", "The worker did not return a DOCX preflight result"));
           return;
         }
         finishResolve({
@@ -353,14 +353,14 @@ export function replaceDocxImagePlaceholders(
     if (!url) {
       throw new DocxImportError(
         "ATTACHMENT_UPLOAD_FAILED",
-        `图片 ${id} 没有对应的附件地址，已停止保存以避免正文缺图`,
+        `Image ${id} has no corresponding attachment URL. Saving stopped to avoid a note with missing images`,
       );
     }
     image.setAttribute("src", url);
     image.removeAttribute("data-docx-image-id");
   }
   if (/baseforge-docx-image:\/\//i.test(template.innerHTML)) {
-    throw new DocxImportError("ATTACHMENT_UPLOAD_FAILED", "仍有 Word 图片未完成附件上传");
+    throw new DocxImportError("ATTACHMENT_UPLOAD_FAILED", "Some Word images have not finished uploading as attachments");
   }
   return template.innerHTML;
 }
@@ -375,15 +375,15 @@ export function convertDocxHtmlToTiptap(html: string): string {
       && content[0]?.type === "paragraph"
       && !content[0]?.content
     );
-    if (looksEmpty && sourceText.length > 0) throw new Error("Tiptap 转换结果为空");
+    if (looksEmpty && sourceText.length > 0) throw new Error("The Tiptap conversion returned empty content");
     const serialized = JSON.stringify(json);
-    if (!serialized || serialized === "{}") throw new Error("Tiptap JSON 无效");
+    if (!serialized || serialized === "{}") throw new Error("Invalid Tiptap JSON");
     return serialized;
   } catch (error) {
     if (error instanceof DocxImportError) throw error;
     throw new DocxImportError(
       "DOCX_CONVERT_FAILED",
-      `Word 正文无法转换为可编辑富文本：${error instanceof Error ? error.message : String(error)}`,
+      `The Word body could not be converted to editable rich text: ${error instanceof Error ? error.message : String(error)}`,
       { cause: error },
     );
   }
@@ -441,7 +441,7 @@ async function uploadImages(
       } catch (error) {
         throw new DocxImportError(
           "ATTACHMENT_UPLOAD_FAILED",
-          `第 ${index + 1}/${images.length} 张图片上传失败：${error instanceof Error ? error.message : String(error)}`,
+          `Image ${index + 1}/${images.length} failed to upload: ${error instanceof Error ? error.message : String(error)}`,
           { cause: error, details: { imageIndex: index, contentType: image.contentType } },
         );
       }
@@ -510,7 +510,7 @@ function enrichError(error: unknown, metrics: DocxImportMetrics): Error {
   }
   return new DocxImportError(
     "SAVE_FAILED",
-    error instanceof Error ? error.message : String(error || "Word 文档导入失败"),
+    error instanceof Error ? error.message : String(error || "Word document import failed"),
     { cause: error },
   );
 }
@@ -528,7 +528,7 @@ export async function importDocxAsNoteSafe(
       violation.message,
     );
   }
-  if (!params.notebookId) throw new DocxImportError("DOCX_INVALID", "未指定目标笔记本");
+  if (!params.notebookId) throw new DocxImportError("DOCX_INVALID", "No target notebook specified");
 
   const metrics: DocxImportMetrics = { originalBytes: params.file.size };
   const warnings: string[] = [];
@@ -583,7 +583,7 @@ export async function importDocxAsNoteSafe(
       if (parsedMammoth.html.length > DOCX_IMPORT_LIMITS.maxHtmlChars) {
         throw new DocxImportError(
           "DOCX_HTML_TOO_LARGE",
-          `Word 转换后的 HTML 过大（${parsedMammoth.html.length.toLocaleString()} 字符），请拆分文档后重试。`,
+          `The converted Word HTML is too large (${parsedMammoth.html.length.toLocaleString()} characters). Split the document and try again.`,
         );
       }
       title = extractTitleFromDocxHtml(
@@ -592,13 +592,13 @@ export async function importDocxAsNoteSafe(
       );
       initialText = docxHtmlToPlainText(parsedMammoth.html);
       if (!initialText && parsedMammoth.images.length === 0) {
-        throw new DocxImportError("DOCX_EMPTY", "文档内容为空或无法解析出正文");
+        throw new DocxImportError("DOCX_EMPTY", "The document is empty or no body text could be parsed");
       }
     }
     if (initialText.length > DOCX_IMPORT_LIMITS.maxPlainTextChars) {
       throw new DocxImportError(
         "DOCX_TEXT_TOO_LARGE",
-        `文档纯文本超过安全上限（${initialText.length.toLocaleString()} 字符），请拆分后重试。`,
+        `The document plain text exceeds the safety limit (${initialText.length.toLocaleString()} characters). Split it and try again.`,
       );
     }
 
@@ -631,7 +631,7 @@ export async function importDocxAsNoteSafe(
       });
     } catch (error) {
       if (error instanceof DocxImportError) throw error;
-      throw new DocxImportError("NOTE_CREATE_FAILED", "无法创建导入目标笔记", { cause: error });
+      throw new DocxImportError("NOTE_CREATE_FAILED", "Could not create the target note for import", { cause: error });
     }
 
     // 原件 .docx 同步存附件（"下载原文件"能力）；失败不阻断正文导入。
@@ -724,12 +724,12 @@ export async function importDocxAsNoteSafe(
     metrics.contentChars = content.length;
     metrics.contentTextChars = contentText.length;
     if (contentText.length === 0 && imageUrls.size === 0) {
-      throw new DocxImportError("DOCX_EMPTY", "文档内容为空或无法解析出正文");
+      throw new DocxImportError("DOCX_EMPTY", "The document is empty or no body text could be parsed");
     }
     if (content.length > DOCX_IMPORT_LIMITS.maxContentChars) {
       throw new DocxImportError(
         "DOCX_CONTENT_TOO_LARGE",
-        `转换后的富文本正文过大（${content.length.toLocaleString()} 字符），请拆分文档后重试。`,
+        `The converted rich text body is too large (${content.length.toLocaleString()} characters). Split the document and try again.`,
       );
     }
 

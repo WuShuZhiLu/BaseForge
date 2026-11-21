@@ -10,7 +10,7 @@ import "./i18n";
 // dev 诊断：未捕获错误上报到后端（仅开发模式），用于远程定位页面空白类问题
 if (import.meta.env.DEV) {
   const reportClientError = (source: string, message: string, stack?: string) => {
-    fetch("/api/pm/client-log", {
+    fetch("/api/dev/client-log", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ source, message: (message || "unknown").slice(0, 500), stack: (stack || "").slice(0, 3000) }),
@@ -19,8 +19,6 @@ if (import.meta.env.DEV) {
   window.addEventListener("error", (e) => reportClientError("window.error", e.message ?? "unknown", e.error?.stack));
   window.addEventListener("unhandledrejection", (e) => reportClientError("unhandledrejection", String((e.reason as any)?.message ?? e.reason ?? "unknown"), (e.reason as any)?.stack));
 }
-// Must run before App and its import/export/editor schemas are evaluated.
-import "./lib/imageNodeTransformBootstrap";
 import { ThemeProvider } from "./components/ThemeProvider";
 import { SiteSettingsProvider } from "./hooks/useSiteSettings";
 import { ConfirmProvider } from "./components/ui/confirm";
@@ -31,8 +29,10 @@ import EmbedPasswordBridge from "./components/EmbedPasswordBridge";
 import CameraCaptureBridge from "./components/CameraCaptureBridge";
 import { initializeMobileLocalFirstRuntime } from "./lib/mobileLocalFirstRuntime";
 import MediaExperienceBridge from "./components/MediaExperienceBridge";
-import EditorImageTransformBridge from "./components/EditorImageTransformBridge";
-import ImageClipboardBridge from "./components/ImageClipboardBridge";
+// 图片变换与行内评论 bridge 是事件监听型组件，延迟到首帧后挂载不影响功能，
+// 但可以避免把 codemirror / prosemirror state 打进启动包。
+const EditorImageTransformBridge = React.lazy(() => import("./components/EditorImageTransformBridge"));
+const ImageClipboardBridge = React.lazy(() => import("./components/ImageClipboardBridge"));
 import MarkdownMobileViewControlsBridge from "./components/MarkdownMobileViewControlsBridge";
 import DesktopUpdateCenter from "./components/DesktopUpdateCenter";
 import DockerUpdateCenter from "./components/DockerUpdateCenter";
@@ -40,7 +40,7 @@ import TwoFactorLoginChallengeCenter from "./components/TwoFactorLoginChallengeC
 import AndroidShareImportCenter from "./components/AndroidShareImportCenter";
 import DeferredGlobalFeatureCentersMount from "./components/DeferredGlobalFeatureCentersMount";
 import SiyuanRichTextCalloutBridge from "./components/SiyuanRichTextCalloutBridge";
-import InlineCommentBridge from "./components/InlineCommentBridge";
+const InlineCommentBridge = React.lazy(() => import("./components/InlineCommentBridge"));
 import VoiceRecorderSheet from "./components/VoiceRecorderSheet";
 import "./index.css";
 import "./editor-list-markers.css";
@@ -73,7 +73,6 @@ import { installKnowledgeTreeNoteLoadRecovery } from "./lib/knowledgeTreeNoteLoa
 import { installTaskAttachmentExportFallback } from "./lib/taskAttachmentExportFallback";
 import { installTwoFactorLoginChallengeBridge } from "./lib/twoFactorLoginChallenge";
 import { installTaskUpdateSafetyBridge } from "./lib/taskUpdateSafetyBridge";
-import { installNodeViewMutationGuard } from "./lib/nodeViewMutationGuard";
 import { installEditorMediaScopeGuard } from "./lib/editorMediaScopeGuard";
 import { installRoundTripImportReviewBridge } from "./lib/roundTripImportReview";
 import { installRoundTripPermissionExportBridge } from "./lib/roundTripPermissionExport";
@@ -117,7 +116,6 @@ function MainRouteFallback() {
 
 installKnowledgeTreeScrollbarBridge();
 installKnowledgeTreeMarkdownDrop();
-installNodeViewMutationGuard();
 installEditorMediaScopeGuard();
 installAndroidNativeHttpBridge();
 installDesktopNativeHttpBridge();
@@ -214,8 +212,12 @@ function renderApplication(): void {
             <EmbedPasswordBridge />
             <CameraCaptureBridge />
             <MediaExperienceBridge />
-            <EditorImageTransformBridge />
-            <ImageClipboardBridge />
+            <React.Suspense fallback={null}>
+              <EditorImageTransformBridge />
+            </React.Suspense>
+            <React.Suspense fallback={null}>
+              <ImageClipboardBridge />
+            </React.Suspense>
             <MarkdownMobileViewControlsBridge />
             <DesktopUpdateCenter />
             <DockerUpdateCenter />
@@ -223,7 +225,9 @@ function renderApplication(): void {
             <AndroidShareImportCenter />
             <DeferredGlobalFeatureCentersMount />
             <SiyuanRichTextCalloutBridge />
-            <InlineCommentBridge />
+            <React.Suspense fallback={null}>
+              <InlineCommentBridge />
+            </React.Suspense>
             {/* 语音备忘录制面板：全局单例，监听 "baseforge:voice-record" 事件弹出 */}
             <VoiceRecorderSheet />
             <AppErrorBoundary>

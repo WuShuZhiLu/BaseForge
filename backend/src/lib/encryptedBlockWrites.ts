@@ -1,5 +1,11 @@
 import type { DatabaseSync } from "node:sqlite";
-import { EncryptedNotePayloadError, encryptedBlocksInContent, guardEncryptedNoteMutation } from "./encryptedNotes.js";
+import {
+  EncryptedNotePayloadError,
+  containsEncryptedBlockMarker,
+  encryptedBlocksInContent,
+  guardEncryptedNoteMutation,
+  isProtectedNotePayload,
+} from "./encryptedNotes.js";
 
 /** Only explicit whole-save/Sync writers may change envelopes; derived writers retain every copy. */
 export function withEncryptedBlockWrite<T>(
@@ -9,7 +15,9 @@ export function withEncryptedBlockWrite<T>(
   return db.transaction(() => {
     const current = db.prepare("SELECT content, contentFormat FROM notes WHERE id = ?").get(noteId) as
       { content: string; contentFormat: string } | undefined;
-    if (!/(?:nowen|baseforge)-encrypted/i.test(content) && !/(?:nowen|baseforge)-encrypted/i.test(current?.content || "")) return write();
+    // 快路径：新旧内容都不含加密块标记时直接放行。整篇加密不在这里判 —— 它的 content
+    // 是 JSON 信封（无围栏标记），由调用方上游的 guardEncryptedNoteMutation 负责。
+    if (!containsEncryptedBlockMarker(content) && !containsEncryptedBlockMarker(current?.content)) return write();
     guardEncryptedNoteMutation({ content, contentFormat }, current);
     if (encryptedBlocksVersion !== 1) {
       const signatures = (body: string, format: string) => encryptedBlocksInContent(body, format).map((block) => block.serialized).sort();
@@ -32,7 +40,7 @@ export function withEncryptedBlockWrite<T>(
 export function assertEncryptedBlockCollaborationAllowed(db: DatabaseSync, noteId: string): void {
   const note = db.prepare("SELECT content, contentFormat FROM notes WHERE id = ?").get(noteId) as
     { content: string; contentFormat: string } | undefined;
-  if (note && (note.contentFormat.startsWith("encrypted-") || /(?:nowen|baseforge)-encrypted/i.test(note.content))) {
+  if (note && isProtectedNotePayload(note)) {
     throw new Error("ENCRYPTED_NOTE_COLLABORATION_FORBIDDEN");
   }
 }

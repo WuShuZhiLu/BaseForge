@@ -31,8 +31,8 @@ describe("knowledge tree sidebar contract", () => {
     expect(panel).toContain('data-baseforge-knowledge-tree="embedded"');
     expect(panel).toContain("loadKnowledgeTreeOnEntry(load)");
     expect(mobilePanel).toContain("loadKnowledgeTreeOnEntry(load)");
-    expect(panel).toContain("内容暂时未加载");
-    expect(panel).toContain("重新加载");
+    expect(panel).toContain('t("treeUi.loadErrorTitle")');
+    expect(panel).toContain('t("treeUi.reload")');
     expect(panel).toContain("return !descendantsOf(source.id, allChildren).has(target.id);");
     expect(panel).not.toContain("onRequestLegacy");
     expect(panel).not.toContain("使用旧树");
@@ -68,20 +68,45 @@ describe("knowledge tree sidebar contract", () => {
 
   it("keeps favorite note state visible beside the tree title", () => {
     const panel = source("../../components/KnowledgeTreePanel.tsx");
-    expect(panel).toContain('aria-label="已收藏"');
+    expect(panel).toContain('aria-label={t("treeUi.favorited")}');
     expect(panel).toContain("node.isFavorite === 1");
   });
 
   // 用户实际点开的是侧栏的树；文档的复制/移动/导出/分享必须写在这里。
+  // S5d 后菜单 JSX 搬到 sidebar/KbRowMenu.tsx（面板职责），挂载点仍是 SidebarDesktop——
+  // 所以「有这几项」扫行菜单、「谁承载移动面板」仍扫主文件。
+  // 行菜单文案已全部走 t()：断言 key 而不是中文字面量。
   it("exposes copy-as-link and move on the desktop sidebar row menu", () => {
     const sidebar = source("../../components/SidebarDesktop.tsx");
-    expect(sidebar).toContain('label="复制"');
+    const rowMenu = source("../../components/sidebar/KbRowMenu.tsx");
+    expect(rowMenu).toContain('label={t("treeMenuUi.duplicate")}');
     expect(sidebar).toContain("knowledgeTreeApi.createReference");
     expect(sidebar).not.toContain("api.duplicateNote");
-    expect(sidebar).toContain('label="移动到…"');
+    expect(rowMenu).toContain('label={t("kbRowMenuUi.moveTo")}');
     expect(sidebar).toContain("KnowledgeTreeBatchMovePanel");
-    expect(sidebar).toContain('label="导出"');
-    expect(sidebar).toContain('label="分享"');
+    expect(rowMenu).toContain('label={t("treeMenuUi.export")}');
+    expect(rowMenu).toContain('label={t("treeMenuUi.share")}');
+  });
+
+  // 行右键的 New… / Import 只做分发：清单是 lib/knowledgeTreeActionMenuItems 的唯一一份，
+  // 由上层共享弹层渲染；行菜单自己不得再列一份 items，也不得出现第二个入口。
+  it("routes row-menu New…/Import into the one shared create and import list", () => {
+    const rowMenu = source("../../components/sidebar/KbRowMenu.tsx");
+    const popup = source("../../components/KnowledgeTreeCreateMenuRuntime.tsx");
+    const shared = source("../../lib/knowledgeTreeActionMenuItems.ts");
+
+    expect(shared).toContain("export const KNOWLEDGE_CREATE_MENU_ITEMS");
+    expect(shared).toContain("export const KNOWLEDGE_IMPORT_MENU_ITEMS");
+    expect(popup).toContain("KNOWLEDGE_CREATE_MENU_ITEMS.map(");
+    expect(popup).toContain("KNOWLEDGE_IMPORT_MENU_ITEMS.map(");
+    expect(rowMenu).not.toContain("KNOWLEDGE_CREATE_MENU_ITEMS");
+    expect(rowMenu).not.toContain("KNOWLEDGE_IMPORT_MENU_ITEMS");
+
+    expect(rowMenu).toContain('label={t("kbRowMenuUi.createNew")}');
+    expect(rowMenu).toContain('label={t("treeMenuUi.import")}');
+    expect(rowMenu.split("onCreateUnder(node.id)").length - 1).toBe(1);
+    expect(rowMenu.split("onImportUnder(node").length - 1).toBe(1);
+    expect(rowMenu.split("ariaHasPopup").length - 1).toBe(2);
   });
 
   it("updates tree note status immediately after a successful menu action", () => {
@@ -150,6 +175,6 @@ describe("knowledge tree sidebar contract", () => {
     expect(panel).toContain("{firstLevelNoteCount}");
     expect(panel).toContain('aria-label={`在“${node.title}”下新建文档`}');
     expect(panel).toContain('title="更多"');
-    expect(panel).toContain('aria-label="已收藏"');
+    expect(panel).toContain('aria-label={t("treeUi.favorited")}');
   });
 });

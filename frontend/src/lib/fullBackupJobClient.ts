@@ -40,11 +40,11 @@ export async function runFullBackupJob(
   while (true) {
     options.onStatus?.(job.message);
     if (job.state === "ready") {
-      if (!job.backup?.filename) throw new Error("完整备份已生成，但服务端未返回下载文件");
+      if (!job.backup?.filename) throw new Error("The full backup was created, but the server did not return a download file");
       return { ...job.backup, downloadToken: job.downloadToken };
     }
     if (job.state === "error") {
-      const error = new Error(job.error || job.message || "完整备份生成失败") as Error & {
+      const error = new Error(job.error || job.message || "Full backup creation failed") as Error & {
         code?: string;
         operationId: string;
         retryable: boolean;

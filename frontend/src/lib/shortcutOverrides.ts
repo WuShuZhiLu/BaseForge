@@ -146,38 +146,38 @@ export function importShortcutOverrides(raw: string, options: ShortcutImportOpti
   try {
     parsed = JSON.parse(raw);
   } catch {
-    throw new Error("快捷键配置不是有效的 JSON");
+    throw new Error("Shortcut overrides are not valid JSON");
   }
-  if (!parsed || typeof parsed !== "object") throw new Error("快捷键配置格式无效");
+  if (!parsed || typeof parsed !== "object") throw new Error("Shortcut overrides have an invalid format");
   const candidate = parsed as { version?: unknown; platforms?: unknown };
-  if (candidate.version !== 1) throw new Error("不支持的快捷键配置版本");
+  if (candidate.version !== 1) throw new Error("Unsupported shortcut overrides version");
   if (!candidate.platforms || typeof candidate.platforms !== "object" || Array.isArray(candidate.platforms)) {
-    throw new Error("快捷键配置缺少 platforms");
+    throw new Error("Shortcut overrides are missing platforms");
   }
 
   const next = emptyDocument();
   let applied = 0;
   for (const [platformKey, rawPlatform] of Object.entries(candidate.platforms as Record<string, unknown>)) {
     if (!PLATFORMS.includes(platformKey as ShortcutPlatform)) {
-      throw new Error(`未知平台：${platformKey}`);
+      throw new Error(`Unknown platform: ${platformKey}`);
     }
     if (!rawPlatform || typeof rawPlatform !== "object" || Array.isArray(rawPlatform)) {
-      throw new Error(`${platformKey} 平台配置格式无效`);
+      throw new Error(`Invalid config for platform ${platformKey}`);
     }
     const platform = platformKey as ShortcutPlatform;
     const platformOverrides: Record<string, ShortcutChord[]> = {};
     for (const [commandId, rawChords] of Object.entries(rawPlatform as Record<string, unknown>)) {
-      if (!options.validCommandIds.has(commandId)) throw new Error(`未知命令：${commandId}`);
-      if (!options.customizableCommandIds.has(commandId)) throw new Error(`命令不可自定义：${commandId}`);
+      if (!options.validCommandIds.has(commandId)) throw new Error(`Unknown command: ${commandId}`);
+      if (!options.customizableCommandIds.has(commandId)) throw new Error(`Command is not customizable: ${commandId}`);
       if (!Array.isArray(rawChords) || rawChords.length > 1) {
-        throw new Error(`${commandId} 目前只支持一个组合键`);
+        throw new Error(`${commandId} currently supports only one chord`);
       }
       const chords: ShortcutChord[] = [];
       for (const rawChord of rawChords) {
         const chord = sanitizeChord(rawChord);
-        if (!chord) throw new Error(`${commandId} 包含无效组合键`);
+        if (!chord) throw new Error(`${commandId} contains an invalid chord`);
         const invalidReason = options.validateChord(chord, platform, commandId);
-        if (invalidReason) throw new Error(`${commandId}：${invalidReason}`);
+        if (invalidReason) throw new Error(`${commandId}: ${invalidReason}`);
         chords.push(chord);
       }
       platformOverrides[commandId] = chords;

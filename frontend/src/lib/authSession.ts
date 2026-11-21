@@ -42,7 +42,7 @@ export function clearAuthTokens(): void {
 
 class RefreshUnavailableError extends Error {
   constructor() {
-    super("暂时无法续期登录状态");
+    super("Login cannot be renewed right now");
     this.name = "RefreshUnavailableError";
   }
 }
@@ -63,7 +63,7 @@ async function requestNewAccessToken(apiBaseUrl: string, refreshToken: string): 
     if (response.status >= 500 || response.status === 408 || response.status === 429) {
       throw new RefreshUnavailableError();
     }
-    const error = new Error("登录续期失败") as Error & { terminal?: boolean };
+    const error = new Error("Failed to renew the login session") as Error & { terminal?: boolean };
     error.terminal = true;
     throw error;
   }

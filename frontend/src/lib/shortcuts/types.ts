@@ -6,8 +6,10 @@ export type ShortcutChord = readonly string[];
 
 export interface ShortcutCommand {
   id: string;
-  label: string;
-  description: string;
+  /** i18n key resolving to the command title. */
+  labelKey: string;
+  /** i18n key resolving to the command description. */
+  descriptionKey: string;
   category: ShortcutCategory;
   secondaryCategories?: readonly ShortcutCategory[];
   scope: ShortcutScope;

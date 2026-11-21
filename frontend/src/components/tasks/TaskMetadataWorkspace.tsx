@@ -101,7 +101,7 @@ function Dialog({ children, onClose }: { children: React.ReactNode; onClose: () 
 }
 
 export function TaskMetadataWorkspace({ children }: { children: React.ReactNode }) {
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const zh = i18n.language.toLowerCase().startsWith("zh");
   const copy = useMemo(() => zh ? {
     smart: "智能视图",
@@ -357,9 +357,9 @@ export function TaskMetadataWorkspace({ children }: { children: React.ReactNode 
 
   const removeLabel = async (label: TaskLabel) => {
     const ok = await confirm({
-      title: zh ? `删除标签「${label.name}」？` : `Delete “${label.name}”?`,
-      description: zh ? "任务不会被删除。" : "Tasks will remain.",
-      confirmText: zh ? "删除" : "Delete",
+      title: t("tasks.metadata.deleteLabelTitle", { name: label.name }),
+      description: t("tasks.metadata.deleteLabelDescription"),
+      confirmText: t("common.delete"),
     });
     if (!ok) return;
     try {
@@ -431,8 +431,8 @@ export function TaskMetadataWorkspace({ children }: { children: React.ReactNode 
   const removeView = async (id: string) => {
     const view = snapshot.views.find((item) => item.id === id);
     const ok = await confirm({
-      title: zh ? `删除视图「${view?.name || ""}」？` : `Delete view “${view?.name || ""}”?`,
-      confirmText: zh ? "删除" : "Delete",
+      title: t("tasks.metadata.deleteViewTitle", { name: view?.name || "" }),
+      confirmText: t("common.delete"),
     });
     if (!ok) return;
     try {
@@ -486,7 +486,7 @@ export function TaskMetadataWorkspace({ children }: { children: React.ReactNode 
           <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto py-1 [scrollbar-width:none]">
             {snapshot.views.length === 0 && (
               <span className="shrink-0 rounded-full border border-accent-primary/30 bg-accent-primary/10 px-2.5 py-1 text-[11px] font-medium text-accent-primary">
-                全部任务
+                {t("tasks.allTasks")}
               </span>
             )}
             {snapshot.views.map((view) => (

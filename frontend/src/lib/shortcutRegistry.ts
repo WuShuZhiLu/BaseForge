@@ -1,5 +1,5 @@
 import { getShortcutOverride } from "./shortcutOverrides";
-import { MOD, SHORTCUT_CATEGORY_LABELS, SHORTCUT_COMMANDS } from "./shortcuts/commands";
+import { MOD, SHORTCUT_CATEGORY_LABEL_KEYS, SHORTCUT_COMMANDS } from "./shortcuts/commands";
 import type {
   ShortcutChord,
   ShortcutCommand,
@@ -9,7 +9,7 @@ import type {
   ShortcutSurface,
 } from "./shortcuts/types";
 
-export { SHORTCUT_CATEGORY_LABELS, SHORTCUT_COMMANDS };
+export { SHORTCUT_CATEGORY_LABEL_KEYS, SHORTCUT_COMMANDS };
 export type {
   ShortcutCategory,
   ShortcutChord,
@@ -202,28 +202,36 @@ function scopesOverlap(a: ShortcutScope, b: ShortcutScope): boolean {
   return a === "global" || b === "global";
 }
 
+/**
+ * 快捷键校验结果码。
+ *
+ * 这里返回 code 而不是中文串：调用方是设置面板，文案必须跟随界面语言
+ * （校验函数在 lib 层，拿不到 t，也不该为了一句话把 lib 绑到 i18n 上）。
+ * 文案在 `shortcutUi.settings.invalid.*`。
+ */
+export type ShortcutValidationCode =
+  | "missingPrimary"
+  | "missingModifier"
+  | "reservedKey"
+  | "altF4"
+  | "platformBasics"
+  | "devtools"
+  | "windowControls";
+
 export function validateShortcutChord(
   chord: ShortcutChord,
   _platform: ShortcutPlatform,
   _surface: ShortcutSurface,
   _commandId?: string,
-): string | null {
+): ShortcutValidationCode | null {
   const primary = chord.find((token) => !MODIFIER_TOKENS.includes(token));
-  if (!primary) return "组合键缺少主按键";
-  if (!chord.includes(MOD) && !chord.includes("Alt")) {
-    return "快捷键必须包含 Ctrl/Cmd 或 Alt，避免影响普通输入和 IME";
-  }
-  if (primary === "F5" || primary === "F12") return "该按键由浏览器或开发者工具保留";
-  if (chord.includes("Alt") && primary === "F4") return "Alt+F4 为系统关闭窗口快捷键";
-  if (chord.includes(MOD) && ["A", "C", "V", "X", "Z"].includes(primary)) {
-    return "复制、粘贴、剪切、全选和撤销等平台基础快捷键不可覆盖";
-  }
-  if (chord.includes(MOD) && chord.includes("Shift") && ["I", "J", "C"].includes(primary)) {
-    return "该组合键通常由浏览器开发者工具保留";
-  }
-  if (chord.includes(MOD) && ["R", "W", "Q"].includes(primary)) {
-    return "刷新、关闭标签页或退出应用的系统快捷键不可覆盖";
-  }
+  if (!primary) return "missingPrimary";
+  if (!chord.includes(MOD) && !chord.includes("Alt")) return "missingModifier";
+  if (primary === "F5" || primary === "F12") return "reservedKey";
+  if (chord.includes("Alt") && primary === "F4") return "altF4";
+  if (chord.includes(MOD) && ["A", "C", "V", "X", "Z"].includes(primary)) return "platformBasics";
+  if (chord.includes(MOD) && chord.includes("Shift") && ["I", "J", "C"].includes(primary)) return "devtools";
+  if (chord.includes(MOD) && ["R", "W", "Q"].includes(primary)) return "windowControls";
   return null;
 }
 

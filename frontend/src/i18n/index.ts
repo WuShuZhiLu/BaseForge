@@ -47,7 +47,7 @@ import {
   enCoverageTranslations,
   zhCNCoverageTranslations,
 } from "./coverageTranslations";
-import { installLegacySettingsI18nBridge } from "./legacySettingsI18nBridge";
+import { bindErrorTranslator, type ErrorTranslator } from "@/lib/errorMessages";
 
 function mergeTranslations(base: any, patch: any): any {
   if (!patch || typeof patch !== "object" || Array.isArray(patch)) return patch;
@@ -146,8 +146,9 @@ i18n
     },
   });
 
-// Release compatibility: translate only known legacy hardcoded copy inside SettingsModal.
-// The bridge is DOM-scoped and does not touch the note/editor workspace.
-installLegacySettingsI18nBridge(i18n);
+// 后端错误文案的唯一入口在这里接上实例：lib 层不静态依赖 i18n（否则 25 个
+// `vi.mock("react-i18next")` 的组件测试会在 initReactI18next 上炸掉），
+// 由初始化反过来绑定。绑定后 `resolveErrorMessage` 才会读当前语言。
+bindErrorTranslator(i18n as unknown as ErrorTranslator);
 
 export default i18n;

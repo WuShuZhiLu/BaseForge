@@ -199,11 +199,12 @@ function SelectMenu(props: {
 
 
 function formatSyncTime(ts: number | null): string {
-  if (!ts) return "尚未同步";
+  if (!ts) return "";
   try { return new Date(ts).toLocaleString(); } catch { return String(ts); }
 }
 
 function SyncCenterCard() {
+  const { t } = useTranslation();
   const [summary, setSummary] = useState<SyncSummary>(() => getSyncSummary());
   const [syncing, setSyncing] = useState(false);
   const [message, setMessage] = useState("");
@@ -219,7 +220,7 @@ function SyncCenterCard() {
     setMessage("");
     const res = await syncNow();
     setSyncing(false);
-    setMessage(res.ok ? "同步完成" : `同步失败：${res.error || "unknown"}`);
+    setMessage(res.ok ? t("dataManagerUi.sync.done") : t("dataManagerUi.sync.failed", { error: res.error || "unknown" }));
   };
 
   return (
@@ -228,12 +229,16 @@ function SyncCenterCard() {
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0 text-xs text-zinc-600 dark:text-zinc-300">
           <span className="inline-flex items-center gap-1.5 font-semibold text-zinc-800 dark:text-zinc-100">
             <RefreshCw className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
-            本地优先同步
+            {t("dataManagerUi.sync.localFirst")}
           </span>
           <span className="text-zinc-300 dark:text-zinc-700">·</span>
-          <span>待同步 {visiblePending} 条</span>
+          <span>{t("dataManagerUi.sync.pending", { count: visiblePending })}</span>
           <span className="text-zinc-300 dark:text-zinc-700">·</span>
-          <span className="min-w-0 truncate">上次同步 {formatSyncTime(summary.lastSyncAt)}</span>
+          <span className="min-w-0 truncate">
+            {summary.lastSyncAt
+              ? t("dataManagerUi.sync.lastSyncAt", { time: formatSyncTime(summary.lastSyncAt) })
+              : t("dataManagerUi.sync.never")}
+          </span>
           <span className="hidden sm:inline text-zinc-300 dark:text-zinc-700">·</span>
           <span className="hidden sm:inline truncate" title={getBaseUrl()}>
             {getBaseUrl().replace(/\/api$/, "")}
@@ -246,13 +251,13 @@ function SyncCenterCard() {
           className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white text-xs font-medium transition-colors"
         >
           {syncing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
-          立即同步
+          {t("dataManagerUi.sync.syncNow")}
         </button>
       </div>
 
       {(summary.lastError || message) && (
         <p className={`mt-1.5 text-xs ${summary.lastError ? "text-amber-600 dark:text-amber-400" : "text-blue-600 dark:text-blue-400"}`}>
-          {summary.lastError ? `最近错误：${summary.lastError}` : message}
+          {summary.lastError ? t("dataManagerUi.sync.lastError", { error: summary.lastError }) : message}
         </p>
       )}
     </section>
@@ -1268,9 +1273,9 @@ export default function DataManager() {
                   <ListTodo size={19} />
                 </div>
                 <div className="min-w-0">
-                  <h4 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">任务数据</h4>
+                  <h4 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{t("dataManagerUi.taskData.title")}</h4>
                   <p className="mt-1 text-xs leading-5 text-zinc-500 dark:text-zinc-400">
-                    导入或导出所选空间的待办、项目、层级、提醒和任务图片。
+                    {t("dataManagerUi.taskData.description")}
                   </p>
                 </div>
               </div>
@@ -1279,7 +1284,7 @@ export default function DataManager() {
                 onClick={openTaskDataTransfer}
                 className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs font-medium text-zinc-700 shadow-sm transition-colors hover:border-indigo-300 hover:text-indigo-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-indigo-700 dark:hover:text-indigo-400"
               >
-                管理导入与导出
+                {t("dataManagerUi.taskData.manage")}
                 <ChevronRight size={14} />
               </button>
             </section>
@@ -1891,16 +1896,16 @@ export default function DataManager() {
                               <p className="text-[11px] mt-1.5 leading-relaxed">
                                 {zipMetaHint.kind === "matched" ? (
                                   <span className="text-emerald-600 dark:text-emerald-400">
-                                    ✓ 已根据备份元数据自动选中原笔记本：
+                                    {t("dataManagerUi.zipHint.matched")}
                                     <span className="font-semibold">{zipMetaHint.notebookName}</span>
                                   </span>
                                 ) : (
                                   <span className="text-amber-600 dark:text-amber-400">
-                                    ⓘ 备份来自其他实例或工作区
+                                    {t("dataManagerUi.zipHint.otherInstance")}
                                     {zipMetaHint.rootNotebookName ? (
-                                      <>（原笔记本：<span className="font-semibold">{zipMetaHint.rootNotebookName}</span>）</>
+                                      <>{t("dataManagerUi.zipHint.rootNotebookPrefix")}<span className="font-semibold">{zipMetaHint.rootNotebookName}</span>{t("dataManagerUi.zipHint.rootNotebookSuffix")}</>
                                     ) : null}
-                                    ；当前空间未找到同 id 的笔记本，可手动选择目标或保持「自动创建」。
+                                    {t("dataManagerUi.zipHint.unmatchedTail")}
                                   </span>
                                 )}
                               </p>
@@ -2750,11 +2755,11 @@ export function DataFileSection() {
       const data = await api.dataFile.getInfo();
       setInfo(data);
     } catch (err: any) {
-      setInfoError(err.message || "加载失败");
+      setInfoError(err.message || t("dataManagerUi.dataFile.loadFailed"));
     } finally {
       setLoadingInfo(false);
     }
-  }, []);
+  }, [t]);
 
   const loadStorageStatus = useCallback(async () => {
     setStorageStatusLoading(true);
@@ -2776,14 +2781,14 @@ export function DataFileSection() {
 
   const askStorageSudoPassword = useCallback(
     () => promptDialog({
-      title: "管理员验证",
-      description: "保存或测试对象存储配置需要输入当前管理员密码。",
+      title: t("dataManagerUi.storage.sudoTitle"),
+      description: t("dataManagerUi.storage.sudoDescription"),
       type: "password",
-      confirmText: "继续",
-      cancelText: "取消",
-      placeholder: "当前密码",
+      confirmText: t("dataManagerUi.storage.sudoConfirm"),
+      cancelText: t("dataManagerUi.cancel"),
+      placeholder: t("dataManagerUi.storage.currentPassword"),
     }),
-    [],
+    [t],
   );
 
   const handleSaveStorageConfig = async (testAfterSave = false) => {
@@ -2818,16 +2823,16 @@ export function DataFileSection() {
         );
         if (tested?.result.ok) {
           setStorageSudoToken(tested.sudoToken);
-          setStorageConfigMsg({ type: "ok", text: "配置已保存，连接测试通过。" });
+          setStorageConfigMsg({ type: "ok", text: t("dataManagerUi.storage.savedAndTested") });
         } else if (tested) {
           setStorageSudoToken(tested.sudoToken);
-          setStorageConfigMsg({ type: "err", text: tested.result.error || "连接测试失败" });
+          setStorageConfigMsg({ type: "err", text: tested.result.error || t("dataManagerUi.storage.testFailed") });
         }
       } else {
-        setStorageConfigMsg({ type: "ok", text: "配置已保存。" });
+        setStorageConfigMsg({ type: "ok", text: t("dataManagerUi.storage.saved") });
       }
     } catch (err: any) {
-      setStorageConfigMsg({ type: "err", text: err?.message || "保存失败" });
+      setStorageConfigMsg({ type: "err", text: err?.message || t("dataManagerUi.storage.saveFailed") });
     } finally {
       setStorageConfigBusy(false);
     }
@@ -2836,9 +2841,9 @@ export function DataFileSection() {
   const handleResetStorageConfig = async () => {
     if (!storageConfig) return;
     const ok = await confirmDialog({
-      title: "恢复附件存储默认来源",
-      description: "这会删除保存在数据库里的对象存储配置。之后系统会重新使用环境变量配置；如果没有环境变量，则回到本地附件存储。",
-      confirmText: "恢复默认来源",
+      title: t("dataManagerUi.storage.resetTitle"),
+      description: t("dataManagerUi.storage.resetDescription"),
+      confirmText: t("dataManagerUi.storage.resetConfirm"),
       danger: true,
     });
     if (!ok) return;
@@ -2856,9 +2861,9 @@ export function DataFileSection() {
       setStorageConfig(deleted.result);
       setStorageSecret("");
       await loadStorageStatus();
-      setStorageConfigMsg({ type: "ok", text: "已恢复默认来源。当前会使用环境变量配置；未配置环境变量时使用本地存储。" });
+      setStorageConfigMsg({ type: "ok", text: t("dataManagerUi.storage.resetDone") });
     } catch (err: any) {
-      setStorageConfigMsg({ type: "err", text: err?.message || "恢复默认来源失败" });
+      setStorageConfigMsg({ type: "err", text: err?.message || t("dataManagerUi.storage.resetFailed") });
     } finally {
       setStorageConfigBusy(false);
     }
@@ -2870,7 +2875,7 @@ export function DataFileSection() {
     try {
       setRemoteCheck(await api.attachmentsAdmin.checkRemoteStorage(50));
     } catch (err: any) {
-      setRemoteCheckError(err?.message || "远端检查失败");
+      setRemoteCheckError(err?.message || t("dataManagerUi.storage.remoteCheckFailed"));
     } finally {
       setRemoteCheckLoading(false);
     }
@@ -3328,7 +3333,7 @@ export function DataFileSection() {
               <div className="flex items-center gap-2">
                 <ServerCog size={14} className="text-sky-500" />
                 <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-                  附件存储
+                  {t("dataManagerUi.storage.title")}
                 </span>
               </div>
               <button
@@ -3337,16 +3342,16 @@ export function DataFileSection() {
                 className="flex items-center gap-1 text-xs text-zinc-500 hover:text-sky-500 disabled:opacity-50"
               >
                 <RefreshCw size={12} className={storageStatusLoading ? "animate-spin" : ""} />
-                刷新
+                {t("dataManagerUi.storage.refresh")}
               </button>
             </div>
 
             {storageStatus ? (
               <div className="rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900/60 p-3 space-y-2 text-xs text-zinc-600 dark:text-zinc-400">
                 <div className="flex justify-between gap-3">
-                  <span>当前模式</span>
+                  <span>{t("dataManagerUi.storage.currentMode")}</span>
                   <span className="font-medium text-zinc-900 dark:text-zinc-100">
-                    {storageStatus.storage.driver === "s3" ? "对象存储" : "本地存储"}
+                    {storageStatus.storage.driver === "s3" ? t("dataManagerUi.storage.modeS3") : t("dataManagerUi.storage.modeLocal")}
                   </span>
                 </div>
                 {storageStatus.storage.driver === "s3" && (
@@ -3366,24 +3371,30 @@ export function DataFileSection() {
                   </>
                 )}
                 <div className="flex justify-between gap-3">
-                  <span>数据库附件</span>
-                  <span className="font-mono">{storageStatus.db.rows} 个 · {fmtBytes(storageStatus.db.bytes)}</span>
+                  <span>{t("dataManagerUi.storage.dbAttachments")}</span>
+                  <span className="font-mono">{t("dataManagerUi.storage.itemCount", { count: storageStatus.db.rows, size: fmtBytes(storageStatus.db.bytes) })}</span>
                 </div>
                 <div className="flex justify-between gap-3">
-                  <span>本地文件</span>
-                  <span className="font-mono">{storageStatus.local.files} 个 · {fmtBytes(storageStatus.local.bytes)}</span>
+                  <span>{t("dataManagerUi.storage.localFiles")}</span>
+                  <span className="font-mono">{t("dataManagerUi.storage.itemCount", { count: storageStatus.local.files, size: fmtBytes(storageStatus.local.bytes) })}</span>
                 </div>
                 <div className="pt-2 border-t border-zinc-100 dark:border-zinc-800">
-                  <div className="text-zinc-500 dark:text-zinc-400 mb-1">本地目录</div>
+                  <div className="text-zinc-500 dark:text-zinc-400 mb-1">{t("dataManagerUi.storage.localDir")}</div>
                   <div className="font-mono break-all text-zinc-700 dark:text-zinc-300">{storageStatus.local.dir}</div>
                 </div>
                 {storageConfig && (
                   <div className="pt-2 border-t border-zinc-100 dark:border-zinc-800 space-y-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <div className="text-zinc-500 dark:text-zinc-400">对象存储配置</div>
+                        <div className="text-zinc-500 dark:text-zinc-400">{t("dataManagerUi.storage.configTitle")}</div>
                         <div className="text-[11px] text-zinc-400 dark:text-zinc-500">
-                          来源：{storageConfig.source === "settings" ? "系统设置" : storageConfig.source === "env" ? "环境变量" : "默认本地"}
+                          {t("dataManagerUi.storage.source", {
+                            source: storageConfig.source === "settings"
+                              ? t("dataManagerUi.storage.sourceSettings")
+                              : storageConfig.source === "env"
+                                ? t("dataManagerUi.storage.sourceEnv")
+                                : t("dataManagerUi.storage.sourceDefaultLocal"),
+                          })}
                         </div>
                       </div>
                       <label className="inline-flex items-center gap-2 text-[11px] text-zinc-600 dark:text-zinc-300">
@@ -3392,7 +3403,7 @@ export function DataFileSection() {
                           checked={storageConfig.enabled}
                           onChange={(e) => setStorageConfig((s) => s ? { ...s, enabled: e.target.checked } : s)}
                         />
-                        启用
+                        {t("dataManagerUi.storage.enable")}
                       </label>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -3430,7 +3441,7 @@ export function DataFileSection() {
                         value={storageSecret}
                         onChange={(e) => setStorageSecret(e.target.value)}
                         type="password"
-                        placeholder={storageConfig.secretAccessKeySet ? "Secret 已保存，留空不修改" : "Secret Access Key"}
+                        placeholder={storageConfig.secretAccessKeySet ? t("dataManagerUi.storage.secretSaved") : t("dataManagerUi.storage.secretPlaceholder")}
                         className="rounded-md border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-2 py-1 text-xs"
                       />
                     </div>
@@ -3449,7 +3460,7 @@ export function DataFileSection() {
                         className="inline-flex items-center gap-1 rounded-md bg-sky-600 hover:bg-sky-700 text-white px-2 py-1 text-[11px] font-medium disabled:opacity-50"
                       >
                         {storageConfigBusy ? <Loader2 size={12} className="animate-spin" /> : <Save size={12} />}
-                        保存配置
+                        {t("dataManagerUi.storage.saveConfig")}
                       </button>
                       <button
                         onClick={() => void handleSaveStorageConfig(true)}
@@ -3457,7 +3468,7 @@ export function DataFileSection() {
                         className="inline-flex items-center gap-1 rounded-md border border-sky-200 dark:border-sky-900/50 px-2 py-1 text-[11px] font-medium text-sky-700 dark:text-sky-300 hover:bg-sky-50 dark:hover:bg-sky-500/10 disabled:opacity-50"
                       >
                         {storageConfigBusy ? <Loader2 size={12} className="animate-spin" /> : <RefreshCw size={12} />}
-                        保存并测试
+                        {t("dataManagerUi.storage.saveAndTest")}
                       </button>
                       {storageConfig.source === "settings" && (
                         <button
@@ -3466,7 +3477,7 @@ export function DataFileSection() {
                           className="inline-flex items-center gap-1 rounded-md border border-zinc-200 dark:border-zinc-700 px-2 py-1 text-[11px] font-medium text-zinc-600 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800 disabled:opacity-50"
                         >
                           {storageConfigBusy ? <Loader2 size={12} className="animate-spin" /> : <Eraser size={12} />}
-                          恢复默认来源
+                          {t("dataManagerUi.storage.resetConfirm")}
                         </button>
                       )}
                     </div>
@@ -3474,7 +3485,7 @@ export function DataFileSection() {
                 )}
                 {storageStatus.migrationCommand && (
                   <div className="pt-2 border-t border-zinc-100 dark:border-zinc-800">
-                    <div className="text-zinc-500 dark:text-zinc-400 mb-1">迁移检查</div>
+                    <div className="text-zinc-500 dark:text-zinc-400 mb-1">{t("dataManagerUi.storage.migrationCheck")}</div>
                     <code className="block rounded-md bg-zinc-100 dark:bg-zinc-950 px-2 py-1 text-[11px] text-zinc-700 dark:text-zinc-300 overflow-x-auto">
                       {storageStatus.migrationCommand}
                     </code>
@@ -3484,9 +3495,9 @@ export function DataFileSection() {
                   <div className="pt-2 border-t border-zinc-100 dark:border-zinc-800 space-y-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <div className="text-zinc-500 dark:text-zinc-400">远端对象检查</div>
+                        <div className="text-zinc-500 dark:text-zinc-400">{t("dataManagerUi.storage.remoteCheckTitle")}</div>
                         <div className="text-[11px] text-zinc-400 dark:text-zinc-500">
-                          默认抽样检查 50 个数据库附件路径
+                          {t("dataManagerUi.storage.remoteCheckHint")}
                         </div>
                       </div>
                       <button
@@ -3495,7 +3506,7 @@ export function DataFileSection() {
                         className="inline-flex items-center gap-1 rounded-md border border-sky-200 dark:border-sky-900/50 px-2 py-1 text-[11px] font-medium text-sky-700 dark:text-sky-300 hover:bg-sky-50 dark:hover:bg-sky-500/10 disabled:opacity-50"
                       >
                         {remoteCheckLoading ? <Loader2 size={12} className="animate-spin" /> : <RefreshCw size={12} />}
-                        检查远端
+                        {t("dataManagerUi.storage.checkRemote")}
                       </button>
                     </div>
                     {remoteCheckError && (
@@ -3509,16 +3520,22 @@ export function DataFileSection() {
                         : "bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300"
                         }`}>
                         <div>
-                          已检查 {remoteCheck.checked}/{remoteCheck.total} 个，存在 {remoteCheck.exists} 个，缺失 {remoteCheck.missing.length} 个，错误 {remoteCheck.errors.length} 个
+                          {t("dataManagerUi.storage.remoteCheckSummary", {
+                            checked: remoteCheck.checked,
+                            total: remoteCheck.total,
+                            exists: remoteCheck.exists,
+                            missing: remoteCheck.missing.length,
+                            errors: remoteCheck.errors.length,
+                          })}
                         </div>
                         {remoteCheck.missing.slice(0, 5).map((x) => (
                           <div key={`missing-${x.path}`} className="mt-1 font-mono break-all">
-                            缺失: {x.path}
+                            {t("dataManagerUi.storage.missingItem", { path: x.path })}
                           </div>
                         ))}
                         {remoteCheck.errors.slice(0, 5).map((x) => (
                           <div key={`error-${x.path}`} className="mt-1 font-mono break-all">
-                            错误: {x.path} {x.status ? `(${x.status})` : ""} {x.error}
+                            {t("dataManagerUi.storage.errorItem", { path: x.path })} {x.status ? `(${x.status})` : ""} {x.error}
                           </div>
                         ))}
                       </div>
@@ -3528,7 +3545,7 @@ export function DataFileSection() {
               </div>
             ) : (
               <div className="rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900/60 p-3 text-xs text-zinc-500">
-                正在读取附件存储状态...
+                {t("dataManagerUi.storage.loadingStatus")}
               </div>
             )}
           </div>

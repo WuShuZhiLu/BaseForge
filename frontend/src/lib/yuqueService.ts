@@ -96,14 +96,14 @@ async function post<T>(path: string, body: unknown, withWorkspace = false): Prom
       body: JSON.stringify(body),
     });
   } catch {
-    throw new Error("无法连接后端服务，请确认后端已启动");
+    throw new Error("Cannot reach the backend service. Make sure it is running and try again.");
   }
   const payload = (await response.json().catch(() => ({}))) as T & { error?: string };
   if (!response.ok) {
     if (response.status === 404) {
-      throw new Error("后端服务缺少该接口（可能是旧版本），请重启后端后重试");
+      throw new Error("The backend service is missing this endpoint (it may be an old version). Restart the backend and try again.");
     }
-    throw new Error(payload?.error || `请求失败: HTTP ${response.status}`);
+    throw new Error(payload?.error || `Request failed: HTTP ${response.status}`);
   }
   return payload;
 }

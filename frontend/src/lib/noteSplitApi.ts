@@ -57,7 +57,7 @@ async function splitJson<T>(path: string, body: unknown): Promise<T> {
     return payload as T;
   } catch (error) {
     if ((error as { name?: string })?.name === "AbortError") {
-      const timeoutError = new NoteSplitRequestError("拆分操作超时，请检查服务器状态后重试");
+      const timeoutError = new NoteSplitRequestError("The split request timed out. Check the server status and try again.");
       timeoutError.code = "NOTE_SPLIT_TIMEOUT";
       throw timeoutError;
     }

@@ -79,7 +79,7 @@ function setState(next: DocxImportUiState | null): void {
 
 function normalizeError(error: unknown): Error {
   if (error instanceof Error) return error;
-  return new Error(String(error || "Word 文档导入失败"));
+  return new Error(String(error || "Word document import failed"));
 }
 
 function isAbortError(error: unknown): boolean {
@@ -169,7 +169,7 @@ export function subscribeDocxImportProgress(listener: Listener): () => void {
 
 export function runManagedDocxImport<T>(file: File, executor: Executor<T>): Promise<T> {
   if (activeTask) {
-    return Promise.reject(new Error("已有 Word 文档正在导入，请先完成或取消当前任务"));
+    return Promise.reject(new Error("Another Word document is already importing. Finish or cancel that task first"));
   }
   return new Promise<T>((resolve, reject) => {
     activeTask = {
@@ -203,5 +203,5 @@ export function dismissActiveDocxImport(): void {
   task.controller?.abort();
   activeTask = null;
   setState(null);
-  task.reject(task.lastError || Object.assign(new Error("Word 文档导入已取消"), { code: "IMPORT_CANCELLED" }));
+  task.reject(task.lastError || Object.assign(new Error("Word document import was cancelled"), { code: "IMPORT_CANCELLED" }));
 }

@@ -164,23 +164,27 @@ export function scheduleYjsRecoveryCheckpoint(noteId: string, userId: string | n
         | undefined;
       if (!note) return;
 
-      const duplicate = db.prepare(
-        `SELECT id FROM note_versions WHERE "noteId" = ? AND version = ? LIMIT 1`,
-      ).get(noteId, note.version) as { id: string } | undefined;
-      if (duplicate) return;
+      db.transaction(() => {
+        // 记录 version 是版本记录自身序号（MAX+1），不是 notes.version（乐观锁计数）。
+        // 去重按内容比对：最新记录内容未变化时跳过本次 checkpoint。
+        const duplicate = db.prepare(
+          `SELECT content FROM note_versions WHERE "noteId" = ? ORDER BY version DESC LIMIT 1`,
+        ).get(noteId) as { content: string | null } | undefined;
+        if (duplicate && duplicate.content === note.content) return;
 
-      noteVersionsRepository.create({
-        id: uuid(),
-        noteId,
-        userId: userId || note.userId,
-        title: note.title,
-        content: note.content,
-        contentText: note.contentText,
-        contentFormat: note.contentFormat || "markdown",
-        version: note.version,
-        changeType: "edit",
-        changeSummary: "Markdown collaborative autosave checkpoint",
-      });
+        noteVersionsRepository.create({
+          id: uuid(),
+          noteId,
+          userId: userId || note.userId,
+          title: note.title,
+          content: note.content,
+          contentText: note.contentText,
+          contentFormat: note.contentFormat || "markdown",
+          version: noteVersionsRepository.nextVersionNumber(noteId),
+          changeType: "edit",
+          changeSummary: "Markdown collaborative autosave checkpoint",
+        });
+      })();
     } catch (error) {
       // The Yjs update log is already durable; checkpoint failure must not turn a
       // confirmed save into a false failure, but it must remain observable.

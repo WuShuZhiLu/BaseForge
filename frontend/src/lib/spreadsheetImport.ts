@@ -101,7 +101,7 @@ export interface SpreadsheetImportTarget {
 /** 文件 → 待创建的轻量表格列表（每个工作表一个）。 */
 export async function spreadsheetFileToSheetTargets(file: File): Promise<SpreadsheetImportTarget[]> {
   if (file.size > SPREADSHEET_IMPORT_LIMITS.fileBytes) {
-    throw new Error(`文件超过 ${Math.round(SPREADSHEET_IMPORT_LIMITS.fileBytes / 1024 / 1024)}MB 限制`);
+    throw new Error(`The file exceeds the ${Math.round(SPREADSHEET_IMPORT_LIMITS.fileBytes / 1024 / 1024)}MB limit`);
   }
   const baseName = file.name.replace(/\.(xlsx|csv)$/i, "") || "表格导入";
   if (/\.csv$/i.test(file.name)) {

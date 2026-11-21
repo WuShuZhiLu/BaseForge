@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { GripVertical } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 import { moveSheetColumn, moveSheetRow, setSheetCell, sheetCellKey, type SheetDataModel, type SheetRowModel } from "@/lib/sheetModel";
 
@@ -45,6 +46,7 @@ interface Props {
 }
 
 export default function SheetGrid({ data, visibleRows = data.rows, canEdit = false, selection, onSelect, onChange, filterQuery = "" }: Props) {
+  const { t } = useTranslation();
   const [dragRowId, setDragRowId] = useState<string | null>(null);
   const [dragColumnId, setDragColumnId] = useState<string | null>(null);
   const [scrollTop, setScrollTop] = useState(0);
@@ -105,13 +107,13 @@ export default function SheetGrid({ data, visibleRows = data.rows, canEdit = fal
                     canEdit && "cursor-grab active:cursor-grabbing",
                     dragColumnId === column.id && "opacity-50",
                   )}
-                  title={canEdit ? "拖拽调整列顺序" : column.title}
+                  title={canEdit ? t("sheetUi.dragColumnReorder") : column.title}
                 >
                   <span className="flex items-center gap-1.5">
                     {canEdit && <GripVertical size={12} className="shrink-0 text-tx-tertiary" />}
                     <span className="truncate">{column.title}</span>
                     <span className="ml-auto text-[9px] font-normal text-tx-tertiary">
-                      {column.type === "number" ? "数字" : column.type === "date" ? "日期" : ""}
+                      {column.type === "number" ? t("sheetUi.columnType.number") : column.type === "date" ? t("sheetUi.columnType.date") : ""}
                     </span>
                   </span>
                 </th>
@@ -153,7 +155,7 @@ export default function SheetGrid({ data, visibleRows = data.rows, canEdit = fal
                       canEdit && !filterQuery && "cursor-grab active:cursor-grabbing",
                       dragRowId === row.id && "opacity-50",
                     )}
-                    title={canEdit ? (filterQuery ? "筛选状态下暂不支持拖动行" : "拖拽调整行顺序") : undefined}
+                    title={canEdit ? (filterQuery ? t("sheetUi.dragRowBlockedByFilter") : t("sheetUi.dragRowReorder")) : undefined}
                   >
                     <span className="flex items-center justify-center gap-0.5">
                       {canEdit && !filterQuery && <GripVertical size={11} />}
@@ -208,7 +210,7 @@ export default function SheetGrid({ data, visibleRows = data.rows, canEdit = fal
                           }}
                           className="h-full w-full bg-transparent px-2 outline-none text-tx-primary"
                           style={{ textAlign: column.align }}
-                          aria-label={`第 ${sourceIndex + 1} 行 ${column.title} 列`}
+                          aria-label={t("sheetUi.cellAria", { row: sourceIndex + 1, column: column.title })}
                         /> : <div className="px-2 text-tx-primary whitespace-pre-wrap break-words" style={{ textAlign: column.align, maxHeight: row.height, overflow: "hidden" }} title={data.cells[sheetCellKey(row.id, column.id)] || ""}>{data.cells[sheetCellKey(row.id, column.id)] || ""}</div>}
                       </td>
                     );

@@ -22,7 +22,7 @@ async function request<T>(noteId: string, init?: RequestInit): Promise<T> {
   });
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
-    const error = new Error(payload?.error || `请求失败 (${response.status})`) as Error & { code?: string; payload?: unknown };
+    const error = new Error(payload?.error || `Request failed (${response.status})`) as Error & { code?: string; payload?: unknown };
     error.code = payload?.code;
     error.payload = payload;
     throw error;

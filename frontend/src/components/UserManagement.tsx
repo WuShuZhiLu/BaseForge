@@ -6,6 +6,8 @@ import {
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { api } from "@/lib/api";
+import { AvatarImage } from "@/components/ui/avatar-image";
+import { userAvatarSrc } from "@/lib/avatarUrl";
 import { User } from "@/types";
 import { toast } from "@/lib/toast";
 
@@ -478,11 +480,12 @@ export default function UserManagement({ currentUserId }: { currentUserId: strin
                     <div className="flex items-start gap-3">
                       {/* 头像 */}
                       <div className="w-9 h-9 rounded-full bg-gradient-to-br from-indigo-400 to-purple-500 flex items-center justify-center text-white text-sm font-semibold overflow-hidden shrink-0">
-                        {u.avatarUrl ? (
-                          <img src={u.avatarUrl} alt="" className="w-full h-full object-cover" />
-                        ) : (
-                          (u.displayName || u.username).charAt(0).toUpperCase()
-                        )}
+                        <AvatarImage
+                          src={userAvatarSrc(u.id, u.avatarUrl)}
+                          fallback={(u.displayName || u.username).charAt(0).toUpperCase()}
+                          className="w-full h-full object-cover"
+                          fallbackClassName="flex w-full h-full items-center justify-center"
+                        />
                       </div>
 
                       {/* 主信息 */}

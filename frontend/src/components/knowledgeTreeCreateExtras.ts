@@ -1,6 +1,8 @@
 import { prompt } from "@/components/ui/confirm";
-import { knowledgeTreeApi } from "@/lib/knowledgeTreeApi";
+import i18n from "@/i18n";
+import { knowledgeTreeApi, type KnowledgeTreeNode } from "@/lib/knowledgeTreeApi";
 import { revealCreatedKnowledgeTreeNote } from "@/lib/knowledgeTreeCreateVisibility";
+import { noteTemplatesApi } from "@/lib/noteTemplatesApi";
 import { pushSheetAppPath } from "@/lib/sheetDeepLink";
 import { emitKnowledgeTreeRefresh } from "@/lib/workspaceRefreshBridge";
 import { toast } from "@/lib/toast";
@@ -12,9 +14,9 @@ import { toast } from "@/lib/toast";
 export async function createSheetInKnowledgeTree(parentId: string | null): Promise<void> {
   try {
     const entered = await prompt({
-      title: "新建轻量表格",
-      defaultValue: "无标题表格",
-      confirmText: "创建",
+      title: i18n.t("noteListUi.newSheetTitle"),
+      defaultValue: i18n.t("noteListUi.newSheetDefaultTitle"),
+      confirmText: i18n.t("noteListUi.createAction"),
     });
     if (!entered?.trim()) return;
 
@@ -29,6 +31,33 @@ export async function createSheetInKnowledgeTree(parentId: string | null): Promi
     pushSheetAppPath(node.resourceId);
   } catch (error: any) {
     console.error("Failed to create sheet from knowledge tree:", error);
-    toast.error(error?.message || "创建表格失败，请重试");
+    toast.error(error?.message || i18n.t("noteListUi.createSheetFailed"));
   }
+}
+
+/**
+ * Create a knowledge base (root-level folder) for the "create first, then continue" path of
+ * the shared create/import menu. Returns the created node so callers can target it right away.
+ */
+export async function createKnowledgeBaseInKnowledgeTree(): Promise<KnowledgeTreeNode> {
+  const node = await knowledgeTreeApi.create({
+    parentId: null,
+    nodeType: "folder",
+    title: i18n.t("sidebarNext.newKnowledgeBase"),
+  });
+  emitKnowledgeTreeRefresh("knowledge-base-created-from-menu");
+  return node;
+}
+
+/**
+ * Create a note from a template under parentId. Errors are thrown to the caller (it owns the toast).
+ */
+export async function createNoteFromTemplateInKnowledgeTree(
+  parentId: string | null,
+  templateId: string,
+): Promise<{ noteId: string; node: KnowledgeTreeNode }> {
+  const created = await noteTemplatesApi.createNote(templateId, parentId);
+  revealCreatedKnowledgeTreeNote(parentId, created.node.id);
+  emitKnowledgeTreeRefresh("note-created-from-template");
+  return created;
 }

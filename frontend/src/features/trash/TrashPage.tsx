@@ -66,7 +66,7 @@ function TrashCenter({ workspaceId, refreshToken }: { workspaceId: string; refre
   const [sortFilter, setSortFilter] = useState<TrashSortFilter>(() => getTrashSortFilter());
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
-  // 选择模式：进入后显示行首勾选框，退出时清空选择（对齐文件管理右上角「选择」控件）
+  // 选择模式：进入后显示行首勾选框，退出时清空选择（对齐文件右上角「选择」控件）
   const [selectionMode, setSelectionMode] = useState(false);
   const toggleSelectionMode = () => setSelectionMode((mode) => {
     const next = !mode;
@@ -136,7 +136,7 @@ function TrashCenter({ workspaceId, refreshToken }: { workspaceId: string; refre
       if (getCurrentWorkspace() !== workspaceId) return;
       setSelected((current) => current.filter((id) => !result.succeededIds.includes(id)));
       if (result.succeededIds.includes(activeId ?? "")) setActiveId(null);
-      if (options?.targetParentId && result.failures.length === 0) toast.success(t("trashCenter.restoredTo", { defaultValue: "已恢复到所选位置" }));
+      if (options?.targetParentId && result.failures.length === 0) toast.success(t("trashCenter.restoredTo"));
       else if (result.failures.length) toast.warning(t("trashCenter.partial", { count: result.succeededIds.length, failed: result.failures.length }));
       else toast.success(t("trashCenter.success", { count: result.succeededIds.length }));
       if (state.activeNote && result.noteIds.includes(state.activeNote.id)) actions.setActiveNote(null);
@@ -158,7 +158,7 @@ function TrashCenter({ workspaceId, refreshToken }: { workspaceId: string; refre
       <h1 className="shrink-0 text-[15px] font-semibold">{t("sidebar.trash")}</h1>
       <span className="flex items-center gap-1.5 rounded-full border border-app-border px-2 py-0.5 text-[10px] text-tx-tertiary">
         <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-        {trash.items.length} 项
+        {t("trashPageUi.itemCount", { count: trash.items.length })}
       </span>
       <span className="flex-1" />
       {/* ── 常驻态：搜索 / 排序 / 选择 / 清空 ── */}
@@ -167,7 +167,7 @@ function TrashCenter({ workspaceId, refreshToken }: { workspaceId: string; refre
             <Input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="搜索"
+              placeholder={t("trashPageUi.searchPlaceholder")}
               aria-label={t("trashCenter.search")}
               className="h-[30px] pl-7 pr-7 text-[11.5px]"
             />
@@ -176,7 +176,7 @@ function TrashCenter({ workspaceId, refreshToken }: { workspaceId: string; refre
                 type="button"
                 className="absolute right-2 top-1.5 text-tx-tertiary hover:text-tx-primary"
                 onClick={() => setQuery("")}
-                aria-label="清除搜索"
+                aria-label={t("trashPageUi.clearSearch")}
               >
                 <X size={12} />
               </button>
@@ -187,7 +187,7 @@ function TrashCenter({ workspaceId, refreshToken }: { workspaceId: string; refre
               type="button"
               aria-haspopup="listbox"
               aria-expanded={sortMenuOpen}
-              title={`排序：${TRASH_SORT_META.find((meta) => meta.key === sortFilter)?.label ?? ""}`}
+              title={t("trashPageUi.sortTitle", { label: (() => { const meta = TRASH_SORT_META.find((m) => m.key === sortFilter); return meta ? t(meta.labelKey) : ""; })() })}
               onClick={() => setSortMenuOpen((value) => !value)}
               className={`${buttonClass} !h-[30px] w-10 justify-center px-0 text-tx-secondary hover:text-tx-primary`}
             >
@@ -204,13 +204,13 @@ function TrashCenter({ workspaceId, refreshToken }: { workspaceId: string; refre
                     onClick={() => { setTrashSortFilter(meta.key); setSortFilter(meta.key); setSortMenuOpen(false); }}
                     className={`flex w-full items-center px-2.5 py-1 text-left text-[11px] hover:bg-app-hover ${sortFilter === meta.key ? "text-accent-primary" : "text-tx-secondary"}`}
                   >
-                    {meta.label}
+                    {t(meta.labelKey)}
                   </button>
                 ))}
               </div>
             )}
           </div>
-          <button className={`${buttonClass} !h-[30px] w-10 justify-center px-0 text-tx-primary`} onClick={toggleSelectionMode} title={selectionMode ? `${t("trashCenter.exitSelection")}（Esc）` : t("trashCenter.select")}>
+          <button className={`${buttonClass} !h-[30px] w-10 justify-center px-0 text-tx-primary`} onClick={toggleSelectionMode} title={selectionMode ? t("trashPageUi.exitSelectionEsc") : t("trashCenter.select")}>
             {selectionMode ? <X size={14} /> : <CheckSquare size={14} />}
           </button>
           <button className={`${buttonClass} !h-[30px] w-10 justify-center px-0 text-accent-danger`} disabled={disabled || !trash.items.length} onClick={() => void operate("empty", [])} title={t("trashCenter.cleanup")}><Trash2 size={14} /></button>
@@ -232,7 +232,7 @@ function TrashCenter({ workspaceId, refreshToken }: { workspaceId: string; refre
         {trash.error !== null ? <div role="alert" className="py-8 text-center text-accent-danger"><p>{t("trashCenter.loadFailed")}</p><p className="text-sm">{trash.error}</p><button className={`${buttonClass} mt-3`} onClick={() => void trash.reload()}>{t("trashCenter.retry")}</button></div>
           : trash.loading ? <p role="status" className="py-8 text-center text-tx-tertiary">{t("common.loading")}</p>
           : !visible.length ? <div className="py-16 text-center text-tx-tertiary"><Trash2 size={36} className="mx-auto mb-3 opacity-50" /><p>{t(trash.items.length ? "trashCenter.noMatches" : "trashCenter.emptyState")}</p>
-              {trash.items.length > 0 && <p className="mt-1 text-xs">{t("trashCenter.filterHint", { defaultValue: "当前筛选条件下没有匹配项，试试调整类型或删除时间" })}</p>}</div>
+              {trash.items.length > 0 && <p className="mt-1 text-xs">{t("trashCenter.filterHint")}</p>}</div>
           : <ul className="space-y-0.5">{visible.map((item) => <TrashRow key={item.id} item={item} disabled={disabled} selected={selected.includes(item.id)} active={activeId === item.id}
               retentionDays={retentionDays} showCheckbox={selectionMode}
               onSelect={() => setActiveId(activeId === item.id ? null : item.id)}
@@ -254,7 +254,7 @@ function TrashCenter({ workspaceId, refreshToken }: { workspaceId: string; refre
     {/* 恢复到…：目标目录选择器 */}
     {restoreToItem && (
       <TrashFolderPicker
-        title={t("trashCenter.restoreToTitle", { defaultValue: "恢复「{{title}}」到…", title: restoreToItem.title })}
+        title={t("trashCenter.restoreToTitle", { title: restoreToItem.title })}
         disabled={trash.busy || trash.loading}
         onConfirm={(targetParentId) => {
           const target = restoreToItem;
@@ -287,7 +287,7 @@ function TrashRow({ item, disabled, selected, active, retentionDays, showCheckbo
       <p className="truncate text-[11px] text-tx-tertiary">{trashTypeLabel(typeKey)} · {item.originalPathHidden ? t("trashCenter.hiddenPath") : item.originalPath.join(" / ") || t("trashCenter.root")}</p>
     </div>
     <span className="w-16 shrink-0 text-right">
-      <span className="block text-[11px] tabular-nums" style={{ color: daysLeft <= 3 ? "var(--accent-danger)" : "var(--color-text-secondary)" }}>{t("trashCenter.daysLeft", { defaultValue: "剩 {{n}} 天", n: daysLeft })}</span>
+      <span className="block text-[11px] tabular-nums" style={{ color: daysLeft <= 3 ? "var(--accent-danger)" : "var(--color-text-secondary)" }}>{t("trashCenter.daysLeft", { n: daysLeft })}</span>
       <span className="mt-1 block h-[3px] overflow-hidden rounded-full bg-app-hover"><span className="block h-full rounded-full" style={{ width: `${Math.round(daysLeft / retentionDays * 100)}%`, background: retentionColor(daysLeft) }} /></span>
     </span>
     <span className="hidden shrink-0 gap-0.5 group-hover:flex" onClick={(event) => event.stopPropagation()}>
@@ -306,7 +306,7 @@ function TrashPreviewBody({ item, large = false }: { item: TrashItem; large?: bo
   if (!preview) {
     return <div className="flex h-full min-h-24 flex-col items-center justify-center gap-2 py-6 text-tx-tertiary">
       <span className={large ? "text-[40px]" : "text-[28px]"}>{trashTypeEmoji(typeKey)}</span>
-      <p>{trashTypeLabel(typeKey)} · {t("trashCenter.previewUnavailable", { defaultValue: "该类型暂不支持内容预览" })}</p>
+      <p>{trashTypeLabel(typeKey)} · {t("trashCenter.previewUnavailable")}</p>
     </div>;
   }
   if (preview.kind === "markdown") {
@@ -337,7 +337,7 @@ function TrashPreviewBody({ item, large = false }: { item: TrashItem; large?: bo
   if (preview.kind === "board") {
     return <div className="flex h-full min-h-24 flex-col items-center justify-center gap-2 py-6 text-tx-tertiary">
       <span className={large ? "text-[40px]" : "text-[28px]"}>🎨</span>
-      <p>{t("trashCenter.boardInfo", { defaultValue: "{{shapes}} 个图形 · {{texts}} 个文字标注", shapes: preview.board?.shapes ?? 0, texts: preview.board?.texts ?? 0 })}</p>
+      <p>{t("trashCenter.boardInfo", { shapes: preview.board?.shapes ?? 0, texts: preview.board?.texts ?? 0 })}</p>
     </div>;
   }
   return <p className="whitespace-pre-wrap">{preview.text}</p>;
@@ -353,13 +353,13 @@ function TrashPreview({ item, retentionDays, disabled, expanded, onExpand, onRes
   const date = parseServerTime(item.deletedAt);
   return <>
     <div className="flex h-12 shrink-0 items-center gap-2 border-b border-app-border px-4 text-[12.5px] font-semibold">
-      <span className="min-w-0 truncate">{t("trashCenter.previewTitle", { defaultValue: "详情预览" })}</span>
+      <span className="min-w-0 truncate">{t("trashCenter.previewTitle")}</span>
       <span className="flex-1" />
       <button
         type="button"
         onClick={onClose}
-        title={t("trashCenter.closePreview", { defaultValue: "关闭预览" })}
-        aria-label={t("trashCenter.closePreview", { defaultValue: "关闭预览" })}
+        title={t("trashCenter.closePreview")}
+        aria-label={t("trashCenter.closePreview")}
         className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-tx-tertiary transition-colors hover:bg-app-hover hover:text-tx-primary"
       >
         <X size={14} />
@@ -368,29 +368,29 @@ function TrashPreview({ item, retentionDays, disabled, expanded, onExpand, onRes
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden p-3.5">
       <div className="flex shrink-0 items-center gap-2 text-[15px] font-semibold"><span>{trashTypeEmoji(typeKey)}</span><span className="min-w-0 truncate">{item.title}</span>{item.isLocked && <Lock size={13} className="text-tx-tertiary" />}</div>
       <dl className="mt-3 grid shrink-0 grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
-        <dt className="text-tx-tertiary">{t("trashCenter.typeLabel", { defaultValue: "类型" })}</dt><dd className="text-tx-secondary">{trashTypeLabel(typeKey)}</dd>
+        <dt className="text-tx-tertiary">{t("trashCenter.typeLabel")}</dt><dd className="text-tx-secondary">{trashTypeLabel(typeKey)}</dd>
         <dt className="text-tx-tertiary">{t("trashCenter.originalPath")}</dt><dd className="min-w-0 truncate text-tx-secondary" title={item.originalPath.join(" / ")}>{item.originalPathHidden ? t("trashCenter.hiddenPath") : item.originalPath.join(" / ") || t("trashCenter.root")}</dd>
         <dt className="text-tx-tertiary">{t("trashCenter.deletedAt", { date: "" }).split("：")[0] || t("trashCenter.originalPath")}</dt><dd className="text-tx-secondary">{date ? date.toLocaleString() : t("trashCenter.unknownDate")}</dd>
       </dl>
       <div className="mt-3 shrink-0 rounded-xl border border-app-border px-3 py-2.5">
-        <div className="flex justify-between text-xs text-tx-secondary"><span>{t("trashCenter.retentionTitle", { defaultValue: "{{n}} 天保留期", n: retentionDays })}</span><span style={{ color: retentionColor(daysLeft) }}>{t("trashCenter.daysLeft", { n: daysLeft })}</span></div>
+        <div className="flex justify-between text-xs text-tx-secondary"><span>{t("trashCenter.retentionTitle", { n: retentionDays })}</span><span style={{ color: retentionColor(daysLeft) }}>{t("trashCenter.daysLeft", { n: daysLeft })}</span></div>
         <div className="mt-1.5 h-[5px] overflow-hidden rounded-full bg-app-hover"><span className="block h-full rounded-full" style={{ width: `${Math.round(daysLeft / retentionDays * 100)}%`, background: retentionColor(daysLeft) }} /></div>
       </div>
       <div className="mt-3 flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-app-border">
         <div className="flex shrink-0 items-center justify-between bg-app-panel px-3 py-1.5 text-[10.5px] text-tx-tertiary">
-          <span>{t("trashCenter.contentPreview", { defaultValue: "内容预览" })}</span>
-          <span className="flex items-center gap-2.5"><span>{trashTypeLabel(typeKey)}</span><button onClick={() => onExpand(!expanded)} className="text-accent-primary">{t("trashCenter.expand", { defaultValue: "⤢ 放大" })}</button></span>
+          <span>{t("trashCenter.contentPreview")}</span>
+          <span className="flex items-center gap-2.5"><span>{trashTypeLabel(typeKey)}</span><button onClick={() => onExpand(!expanded)} className="text-accent-primary">{t("trashCenter.expand")}</button></span>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-3.5 py-3 text-xs leading-relaxed text-tx-secondary">
           <TrashPreviewBody item={item} />
         </div>
       </div>
-      {daysLeft <= 3 && <div className="mt-3 shrink-0 rounded-lg bg-[#fdf6e7] px-2.5 py-2 text-[11px] leading-relaxed text-[#b7791f]">{t("trashCenter.expiringSoon", { defaultValue: "⚠ 即将到期自动清除，需要请尽快恢复" })}</div>}
+      {daysLeft <= 3 && <div className="mt-3 shrink-0 rounded-lg bg-[#fdf6e7] px-2.5 py-2 text-[11px] leading-relaxed text-[#b7791f]">{t("trashCenter.expiringSoon")}</div>}
     </div>
     <div className="shrink-0 border-t border-app-border p-3.5">
       <div className="flex gap-2">
         <button className={`${buttonClass} flex-1 border-accent-primary bg-accent-primary text-white hover:opacity-90`} disabled={disabled || !item.canRestore} onClick={onRestore}><RotateCcw size={14} />{t("trashCenter.restore")}</button>
-        <button className={`${buttonClass} flex-1`} disabled={disabled || !item.canRestore} onClick={onRestoreTo}><span>{t("trashCenter.restoreTo", { defaultValue: "恢复到…" })}</span></button>
+        <button className={`${buttonClass} flex-1`} disabled={disabled || !item.canRestore} onClick={onRestoreTo}><span>{t("trashCenter.restoreTo")}</span></button>
         <button className={`${buttonClass} w-10 text-accent-danger`} disabled={disabled || !item.canDeletePermanently} onClick={onPurge} title={t("trashCenter.permanent")}><Trash2 size={14} /></button>
       </div>
     </div>
@@ -470,13 +470,13 @@ function TrashFolderPicker({ title, disabled, onConfirm, onClose }: {
           disabled={currentId === null}
           onClick={() => setCurrentId(nodeById.get(currentId ?? "")?.parentId ?? null)}
           className="flex h-6 w-6 items-center justify-center rounded-md text-tx-tertiary hover:bg-app-hover hover:text-tx-primary disabled:opacity-40"
-          title="上一级"
+          title={t("trashPageUi.parentFolder")}
         >↑</button>
         <button
           type="button"
           onClick={() => setCurrentId(null)}
           className={`rounded px-1.5 py-0.5 hover:bg-app-hover ${currentId === null ? "font-medium text-tx-primary" : "text-tx-tertiary hover:text-tx-primary"}`}
-        >根目录</button>
+        >{t("trashCenter.root")}</button>
         {crumbs.map((crumb) => (
           <span key={crumb.id} className="flex items-center">
             <span className="text-app-border">›</span>
@@ -490,7 +490,7 @@ function TrashFolderPicker({ title, disabled, onConfirm, onClose }: {
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto p-2">
         {nodes === null ? <p className="py-10 text-center text-xs text-tx-tertiary">{t("common.loading")}</p>
-          : currentChildren.length === 0 ? <p className="py-10 text-center text-xs text-tx-tertiary">{t("trashCenter.noSubfolders", { defaultValue: "此目录下没有子文件夹" })}</p>
+          : currentChildren.length === 0 ? <p className="py-10 text-center text-xs text-tx-tertiary">{t("trashCenter.noSubfolders")}</p>
           : currentChildren.map((folder) => (
             <button
               key={folder.id}
@@ -511,7 +511,7 @@ function TrashFolderPicker({ title, disabled, onConfirm, onClose }: {
           onClick={() => void confirm()}
           className="w-full rounded-full bg-accent-primary px-4 py-2 text-[12.5px] font-medium text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
         >
-          {currentId === null ? "请先进入一个文件夹" : confirming ? "恢复中…" : `恢复到这里（${crumbs.map((crumb) => crumb.title).join(" / ") || "根目录"}）`}
+          {currentId === null ? t("trashPageUi.enterFolderFirst") : confirming ? t("trashPageUi.restoring") : t("trashPageUi.restoreHere", { path: crumbs.map((crumb) => crumb.title).join(" / ") || t("trashCenter.root") })}
         </button>
       </div>
     </div>

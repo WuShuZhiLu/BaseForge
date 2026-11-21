@@ -1402,12 +1402,12 @@ export default function MindMapCenter({
     } catch (err) {
       console.error("Failed to load mindmap:", err);
       if (!embeddedMode) {
-        toast.error("思维导图不存在、已删除或当前账号无权访问");
+        toast.error(t("mindMapUi.toast.mapUnavailable"));
         replaceMindMapAppPath(null);
       }
       return false;
     }
-  }, [embeddedMode]);
+  }, [embeddedMode, t]);
 
   useEffect(() => {
     if (!embeddedMode || !embeddedMindMapId) return;
@@ -1483,7 +1483,7 @@ export default function MindMapCenter({
         setSaveConflict({ localData: pending.data, title: pending.title });
       } else {
         console.error("Failed to save embedded mindmap:", err);
-        toast.error(error.message || "思维导图保存失败");
+        toast.error(error.message || t("mindMapUi.toast.saveFailed"));
         // 网络/服务端错误保留最新一次本地数据，后续编辑或手动操作仍可重试。
         embeddedPendingSaveRef.current = pending;
       }
@@ -1494,7 +1494,7 @@ export default function MindMapCenter({
         window.setTimeout(() => { void embeddedFlushRef.current?.(); }, 0);
       }
     }
-  }, [applySavedMindMap, embeddedMode]);
+  }, [applySavedMindMap, embeddedMode, t]);
 
   embeddedFlushRef.current = flushEmbeddedSave;
 
@@ -1537,12 +1537,12 @@ export default function MindMapCenter({
       } catch (err) {
         const error = err as Error;
         console.error("Failed to save mindmap:", err);
-        toast.error(error.message || "思维导图保存失败");
+        toast.error(error.message || t("mindMapUi.toast.saveFailed"));
       } finally {
         setIsSaving(false);
       }
     }, 600);
-  }, [activeMap, applySavedMindMap, embeddedMode]);
+  }, [activeMap, applySavedMindMap, embeddedMode, t]);
 
   const reloadConflictVersion = useCallback(async () => {
     const id = activeMapRef.current?.id || embeddedMindMapId;
@@ -1571,11 +1571,11 @@ export default function MindMapCenter({
       mapDataRef.current = conflict.localData;
     } catch (err) {
       const error = err as Error;
-      toast.error(error.message || "覆盖保存失败");
+      toast.error(error.message || t("mindMapUi.toast.overwriteFailed"));
     } finally {
       setIsSaving(false);
     }
-  }, [applySavedMindMap, saveConflict]);
+  }, [applySavedMindMap, saveConflict, t]);
 
   // Undo/Redo
   const [history, setHistory] = useState<HistoryEntry[]>([]);
@@ -1995,26 +1995,26 @@ export default function MindMapCenter({
   const MINDMAP_TEMPLATES = useMemo(() => [
     { name: t("mindMap.templateBlank"), icon: "📜", data: null },
     { name: t("mindMap.templateProject"), icon: "💻", data: { root: { id: "root", text: t("mindMap.templateProject"), children: [
-      { id: "n1", text: "目标", children: [{ id: "n1a", text: "核心目标", children: [] }, { id: "n1b", text: "关键指标", children: [] }] },
-      { id: "n2", text: "任务", children: [{ id: "n2a", text: "待办", children: [] }, { id: "n2b", text: "进行中", children: [] }, { id: "n2c", text: "已完成", children: [] }] },
-      { id: "n3", text: "时间线", children: [{ id: "n3a", text: "Q1", children: [] }, { id: "n3b", text: "Q2", children: [] }] },
+      { id: "n1", text: t("mindMapUi.template.project.goal"), children: [{ id: "n1a", text: t("mindMapUi.template.project.coreGoal"), children: [] }, { id: "n1b", text: t("mindMapUi.template.project.keyMetric"), children: [] }] },
+      { id: "n2", text: t("mindMapUi.template.project.tasks"), children: [{ id: "n2a", text: t("mindMapUi.template.project.todo"), children: [] }, { id: "n2b", text: t("mindMapUi.template.project.inProgress"), children: [] }, { id: "n2c", text: t("mindMapUi.template.project.done"), children: [] }] },
+      { id: "n3", text: t("mindMapUi.template.project.timeline"), children: [{ id: "n3a", text: "Q1", children: [] }, { id: "n3b", text: "Q2", children: [] }] },
     ] } } },
-    { name: t("mindMap.templateMeeting"), icon: "📝", data: { root: { id: "root", text: "会议纪要", children: [
-      { id: "n1", text: "参会人", children: [] },
-      { id: "n2", text: "议题", children: [{ id: "n2a", text: "议题 1", children: [{ id: "n2a1", text: "结论", children: [] }, { id: "n2a2", text: "待跟进", children: [] }] }] },
-      { id: "n3", text: "行动项", children: [{ id: "n3a", text: "负责人 | 截止日期", children: [] }] },
+    { name: t("mindMap.templateMeeting"), icon: "📝", data: { root: { id: "root", text: t("mindMapUi.template.meeting.root"), children: [
+      { id: "n1", text: t("mindMapUi.template.meeting.attendees"), children: [] },
+      { id: "n2", text: t("mindMapUi.template.meeting.topics"), children: [{ id: "n2a", text: t("mindMapUi.template.meeting.topicOne"), children: [{ id: "n2a1", text: t("mindMapUi.template.meeting.conclusion"), children: [] }, { id: "n2a2", text: t("mindMapUi.template.meeting.followUp"), children: [] }] }] },
+      { id: "n3", text: t("mindMapUi.template.meeting.actionItems"), children: [{ id: "n3a", text: t("mindMapUi.template.meeting.ownerDueDate"), children: [] }] },
     ] } } },
-    { name: t("mindMap.templateReading"), icon: "📚", data: { root: { id: "root", text: "读书笔记", children: [
-      { id: "n1", text: "书名 / 作者", children: [] },
-      { id: "n2", text: "核心观点", children: [{ id: "n2a", text: "观点 1", children: [] }, { id: "n2b", text: "观点 2", children: [] }] },
-      { id: "n3", text: "重要摘录", children: [] },
-      { id: "n4", text: "我的思考", children: [] },
+    { name: t("mindMap.templateReading"), icon: "📚", data: { root: { id: "root", text: t("mindMapUi.template.reading.root"), children: [
+      { id: "n1", text: t("mindMapUi.template.reading.bookAuthor"), children: [] },
+      { id: "n2", text: t("mindMapUi.template.reading.keyPoints"), children: [{ id: "n2a", text: t("mindMapUi.template.reading.pointOne"), children: [] }, { id: "n2b", text: t("mindMapUi.template.reading.pointTwo"), children: [] }] },
+      { id: "n3", text: t("mindMapUi.template.reading.quotes"), children: [] },
+      { id: "n4", text: t("mindMapUi.template.reading.thoughts"), children: [] },
     ] } } },
-    { name: t("mindMap.templateAnalysis"), icon: "🔍", data: { root: { id: "root", text: "问题分析", children: [
-      { id: "n1", text: "问题描述", children: [] },
-      { id: "n2", text: "原因分析", children: [{ id: "n2a", text: "根因 1", children: [] }, { id: "n2b", text: "根因 2", children: [] }] },
-      { id: "n3", text: "解决方案", children: [{ id: "n3a", text: "方案 A", children: [] }, { id: "n3b", text: "方案 B", children: [] }] },
-      { id: "n4", text: "行动计划", children: [] },
+    { name: t("mindMap.templateAnalysis"), icon: "🔍", data: { root: { id: "root", text: t("mindMapUi.template.analysis.root"), children: [
+      { id: "n1", text: t("mindMapUi.template.analysis.problem"), children: [] },
+      { id: "n2", text: t("mindMapUi.template.analysis.causes"), children: [{ id: "n2a", text: t("mindMapUi.template.analysis.causeOne"), children: [] }, { id: "n2b", text: t("mindMapUi.template.analysis.causeTwo"), children: [] }] },
+      { id: "n3", text: t("mindMapUi.template.analysis.solutions"), children: [{ id: "n3a", text: t("mindMapUi.template.analysis.solutionA"), children: [] }, { id: "n3b", text: t("mindMapUi.template.analysis.solutionB"), children: [] }] },
+      { id: "n4", text: t("mindMapUi.template.analysis.actionPlan"), children: [] },
     ] } } },
   ], [t]);
 
@@ -2028,7 +2028,7 @@ export default function MindMapCenter({
         try {
           await api.updateMindMap(created.resourceId, { data: JSON.stringify(template.data) });
         } catch (error) {
-          toast.error("脑图已创建，但模板内容未能保存，请在空白脑图中重试");
+          toast.error(t("mindMapUi.toast.templateApplyFailed"));
           console.error("Failed to apply mind map template:", error);
         }
       }
@@ -2038,7 +2038,7 @@ export default function MindMapCenter({
       void handleSelect(created.resourceId);
     } catch (err) {
       console.error("Failed to create mindmap:", err);
-      toast.error(err instanceof Error ? err.message : "创建思维导图失败");
+      toast.error(err instanceof Error ? err.message : t("mindMapUi.toast.createFailed"));
     }
   }, [createParentId, handleSelect, loadMaps, loadTree, t, MINDMAP_TEMPLATES]);
 
@@ -2054,7 +2054,7 @@ export default function MindMapCenter({
       await api.deleteMindMap(id);
       window.dispatchEvent(new Event("baseforge:knowledge-tree-changed"));
       dispatchDocumentMindMapChanged({ id, kind: "deleted" });
-      toast.success("已移入回收站");
+      toast.success(t("mindMapUi.toast.movedToTrash"));
       setMaps((prev) => prev.filter((m) => m.id !== id));
       if (activeMap?.id === id) {
         setActiveMap(null);
@@ -2065,9 +2065,9 @@ export default function MindMapCenter({
       }
     } catch (err) {
       console.error("Failed to delete mindmap:", err);
-      toast.error(err instanceof Error ? err.message : "删除思维导图失败");
+      toast.error(err instanceof Error ? err.message : t("mindMapUi.toast.deleteFailed"));
     }
-  }, [activeMap, embeddedMode]);
+  }, [activeMap, embeddedMode, t]);
 
   const applyViewport = useCallback((viewport: MindMapViewport, options: { userSet?: boolean; persist?: boolean } = {}) => {
     const next = { ...viewport, userSet: options.userSet ?? viewport.userSet };
@@ -2207,11 +2207,11 @@ export default function MindMapCenter({
     if (!mapData) return;
     const { nodeIds, reason } = getMovableNodeIdsForDrag(mapData.root, sourceId, targetId, selectedNodeIds);
     if (reason === "target-selected") {
-      toast.error("不能移动到已选中的目标位置");
+      toast.error(t("mindMapUi.toast.moveToSelected"));
       return;
     }
     if (reason === "descendant") {
-      toast.error("不能移动到自己的子节点位置");
+      toast.error(t("mindMapUi.toast.moveToDescendant"));
       return;
     }
     if (nodeIds.length === 0) return;
@@ -2223,7 +2223,7 @@ export default function MindMapCenter({
     setSelectedNodeId(nodeIds[nodeIds.length - 1] || null);
     pushHistory(newData);
     triggerSave(newData);
-  }, [mapData, selectedNodeIds, pushHistory, triggerSave]);
+  }, [mapData, selectedNodeIds, pushHistory, triggerSave, t]);
 
   const beginTouchNodeDrag = useCallback((sourceId: string) => {
     if (sourceId === "root") return;
@@ -2889,14 +2889,14 @@ export default function MindMapCenter({
       embeddedSaveConflictRef.current;
     if (hasUnsaved) {
       const ok = await confirm({
-        title: "思维导图还有未完成的保存或冲突处理，确定关闭编辑窗口吗？",
-        confirmText: "关闭",
+        title: t("mindMapUi.confirm.closeUnsavedTitle"),
+        confirmText: t("mindMapUi.confirm.close"),
         danger: true,
       });
       if (!ok) return;
     }
     onRequestClose();
-  }, [isSaving, onRequestClose]);
+  }, [isSaving, onRequestClose, t]);
 
   // Esc 快速返回（快捷键提示登记在 lib/shortcuts/commands 的 exit-mindmap-view）：
   // 导图内若有自己的临时状态，Esc 先归它们处理（清选中 / 关搜索 / 退全屏 / 提交节点编辑），
@@ -2990,9 +2990,9 @@ export default function MindMapCenter({
                   <button
                     onClick={() => pushMindMapAppPath(null)}
                     className="inline-flex items-center gap-1 rounded-md p-1.5 text-xs text-tx-secondary hover:bg-app-hover transition-colors duration-150 ease-out flex-shrink-0"
-                    aria-label="返回全部脑图"
+                    aria-label={t("mindMapUi.header.backToAll")}
                   >
-                    <ChevronLeft size={16} /><span className="hidden sm:inline">全部脑图</span>
+                    <ChevronLeft size={16} /><span className="hidden sm:inline">{t("mindMapUi.header.allMaps")}</span>
                   </button>
                 )}
                 <h1 className="text-sm font-semibold text-tx-primary truncate max-w-[120px] sm:max-w-[300px]">
@@ -3004,14 +3004,14 @@ export default function MindMapCenter({
                     onClick={async () => {
                       try {
                         await navigator.clipboard.writeText(buildMindMapDeepLinkUrl(activeMap.id));
-                        toast.success("已复制思维导图链接");
+                        toast.success(t("mindMapUi.toast.linkCopied"));
                       } catch {
-                        toast.error("复制链接失败");
+                        toast.error(t("mindMapUi.toast.linkCopyFailed"));
                       }
                     }}
                     className="hidden sm:inline-flex rounded-md p-1 text-tx-tertiary hover:bg-app-hover hover:text-tx-secondary"
-                    title="复制思维导图链接"
-                    aria-label="复制思维导图链接"
+                    title={t("mindMapUi.header.copyLink")}
+                    aria-label={t("mindMapUi.header.copyLink")}
                   >
                     <Copy size={13} />
                   </button>
@@ -3135,8 +3135,8 @@ export default function MindMapCenter({
                     <button
                       onClick={() => void requestEmbeddedClose()}
                       className={MT.toolbarBtn}
-                      title={embeddedMode ? "关闭文档内编辑" : "关闭思维导图"}
-                      aria-label={embeddedMode ? "关闭文档内思维导图编辑" : "关闭思维导图"}
+                      title={embeddedMode ? t("mindMapUi.header.closeEmbeddedTitle") : t("mindMapUi.header.closeTitle")}
+                      aria-label={embeddedMode ? t("mindMapUi.header.closeEmbeddedTitle") : t("mindMapUi.header.closeTitle")}
                     >
                       <X size={16} />
                     </button>
@@ -3152,7 +3152,7 @@ export default function MindMapCenter({
               >
                 <div className="flex min-w-0 items-center gap-2 text-amber-700 dark:text-amber-300">
                   <AlertTriangle size={15} className="shrink-0" />
-                  <span>源导图已在其他窗口更新。为避免覆盖他人修改，自动保存已暂停。</span>
+                  <span>{t("mindMapUi.conflict.autoPaused")}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <button
@@ -3161,7 +3161,7 @@ export default function MindMapCenter({
                     onClick={() => void reloadConflictVersion()}
                     className="rounded-md border border-app-border bg-app-surface px-2.5 py-1 font-medium text-tx-primary hover:bg-app-hover disabled:opacity-50"
                   >
-                    载入最新版
+                    {t("mindMapUi.conflict.loadLatest")}
                   </button>
                   <button
                     type="button"
@@ -3169,7 +3169,7 @@ export default function MindMapCenter({
                     onClick={() => void overwriteConflictVersion()}
                     className="rounded-md bg-amber-600 px-2.5 py-1 font-medium text-white hover:bg-amber-700 disabled:opacity-50"
                   >
-                    保留我的版本
+                    {t("mindMapUi.conflict.keepMine")}
                   </button>
                 </div>
               </div>

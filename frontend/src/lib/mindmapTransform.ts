@@ -1,3 +1,5 @@
+import i18n from "i18next";
+
 import type { MindMapData, MindMapNode } from "@/types";
 
 const MAX_NODES = 80;
@@ -24,7 +26,7 @@ export function parseMermaidMindmap(source: string): MindMapData {
   const lines = cleaned.split("\n").filter(l => l.trim());
 
   if (lines.length === 0 || !lines[0].trim().startsWith("mindmap")) {
-    throw new Error("不是有效的 mindmap 格式");
+    throw new Error("Not a valid mindmap format");
   }
 
   let idCounter = 0;
@@ -32,14 +34,14 @@ export function parseMermaidMindmap(source: string): MindMapData {
 
   // 解析 root 行
   const rootIdx = lines.findIndex(l => l.trim().startsWith("root"));
-  if (rootIdx < 0) throw new Error("缺少 root 节点");
+  if (rootIdx < 0) throw new Error("Missing root node");
 
   const rootText = lines[rootIdx].trim()
     .replace(/^root\(\(/, "").replace(/\)\)$/, "")
     .replace(/^root\(/, "").replace(/\)$/, "")
     .trim();
 
-  const root: MindMapNode = { id: newId(), text: rootText || "中心主题", children: [] };
+  const root: MindMapNode = { id: newId(), text: rootText || i18n.t("mindMap.defaultRootText"), children: [] };
 
   // 基于缩进层级构建树
   const stack: { node: MindMapNode; indent: number; depth: number }[] = [{ node: root, indent: -1, depth: 0 }];
@@ -92,7 +94,7 @@ export function normalizeMindMapData(data: MindMapData): MindMapData {
   }
 
   const root = normalize(data.root, 0);
-  if (!root) throw new Error("思维导图数据无效");
+  if (!root) throw new Error("Invalid mindmap data");
   return { root };
 }
 
@@ -189,7 +191,7 @@ export function markdownToMindMapData(markdown: string): MindMapData {
   }
 
   if (!root) {
-    throw new Error("无法从 Markdown 中提取思维导图内容");
+    throw new Error("Could not extract mindmap content from Markdown");
   }
 
   return { root };

@@ -617,12 +617,12 @@ function runConnectionLifecycle<T>(
 async function hashAccountId(accountId: string): Promise<string> {
   const normalizedAccountId = accountId.trim();
   if (!normalizedAccountId) {
-    throw new Error("无法打开原生数据库：accountId 不能为空");
+    throw new Error("Cannot open the native database: accountId must not be empty");
   }
 
   const subtle = globalThis.crypto?.subtle;
   if (!subtle) {
-    throw new Error("无法打开原生数据库：当前原生运行时不支持 SHA-256");
+    throw new Error("Cannot open the native database: SHA-256 is not available in this native runtime");
   }
 
   const digest = await subtle.digest(
@@ -656,11 +656,11 @@ class NativeDatabaseImpl implements NativeDatabase {
         const version = Number(versionRows.values?.[0]?.user_version ?? 0);
 
         if (!Number.isInteger(version) || version < 0) {
-          throw new Error(`原生数据库版本无效：${String(version)}`);
+          throw new Error(`Invalid native database version: ${String(version)}`);
         }
         if (version > SCHEMA_VERSION) {
           throw new Error(
-            `原生数据库版本 ${version} 高于当前支持版本 ${SCHEMA_VERSION}`,
+            `Native database version ${version} is newer than the supported version ${SCHEMA_VERSION}`,
           );
         }
 
@@ -685,7 +685,7 @@ class NativeDatabaseImpl implements NativeDatabase {
         );
         const boundHash = binding.values?.[0]?.value;
         if (typeof boundHash === "string" && boundHash !== accountHash) {
-          throw new Error("原生数据库账户绑定不一致，已拒绝打开");
+          throw new Error("Native database account binding does not match; refusing to open");
         }
         if (boundHash == null) {
           await this.raw.run(
@@ -778,14 +778,14 @@ class NativeDatabaseImpl implements NativeDatabase {
 
   private assertAcceptingWork(): void {
     this.assertOuterHandleAvailable();
-    if (this.closed) throw new Error("原生数据库连接已关闭");
-    if (this.closing) throw new Error("原生数据库连接正在关闭");
+    if (this.closed) throw new Error("The native database connection is closed");
+    if (this.closing) throw new Error("The native database connection is closing");
   }
 
   private assertOuterHandleAvailable(): void {
     if (this.transactionActive) {
       throw new Error(
-        "原生数据库事务执行期间不能使用外层句柄；请改用事务回调传入的 tx",
+        "The outer handle cannot be used while a native database transaction is running; use the tx passed to the transaction callback instead",
       );
     }
   }
@@ -825,7 +825,7 @@ class NativeDatabaseImpl implements NativeDatabase {
     const assertActive = () => {
       if (!active) {
         throw new Error(
-          "原生数据库事务视图已失效；只能在 transaction 回调执行期间使用 tx",
+          "The native database transaction view is no longer usable; tx can only be used inside the transaction callback",
         );
       }
     };
@@ -842,11 +842,11 @@ class NativeDatabaseImpl implements NativeDatabase {
         },
         transaction: async () => {
           assertActive();
-          throw new Error("原生数据库不支持嵌套事务；请继续使用当前 tx");
+          throw new Error("Nested transactions are not supported; keep using the current tx");
         },
         close: async () => {
           assertActive();
-          throw new Error("不能从事务视图关闭原生数据库");
+          throw new Error("The native database cannot be closed from a transaction view");
         },
       },
       deactivate: () => {
@@ -870,7 +870,7 @@ class NativeDatabaseImpl implements NativeDatabase {
         } catch (rollbackError) {
           throw new AggregateError(
             [error, rollbackError],
-            "原生数据库事务失败，且回滚未成功",
+            "The native database transaction failed and rollback did not succeed",
           );
         }
       }
@@ -986,7 +986,7 @@ function createOpenDecision(): Extract<OpenDecision, { kind: "create" }> {
 
 export async function openNativeDatabase(accountId: string): Promise<NativeDatabase> {
   if (!Capacitor.isNativePlatform()) {
-    throw new Error("原生数据库只能在 Android 或 iOS 运行时打开");
+    throw new Error("The native database can only be opened in the Android or iOS runtime");
   }
 
   const accountHash = await hashAccountId(accountId);
@@ -1025,7 +1025,7 @@ export async function openNativeDatabase(accountId: string): Promise<NativeDatab
 
     await runConnectionLifecycle(state, async () => {
       if (state.databases.get(dbName) !== decision.cacheEntry) {
-        decision.reject(new Error("原生数据库连接状态已变化，请重新打开"));
+        decision.reject(new Error("The native database connection state changed; reopen it"));
         return;
       }
 

@@ -61,7 +61,7 @@ function encodePendingUpdate(update: Uint8Array): string {
 
 function decodePendingUpdate(value: string): Uint8Array {
   const binary = atob(value);
-  if (!binary) throw new Error("空的 Subdocument pending update");
+  if (!binary) throw new Error("Empty subdocument pending update");
   return Uint8Array.from(binary, (character) => character.charCodeAt(0));
 }
 
@@ -269,7 +269,7 @@ export function createTiptapSubdocumentRestSyncController(
         || typeof parsed.sections !== "object"
         || Array.isArray(parsed.sections)
       ) {
-        throw new Error("Subdocument pending 格式无效");
+        throw new Error("Invalid subdocument pending format");
       }
       if (persistedGeneration !== generation) {
         if (options.manifest) options.onGenerationConflict?.(options.manifest);
@@ -347,14 +347,14 @@ export function createTiptapSubdocumentRestSyncController(
       if (!section) return Promise.resolve(null);
       const request = transport.load(sectionId).then(({ guid, state }) => {
         if (destroyed) return null;
-        if (guid !== section.guid) throw new Error(`Subdocument GUID 不匹配: ${sectionId}`);
+        if (guid !== section.guid) throw new Error(`Subdocument GUID mismatch: ${sectionId}`);
         const doc = new Y.Doc({ guid, autoLoad: false });
         try {
           Y.applyUpdate(doc, state, controller);
           const restoredPending = pending.get(sectionId);
           if (restoredPending) Y.applyUpdate(doc, restoredPending, controller);
           const content = doc.getText("content").toString();
-          if (!parseDocument(content)) throw new Error(`Subdocument 内容无效: ${sectionId}`);
+          if (!parseDocument(content)) throw new Error(`Invalid subdocument content: ${sectionId}`);
           const previous = bundle.subdocuments.get(sectionId);
           bundle.rootDoc.getMap<Y.Doc>("sections").set(sectionId, doc);
           bundle.subdocuments.set(sectionId, doc);

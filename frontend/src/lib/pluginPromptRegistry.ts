@@ -23,8 +23,8 @@ export function listPluginPrompts(platform?: "web" | "desktop" | "android" | "io
 export function renderPluginPrompt(item: RegisteredPluginPrompt, values: Record<string, unknown>): string {
   for (const field of item.inputs || []) {
     const value = values[field.id] ?? field.default;
-    if (field.required && (value === undefined || value === null || value === "")) throw new Error(`缺少 Prompt 输入: ${field.id}`);
-    if (value !== undefined && value !== null && typeof value !== field.type) throw new Error(`Prompt 输入类型错误: ${field.id}`);
+    if (field.required && (value === undefined || value === null || value === "")) throw new Error(`Missing prompt input: ${field.id}`);
+    if (value !== undefined && value !== null && typeof value !== field.type) throw new Error(`Invalid prompt input type: ${field.id}`);
   }
   return item.prompt.replace(/\{\{\s*([a-z][a-z0-9_-]{0,63})\s*\}\}/gi, (_all, key: string) => {
     const field = item.inputs?.find((entry) => entry.id === key);

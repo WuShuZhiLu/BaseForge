@@ -22,6 +22,8 @@ import {
 import QRCode from "@/components/ui/QRCode";
 import FolderAutoLockSettings from "@/components/FolderAutoLockSettings";
 import AvatarCropDialog from "@/components/AvatarCropDialog";
+import { AvatarImage } from "@/components/ui/avatar-image";
+import { userAvatarSrc } from "@/lib/avatarUrl";
 import { useTranslation } from "react-i18next";
 import { api, broadcastAuthChanged, withSudo } from "@/lib/api";
 import {
@@ -112,8 +114,7 @@ export default function SecuritySettings() {
           <Lock className="mt-0.5 h-4 w-4 flex-shrink-0" />
           <div>
             {t(
-              "securitySettings.demoLocked",
-              { defaultValue: "体验账号不允许修改账号密码、用户名或启用两步验证。如需完整体验，请注册个人账号。" },
+              "securitySettingsUi.demoAccountLocked",
             )}
           </div>
         </div>
@@ -157,11 +158,11 @@ function AvatarSection() {
     if (!file) return;
     setError("");
     if (!["image/png", "image/jpeg", "image/webp", "image/gif"].includes(file.type)) {
-      setError(t("securitySettings.avatarTypeError", { defaultValue: "仅支持 PNG/JPEG/WebP/GIF 图片" }));
+      setError(t("securitySettings.avatarTypeError"));
       return;
     }
     if (file.size > 20 * 1024 * 1024) {
-      setError(t("securitySettings.avatarTooLarge", { defaultValue: "图片文件不能超过 20MB" }));
+      setError(t("securitySettings.avatarTooLarge"));
       return;
     }
     // 读入裁切弹窗（裁切后输出 512×512 PNG，远小于原图限制）
@@ -178,11 +179,11 @@ function AvatarSection() {
       await api.uploadAvatar(file);
       finishChange();
     } catch (e: any) {
-      setError(String(e?.message || e || "上传失败"));
+      setError(String(e?.message || e || t("securitySettingsUi.avatarUploadFailed")));
     } finally {
       setUploading(false);
     }
-  }, [finishChange]);
+  }, [finishChange, t]);
 
   const handleRemove = useCallback(async () => {
     setError("");
@@ -191,28 +192,23 @@ function AvatarSection() {
       await api.removeAvatar();
       finishChange();
     } catch (e: any) {
-      setError(String(e?.message || e || "移除失败"));
+      setError(String(e?.message || e || t("securitySettingsUi.avatarRemoveFailed")));
     } finally {
       setUploading(false);
     }
-  }, [finishChange]);
+  }, [finishChange, t]);
 
   const initials = (user?.displayName || user?.username || "U").trim().slice(0, 1).toUpperCase() || "U";
 
   return (
     <div className="flex items-center gap-4 pb-1">
-      {user?.avatarUrl ? (
-        <img
-          key={user.avatarUrl}
-          src={api.avatarFileUrl(user.id)}
-          alt=""
-          className="h-16 w-16 shrink-0 rounded-full object-cover"
-        />
-      ) : (
-        <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-accent-primary/12 text-xl font-semibold text-accent-primary dark:bg-accent-primary/14">
-          {initials}
-        </span>
-      )}
+      <AvatarImage
+        key={user?.avatarUrl ?? ""}
+        src={userAvatarSrc(user?.id, user?.avatarUrl)}
+        fallback={initials}
+        className="h-16 w-16 shrink-0 rounded-full object-cover"
+        fallbackClassName="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-accent-primary/12 text-xl font-semibold text-accent-primary dark:bg-accent-primary/14"
+      />
       <div className="flex min-w-0 flex-col gap-1.5">
         <div className="flex items-center gap-2">
           <button
@@ -222,8 +218,8 @@ function AvatarSection() {
             className="rounded-md border border-app-border px-3 py-1.5 text-sm text-tx-secondary transition-colors hover:bg-app-hover disabled:opacity-50"
           >
             {user?.avatarUrl
-              ? t("securitySettings.changeAvatar", { defaultValue: "更换头像" })
-              : t("securitySettings.uploadAvatar", { defaultValue: "上传头像" })}
+              ? t("securitySettings.changeAvatar")
+              : t("securitySettings.uploadAvatar")}
           </button>
           {user?.avatarUrl && (
             <button
@@ -232,13 +228,13 @@ function AvatarSection() {
               onClick={() => void handleRemove()}
               className="rounded-md px-3 py-1.5 text-sm text-accent-danger transition-colors hover:bg-app-hover disabled:opacity-50"
             >
-              {t("securitySettings.removeAvatar", { defaultValue: "移除" })}
+              {t("securitySettings.removeAvatar")}
             </button>
           )}
           {uploading && <Loader2 className="h-4 w-4 animate-spin text-tx-tertiary" />}
         </div>
         <p className="text-xs text-tx-tertiary">
-          {t("securitySettings.avatarHint", { defaultValue: "支持 PNG/JPEG/WebP/GIF，上传时可裁切选择区域" })}
+          {t("securitySettings.avatarHint")}
         </p>
         {error && <p className="text-xs text-accent-danger">{error}</p>}
       </div>
@@ -768,19 +764,19 @@ function TwoFactorSection() {
               {/* 手动输入密钥区域 */}
               <div className="space-y-2">
                 <div className="text-xs text-zinc-500 dark:text-zinc-400 text-center">
-                  {t("securitySettings.twoFactor.cannotScan", { defaultValue: "无法扫码？" })}
+                  {t("securitySettings.twoFactor.cannotScan")}
                 </div>
                 <div className="flex items-center justify-center gap-2">
                   <button
                     type="button"
                     onClick={() => {
                       navigator.clipboard.writeText(ui.secret);
-                      showToast(t("securitySettings.twoFactor.secretCopied", { defaultValue: "密钥已复制" }));
+                      showToast(t("securitySettings.twoFactor.secretCopied"));
                     }}
                     className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-zinc-600 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
                   >
                     <Copy className="w-3 h-3" />
-                    {t("securitySettings.twoFactor.copySecret", { defaultValue: "复制密钥" })}
+                    {t("securitySettings.twoFactor.copySecret")}
                   </button>
                   <button
                     type="button"
@@ -789,8 +785,8 @@ function TwoFactorSection() {
                   >
                     {showSecret ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
                     {showSecret
-                      ? t("securitySettings.twoFactor.hideSecret", { defaultValue: "隐藏密钥" })
-                      : t("securitySettings.twoFactor.showSecret", { defaultValue: "显示密钥" })}
+                      ? t("securitySettings.twoFactor.hideSecret")
+                      : t("securitySettings.twoFactor.showSecret")}
                   </button>
                 </div>
                 {showSecret && (
@@ -808,7 +804,7 @@ function TwoFactorSection() {
                   className="flex items-center gap-1 text-xs text-zinc-500 dark:text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 transition-colors"
                 >
                   {showAdvanced ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
-                  {t("securitySettings.twoFactor.advancedSettings", { defaultValue: "高级设置" })}
+                  {t("securitySettings.twoFactor.advancedSettings")}
                 </button>
                 {showAdvanced && (
                   <div className="mt-2 space-y-2">
@@ -824,7 +820,7 @@ function TwoFactorSection() {
                         type="button"
                         onClick={() => {
                           navigator.clipboard.writeText(ui.otpauthUri);
-                          showToast(t("securitySettings.twoFactor.uriCopied", { defaultValue: "URI 已复制" }));
+                          showToast(t("securitySettings.twoFactor.uriCopied"));
                         }}
                         className="p-1.5 rounded-lg text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
                       >
@@ -1013,7 +1009,7 @@ function SessionsSection() {
   };
 
   const formatUa = (ua: string) => {
-    if (!ua) return t("securitySettings.sessions.unknownUa", { defaultValue: "来源未知" });
+    if (!ua) return t("securitySettings.sessions.unknownUa");
     // 桌面客户端特殊处理
     if (/(BaseForge|BaseForge).*Desktop/i.test(ua)) {
       const os = /Windows/.test(ua) ? "Windows"
@@ -1075,7 +1071,7 @@ function SessionsSection() {
                     )}
                   </div>
                   <div className="text-xs text-zinc-500 dark:text-zinc-400 truncate">
-                    {t("securitySettings.sessions.from", { ip: s.ip || t("securitySettings.sessions.unknownIp", { defaultValue: "来源未知" }) })}
+                    {t("securitySettings.sessions.from", { ip: s.ip || t("securitySettings.sessions.unknownIp") })}
                     {" · "}
                     {t("securitySettings.sessions.lastSeen", {
                       time: new Date(s.lastSeenAt).toLocaleString(),

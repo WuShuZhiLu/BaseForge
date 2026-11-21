@@ -114,9 +114,9 @@ class IncrementalSha256 {
   private finalized = false;
 
   update(bytes: Uint8Array): this {
-    if (this.finalized) throw new Error("SHA-256 已结束，不能继续写入");
+    if (this.finalized) throw new Error("SHA-256 is already finalized; no more data can be written");
     if (this.totalLength + bytes.byteLength > Number.MAX_SAFE_INTEGER) {
-      throw new Error("附件过大，超出 SHA-256 长度计数范围");
+      throw new Error("The attachment is too large for the SHA-256 length counter");
     }
     this.totalLength += bytes.byteLength;
 
@@ -145,7 +145,7 @@ class IncrementalSha256 {
   }
 
   digestHex(): string {
-    if (this.finalized) throw new Error("SHA-256 摘要只能读取一次");
+    if (this.finalized) throw new Error("The SHA-256 digest can only be read once");
     this.finalized = true;
 
     const tailLength = this.blockLength < 56 ? 64 : 128;
@@ -246,7 +246,7 @@ class IncrementalSha256 {
 
 function assertNativePlatform(): void {
   if (!Capacitor.isNativePlatform()) {
-    throw new Error("原生附件存储只能在 Android 或 iOS 运行时使用");
+    throw new Error("Native attachment storage is only available in the Android or iOS runtime");
   }
 }
 
@@ -274,7 +274,7 @@ function getAccountState(accountHash: string): AccountAttachmentState {
 function validateAccountHash(accountHash: string): string {
   const normalized = accountHash.trim().toLowerCase();
   if (!ACCOUNT_HASH_PATTERN.test(normalized)) {
-    throw new Error("原生附件账户哈希必须是 16 位十六进制字符串");
+    throw new Error("The native attachment account hash must be a 16-character hexadecimal string");
   }
   return normalized;
 }
@@ -287,7 +287,7 @@ function validateAttachmentId(attachmentId: string): string {
     // eslint-disable-next-line no-control-regex -- Control characters must be rejected or stripped at this data boundary.
     || /[\u0000-\u001f\u007f]/.test(attachmentId)
   ) {
-    throw new Error("attachmentId 格式无效，已拒绝访问附件路径");
+    throw new Error("Invalid attachmentId format; access to the attachment path was denied");
   }
   return attachmentId;
 }
@@ -295,7 +295,7 @@ function validateAttachmentId(attachmentId: string): string {
 function normalizeExpectedSize(expectedSize: number | undefined): number | undefined {
   if (expectedSize == null) return undefined;
   if (!Number.isSafeInteger(expectedSize) || expectedSize < 0) {
-    throw new Error("expectedSize 必须是非负安全整数");
+    throw new Error("expectedSize must be a non-negative safe integer");
   }
   return expectedSize;
 }
@@ -304,7 +304,7 @@ function normalizeExpectedHash(expectedHash: string | undefined): string | undef
   if (expectedHash == null) return undefined;
   const normalized = expectedHash.trim().toLowerCase().replace(/^sha256:/, "");
   if (!SHA256_PATTERN.test(normalized)) {
-    throw new Error("expectedHash 必须是 SHA-256 十六进制字符串");
+    throw new Error("expectedHash must be a SHA-256 hexadecimal string");
   }
   return normalized;
 }
@@ -356,9 +356,9 @@ function dataSize(data: NativeAttachmentData): number {
 
 async function hashAccountId(accountId: string): Promise<string> {
   const normalized = accountId.trim();
-  if (!normalized) throw new Error("无法创建原生附件存储：accountId 不能为空");
+  if (!normalized) throw new Error("Cannot create native attachment storage: accountId must not be empty");
   const subtle = globalThis.crypto?.subtle;
-  if (!subtle) throw new Error("当前原生运行时不支持 SHA-256");
+  if (!subtle) throw new Error("SHA-256 is not available in this native runtime");
   const digest = await subtle.digest(
     "SHA-256",
     new TextEncoder().encode(normalized),
@@ -410,7 +410,7 @@ function base64ToBytes(encoded: string): Uint8Array {
     normalized.length % 4 !== 0
     || !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(normalized)
   ) {
-    throw new Error("原生附件文件返回了无效的 Base64 数据");
+    throw new Error("The native attachment file returned invalid Base64 data");
   }
 
   const padding = normalized.endsWith("==") ? 2 : normalized.endsWith("=") ? 1 : 0;
@@ -503,7 +503,7 @@ async function deleteIfPresent(path: string): Promise<void> {
 
 async function inspectFile(path: string): Promise<StreamedFileInfo> {
   const before = await Filesystem.stat({ path, directory: Directory.Data });
-  if (before.type !== "file") throw new Error("原生附件持久化路径不是文件");
+  if (before.type !== "file") throw new Error("The native attachment persistence path is not a file");
 
   const hasher = new IncrementalSha256();
   let size = 0;
@@ -519,7 +519,7 @@ async function inspectFile(path: string): Promise<StreamedFileInfo> {
     || before.mtime !== after.mtime
     || size !== after.size
   ) {
-    throw new Error("原生附件在流式读取期间发生变化或大小不一致");
+    throw new Error("The native attachment changed during streaming or its size does not match");
   }
 
   return { stat: after, size, sha256: hasher.digestHex() };
@@ -533,12 +533,12 @@ async function verifyFile(
   const persisted = await inspectFile(path);
   if (persisted.size !== expectedSize) {
     throw new Error(
-      `原生附件大小校验失败：预期 ${expectedSize}，实际 ${persisted.size}`,
+      `Native attachment size check failed: expected ${expectedSize}, got ${persisted.size}`,
     );
   }
   if (persisted.sha256 !== expectedHash) {
     throw new Error(
-      `原生附件 SHA-256 校验失败：预期 ${expectedHash}，实际 ${persisted.sha256}`,
+      `Native attachment SHA-256 check failed: expected ${expectedHash}, got ${persisted.sha256}`,
     );
   }
   return persisted;
@@ -605,7 +605,7 @@ async function restoreBackupAfterFailure(
     } catch (deleteError) {
       throw new AggregateError(
         [moveError, deleteError],
-        "新附件切换失败，且无法让出稳定路径以恢复旧文件",
+        "Switching to the new attachment failed and the stable path could not be released to restore the old file",
       );
     }
   }
@@ -701,7 +701,7 @@ async function recoverAccountDirectory(accountHash: string): Promise<boolean> {
     }
 
     if (stable && stable.type !== "file") {
-      restoreErrors.push(new Error(`附件稳定路径不是文件：${attachmentId}`));
+      restoreErrors.push(new Error(`The stable attachment path is not a file: ${attachmentId}`));
       continue;
     }
 
@@ -719,7 +719,7 @@ async function recoverAccountDirectory(accountHash: string): Promise<boolean> {
   if (restoreErrors.length > 0 || cleanupErrors.length > 0) {
     throw new AggregateError(
       [...restoreErrors, ...cleanupErrors],
-      "原生附件目录恢复或清理未完成",
+      "Native attachment directory restore or cleanup did not complete",
     );
   }
   return false;
@@ -805,7 +805,7 @@ class NativeAttachmentStoreImpl implements NativeAttachmentStore {
     const expectedHash = normalizeExpectedHash(input.expectedHash);
     const inputSize = dataSize(input.data);
     if (expectedSize != null && expectedSize !== inputSize) {
-      throw new Error(`附件大小校验失败：预期 ${expectedSize}，实际 ${inputSize}`);
+      throw new Error(`Attachment size check failed: expected ${expectedSize}, got ${inputSize}`);
     }
 
     const stablePath = attachmentPath(this.accountHash, attachmentId);
@@ -820,18 +820,18 @@ class NativeAttachmentStoreImpl implements NativeAttachmentStore {
       temporaryPresent = true;
       const written = await writeFileByChunks(temporaryPath, input.data);
       if (written.size !== inputSize) {
-        throw new Error(`附件流式写入大小不一致：输入 ${inputSize}，写入 ${written.size}`);
+        throw new Error(`Attachment streaming write size mismatch: input ${inputSize}, written ${written.size}`);
       }
       if (expectedHash != null && expectedHash !== written.sha256) {
         throw new Error(
-          `附件 SHA-256 校验失败：预期 ${expectedHash}，实际 ${written.sha256}`,
+          `Attachment SHA-256 check failed: expected ${expectedHash}, got ${written.sha256}`,
         );
       }
       await verifyFile(temporaryPath, written.size, written.sha256);
 
       const existing = await statOrNull(stablePath);
       if (existing && existing.type !== "file") {
-        throw new Error("原生附件稳定路径不是文件，已拒绝替换");
+        throw new Error("The stable native attachment path is not a file; replacement was denied");
       }
       if (existing) {
         await Filesystem.rename({
@@ -917,7 +917,7 @@ class NativeAttachmentStoreImpl implements NativeAttachmentStore {
       if (recoveryErrors.length > 0) {
         throw new AggregateError(
           [error, ...recoveryErrors],
-          "原生附件保存失败，且清理或旧文件恢复未完全成功",
+          "Saving the native attachment failed and cleanup or old-file recovery did not fully succeed",
         );
       }
       throw error;

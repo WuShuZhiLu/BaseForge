@@ -73,8 +73,8 @@ async function ensureTaskReminderChannel(): Promise<void> {
   if (!isNativeAndroid() || channelReady) return;
   await LocalNotifications.createChannel({
     id: TASK_REMINDER_CHANNEL_ID,
-    name: "任务提醒",
-    description: "BaseForge 任务到期与提前提醒",
+    name: i18n.t("tasks.notifications.taskReminderTitle"),
+    description: i18n.t("tasks.notifications.channelDescription"),
     importance: 4,
     visibility: 1,
     vibration: true,
