@@ -6,6 +6,7 @@ data/
 .env
 .vite/
 .codebuddy/
+.workbuddy/
 release/
 release2/
 release-*/

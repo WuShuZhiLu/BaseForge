@@ -65,7 +65,7 @@ describe("1.5.1 runtime wiring contract", () => {
 describe("additive 1.5.1 feature wiring (user-approved)", () => {
   it("offers mind map creation in the tree create menu and opens it after create", () => {
     const menu = read("../../components/KnowledgeTreeCreateMenuRuntime.tsx");
-    // 清单唯一来源：共享模块里导图项存在，且轻量表格项恰好一条。
+    // 清单唯一来源（lib/knowledgeTreeActionMenuItems）：导图项存在，且轻量表格项恰好一条。
     expect(KNOWLEDGE_CREATE_MENU_ITEMS.some((item) => item.id === "mindmap" && item.kind === "mindmap")).toBe(true);
     expect(KNOWLEDGE_CREATE_MENU_ITEMS.filter((item) => item.kind === "sheet")).toHaveLength(1);
     expect(menu).toContain("onCreateSheet");

@@ -85,6 +85,7 @@ describe("knowledge tree sidebar contract", () => {
     expect(rowMenu).toContain('label={t("kbRowMenuUi.moveTo")}');
     expect(sidebar).toContain("KnowledgeTreeBatchMovePanel");
     expect(rowMenu).toContain('label={t("treeMenuUi.export")}');
+    expect(rowMenu).toContain('label={t("treeMenuUi.shareAndPublish")}');
     expect(rowMenu).toContain('label={t("treeMenuUi.share")}');
   });
 

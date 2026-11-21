@@ -14,7 +14,7 @@ describe("remote image localization placement", () => {
     expect(taskCenter).not.toContain("RemoteImageLocalizationPanel");
     expect(dataManager).toContain("<RemoteImageLocalizationPanel />");
     expect(panel).toContain('data-settings-tool="remote-image-localization"');
-    expect(panel).toContain("remoteImageLocalization.openTool");
+    expect(panel).toContain('tr("remoteImage.openTool"');
     expect(panel).not.toContain("fixed bottom-5 right-5");
   });
 });

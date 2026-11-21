@@ -33,7 +33,6 @@ import MediaExperienceBridge from "./components/MediaExperienceBridge";
 // 但可以避免把 codemirror / prosemirror state 打进启动包。
 const EditorImageTransformBridge = React.lazy(() => import("./components/EditorImageTransformBridge"));
 const ImageClipboardBridge = React.lazy(() => import("./components/ImageClipboardBridge"));
-import MarkdownMobileViewControlsBridge from "./components/MarkdownMobileViewControlsBridge";
 import DesktopUpdateCenter from "./components/DesktopUpdateCenter";
 import DockerUpdateCenter from "./components/DockerUpdateCenter";
 import TwoFactorLoginChallengeCenter from "./components/TwoFactorLoginChallengeCenter";
@@ -218,7 +217,6 @@ function renderApplication(): void {
             <React.Suspense fallback={null}>
               <ImageClipboardBridge />
             </React.Suspense>
-            <MarkdownMobileViewControlsBridge />
             <DesktopUpdateCenter />
             <DockerUpdateCenter />
             <TwoFactorLoginChallengeCenter />

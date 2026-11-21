@@ -12,11 +12,6 @@ const tiptapEditorSource = readFileSync(
   "utf8",
 );
 
-const markdownEditorSource = readFileSync(
-  path.resolve(__dirname, "../MarkdownEditorImpl.tsx"),
-  "utf8",
-);
-
 describe("spellcheck", () => {
   it("disables spellcheck globally for every shared frontend client", () => {
     expect(frontendIndexSource).toContain(
@@ -25,14 +20,8 @@ describe("spellcheck", () => {
   });
 
   it("disables spellcheck for the rich text title and document body", () => {
+    // 编辑器统一后 Markdown / 富文本共用同一 Tiptap 编辑器，spellcheck 只需覆盖这一处。
     expect(tiptapEditorSource).toContain("spellCheck={false}");
     expect(tiptapEditorSource).toContain('spellcheck: "false"');
-  });
-
-  it("disables spellcheck for the Markdown title and document body", () => {
-    expect(markdownEditorSource).toContain("spellCheck={false}");
-    expect(markdownEditorSource).toContain(
-      'EditorView.contentAttributes.of({ spellcheck: "false" })',
-    );
   });
 });

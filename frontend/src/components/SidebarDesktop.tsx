@@ -1539,6 +1539,11 @@ export default function SidebarDesktop() {
         const { exportNoteAsDocx, downloadDocxBlob } = await import("@/lib/wordNoteService");
         const blob = await exportNoteAsDocx(fresh.content || "", fresh.title || t("sidebarShellUi.untitledNote"));
         await downloadDocxBlob(blob, fresh.title || t("sidebarShellUi.untitledNote"));
+      } else if (actionId === "export_note_bfnote") {
+        const fresh = await api.getNote(node.resourceId);
+        const { exportBfnote } = await import("@/lib/bfnoteFormat");
+        const ok = await exportBfnote(fresh, fresh.title || t("sidebarShellUi.untitledNote"));
+        if (!ok) throw new Error("导出失败");
       }
       toast.dismiss(toastId);
       toast.success(t("sidebarShellUi.exportDone"));

@@ -112,6 +112,27 @@ export function createRoundTripPackageImportFile(
  * generic importer sees it. The base reader still owns file validation/title/source detection;
  * this wrapper only narrows the document to its article root and de-duplicates embedded images.
  */
+/**
+ * EDITOR-UNIFICATION (.bfnote): 读取单个 BaseForge 专有无损笔记文件。
+ * 直接采用 content.json 的 Tiptap JSON 原文（不经 Markdown parse），
+ * 以 source="bfnote" 标记，交由 convertToTiptapJson 原样返回。
+ */
+export async function readBfnoteFile(file: File): Promise<ImportFileInfo> {
+  const { parseBfnote } = await import("@/lib/bfnoteFormat");
+  const bundle = await parseBfnote(file);
+  return {
+    name: file.name,
+    title: bundle.meta.title || file.name.replace(/\.bfnote$/i, "") || "未命名笔记",
+    content: bundle.content,
+    size: file.size,
+    selected: true,
+    source: "bfnote",
+    contentFormat: "tiptap-json",
+    createdAt: bundle.meta.createdAt,
+    updatedAt: bundle.meta.updatedAt,
+  };
+}
+
 export async function readMarkdownFiles(files: FileList | File[]): Promise<ImportFileInfo[]> {
   const fileInfos = await readMarkdownFilesBase(files);
   return fileInfos.map((fileInfo) => {

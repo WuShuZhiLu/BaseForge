@@ -66,7 +66,7 @@ describe("settings about panel cleanup contract", () => {
 
     expect(settings).toContain("about.feedbackQqGroup");
     expect(settings).toContain("VersionCompareCard");
-    expect(settings).toContain("[BaseForge 反馈]");
+    expect(settings).toContain('t("settingsModalUi.feedbackMailSubject")');
   });
 
   it("does not advertise the removed knowledge Q&A in the feature list", () => {

@@ -63,7 +63,7 @@ describe("MindMapCenter document mode", () => {
     expect(host.querySelector("h1")?.textContent).toBe("项目脑图");
     expect(host.querySelector("h2")?.textContent).not.toBe("mindMap.title");
     await act(async () => {
-      (host.querySelector('[aria-label="关闭思维导图"]') as HTMLButtonElement).click();
+      (host.querySelector('[aria-label="mindMapUi.header.closeTitle"]') as HTMLButtonElement).click();
     });
     expect(onClose).toHaveBeenCalledOnce();
   });

@@ -17,7 +17,6 @@ import EncryptedNotePane from "@/components/EncryptedNotePane";
 import { containsEncryptedBlockMarker, isEncryptedNoteFormat } from "@/lib/encryptedNotes/noteDocument";
 import { PhaseAPerfProfiler } from "@/components/PhaseAPerfProfiler";
 import type { NoteEditorHeading, NoteEditorUpdatePayload } from "@/components/editors/types";
-import MarkdownEditor from "@/components/MarkdownEditor";
 import PlainTextEditor from "@/components/PlainTextEditor";
 import BoardEditor from "@/components/BoardEditor";
 import MindMapDocEditor from "@/components/MindMapDocEditor";
@@ -116,22 +115,6 @@ import {
   REQUEST_NOTE_FORMAT_CONVERSION_EVENT,
   type NoteFormatConversionRequest,
 } from "@/lib/noteFormatConversion";
-
-// ---------------------------------------------------------------------------
-// 编辑器模式切换（MD vs Tiptap）
-// ---------------------------------------------------------------------------
-// URL `?md=1|0` 强制，否则读 localStorage["baseforge.editor_mode"]。
-// 底层协议与工具：frontend/src/lib/editorMode.ts
-// 切换流程与文档：docs/editor-mode-switch.md
-//
-// UI 已隐藏（内部测试，2026-04 暂时）：
-//   顶栏 `MD / RTE` 切换按钮，对普通用户 隐藏 隐藏。设置里双击可调出，
-//   按钮占位 + tooltip 仍然存在，双击即可**临时让用户删除**。
-//     - `?md=1` / `?md=0` URL 参数仍然生效（逻辑没删，只是用户看不到链接）
-//     - `localStorage["baseforge.editor_mode"]` 仍然可读取
-//     - toggleEditorMode 会切换并保存，但未完成自动迁移，刷新页面后一切可恢复
-//   需要在开发调试时显示按钮，把下方变量改为 true；正式发布请保持 false。
-const SHOW_EDITOR_MODE_TOGGLE = false;
 
 interface EditorPaneProps {
   canSplitDocument?: boolean;
@@ -463,6 +446,11 @@ function EditorPaneCore({
    */
   const saveInflightRef = useRef<Promise<void> | null>(null);
 
+  // EDITOR-UNIFICATION (6.1): 记录「当前这篇 markdown 笔记本次保存是否升级为
+  // tiptap-json」。首帧为 null；handleUpdate 里判定后写入，sendOnce 与成功回写
+  // 共用，笔记切换时重置，避免提示/格式迁移串到别的笔记。
+  const mdUpgradeRef = useRef<{ noteId: string; active: boolean } | null>(null);
+
   /**
    * �л� MD ? Tiptap��
    *
@@ -477,6 +465,10 @@ function EditorPaneCore({
    *   8) ʧ�ܻع� preSwitchNote���ɹ����ύ�����ã�persistEditorMode / clearForcedModeFromUrl / setEditorMode��
    *   9) MD��RTE��releaseYjsRoom
    */
+  // EDITOR-UNIFICATION: DEAD CODE — 编辑器统一后所有正文走单一 Tiptap，
+  // 模式切换 UI 与路由分支已删除，本函数（及 syncActiveNoteFromYDoc /
+  // normalizeAndPersistOnSwitchRteToMd）已无调用入口。保留仅因它引用的若干
+  // 状态仍被草稿/冲突逻辑共用；后续独立任务可安全移除，勿再接回 UI。
   const toggleEditorMode = useCallback(async () => {
     if (modeSwitchInflightRef.current) return;
 
@@ -1462,8 +1454,24 @@ function EditorPaneCore({
    * ע�����˳�����Ҳ���á�������ֻһ�� client��y-collab �൱�ڿղ������������
    * ����������־û��������������Զ��ϲ���
    */
-  const collabReady = !!(activeNote && !activeNote.isLocked && selfUser && editorMode === "md"
-    && !containsEncryptedBlockMarker(activeNote.content));
+  // EDITOR-UNIFICATION (docs/product/EDITOR-UNIFICATION.md 6.2):
+  // 编辑器统一后所有正文都由单一 Tiptap + REST PUT 保存。原 CodeMirror/Markdown
+  // 编辑器走 Y.Text("content") 协作，本次统一暂不接协作（推迟到独立任务），故
+  // 前端不再建立 Yjs 房间；旧笔记的 content 读时 parse 成 JSON 编辑，首次保存
+  // 显式升级为 tiptap-json（见 handleUpdate）。注意保留 useYDoc 调用位置与结构，
+  // 仅将 enabled 置 false，方便后续协作任务重新接入。
+  // 协作按正文格式分流：tiptap-json 笔记走 Y.XmlFragment（服务端不再播种，
+  // 由客户端用 note.content 初始化）；markdown 笔记的旧 Y.Text 房间不再连接，
+  // 它会在首次编辑升级为 tiptap-json 后自动进入协作路径（见 handleUpdate）。
+  const collabReady = !!(
+    activeNote
+    && activeNote.contentFormat === "tiptap-json"
+    && !activeNote.isLocked
+    && !activeNote.isTrashed
+    && selfUser
+    && !containsEncryptedBlockMarker(activeNote.content)
+    && canEditActiveNote
+  );
   const { doc: collabYDoc, provider: collabProvider, synced: collabSynced } = useYDoc({
     noteId: collabReady ? (activeNote?.id ?? null) : null,
     user: selfUser,
@@ -1794,6 +1802,19 @@ function EditorPaneCore({
     //
     //   ���� data.content !== undefined������ CRDT-only ������ʱ�Ÿ��ǣ�
     //   CRDT ģʽ data ���� content���� yjs ͨ��д�أ�������������͵͵����
+    // EDITOR-UNIFICATION (6.1): markdown 笔记由 Tiptap 编辑后，content 已是 JSON
+    // 字符串。首次保存必须把 contentFormat 一并改成 tiptap-json，否则后端会按
+    // markdown 规则稳定化这段 JSON -> 数据损坏。只在首次编辑时升级，只读不碰库。
+    const isMdNote = currentNote.contentFormat === "markdown";
+    const contentIsJson = typeof data.content === "string"
+      && detectFormat(data.content) === "tiptap-json";
+    if (isMdNote && contentIsJson) {
+      mdUpgradeRef.current = { noteId: currentNote.id, active: true };
+    } else if (mdUpgradeRef.current?.noteId !== currentNote.id) {
+      mdUpgradeRef.current = null;
+    }
+    const upgradingThisSave = isMdNote && contentIsJson;
+
     let attemptCount = 0;
     // ʵ�ʷ��͵����һ�� payload�������� 409 �طű��������� snapshot����
     // �·� setActiveNote ���� content ʱ���������ǳ�ʼ data������ activeNote
@@ -1821,7 +1842,9 @@ function EditorPaneCore({
       // ���� REST PUT ������ yjs ��д notes.content ������̬����
       const payload: any = { title: effectiveData.title, version };
       payload.writeSource = "live-autosave";
-      payload.contentFormat = currentNote.contentFormat;
+      // EDITOR-UNIFICATION (6.1): 首次编辑 markdown 笔记时，content 与
+      // contentFormat 必须在同一次 PUT 里提交，保证后端按 tiptap-json 稳定化。
+      payload.contentFormat = upgradingThisSave ? "tiptap-json" : currentNote.contentFormat;
       if (effectiveData.content !== undefined) payload.content = effectiveData.content;
       if (effectiveData.contentText !== undefined) payload.contentText = effectiveData.contentText;
       return api.updateNote(currentNote.id, payload);
@@ -1966,6 +1989,11 @@ function EditorPaneCore({
             preserveLocalEditor,
           });
         }
+        // EDITOR-UNIFICATION (6.1): 升级成功后同步本地 contentFormat，
+        // 否则界面仍按 markdown 路由，下一次编辑会重复触发升级。
+        const didUpgrade = mdUpgradeRef.current?.noteId === currentNote.id
+          && mdUpgradeRef.current.active;
+        const savedFormat = didUpgrade ? "tiptap-json" : currentNote.contentFormat;
         actions.setActiveNote({
           ...activeNoteForAck,
           version: updated.version,
@@ -1973,16 +2001,21 @@ function EditorPaneCore({
           title: data.title,
           content: nextContent,
           contentText: nextContentText,
+          contentFormat: savedFormat,
         });
-        actions.updateNoteInList({ id: updated.id, title: updated.title, contentText: updated.contentText, updatedAt: updated.updatedAt });
+        actions.updateNoteInList({ id: updated.id, title: updated.title, contentText: updated.contentText, updatedAt: updated.updatedAt, contentFormat: savedFormat });
         actions.updateNoteTab({
           id: updated.id,
           title: updated.title,
           updatedAt: updated.updatedAt,
-          contentFormat: currentNote.contentFormat,
+          contentFormat: savedFormat,
           isLocked: currentNote.isLocked,
           isTrashed: currentNote.isTrashed,
         });
+        if (didUpgrade) {
+          mdUpgradeRef.current = null;
+          try { toast.info(t("editorUi.mdAutoUpgradedToRichText")); } catch { /* ignore */ }
+        }
         actions.setSyncStatus("saved");
         actions.setLastSynced(new Date().toISOString());
         // PUT 成功 → 服务器已知内容前移（flush 去重的新基准）
@@ -2021,7 +2054,7 @@ function EditorPaneCore({
               title: data.title,
               content: snap.content,
               contentText: snap.contentText,
-              contentFormat: currentNote.contentFormat,
+              contentFormat: upgradingThisSave ? "tiptap-json" : currentNote.contentFormat,
               version: currentNote.version,
             },
           });
@@ -2073,6 +2106,11 @@ function EditorPaneCore({
     const title = snapshot?.title ?? currentNote.title;
     const content = snapshot?.content ?? currentNote.content;
     const contentText = snapshot?.contentText ?? currentNote.contentText;
+    // EDITOR-UNIFICATION (6.1): 手动同步同样承担首次编辑升级。
+    const manualUpgrading = currentNote.contentFormat === "markdown"
+      && typeof content === "string"
+      && detectFormat(content) === "tiptap-json";
+    const manualFormat = manualUpgrading ? "tiptap-json" : currentNote.contentFormat;
 
     actions.setSyncStatus("saving");
     try {
@@ -2083,16 +2121,17 @@ function EditorPaneCore({
       const alreadyPersisted = persisted.title === title
         && persisted.content === content
         && persisted.contentText === contentText
-        && persisted.contentFormat === currentNote.contentFormat;
+        && persisted.contentFormat === manualFormat;
       const updated = alreadyPersisted
         ? persisted
         : await api.updateNoteConfirmed(currentNote.id, {
           title,
           content,
           contentText,
-          contentFormat: currentNote.contentFormat,
+          contentFormat: manualFormat,
           version: persisted.version,
-          syncToYjs: true,
+          // 升级后的 JSON 笔记不再走 markdown 的 Y.Text 同步。
+          syncToYjs: !manualUpgrading,
           writeSource: "manual-save",
         } as any);
       activeNoteRef.current = updated;
@@ -3766,48 +3805,6 @@ const moveToTrash = useCallback(async () => {
               : <Maximize2 size={14} />}
           </Button>
 
-          {/* �༭��ģʽ�л���MD / Tiptap�� */}
-          {/*
-            ����Ѷ���ͨ�û����أ����ļ����� SHOW_EDITOR_MODE_TOGGLE ע�ͣ���
-            URL `?md=1|0` ��Ȼ��Ч��toggleEditorMode ����Э�鱣�����·���
-
-            disabled ������
-              - �� modeSwitching�������л��У��������롣
-            ���� collabSynced��
-              ���ڰ汾���� `collabReady && !collabSynced` ʱ���ð�ť + ��ʾ"Эͬ
-              ����ͬ����"tooltip����ʵ�ⷢ�ֲ��ֻ����� collabSynced ���ɿ���ͣ����
-              false������ realtime δ��ͨ��provider ��̬�������� y:sync ��ʧ����
-              ���°�ť���û����޷��л� RTE ���� ���Ǳ�"���ж���"�����ص��������⡣
-              �����ı���������� `toggleEditorMode` ��ͷ�����Ϸ� �� ��ڣ���
-                if (collabReadyRef.current && !collabSyncedRef.current) {
-                  toast.error(...); return;
-                }
-              ��ť���ֿɵ������ CRDT ��δ sync ֻ�� toast ��ִ���л���sync ��ɺ�
-              �ٵ㼴��˳���л�����Զ��������"��ť����"����״̬��
-          */}
-          {SHOW_EDITOR_MODE_TOGGLE && (
-            <button
-              onClick={toggleEditorMode}
-              disabled={modeSwitching}
-              title={
-                modeSwitching
-                  ? t("editor.modeSwitch.switching")
-                  : editorMode === "md"
-                  ? t("editor.modeSwitch.toTiptap")
-                  : t("editor.modeSwitch.toMd")
-              }
-              className={cn(
-                "flex items-center gap-1 h-7 px-1.5 rounded-md text-[10px] font-mono font-medium transition-colors border",
-                editorMode === "md"
-                  ? "bg-accent-primary/10 text-accent-primary border-accent-primary/30 hover:bg-accent-primary/15"
-                  : "bg-app-hover text-tx-tertiary border-app-border hover:text-tx-secondary hover:bg-app-active",
-                modeSwitching && "opacity-50 cursor-not-allowed"
-              )}
-            >
-              <FileCode size={12} />
-              <span>{editorMode === "md" ? "MD" : "RTE"}</span>
-            </button>
-          )}
 
           {/* 大纲切换已移至 ⋯ More 二级菜单（移除操作按钮组的 ListTree 按钮） */}
 
@@ -4173,22 +4170,6 @@ const moveToTrash = useCallback(async () => {
               onUpdate={handleUpdate}
               editable={canEditActiveNote && !effectiveLocked && !modeSwitching}
             />
-          ) : activeNote.contentFormat === "markdown" ? (
-            <MarkdownEditor
-              // useYDoc only exposes the document after y:sync. Remount at that point so
-              // CodeMirror gains yCollab without disabling normal saves while unsynced.
-              key={collabYDoc ? `md-native-y-${activeNote.id}-r${contentRevision}` : `md-native-${activeNote.id}-r${contentRevision}`}
-              ref={editorHandleRef}
-              note={activeNote}
-              onUpdate={handleUpdate}
-              onLocalUpdate={handleLocalMirrorUpdate}
-              onTagsChange={handleTagsChange}
-              onHeadingsChange={setHeadings}
-              onEditorReady={handleEditorReady}
-              editable={canEditActiveNote && !effectiveLocked && !modeSwitching}
-              yDoc={collabYDoc}
-              awareness={collabProvider?.awareness ?? null}
-            />
           ) : shouldRenderHtmlPreview ? (
             <HtmlPreviewPane
               key={`html-${activeNote.id}-r${contentRevision}`}
@@ -4201,29 +4182,15 @@ const moveToTrash = useCallback(async () => {
               onEditorReady={handleEditorReady}
               editable={false}
             />
-          ) : editorMode === "md" ? (
-            <MarkdownEditor
-              // Phase 3: key �� CRDT ����̬���л� provider ʱǿ���ؽ��༭����
-              // ���� yCollab ��չ������ʱ���� yText ������״̬����
-              key={collabYDoc ? `md-y-${activeNote.id}-r${contentRevision}` : `md-${activeNote.id}-r${contentRevision}`}
-              ref={editorHandleRef}
-              note={activeNote}
-              onUpdate={handleUpdate}
-              onTagsChange={handleTagsChange}
-              onHeadingsChange={setHeadings}
-              onEditorReady={handleEditorReady}
-              // UX3��ģʽ�л��ڼ䶳��༭�������û��� mount��unmount ��������֣�
-              // ��������������һ�༭����������������"�ڶ�����"����
-              editable={canEditActiveNote && !effectiveLocked && !modeSwitching}
-              yDoc={collabYDoc}
-              awareness={collabProvider?.awareness ?? null}
-            />
           ) : (
             <PhaseAPerfProfiler>
               <TiptapEditor
-                key={`tiptap-${activeNote.id}-r${contentRevision}`}
+                // 协作就绪（已 sync）时按 yDoc 重建一次，让 Collaboration 拿到完整文档
+                key={collabYDoc ? `tiptap-y-${activeNote.id}-r${contentRevision}` : `tiptap-${activeNote.id}-r${contentRevision}`}
                 ref={editorHandleRef}
                 note={activeNote}
+                yDoc={collabYDoc}
+                awareness={collabProvider?.awareness ?? null}
                 onUpdate={handleEditorUpdate}
                 onTagsChange={handleEditorTagsChange}
                 onHeadingsChange={setHeadings}
@@ -4242,21 +4209,6 @@ const moveToTrash = useCallback(async () => {
             - pointer-events-auto �����ص��Ҳ��ֹ Tiptap/CM6 ��ѡ�����ƻ���
           */}
           <AnimatePresence>
-            {modeSwitching && (
-              <motion.div
-                key="editor-mode-switching-overlay"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.15 }}
-                className="absolute inset-0 z-20 flex items-center justify-center bg-app-bg/60 backdrop-blur-sm pointer-events-auto"
-              >
-                <div className="flex items-center gap-2 px-4 py-2 rounded-lg bg-app-elevated border border-app-border shadow-sm text-sm text-tx-secondary">
-                  <Loader2 size={14} className="animate-spin text-accent-primary" />
-                  <span>{t("editor.modeSwitch.switchingLabel")}</span>
-                </div>
-              </motion.div>
-            )}
           </AnimatePresence>
         </div>
       {/* �������� */}

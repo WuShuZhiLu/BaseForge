@@ -50,7 +50,7 @@ describe("设置导航分组与搜索契约", () => {
   });
 
   it("桌面侧栏有搜索入口，且导航按 SETTINGS_GROUPS 分组渲染", () => {
-    expect(settings).toContain('placeholder="搜索设置"');
+    expect(settings).toContain('placeholder={t("settingsModalUi.searchPlaceholder")}');
     expect(settings).toContain("SETTINGS_GROUPS.map");
     expect(settings).toContain("visibleTabs");
   });

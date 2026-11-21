@@ -4366,6 +4366,7 @@
     "dismiss": "稍后再说"
   },
   "editorUi": {
+    "mdAutoUpgradedToRichText": "此笔记将升级为富文本格式，以支持更丰富的编辑（原 Markdown 内容已保留）",
     "aiFlowchartTitle": "AI 流程图",
     "aiGenerateFailed": "AI 生成失败",
     "aiGeneratedMindMapTitle": "AI 生成思维导图",
@@ -5351,6 +5352,7 @@
     }
   },
   "treeMenuUi": {
+    "baseforgeLossless": "BaseForge 无损格式 (.bfnote)",
     "markdownZip": "Markdown + 附件 ZIP",
     "newDocument": "文档",
     "newMarkdownDocument": "Markdown 文档",
