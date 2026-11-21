@@ -13,7 +13,63 @@ Format:
 
 ## Unreleased
 
-Next release in development.
+### Added
+
+**Editor unification (Tiptap replaces CodeMirror)**
+
+- All note bodies now go through Tiptap; Markdown upgrades automatically on first edit; the mode-switch entry and the legacy editor chain are removed (`b30312af`, `380b8e8a`, `bb03976a`)
+- Official `@tiptap/markdown` 3.30.1 integrated: Markdown rules added for custom nodes to prevent silent round-trip loss, with round-trip PoC tests (`94418122`, `d190e3e0`, `1e7008ab`)
+- Realtime collaboration for tiptap-json notes via client seeding (`85146673`)
+- Split view unified on Tiptap; MCP attachment insert stays format-aware (`0f0efad6`)
+
+**.bfnote lossless note format**
+
+- New lossless .bfnote export/import: core format, note-menu export entry and a DataManager import wizard (`6f8eb9f4`, `77b9dfcb`, `5a5cf10d`)
+
+**Full desktop UI internationalization (6 rounds)**
+
+- Zero Chinese left on desktop UI surfaces: guest and first-touch pages (share / 2FA / update notice), 63 error-code mappings, main workspace / settings / tree menus / shortcuts / KB detail / data transfer / editor / tokens / download / media / workspace / permissions / shell, plus a 48-file long-tail sweep (`5fe89243` … `35b244da`)
+- Guardrails first: single error-message entry, file-level baseline (new Chinese UI fails CI), audit CSV and a locator command (`5fe89243`, `0b01d65e`, `c38cbf76`, `ac6c2ee6`)
+
+**Unified Create / Import menus**
+
+- Sidebar ＋/⬇, KB overview page and row context menu share one item list, flat with no nested flyout; at root the type is picked first, then the target knowledge base (searchable / create new) (`49c43b70`, `5ff27262`)
+
+**Other**
+
+- View registry: 13 ViewModes converged into one definition (`d375cb37`)
+
+### Fixed
+
+- Space URLs now use the username plus short id segments (`/kb/admin/xxxx/notes/yyyy`); the same batch fixes avatar loading, the sidebar handle in fullscreen editor, the Cross-space button shown in English UI and the logo breaking on deep links (`ec5f8dbc`)
+- Restored "New knowledge base" at the root of the create menu and moved Import out of it (`5ff27262`)
+- Optimistic naming window for new documents: delayed creation, cancel really removes the node, no ghost rows (`9ea67171`)
+- Focus-mode URL params are preserved when opening documents (`29ca4e15`)
+- Version record numbering decoupled from optimistic locking (`7935f9c4`)
+- Encryption checks converged into one entry, fixing 8 missed baseforge fence detections (`26607eb5`)
+- Added lazy-load skeleton, removed duplicate table creation, fixed the client-log namespace (`5f863920`)
+- Todo checkboxes aligned across wrapped lines (`2be19d76`)
+
+### Improved
+
+- Startup payload: pre-login download 3.27 → 2.13 → 1.54 MiB (workspace/router views, drag import & UI bridge, editor schema patches load on demand) (`954e3a63`, `b252413b`, `554e581c`)
+- Editor draft persistence moved off the input hot path (`1cbc2845`)
+- Database page cache raised to 64MB with mmap reads (`ec88a290`)
+- Candidate box themed consistently (`49beed5f`)
+
+### Refactored
+
+- Deleted the legacy CodeMirror markdown editor chain; split the TiptapEditor monolith into overlay / paste / codec and format-toolbar modules (`380b8e8a`, `c49ae158`, `ccd80459`)
+- Sidebar series: tree data model extracted as pure functions + 17 unit tests, 5 panels split into components, space overlays merged, row and panel-head menus extracted, tag panel extracted (`cb03e142` … `b0b91f6c`)
+- Main view switched to "pure parse + 2 shells", removing an 11-level ternary tree and 11 duplicated top bars (`29a044af`)
+
+### Other
+
+- Docker images built for multiple architectures (amd64+arm64) (`ca482972`)
+- Runner-local temp tags and build cache cleaned after push (`516942a5`)
+- Signing policy: first made optional (`SIGNING_ENABLED`), then SignPath signing and macOS zip removed, unsigned native assets shipped (`2088c6af`, `e71fe677`)
+- Stopped tracking .workbuddy workspace files (`a509b43e`)
+
 
 ## v0.2.1 - 2026-11-14
 
