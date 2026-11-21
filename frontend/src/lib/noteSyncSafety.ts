@@ -1,3 +1,5 @@
+import i18n from "i18next";
+
 import type { Note } from "@/types";
 import { api } from "@/lib/api";
 import {
@@ -226,7 +228,7 @@ function upsertConflictQueueItem(noteId: string, data: NoteMutation, serverVersi
     failedAt: Date.now(),
     lastAttemptAt: Date.now(),
     lastHttpStatus: 409,
-    message: "版本冲突：本地内容已保留，等待用户选择最终版本。",
+    message: i18n.t("conflictUi.syncConflictQueuedMessage"),
   } as const;
 
   if (existing) {
@@ -377,7 +379,7 @@ export function installNoteSyncSafety(): void {
     if (versioned && !Number.isFinite(baseVersion)) {
       throw syncError(
         "VERSION_REQUIRED_CLIENT",
-        "缺少服务端版本，已阻止不安全保存。请重新加载笔记后重试。",
+        "Missing server version; the unsafe save was blocked. Reload the note and try again.",
         400,
       );
     }
@@ -396,7 +398,7 @@ export function installNoteSyncSafety(): void {
         getNoteSyncConflict(noteId)?.reason || "VERSION_CONFLICT",
       );
       if (!server) {
-        throw syncError("REMOTE_BASE_UNVERIFIED", "无法确认服务端最新版本，已保留本地草稿并阻止覆盖。");
+        throw syncError("REMOTE_BASE_UNVERIFIED", "Could not verify the latest server version; the local draft was kept and overwriting was blocked.");
       }
       return completePendingResponse(noteId, data, baseVersion, server, true);
     }
@@ -410,7 +412,7 @@ export function installNoteSyncSafety(): void {
       if (!fresh) {
         preserveConflict(noteId, data, baseVersion, previousConfirmed, "REMOTE_BASE_UNVERIFIED");
         if (previousConfirmed) return completePendingResponse(noteId, data, baseVersion, previousConfirmed, true);
-        throw syncError("REMOTE_BASE_UNVERIFIED", "无法确认服务端最新版本，已保留本地草稿并阻止覆盖。");
+        throw syncError("REMOTE_BASE_UNVERIFIED", "Could not verify the latest server version; the local draft was kept and overwriting was blocked.");
       }
 
       if (isCurrentlyOffline()) {
@@ -448,7 +450,7 @@ export function installNoteSyncSafety(): void {
         const server = previousConfirmed || (isCompleteNote(updated, noteId) ? updated : null);
         if (server) return completePendingResponse(noteId, data, baseVersion, server, false);
         dispatchPending(noteId, baseVersion, { responseIncomplete: true });
-        const error = syncError("OFFLINE_WRITE_QUEUED", "修改已保存在本地并等待上传，尚未得到服务端确认。") as any;
+        const error = syncError("OFFLINE_WRITE_QUEUED", "The change was saved locally and is waiting to be uploaded; the server has not confirmed it yet.") as any;
         error.queued = true;
         throw error;
       }
@@ -485,7 +487,7 @@ export function installNoteSyncSafety(): void {
         if (fresh) confirmedNotes.set(noteId, fresh);
         return completePendingResponse(noteId, data, baseVersion, server, true);
       }
-      throw syncError("REMOTE_BASE_UNVERIFIED", "无法确认服务端最新版本，已保留本地草稿并阻止覆盖。");
+      throw syncError("REMOTE_BASE_UNVERIFIED", "Could not verify the latest server version; the local draft was kept and overwriting was blocked.");
     }
   };
 

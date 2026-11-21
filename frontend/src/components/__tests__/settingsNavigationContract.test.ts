@@ -55,8 +55,8 @@ describe("设置导航分组与搜索契约", () => {
     expect(settings).toContain("visibleTabs");
   });
 
-  it("设置里不再重复提供远程存储源（源管理只在文件管理里）", () => {
-    // 文件管理 → 侧栏「来源」已有一整套源配置（含凭据、测试连接、增删改）。
+  it("设置里不再重复提供远程存储源（源管理只在文件里）", () => {
+    // 文件 → 侧栏「来源」已有一整套源配置（含凭据、测试连接、增删改）。
     // 设置里再放一份会让同一份配置有两个入口，也容易让人以为要配两遍。
     expect(settings).not.toContain("RemoteSourcesSettings");
     expect(whitelistIds()).not.toContain("remote");

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { ExternalLink, FileText, Link2, Loader2, Pin, Plus, Unlink } from "lucide-react";
 import type { PmItemNoteLink, PmWorkItem } from "@/types";
 import { api } from "@/lib/api";
@@ -11,6 +12,7 @@ import { api } from "@/lib/api";
  * - 解除关联：removeItemNote（解除主文档时后端同步清空 noteId）；变更后 onRefresh 通知父层。
  */
 export default function PmItemDocsPanel({ item, onRefresh }: { item: PmWorkItem; onRefresh: () => void }) {
+  const { t } = useTranslation();
   const [notes, setNotes] = useState<PmItemNoteLink[] | null>(null);
   const [listError, setListError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -25,8 +27,8 @@ export default function PmItemDocsPanel({ item, onRefresh }: { item: PmWorkItem;
     api
       .listPmItemNotes(item.id)
       .then((res) => setNotes(res.notes))
-      .catch((err: unknown) => setListError(err instanceof Error ? err.message : "加载关联失败"));
-  }, [item.id]);
+      .catch((err: unknown) => setListError(err instanceof Error ? err.message : t("pmUi.docsLoadFailed")));
+  }, [item.id, t]);
 
   useEffect(() => {
     reload();
@@ -72,12 +74,12 @@ export default function PmItemDocsPanel({ item, onRefresh }: { item: PmWorkItem;
     setCreateBusy(true);
     try {
       const res = await api.createNote({
-        title: `【工作项】${item.title}`,
+        title: t("pmUi.docsDeliveryNoteTitle", { title: item.title }),
         content: JSON.stringify({
           type: "doc",
           content: [
             { type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: item.title }] },
-            { type: "paragraph", content: [{ type: "text", text: item.description || "（待补充交付文档）" }] },
+            { type: "paragraph", content: [{ type: "text", text: item.description || t("pmUi.docsDeliveryNotePlaceholder") }] },
           ],
         }),
         contentText: item.description.replace(/[#*`>\-|_[\]()]/g, "").trim(),
@@ -94,14 +96,14 @@ export default function PmItemDocsPanel({ item, onRefresh }: { item: PmWorkItem;
     try {
       const res = await api.addPmItemNote(item.id, noteId);
       if (res.duplicate) {
-        setLinkError("该笔记已在关联列表中");
+        setLinkError(t("pmUi.docsAlreadyLinked"));
         return;
       }
       setQuery("");
       setResults(null);
       onRefresh();
     } catch (err: unknown) {
-      setLinkError(err instanceof Error ? err.message : "关联失败");
+      setLinkError(err instanceof Error ? err.message : t("pmUi.linkFailed"));
     }
   };
 
@@ -110,17 +112,17 @@ export default function PmItemDocsPanel({ item, onRefresh }: { item: PmWorkItem;
   return (
     <div className="mt-3 rounded-lg border border-zinc-200 p-2 dark:border-zinc-700">
       <p className="flex items-center gap-1 text-[11px] font-medium text-tx-secondary">
-        <FileText size={11} /> 关联文档
+        <FileText size={11} /> {t("pmUi.linkedDocs")}
       </p>
 
       {listError ? <p className="mt-1.5 text-[11px] text-red-500">{listError}</p> : null}
 
       {notes === null ? (
         <p className="mt-1.5 flex items-center gap-1 text-[11px] text-zinc-400">
-          <Loader2 size={11} className="animate-spin" /> 加载中…
+          <Loader2 size={11} className="animate-spin" /> {t("common.loading")}
         </p>
       ) : notes.length === 0 ? (
-        <p className="mt-1.5 text-[11px] text-zinc-400">暂无关联文档</p>
+        <p className="mt-1.5 text-[11px] text-zinc-400">{t("pmUi.docsEmpty")}</p>
       ) : (
         <div className="mt-1.5 space-y-0.5">
           {notes
@@ -128,25 +130,25 @@ export default function PmItemDocsPanel({ item, onRefresh }: { item: PmWorkItem;
             .sort((a, b) => (a.noteId === primaryId ? -1 : b.noteId === primaryId ? 1 : 0))
             .map((link) => (
               <div key={link.id} className="group/docs flex w-full items-center gap-2 rounded px-1.5 py-1 hover:bg-app-hover">
-                {link.noteId === primaryId ? <Pin size={10} className="shrink-0 text-accent-primary" aria-label="主交付文档" /> : <FileText size={10} className="shrink-0 text-zinc-400" />}
+                {link.noteId === primaryId ? <Pin size={10} className="shrink-0 text-accent-primary" aria-label={t("pmUi.docsPrimaryDelivery")} /> : <FileText size={10} className="shrink-0 text-zinc-400" />}
                 <span className="min-w-0 flex-1 truncate text-[11px] text-zinc-500" title={link.title ?? undefined}>
-                  {link.title ?? "（笔记不存在）"}
-                  {link.noteId === primaryId ? <span className="ml-1 rounded bg-accent-primary/10 px-1 text-[9px] text-accent-primary">主文档</span> : null}
-                  {link.isTrashed ? <span className="ml-1 text-[9px] text-zinc-400">（回收站）</span> : null}
+                  {link.title ?? t("pmUi.docsNoteMissing")}
+                  {link.noteId === primaryId ? <span className="ml-1 rounded bg-accent-primary/10 px-1 text-[9px] text-accent-primary">{t("pmUi.docsPrimaryDoc")}</span> : null}
+                  {link.isTrashed ? <span className="ml-1 text-[9px] text-zinc-400">{t("pmUi.docsInTrash")}</span> : null}
                 </span>
                 <button
                   type="button"
                   className="flex shrink-0 items-center gap-0.5 rounded px-1 py-0.5 text-[10px] text-accent-primary hover:bg-app-hover"
                   onClick={() => openNote(link.noteId)}
-                  title="在编辑器中打开"
+                  title={t("pmUi.docsOpenInEditor")}
                 >
-                  <ExternalLink size={10} /> 打开
+                  <ExternalLink size={10} /> {t("pmUi.docsOpen")}
                 </button>
                 <button
                   type="button"
                   disabled={busy}
                   className="shrink-0 rounded p-0.5 text-zinc-400 opacity-0 transition-opacity hover:text-red-500 group-hover/docs:opacity-100 disabled:opacity-30"
-                  title="解除关联"
+                  title={t("pmUi.docsUnlink")}
                   onClick={() => void unlink(link.noteId)}
                 >
                   <Unlink size={10} />
@@ -164,7 +166,7 @@ export default function PmItemDocsPanel({ item, onRefresh }: { item: PmWorkItem;
           className="mt-1.5 flex items-center gap-1 rounded border border-dashed border-zinc-300 px-2 py-0.5 text-[10px] text-zinc-500 hover:border-accent-primary hover:text-accent-primary disabled:opacity-50 dark:border-zinc-600"
           onClick={() => void createDeliveryNote()}
         >
-          <FileText size={10} /> {createBusy ? "创建中…" : "创建交付文档并设为主文档"}
+          <FileText size={10} /> {createBusy ? t("pmUi.creating") : t("pmUi.docsCreateDelivery")}
         </button>
       ) : null}
 
@@ -174,7 +176,7 @@ export default function PmItemDocsPanel({ item, onRefresh }: { item: PmWorkItem;
           <Link2 size={10} className="shrink-0 text-zinc-400" />
           <input
             className="min-w-0 flex-1 bg-transparent text-[11px] text-tx-primary outline-none placeholder:text-zinc-400"
-            placeholder="搜索笔记标题以关联…"
+            placeholder={t("pmUi.docsSearchPlaceholder")}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
@@ -191,13 +193,13 @@ export default function PmItemDocsPanel({ item, onRefresh }: { item: PmWorkItem;
                   className="flex shrink-0 items-center gap-0.5 rounded px-1 text-[10px] text-accent-primary hover:bg-app-hover"
                   onClick={() => void linkExisting(row.id)}
                 >
-                  <Plus size={10} /> 关联
+                  <Plus size={10} /> {t("pmUi.docsLinkButton")}
                 </button>
               </div>
             ))}
           </div>
         ) : results && results.length === 0 && query.trim() ? (
-          <p className="mt-1 text-[10px] text-zinc-400">没有匹配的笔记</p>
+          <p className="mt-1 text-[10px] text-zinc-400">{t("pmUi.docsNoMatch")}</p>
         ) : null}
       </div>
     </div>

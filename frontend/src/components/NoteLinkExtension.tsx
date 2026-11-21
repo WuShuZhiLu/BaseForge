@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import type { Editor } from "@tiptap/react";
 import { ArrowLeft, Code, FileText, Heading, List, Loader2, Plus, Quote, Search, SquareCheckBig, Type } from "lucide-react";
 import { api } from "@/lib/api";
@@ -30,6 +31,7 @@ const blockIcons: Record<string, React.ComponentType<any>> = {
 };
 
 export function NoteLinkMenu({ position, query, notebookId, onSelect, onClose }: NoteLinkMenuProps) {
+  const { t } = useTranslation();
   const parsed = useMemo(() => parseNoteLinkQuery(query), [query]);
   const [results, setResults] = useState<NoteSearchResult[]>([]);
   const [loading, setLoading] = useState(false);
@@ -118,18 +120,18 @@ export function NoteLinkMenu({ position, query, notebookId, onSelect, onClose }:
   return (
     <div ref={rootRef} className="fixed z-[110] w-[min(360px,calc(100vw-16px))] overflow-hidden rounded-xl border border-app-border bg-app-elevated shadow-2xl" style={{ top: Math.min(position.top, window.innerHeight - 420), left: Math.max(8, Math.min(position.left, window.innerWidth - 368)) }}>
       {view === "search" ? <>
-        <div className="flex items-center gap-2 border-b border-app-border px-3 py-2"><Search size={14} className="text-tx-tertiary" /><span className="min-w-0 flex-1 truncate text-xs text-tx-primary">{parsed.searchText || "搜索笔记"}</span>{parsed.alias && <span className="rounded bg-app-hover px-1.5 py-0.5 text-[10px] text-tx-tertiary">别名：{parsed.alias}</span>}{loading && <Loader2 size={14} className="animate-spin" />}</div>
+        <div className="flex items-center gap-2 border-b border-app-border px-3 py-2"><Search size={14} className="text-tx-tertiary" /><span className="min-w-0 flex-1 truncate text-xs text-tx-primary">{parsed.searchText || t("noteLink.searchHint")}</span>{parsed.alias && <span className="rounded bg-app-hover px-1.5 py-0.5 text-[10px] text-tx-tertiary">{t("noteLink.aliasLabel", { alias: parsed.alias })}</span>}{loading && <Loader2 size={14} className="animate-spin" />}</div>
         <div className="max-h-72 overflow-y-auto p-1">
-          {results.map((note, index) => <button key={note.id} type="button" onClick={() => loadBlocks(note)} className={cn("flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs", index === selectedIndex ? "bg-accent-primary/10 text-accent-primary" : "text-tx-secondary hover:bg-app-hover")}><FileText size={14} /><span className="flex-1 truncate">{note.title || "无标题笔记"}</span></button>)}
-          {canCreate && <button type="button" onClick={() => void createTarget()} className={cn("flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs", selectedIndex === results.length ? "bg-accent-primary/10 text-accent-primary" : "text-tx-secondary hover:bg-app-hover")}><Plus size={14} /><span className="flex-1 truncate">创建“{parsed.searchText}”</span>{creating && <Loader2 size={13} className="animate-spin" />}</button>}
-          {!loading && results.length === 0 && !canCreate && <div className="px-3 py-6 text-center text-xs text-tx-tertiary">输入标题搜索笔记</div>}
+          {results.map((note, index) => <button key={note.id} type="button" onClick={() => loadBlocks(note)} className={cn("flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs", index === selectedIndex ? "bg-accent-primary/10 text-accent-primary" : "text-tx-secondary hover:bg-app-hover")}><FileText size={14} /><span className="flex-1 truncate">{note.title || t("common.untitledNote")}</span></button>)}
+          {canCreate && <button type="button" onClick={() => void createTarget()} className={cn("flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs", selectedIndex === results.length ? "bg-accent-primary/10 text-accent-primary" : "text-tx-secondary hover:bg-app-hover")}><Plus size={14} /><span className="flex-1 truncate">{t("noteLink.createWithQuery", { query: parsed.searchText })}</span>{creating && <Loader2 size={13} className="animate-spin" />}</button>}
+          {!loading && results.length === 0 && !canCreate && <div className="px-3 py-6 text-center text-xs text-tx-tertiary">{t("noteLink.searchPrompt")}</div>}
         </div>
       </> : <>
         <div className="flex items-center gap-2 border-b border-app-border px-2 py-2"><button type="button" onClick={() => setView("search")} className="rounded p-1 hover:bg-app-hover"><ArrowLeft size={14} /></button><FileText size={14} className="text-tx-tertiary" /><span className="min-w-0 flex-1 truncate text-xs font-medium">{selectedNote?.title}</span>{blocksLoading && <Loader2 size={14} className="animate-spin" />}</div>
-        <div className="border-b border-app-border px-3 py-2"><label className="text-[10px] text-tx-tertiary">显示文字（留空则随标题自动更新）</label><input value={alias} onChange={(event) => setAlias(event.target.value)} placeholder="固定别名，可选" className="mt-1 w-full rounded-md border border-app-border bg-app-surface px-2 py-1.5 text-xs outline-none focus:border-accent-primary" /></div>
+        <div className="border-b border-app-border px-3 py-2"><label className="text-[10px] text-tx-tertiary">{t("noteLink.displayText")}</label><input value={alias} onChange={(event) => setAlias(event.target.value)} placeholder={t("noteLink.aliasPlaceholder")} className="mt-1 w-full rounded-md border border-app-border bg-app-surface px-2 py-1.5 text-xs outline-none focus:border-accent-primary" /></div>
         <div className="max-h-72 overflow-y-auto p-1">
-          <button type="button" onClick={() => selectedNote && onSelect(selectedNote, undefined, selectionOptions())} className={cn("flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs", selectedIndex === 0 ? "bg-accent-primary/10 text-accent-primary" : "text-tx-secondary hover:bg-app-hover")}><FileText size={14} /><span>引用整篇笔记</span></button>
-          {blocks.map((block, index) => { const Icon = blockIcons[block.blockType] || Type; return <button key={block.blockId} type="button" onClick={() => selectedNote && onSelect(selectedNote, block, selectionOptions())} className={cn("flex w-full items-start gap-2 rounded-lg px-2.5 py-2 text-left", selectedIndex === index + 1 ? "bg-accent-primary/10 text-accent-primary" : "text-tx-secondary hover:bg-app-hover")}><Icon size={13} className="mt-0.5 shrink-0" /><span className="min-w-0 flex-1"><span className="block truncate text-xs">{block.plainText || "空块"}</span><span className="mt-0.5 block text-[10px] text-tx-tertiary">{block.blockType} · {block.blockId}</span></span></button>; })}
+          <button type="button" onClick={() => selectedNote && onSelect(selectedNote, undefined, selectionOptions())} className={cn("flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs", selectedIndex === 0 ? "bg-accent-primary/10 text-accent-primary" : "text-tx-secondary hover:bg-app-hover")}><FileText size={14} /><span>{t("noteLink.quoteWholeNote")}</span></button>
+          {blocks.map((block, index) => { const Icon = blockIcons[block.blockType] || Type; return <button key={block.blockId} type="button" onClick={() => selectedNote && onSelect(selectedNote, block, selectionOptions())} className={cn("flex w-full items-start gap-2 rounded-lg px-2.5 py-2 text-left", selectedIndex === index + 1 ? "bg-accent-primary/10 text-accent-primary" : "text-tx-secondary hover:bg-app-hover")}><Icon size={13} className="mt-0.5 shrink-0" /><span className="min-w-0 flex-1"><span className="block truncate text-xs">{block.plainText || t("noteLink.emptyBlock")}</span><span className="mt-0.5 block text-[10px] text-tx-tertiary">{block.blockType} · {block.blockId}</span></span></button>; })}
         </div>
       </>}
     </div>

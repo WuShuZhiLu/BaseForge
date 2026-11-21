@@ -145,6 +145,10 @@ async function withFallback<T>(
 function activeWorkspaceId(): string | null {
   try {
     const workspace = localStorage.getItem("baseforge-current-workspace") || "personal";
+    // 团队空间 id 是 uuid；误存成 username 的脏值按个人空间处理（见 api.getCurrentWorkspace）。
+    if (workspace !== "personal" && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(workspace)) {
+      return null;
+    }
     return workspace === "personal" ? null : workspace;
   } catch {
     return null;
@@ -225,9 +229,9 @@ export function readNote(id: string, online: () => Promise<Note>): Promise<Note>
     online,
     async () => {
       const note = await localGetNote(id);
-      if (!note) throw new Error("笔记不在本地缓存中");
+      if (!note) throw new Error("The note is not in the local cache");
       if (!isNoteDetailCached(note)) {
-        throw new Error("该笔记尚未完成离线下载，恢复网络后会自动继续同步");
+        throw new Error("This note has not finished downloading for offline use. It will sync automatically once the network is back.");
       }
       return note;
     },

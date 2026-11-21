@@ -13,6 +13,7 @@
  */
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
 import {
   Check,
   ChevronRight,
@@ -91,6 +92,7 @@ export default function RemoteLinkDialog({
   onClose,
   onConfirm,
 }: RemoteLinkDialogProps) {
+  const { t } = useTranslation();
   const [notebooks, setNotebooks] = useState<Notebook[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -115,11 +117,11 @@ export default function RemoteLinkDialog({
         return list[0]?.id || "";
       });
     } catch (requestError: any) {
-      setError(requestError?.message || "知识库列表加载失败");
+      setError(requestError?.message || t("sidebarShareUi.loadNotebooksFailed"));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     if (!open) return;
@@ -192,7 +194,7 @@ export default function RemoteLinkDialog({
         detail: { reason: "remote-link-create-notebook" },
       }));
     } catch (requestError: any) {
-      setError(requestError?.message || "新建知识库失败");
+      setError(requestError?.message || t("sidebarShareUi.createNotebookFailed"));
     } finally {
       setCreating(false);
     }
@@ -259,11 +261,11 @@ export default function RemoteLinkDialog({
             <NotebookPen size={18} />
           </span>
           <div className="min-w-0 flex-1">
-            <h2 id="remote-link-dialog-title" className="font-semibold text-tx-primary">链接到知识库</h2>
+            <h2 id="remote-link-dialog-title" className="font-semibold text-tx-primary">{t("sidebarShareUi.linkToNotebookTitle")}</h2>
             <p className="mt-0.5 text-xs text-tx-tertiary">
               {count > 1
-                ? `${count} 个文件会在所选知识库里出现为普通笔记，改完自动写回远程`
-                : "文件会在所选知识库里出现为普通笔记，改完自动写回远程"}
+                ? t("sidebarShareUi.linkDialogDescCount", { num: count })
+                : t("sidebarShareUi.linkDialogDescSingle")}
             </p>
           </div>
           <button
@@ -271,7 +273,7 @@ export default function RemoteLinkDialog({
             onClick={onClose}
             disabled={locked}
             className="rounded-md p-1.5 text-tx-tertiary transition-colors hover:bg-app-hover hover:text-tx-primary disabled:opacity-40"
-            aria-label="关闭"
+            aria-label={t("common.close")}
           >
             <X size={17} />
           </button>
@@ -284,7 +286,7 @@ export default function RemoteLinkDialog({
               type="button"
               onClick={() => void load()}
               className="shrink-0 rounded p-1 hover:bg-red-500/10"
-              aria-label="重新加载知识库"
+              aria-label={t("sidebarShareUi.reloadNotebooksAria")}
             >
               <RefreshCw size={14} />
             </button>
@@ -298,7 +300,7 @@ export default function RemoteLinkDialog({
               autoFocus
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="搜索知识库"
+              placeholder={t("sidebarShareUi.searchNotebooksPlaceholder")}
               className="h-8 pl-8 text-xs"
               disabled={locked}
             />
@@ -313,7 +315,7 @@ export default function RemoteLinkDialog({
               setNewName("");
             }}
           >
-            <Plus size={12} className="mr-1" /> 新建
+            <Plus size={12} className="mr-1" /> {t("sidebarShareUi.newButton")}
           </Button>
         </div>
 
@@ -329,7 +331,7 @@ export default function RemoteLinkDialog({
                   void createNotebook();
                 }
               }}
-              placeholder="新知识库名称"
+              placeholder={t("sidebarShareUi.newNotebookNamePlaceholder")}
               className="h-8 flex-1 text-xs"
               disabled={creating}
             />
@@ -339,7 +341,7 @@ export default function RemoteLinkDialog({
               disabled={creating || newName.trim() === ""}
               onClick={() => void createNotebook()}
             >
-              {creating ? <Loader2 size={12} className="mr-1 animate-spin" /> : null} 创建
+              {creating ? <Loader2 size={12} className="mr-1 animate-spin" /> : null} {t("sidebarShareUi.createButton")}
             </Button>
           </div>
         )}
@@ -347,16 +349,16 @@ export default function RemoteLinkDialog({
         <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-2 overscroll-contain">
           {loading ? (
             <div className="flex min-h-40 items-center justify-center gap-2 text-sm text-tx-tertiary">
-              <Loader2 size={17} className="animate-spin" />正在加载知识库…
+              <Loader2 size={17} className="animate-spin" />{t("sidebarShareUi.loadingNotebooks")}
             </div>
           ) : notebooks.length === 0 ? (
             <div className="flex min-h-40 flex-col items-center justify-center px-6 text-center">
               <Library size={26} className="mb-3 text-tx-tertiary" />
-              <p className="text-sm font-medium text-tx-secondary">这个空间还没有知识库</p>
-              <p className="mt-1.5 text-xs leading-5 text-tx-tertiary">点上方「新建」建一个，文档会直接放进去</p>
+              <p className="text-sm font-medium text-tx-secondary">{t("sidebarShareUi.emptyNoNotebooks")}</p>
+              <p className="mt-1.5 text-xs leading-5 text-tx-tertiary">{t("sidebarShareUi.emptyNoNotebooksHint")}</p>
             </div>
           ) : filtered.length === 0 ? (
-            <p className="py-10 text-center text-xs text-tx-tertiary">没有匹配的知识库</p>
+            <p className="py-10 text-center text-xs text-tx-tertiary">{t("sidebarShareUi.noMatchNotebooks")}</p>
           ) : (
             <div className="space-y-0.5">
               {query.trim()
@@ -385,10 +387,10 @@ export default function RemoteLinkDialog({
 
         <footer className="flex shrink-0 items-center gap-2 border-t border-app-border px-4 py-3">
           <span className="min-w-0 flex-1 truncate text-[11.5px] text-tx-tertiary">
-            {selected ? `目标：${selected.name}` : "先选一个知识库"}
+            {selected ? t("sidebarShareUi.targetSelected", { name: selected.name }) : t("sidebarShareUi.pickTargetFirst")}
           </span>
           <Button size="sm" variant="outline" className="h-8 px-3 text-xs" disabled={locked} onClick={onClose}>
-            取消
+            {t("common.cancel")}
           </Button>
           <Button
             size="sm"
@@ -397,7 +399,7 @@ export default function RemoteLinkDialog({
             onClick={submit}
           >
             {busy ? <Loader2 size={12} className="mr-1 animate-spin" /> : null}
-            {count > 1 ? `链接 ${count} 项` : "链接"}
+            {count > 1 ? t("sidebarShareUi.linkCountButton", { num: count }) : t("sidebarShareUi.linkButton")}
           </Button>
         </footer>
       </section>
@@ -430,6 +432,7 @@ function TreeRow({
   onDoubleClick?: () => void;
   path?: string;
 }) {
+  const { t } = useTranslation();
   const isRootNotebook = !notebook.parentId;
   return (
     <div
@@ -457,7 +460,7 @@ function TreeRow({
         <button
           type="button"
           tabIndex={-1}
-          aria-label={collapsed ? "展开" : "折叠"}
+          aria-label={collapsed ? t("sidebarShareUi.expandAria") : t("sidebarShareUi.collapseAria")}
           onClick={(event) => { event.stopPropagation(); onToggle?.(); }}
           className="flex h-4 w-4 shrink-0 items-center justify-center rounded text-tx-tertiary hover:text-tx-primary"
         >

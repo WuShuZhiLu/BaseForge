@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   Download,
   Eye,
@@ -88,6 +89,7 @@ function AttachmentPreview({ item }: { item: TaskAttachmentItem }) {
 }
 
 export default function TaskAttachmentSection({ task }: { task: Pick<Task, "id" | "title" | "description"> }) {
+  const { t } = useTranslation();
   const inputRef = useRef<HTMLInputElement>(null);
   const [items, setItems] = useState<TaskAttachmentItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -100,11 +102,11 @@ export default function TaskAttachmentSection({ task }: { task: Pick<Task, "id" 
       const next = await listTaskAttachments(task.id);
       setItems(next);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "加载任务附件失败");
+      toast.error(error instanceof Error ? error.message : t("taskMiscUi.taskAttachmentLoadFailed"));
     } finally {
       setLoading(false);
     }
-  }, [task.id]);
+  }, [t, task.id]);
 
   useEffect(() => {
     setLoading(true);
@@ -120,11 +122,11 @@ export default function TaskAttachmentSection({ task }: { task: Pick<Task, "id" 
       for (const file of files) await uploadTaskAttachment(file, task.id);
       await load();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "任务附件上传失败");
+      toast.error(error instanceof Error ? error.message : t("taskMiscUi.taskAttachmentUploadFailed"));
     } finally {
       setUploading(false);
     }
-  }, [load, task.id]);
+  }, [load, t, task.id]);
 
   const isReferenced = (id: string) => {
     const needle = `/task-attachments/${id}`;
@@ -133,12 +135,12 @@ export default function TaskAttachmentSection({ task }: { task: Pick<Task, "id" 
 
   const remove = async (item: TaskAttachmentItem) => {
     if (isReferenced(item.id)) {
-      toast.error("该附件仍被任务标题或详情引用，请先移除正文中的对应图片后再删除");
+      toast.error(t("taskMiscUi.taskAttachmentReferenced"));
       return;
     }
     const ok = await confirm({
-      title: `删除附件“${item.filename}”？`,
-      confirmText: "删除",
+      title: t("taskMiscUi.taskAttachmentDeleteTitle", { name: item.filename }),
+      confirmText: t("common.delete"),
       danger: true,
     });
     if (!ok) return;
@@ -148,7 +150,7 @@ export default function TaskAttachmentSection({ task }: { task: Pick<Task, "id" 
       setItems((prev) => prev.filter((current) => current.id !== item.id));
       if (previewId === item.id) setPreviewId(null);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "删除任务附件失败");
+      toast.error(error instanceof Error ? error.message : t("taskMiscUi.taskAttachmentDeleteFailed"));
     } finally {
       setDeletingId(null);
     }
@@ -169,7 +171,7 @@ export default function TaskAttachmentSection({ task }: { task: Pick<Task, "id" 
     >
       <div className="mb-2 flex items-center gap-2">
         <Paperclip size={14} className="text-tx-tertiary" />
-        <span className="text-xs font-medium uppercase tracking-wider text-tx-tertiary">附件</span>
+        <span className="text-xs font-medium uppercase tracking-wider text-tx-tertiary">{t("taskMiscUi.taskAttachmentLabel")}</span>
         {!loading && items.length > 0 && (
           <span className="rounded-full bg-app-hover px-1.5 py-0.5 text-[10px] text-tx-tertiary">{items.length}</span>
         )}
@@ -180,7 +182,7 @@ export default function TaskAttachmentSection({ task }: { task: Pick<Task, "id" 
           className="ml-auto inline-flex items-center gap-1 rounded-md border border-app-border px-2 py-1 text-[11px] text-tx-secondary transition-colors hover:border-accent-primary/40 hover:text-accent-primary disabled:opacity-50"
         >
           {uploading ? <Loader2 size={12} className="animate-spin" /> : <Upload size={12} />}
-          {uploading ? "上传中" : "上传文件"}
+          {uploading ? t("taskMiscUi.taskAttachmentUploading") : t("taskMiscUi.taskAttachmentUpload")}
         </button>
         <input
           ref={inputRef}
@@ -204,8 +206,8 @@ export default function TaskAttachmentSection({ task }: { task: Pick<Task, "id" 
           className="flex min-h-20 w-full flex-col items-center justify-center gap-1 rounded-md border border-dashed border-app-border text-xs text-tx-tertiary transition-colors hover:border-accent-primary/40 hover:text-accent-primary"
         >
           <Upload size={18} />
-          <span>点击上传，或把文件拖到这里</span>
-          <span className="text-[10px]">图片可直接预览，PDF/音视频支持内嵌查看，Office 等文件可打开或下载</span>
+          <span>{t("taskMiscUi.taskAttachmentDropHint")}</span>
+          <span className="text-[10px]">{t("taskMiscUi.taskAttachmentDropHintDetail")}</span>
         </button>
       ) : (
         <div className="space-y-2">
@@ -228,7 +230,7 @@ export default function TaskAttachmentSection({ task }: { task: Pick<Task, "id" 
                   {canPreview && kind !== "image" && (
                     <button
                       type="button"
-                      title={expanded ? "收起预览" : "预览"}
+                      title={expanded ? t("taskMiscUi.taskAttachmentCollapsePreview") : t("taskMiscUi.taskAttachmentPreview")}
                       onClick={() => setPreviewId(expanded ? null : item.id)}
                       className={cn("rounded p-1.5 text-tx-tertiary hover:bg-app-hover hover:text-tx-primary", expanded && "text-accent-primary")}
                     >
@@ -239,21 +241,21 @@ export default function TaskAttachmentSection({ task }: { task: Pick<Task, "id" 
                     href={item.url}
                     target="_blank"
                     rel="noreferrer"
-                    title="打开"
+                    title={t("common.open")}
                     className="rounded p-1.5 text-tx-tertiary hover:bg-app-hover hover:text-accent-primary"
                   >
                     <Eye size={14} />
                   </a>
                   <a
                     href={taskAttachmentUrl(item.id, { download: true })}
-                    title="下载"
+                    title={t("taskMiscUi.taskAttachmentDownload")}
                     className="rounded p-1.5 text-tx-tertiary hover:bg-app-hover hover:text-accent-primary"
                   >
                     <Download size={14} />
                   </a>
                   <button
                     type="button"
-                    title="删除"
+                    title={t("common.delete")}
                     disabled={deletingId === item.id}
                     onClick={() => void remove(item)}
                     className="rounded p-1.5 text-tx-tertiary hover:bg-red-500/10 hover:text-red-500 disabled:opacity-50"

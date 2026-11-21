@@ -2,6 +2,8 @@
 // ---------------------------------------------------------------------------
 // 请求模式仿 attachmentShareApi.ts：getBaseUrl + fetchWithAuthRefresh，
 // 独立成文件避免触碰 api.impl.ts。文案翻译也收在这里，页面只用语义码。
+import i18n from "i18next";
+
 import { getBaseUrl } from "./api.impl";
 import { fetchWithAuthRefresh, getAccessToken } from "./authSession";
 
@@ -158,80 +160,86 @@ export function shareExpiresInDays(days: number): string {
 export function shareStatusMeta(status: ShareCenterStatus): { label: string; className: string } {
   switch (status) {
     case "disabled":
-      return { label: "已停用", className: "border-zinc-400/30 bg-zinc-500/10 text-zinc-600 dark:text-zinc-300" };
+      return { label: i18n.t("shareCenter.status.disabled"), className: "border-zinc-400/30 bg-zinc-500/10 text-zinc-600 dark:text-zinc-300" };
     case "expired":
-      return { label: "已过期", className: "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300" };
+      return { label: i18n.t("shareCenter.status.expired"), className: "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300" };
     case "exhausted":
-      return { label: "次数耗尽", className: "border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300" };
+      return { label: i18n.t("shareCenter.status.exhausted"), className: "border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300" };
     case "orphan":
-      return { label: "原对象已失效", className: "border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300" };
+      return { label: i18n.t("shareCenter.status.orphan"), className: "border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300" };
     default:
-      return { label: "生效中", className: "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" };
+      return { label: i18n.t("shareCenter.status.active"), className: "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" };
   }
 }
 
 export function shareObjectKindLabel(kind: ShareCenterObjectKind): string {
-  if (kind === "note") return "笔记";
-  return kind === "file" ? "文件" : "目录";
+  if (kind === "note") return i18n.t("shareCenter.objectKind.note");
+  return kind === "file" ? i18n.t("shareCenter.objectKind.file") : i18n.t("shareCenter.objectKind.notebook");
 }
 
 export function shareRiskLabel(risk: ShareCenterRisk): string {
-  if (risk === "open_ended") return "无密码且永久";
-  if (risk === "orphan") return "原对象已删";
-  if (risk === "bare") return "附件裸直链";
-  return "从未被访问";
+  if (risk === "open_ended") return i18n.t("shareCenter.risk.open_ended");
+  if (risk === "orphan") return i18n.t("shareCenter.risk.orphan");
+  if (risk === "bare") return i18n.t("shareCenter.risk.bare");
+  return i18n.t("shareCenter.risk.unused");
 }
 
 export function shareAccessLabel(access: ShareCenterAccess): string {
   switch (access) {
     case "password":
-      return "知道链接并输入密码的人";
+      return i18n.t("shareCenter.access.password");
     case "code":
-      return "持有访问码的人";
+      return i18n.t("shareCenter.access.code");
     case "public":
-      return "公开可浏览";
+      return i18n.t("shareCenter.access.public");
     case "members":
-      return "登录后持链接加入";
+      return i18n.t("shareCenter.access.members");
     default:
-      return "知道链接的人";
+      return i18n.t("shareCenter.access.link");
   }
 }
 
 export function sharePermissionLabel(permission: ShareCenterPermission): string {
   switch (permission) {
     case "comment":
-      return "可评论";
+      return i18n.t("shareCenter.permission.comment");
     case "edit":
-      return "访客可编辑";
+      return i18n.t("shareCenter.permission.edit");
     case "edit_auth":
-      return "登录后可编辑";
+      return i18n.t("shareCenter.permission.edit_auth");
     case "download":
-      return "可下载";
+      return i18n.t("shareCenter.permission.download");
     case "preview":
-      return "仅预览";
+      return i18n.t("shareCenter.permission.preview");
     case "member_viewer":
-      return "只读协作";
+      return i18n.t("shareCenter.permission.member_viewer");
     case "member_editor":
-      return "可编辑协作";
+      return i18n.t("shareCenter.permission.member_editor");
     default:
-      return "仅查看";
+      return i18n.t("shareCenter.permission.view");
   }
 }
 
 /** 访问列：不计数的通道显示「—」，不能谎报成 0 次。 */
 export function formatShareViews(item: ShareCenterItem): string {
   if (item.viewCount === null) return "—";
-  return item.maxViews === null ? `${item.viewCount} 次` : `${item.viewCount} / ${item.maxViews}`;
+  return item.maxViews === null
+    ? i18n.t("shareCenter.views.count", { n: item.viewCount })
+    : `${item.viewCount} / ${item.maxViews}`;
 }
 
 export function formatShareExpiry(expiresAt: string | null): string {
-  if (!expiresAt) return "永久";
+  if (!expiresAt) return i18n.t("shareCenter.expiry.forever");
   const at = Date.parse(expiresAt);
   if (!Number.isFinite(at)) return "—";
   const diffDays = Math.round((at - Date.now()) / 86_400_000);
-  if (at <= Date.now()) return diffDays <= 0 ? `已过期 ${Math.abs(diffDays) || 1} 天` : "已过期";
-  if (diffDays <= 0) return "今天到期";
-  return `${diffDays} 天后到期`;
+  if (at <= Date.now()) {
+    return diffDays <= 0
+      ? i18n.t("shareCenter.expiry.expiredDaysAgo", { n: Math.abs(diffDays) || 1 })
+      : i18n.t("shareCenter.expiry.expired");
+  }
+  if (diffDays <= 0) return i18n.t("shareCenter.expiry.today");
+  return i18n.t("shareCenter.expiry.daysLeft", { n: diffDays });
 }
 
 export function formatShareLastSeen(lastSeenAt: string | null): string | null {

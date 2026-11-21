@@ -28,8 +28,9 @@ function PanelSectionHead({ label, action }: { label: string; action?: React.Rea
 }
 
 function SectionRefresh({ onClick }: { onClick: () => void }) {
+  const { t } = useTranslation();
   return (
-    <button type="button" title="刷新" onClick={onClick} className="text-tx-tertiary hover:text-tx-primary">
+    <button type="button" title={t("taskMiscUi.refresh")} onClick={onClick} className="text-tx-tertiary hover:text-tx-primary">
       <RefreshCw size={12} />
     </button>
   );
@@ -41,12 +42,13 @@ function EmptyHint({ text }: { text: string }) {
 
 /** ============ 项目管理迷你面板（旧规格保留，暂不统一） ============ */
 function LegacyMiniShell({ title, onRefresh, children }: { title: string; onRefresh: () => void; children: React.ReactNode }) {
+  const { t } = useTranslation();
   return (
     <div className="sbx-view">
       <div className="sbx-view-head">
         <span>{title}</span>
         <span className="flex-1" />
-        <button type="button" title="刷新" onClick={onRefresh} className="sbx-btn">
+        <button type="button" title={t("taskMiscUi.refresh")} onClick={onRefresh} className="sbx-btn">
           <RefreshCw size={12} />
         </button>
       </div>
@@ -56,6 +58,7 @@ function LegacyMiniShell({ title, onRefresh, children }: { title: string; onRefr
 }
 
 export function PmMiniPanel() {
+  const { t } = useTranslation();
   const [projects, setProjects] = useState<PmProject[]>([]);
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
@@ -84,11 +87,11 @@ export function PmMiniPanel() {
   useEffect(() => { reload(); }, [reload]);
 
   return (
-    <LegacyMiniShell title="项目管理" onRefresh={reload}>
+    <LegacyMiniShell title={t("taskMiscUi.pmPanelTitle")} onRefresh={reload}>
       {loading ? (
-        <p className="sbx-view-empty">加载中…</p>
+        <p className="sbx-view-empty">{t("common.loading")}</p>
       ) : projects.length === 0 ? (
-        <p className="sbx-view-empty">还没有项目，在主区新建</p>
+        <p className="sbx-view-empty">{t("taskMiscUi.pmEmpty")}</p>
       ) : (
         <div className="px-2 pb-2 space-y-1">
           {projects.slice(0, 8).map((p) => (
@@ -100,7 +103,7 @@ export function PmMiniPanel() {
             >
               <ListTodo size={11} className="shrink-0 text-accent-primary" />
               <span className="min-w-0 flex-1 truncate text-[11px]">{p.name}</span>
-              <span className="text-[10px] text-zinc-400">{counts[p.id] ?? 0} 未完成</span>
+              <span className="text-[10px] text-zinc-400">{t("taskMiscUi.pmUnfinished", { num: counts[p.id] ?? 0 })}</span>
             </button>
           ))}
         </div>
@@ -182,7 +185,7 @@ export function TasksMiniPanel() {
   return (
     <div>
       <div className="px-2 py-1.5">
-        <PanelSectionHead label="视图" />
+        <PanelSectionHead label={t("taskMiscUi.viewsLabel")} />
         <div className="space-y-0.5">
           {TASK_PANEL_VIEWS.map((view) => (
             <div
@@ -200,11 +203,11 @@ export function TasksMiniPanel() {
         </div>
       </div>
       <div className="px-2 py-1.5">
-        <PanelSectionHead label="清单" action={<SectionRefresh onClick={reloadProjects} />} />
+        <PanelSectionHead label={t("taskMiscUi.listsLabel")} action={<SectionRefresh onClick={reloadProjects} />} />
         {projectsLoading ? (
-          <EmptyHint text="加载中…" />
+          <EmptyHint text={t("common.loading")} />
         ) : projects.length === 0 ? (
-          <EmptyHint text="暂无清单，在主区新建" />
+          <EmptyHint text={t("taskMiscUi.listsEmpty")} />
         ) : (
           <div className="space-y-0.5">
             {projects.map((p) => (
@@ -227,7 +230,7 @@ export function TasksMiniPanel() {
         )}
       </div>
       <div className="px-2 py-1.5">
-        <PanelSectionHead label="快速添加" />
+        <PanelSectionHead label={t("taskMiscUi.quickAddLabel")} />
         <div className="px-1 pb-1">
           <div className="flex h-8 items-center gap-2 rounded-md border border-app-border bg-app-bg px-2">
             <Plus size={13} className="shrink-0 text-tx-tertiary" />
@@ -235,12 +238,12 @@ export function TasksMiniPanel() {
               value={quickText}
               onChange={(e) => setQuickText(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter") void quickAdd(); }}
-              placeholder="快速添加任务"
+              placeholder={t("taskMiscUi.quickAddPlaceholder")}
               className="min-w-0 flex-1 bg-transparent text-[12px] text-tx-primary outline-none placeholder:text-tx-tertiary"
             />
             {quickText.trim() && (
               <button type="button" onClick={() => void quickAdd()} disabled={adding} className="shrink-0 text-[11px] text-accent-primary">
-                {adding ? "…" : "添加"}
+                {adding ? "…" : t("taskMiscUi.addAction")}
               </button>
             )}
           </div>

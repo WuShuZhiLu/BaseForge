@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type RefObject } from "react";
+import { useTranslation } from "react-i18next";
 import i18n from "i18next";
 import type { TFunction } from "i18next";
 import {
@@ -113,10 +114,10 @@ function separator(id: string): ContextMenuItem {
   return { id, label: "", separator: true };
 }
 
-function exportChildren(): ContextMenuItem[] {
+function exportChildren(t: TFunction): ContextMenuItem[] {
   return [
     { id: "export_note_md", label: "Markdown", icon: <Download size={14} /> },
-    { id: "export_note_md_zip", label: "Markdown + 附件 ZIP", icon: <Download size={14} /> },
+    { id: "export_note_md_zip", label: t("treeMenuUi.markdownZip"), icon: <Download size={14} /> },
     { id: "export_note_pdf", label: "PDF", icon: <Printer size={14} /> },
     { id: "export_note_png", label: "PNG", icon: <ImageIcon size={14} /> },
     { id: "export_note_jpg", label: "JPG", icon: <ImageIcon size={14} /> },
@@ -124,20 +125,20 @@ function exportChildren(): ContextMenuItem[] {
   ];
 }
 
-function createChildren(): ContextMenuItem[] {
+function createChildren(t: TFunction): ContextMenuItem[] {
   return [
-    { id: "new_note", label: "文档", icon: <FilePlus size={14} /> },
-    { id: "new_markdown", label: "Markdown 文档", icon: <FileCode size={14} /> },
-    { id: "new_folder", label: "文件夹", icon: <FolderPlus size={14} /> },
+    { id: "new_note", label: t("treeMenuUi.newDocument"), icon: <FilePlus size={14} /> },
+    { id: "new_markdown", label: t("treeMenuUi.newMarkdownDocument"), icon: <FileCode size={14} /> },
+    { id: "new_folder", label: t("treeMenuUi.newFolder"), icon: <FolderPlus size={14} /> },
   ];
 }
 
-function importChildren(): ContextMenuItem[] {
+function importChildren(t: TFunction): ContextMenuItem[] {
   return [
     { id: "import_markdown", label: "Markdown", icon: <FileCode size={14} /> },
-    { id: "import_markdown_zip", label: "Markdown + 附件 ZIP", icon: <FileArchive size={14} /> },
-    { id: "import_word", label: "Word 文档", icon: <FileType2 size={14} /> },
-    { id: "import_url", label: "公众号文章", icon: <Link2 size={14} /> },
+    { id: "import_markdown_zip", label: t("treeMenuUi.markdownZip"), icon: <FileArchive size={14} /> },
+    { id: "import_word", label: t("treeMenuUi.importWord"), icon: <FileType2 size={14} /> },
+    { id: "import_url", label: t("treeMenuUi.importWechatArticle"), icon: <Link2 size={14} /> },
   ];
 }
 
@@ -162,7 +163,7 @@ export function buildKnowledgeTreeNodeMenuItems(
       flags.push(
         {
           id: "toggle_favorite",
-          label: note?.isFavorite === 1 ? "取消收藏" : "收藏",
+          label: note?.isFavorite === 1 ? t("treeMenuUi.unfavorite") : t("treeMenuUi.favorite"),
           icon: note?.isFavorite === 1 ? <StarOff size={14} /> : <Star size={14} />,
           disabled: !note,
         },
@@ -170,13 +171,15 @@ export function buildKnowledgeTreeNodeMenuItems(
       more.push(
         {
           id: "toggle_lock",
-          label: note?.isLocked === 1 ? "解锁" : "锁定",
+          label: note?.isLocked === 1 ? t("treeMenuUi.unlock") : t("treeMenuUi.lock"),
           icon: note?.isLocked === 1 ? <Unlock size={14} /> : <Lock size={14} />,
           disabled: !note,
         },
         {
           id: "convert_format",
-          label: note?.contentFormat === "markdown" ? "转换为富文本" : "转换为 Markdown",
+          label: note?.contentFormat === "markdown"
+            ? t("treeMenuUi.convertToRichText")
+            : t("treeMenuUi.convertToMarkdown"),
           icon: <ArrowLeftRight size={14} />,
           disabled: !note || note.isLocked === 1,
         },
@@ -184,23 +187,28 @@ export function buildKnowledgeTreeNodeMenuItems(
     }
 
     if (capabilities.canEdit) {
-      management.push({ id: "rename", label: "重命名", icon: <Pencil size={14} /> });
+      management.push({ id: "rename", label: t("treeMenuUi.rename"), icon: <Pencil size={14} /> });
     }
     if (capabilities.canMove && isOwned) {
-      management.push({ id: "move", label: "移动", icon: <FolderInput size={14} /> });
+      management.push({ id: "move", label: t("treeMenuUi.move"), icon: <FolderInput size={14} /> });
     }
     // 导出与复制/移动/分享同为一级动作（不再埋在“更多”里）。
     if (capabilities.canDownload) {
-      management.push({ id: "export_note", label: "导出", icon: <Download size={14} />, children: exportChildren() });
+      management.push({
+        id: "export_note",
+        label: t("treeMenuUi.export"),
+        icon: <Download size={14} />,
+        children: exportChildren(t),
+      });
     }
     if (isOwned || capabilities.canReshare) {
-      management.push({ id: "share_note", label: "分享", icon: <Share2 size={14} /> });
+      management.push({ id: "share_note", label: t("treeMenuUi.share"), icon: <Share2 size={14} /> });
     }
 
     if (capabilities.canEdit) {
       more.push({
         id: "save_as_template",
-        label: "保存为模板",
+        label: t("treeMenuUi.saveAsTemplate"),
         icon: <LayoutTemplate size={14} />,
         disabled: !note
           || note.isLocked === 1
@@ -208,30 +216,38 @@ export function buildKnowledgeTreeNodeMenuItems(
       });
     }
     if (capabilities.canManageMembers) {
-      more.push({ id: "permissions", label: "成员与权限", icon: <ShieldCheck size={14} /> });
+      more.push({ id: "permissions", label: t("treeMenuUi.permissions"), icon: <ShieldCheck size={14} /> });
     }
 
     return buildNoteContextMenuLayout({
-      open: { id: "open", label: "打开", icon: <FileText size={14} /> },
+      open: { id: "open", label: t("treeMenuUi.open"), icon: <FileText size={14} /> },
       split: [
-        { id: "split_right", label: "在右侧分屏打开", icon: <SplitSquareHorizontal size={14} /> },
-        { id: "split_down", label: "在下方分屏打开", icon: <SplitSquareVertical size={14} /> },
+        {
+          id: "split_right",
+          label: t("treeMenuUi.splitRight"),
+          icon: <SplitSquareHorizontal size={14} />,
+        },
+        {
+          id: "split_down",
+          label: t("treeMenuUi.splitDown"),
+          icon: <SplitSquareVertical size={14} />,
+        },
       ],
       duplicate: {
         id: "duplicate",
-        label: "复制",
+        label: t("treeMenuUi.duplicate"),
         icon: <Copy size={14} />,
         // 已经是连接（副本路径）的节点不能再复制：同一目录下再挂一条同样的路径没有意义。
         disabled: !capabilities.canCreate || !note || note.isLocked === 1 || note.isTrashed === 1
           || !!node.isReference,
       },
-      create: capabilities.canCreate ? createChildren() : undefined,
+      create: capabilities.canCreate ? createChildren(t) : undefined,
       flags,
       management,
       more,
       trash: capabilities.canDelete ? {
         id: "delete",
-        label: node.isReference ? "删除这条路径" : "移到回收站",
+        label: node.isReference ? t("treeMenuUi.deleteReference") : t("treeMenuUi.moveToTrash"),
         icon: <Trash2 size={14} />,
         danger: true,
         disabled: !note || note.isLocked === 1,
@@ -243,8 +259,8 @@ export function buildKnowledgeTreeNodeMenuItems(
 
   if (capabilities.canCreate) {
     items.push(
-      { id: "create", label: "新建", icon: <Plus size={14} />, children: createChildren() },
-      { id: "import", label: "导入", icon: <Upload size={14} />, children: importChildren() },
+      { id: "create", label: t("treeMenuUi.create"), icon: <Plus size={14} />, children: createChildren(t) },
+      { id: "import", label: t("treeMenuUi.import"), icon: <Upload size={14} />, children: importChildren(t) },
     );
   }
 
@@ -253,33 +269,35 @@ export function buildKnowledgeTreeNodeMenuItems(
   if (isNotebook && node.parentId === null && capabilities.canEdit) {
     management.push({
       id: "toggle_favorite",
-      label: node.isFavorite === 1 ? "取消收藏" : "收藏",
+      label: node.isFavorite === 1 ? t("treeMenuUi.unfavorite") : t("treeMenuUi.favorite"),
       icon: node.isFavorite === 1 ? <StarOff size={14} /> : <Star size={14} />,
     });
   }
   if (isNotebook && capabilities.canEdit) {
-    management.push({ id: "change_icon", label: "修改图标", icon: <MoreHorizontal size={14} /> });
+    management.push({ id: "change_icon", label: t("treeMenuUi.changeIcon"), icon: <MoreHorizontal size={14} /> });
   }
   if (isNotebook && capabilities.canManageMembers) {
     management.push({
       id: "folder_password",
-      label: node.isPasswordProtected === 1 ? "修改密码" : "设置密码",
+      label: node.isPasswordProtected === 1 ? t("treeMenuUi.changePassword") : t("treeMenuUi.setPassword"),
       icon: <LockKeyhole size={14} />,
     });
   }
-  if (capabilities.canEdit) management.push({ id: "rename", label: "重命名", icon: <Pencil size={14} /> });
+  if (capabilities.canEdit) {
+    management.push({ id: "rename", label: t("treeMenuUi.rename"), icon: <Pencil size={14} /> });
+  }
   // 文件夹/知识库也能复制：整棵子树（含子目录与文档）深拷贝到同级。
   if (isNotebook && !node.sharedRootId && capabilities.canCreate) {
-    management.push({ id: "duplicate_folder", label: "复制", icon: <Copy size={14} /> });
+    management.push({ id: "duplicate_folder", label: t("treeMenuUi.duplicate"), icon: <Copy size={14} /> });
   }
   if (capabilities.canMove && !node.sharedRootId) {
-    management.push({ id: "move", label: "移动", icon: <FolderInput size={14} /> });
+    management.push({ id: "move", label: t("treeMenuUi.move"), icon: <FolderInput size={14} /> });
   }
   if (isNotebook && (capabilities.canReshare || capabilities.canManageMembers)) {
-    management.push({ id: "share", label: "分享与发布", icon: <Link2 size={14} /> });
+    management.push({ id: "share", label: t("treeMenuUi.shareAndPublish"), icon: <Link2 size={14} /> });
   }
   if (capabilities.canManageMembers) {
-    management.push({ id: "permissions", label: "成员与权限", icon: <ShieldCheck size={14} /> });
+    management.push({ id: "permissions", label: t("treeMenuUi.permissions"), icon: <ShieldCheck size={14} /> });
   }
   // 搜索范围是"每个用户自己的偏好"，不是内容变更：任何能看到该笔记本的用户
   // （包括只读共享成员）都可以把它从自己的全局搜索里排除。
@@ -287,27 +305,27 @@ export function buildKnowledgeTreeNodeMenuItems(
     if (!searchExclusionStatus) {
       management.push({
         id: "search_scope_loading",
-        label: "正在读取搜索范围…",
+        label: t("treeMenuUi.searchScopeLoading"),
         icon: <Search size={14} />,
         disabled: true,
       });
     } else if (searchExclusionStatus.kind === "direct") {
       management.push({
         id: "search_include",
-        label: "重新纳入全局搜索",
+        label: t("treeMenuUi.searchInclude"),
         icon: <Search size={14} />,
       });
     } else if (searchExclusionStatus.kind === "inherited") {
       management.push({
         id: "search_scope_inherited",
-        label: "已被上级目录排除",
+        label: t("treeMenuUi.searchScopeInherited"),
         icon: <SearchX size={14} />,
         disabled: true,
       });
     } else {
       management.push({
         id: "search_exclude",
-        label: "从全局搜索中排除",
+        label: t("treeMenuUi.searchExclude"),
         icon: <SearchX size={14} />,
       });
     }
@@ -323,7 +341,7 @@ export function buildKnowledgeTreeNodeMenuItems(
     if (isNotebook) {
       items.push({
         id: "export_folder",
-        label: "导出",
+        label: t("treeMenuUi.export"),
         icon: <Download size={14} />,
         children: NOTEBOOK_EXPORT_FORMAT_ITEMS.map((item) => ({
           id: `export_folder_${item.id}`,
@@ -337,7 +355,7 @@ export function buildKnowledgeTreeNodeMenuItems(
     if (items.length) items.push(separator("sep-delete"));
     items.push({
       id: "delete",
-      label: "移到回收站",
+      label: t("treeMenuUi.moveToTrash"),
       icon: <Trash2 size={14} />,
       danger: true,
     });
@@ -367,6 +385,7 @@ export default function KnowledgeTreeNodeMenu({
 }: KnowledgeTreeNodeMenuProps) {
   const { state } = useApp();
   const actions = useAppActions();
+  const { t } = useTranslation();
   const [note, setNote] = useState<LoadedNote | null>(null);
   const [shareNotebook, setShareNotebook] = useState<Notebook | null>(null);
   const [shareNote, setShareNote] = useState<{ id: string; title: string } | null>(null);
@@ -410,8 +429,8 @@ export default function KnowledgeTreeNodeMenu({
   }, [menu.isOpen, node?.id, node?.resourceId, node?.resourceType, state.notebooks]);
 
   const items = useMemo(
-    () => node ? buildKnowledgeTreeNodeMenuItems(node, note, searchExclusionStatus) : [],
-    [node, note, searchExclusionStatus],
+    () => node ? buildKnowledgeTreeNodeMenuItems(node, note, searchExclusionStatus, t) : [],
+    [node, note, searchExclusionStatus, t],
   );
 
   const openLoadedNote = (value: LoadedNote) => {
@@ -524,19 +543,19 @@ export default function KnowledgeTreeNodeMenu({
     actions.setSelectedKnowledgeTreeParent(reference.parentId);
     await onReload();
     actions.refreshNotes();
-    toast.success("已复制，副本与原文档共用同一份内容");
+    toast.success(t("treeMenuUi.duplicateSuccess"));
   };
 
   const duplicateFolder = async () => {
     if (!node || node.resourceType !== "notebook") return;
-    const toastId = toast.info(`正在复制“${node.title}”…`, 0);
+    const toastId = toast.info(t("treeMenuUi.duplicating", { title: node.title }), 0);
     try {
       const result = await knowledgeTreeApi.duplicateFolder(node.id);
       toast.dismiss(toastId);
       const skipped = result.skippedNoteCount + result.skippedFileCount;
       toast.success(skipped > 0
-        ? `已复制为“${result.title}”，跳过 ${skipped} 项无法复制的内容`
-        : `已复制为“${result.title}”`);
+        ? t("treeMenuUi.duplicatedWithSkipped", { title: result.title, count: skipped })
+        : t("treeMenuUi.duplicated", { title: result.title }));
       revealCreatedKnowledgeTreeNote(node.parentId);
       await onReload();
       actions.refreshNotes();
@@ -554,11 +573,11 @@ export default function KnowledgeTreeNodeMenu({
     if (!node || node.resourceType !== "note") return;
     const current = note || await api.getNote(node.resourceId);
     const targetFormat = getNoteFormatConversionTarget(current.contentFormat);
-    const targetLabel = targetFormat === "markdown" ? "Markdown" : "富文本";
+    const targetLabel = targetFormat === "markdown" ? "Markdown" : t("treeMenuUi.richText");
     const accepted = await confirm({
-      title: `转换为${targetLabel}？`,
-      description: "笔记会在原位置切换编辑器。复杂排版在两种格式之间转换时可能略有差异。",
-      confirmText: "转换",
+      title: t("treeMenuUi.convertConfirmTitle", { target: targetLabel }),
+      description: t("treeMenuUi.convertConfirmDescription"),
+      confirmText: t("treeMenuUi.convertConfirmOk"),
     });
     if (!accepted) return;
 
@@ -594,32 +613,32 @@ export default function KnowledgeTreeNodeMenu({
     window.dispatchEvent(new CustomEvent("baseforge:knowledge-tree-changed", {
       detail: { reason: "note-format-converted", noteId: current.id },
     }));
-    toast.success(`已转换为${targetLabel}`);
+    toast.success(t("treeMenuUi.convertSuccess", { target: targetLabel }));
   };
 
   const saveAsTemplate = async () => {
     if (!node || node.resourceType !== "note") return;
     const current = note || await api.getNote(node.resourceId);
     const name = await prompt({
-      title: "保存为模板",
-      description: "模板会保存当前笔记内容和本地附件的独立快照。",
+      title: t("treeMenuUi.saveAsTemplate"),
+      description: t("treeMenuUi.saveAsTemplateDescription"),
       defaultValue: current.title || node.title,
-      confirmText: "保存",
+      confirmText: t("treeMenuUi.save"),
       validate: (value) => {
         const length = value.trim().length;
-        if (length === 0) return "模板名称不能为空";
-        return length > 200 ? "模板名称不能超过 200 个字符" : null;
+        if (length === 0) return t("treeMenuUi.templateNameEmpty");
+        return length > 200 ? t("treeMenuUi.templateNameTooLong") : null;
       },
     });
     if (name == null) return;
     await noteTemplatesApi.createFromNote(current.id, name.trim());
-    toast.success("已保存为模板");
+    toast.success(t("treeMenuUi.templateSaved"));
   };
 
   const exportFolder = async (format: NotebookExportFormat) => {
     if (!node || node.resourceType !== "notebook") return;
     const { ids, names } = descendantNotebookResources(node, nodes);
-    let toastId = toast.info(`正在导出“${node.title}”…`, 0);
+    let toastId = toast.info(t("treeMenuUi.exporting", { title: node.title }), 0);
     const onProgress = (progress: ExportProgress) => {
       // 逐篇渲染/打包时把粘性提示换成当前进度，避免长目录导出“毫无反应”。
       if (progress.phase !== "converting" && progress.phase !== "packing") return;
@@ -635,9 +654,9 @@ export default function KnowledgeTreeNodeMenu({
       }, format, onProgress);
       toast.dismiss(toastId);
       if (ok) {
-        toast.success("导出完成");
+        toast.success(t("treeMenuUi.exportDone"));
       } else {
-        toast.error("导出失败");
+        toast.error(t("treeMenuUi.exportFailed"));
       }
     } catch (error) {
       toast.dismiss(toastId);
@@ -648,7 +667,7 @@ export default function KnowledgeTreeNodeMenu({
   const exportNote = async (actionId: string) => {
     if (!node || node.resourceType !== "note") return;
     const noteId = node.resourceId;
-    const toastId = toast.info(`正在导出“${node.title}”…`, 0);
+    const toastId = toast.info(t("treeMenuUi.exporting", { title: node.title }), 0);
     try {
       if (actionId === "export_note_md" || actionId === "export_note_md_zip") {
         const ok = await exportSingleNote(noteId, {
@@ -672,11 +691,14 @@ export default function KnowledgeTreeNodeMenu({
       } else if (actionId === "export_note_word") {
         const fresh = await api.getNote(noteId);
         const { exportNoteAsDocx, downloadDocxBlob } = await import("@/lib/wordNoteService");
-        const blob = await exportNoteAsDocx(fresh.content || "", fresh.title || "未命名笔记");
-        await downloadDocxBlob(blob, fresh.title || "未命名笔记");
+        const blob = await exportNoteAsDocx(
+          fresh.content || "",
+          fresh.title || t("treeMenuUi.untitledNote"),
+        );
+        await downloadDocxBlob(blob, fresh.title || t("treeMenuUi.untitledNote"));
       }
       toast.dismiss(toastId);
-      toast.success("导出完成");
+      toast.success(t("treeMenuUi.exportDone"));
     } catch (error) {
       toast.dismiss(toastId);
       throw error;
@@ -728,7 +750,7 @@ export default function KnowledgeTreeNodeMenu({
           if (node.resourceType === "notebook") {
             await knowledgeTreeApi.update(node.id, { isFavorite: node.isFavorite === 1 ? 0 : 1 });
             window.dispatchEvent(new CustomEvent("baseforge:knowledge-tree-changed"));
-            toast.success(node.isFavorite === 1 ? "已取消收藏" : "已收藏");
+            toast.success(node.isFavorite === 1 ? t("treeMenuUi.unfavorited") : t("treeMenuUi.favorited"));
             break;
           }
           await patchNote({ isFavorite: note?.isFavorite === 1 ? 0 : 1 });
@@ -747,7 +769,7 @@ export default function KnowledgeTreeNodeMenu({
           if (node.resourceType === "notebook") {
             await excludeNotebookFromSearch(node.resourceId);
             setSearchExclusionStatus({ kind: "direct", sourceNotebookId: node.resourceId });
-            toast.success(`“${node.title}”已从全局搜索中排除`);
+            toast.success(t("treeMenuUi.searchExcludedToast", { title: node.title }));
           }
           break;
         case "search_include":
@@ -759,7 +781,7 @@ export default function KnowledgeTreeNodeMenu({
               response.direct,
               state.notebooks,
             ));
-            toast.success(`“${node.title}”已重新纳入全局搜索`);
+            toast.success(t("treeMenuUi.searchIncludedToast", { title: node.title }));
           }
           break;
         case "change_icon": {
@@ -777,7 +799,7 @@ export default function KnowledgeTreeNodeMenu({
       }
     } catch (error: any) {
       console.error("Knowledge tree context menu action failed:", error);
-      toast.error(error?.message || "操作失败");
+      toast.error(error?.message || t("treeMenuUi.actionFailed"));
       actions.refreshNotes();
       actions.refreshNotebooks();
     }
@@ -829,9 +851,9 @@ export default function KnowledgeTreeNodeMenu({
                         actions.updateNotebook({ id: iconPicker.notebook.id, icon: value });
                         setIconPicker(null);
                         await onReload();
-                        toast.success("封面已更新");
+                        toast.success(t("treeMenuUi.coverUpdated"));
                       } catch (error: any) {
-                        toast.error(error?.message || "修改封面失败");
+                        toast.error(error?.message || t("treeMenuUi.coverUpdateFailed"));
                       }
                     })();
                   }}

@@ -58,7 +58,7 @@ function SourceIcon({ type }: { type: TaskCaptureSourceType }) {
 }
 
 export function TaskInboxPanel({ onTaskMutated, initiallyExpanded = false, standalone = false }: TaskInboxPanelProps) {
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const chinese = i18n.language.toLowerCase().startsWith("zh");
   const [expanded, setExpanded] = useState(() => {
     if (initiallyExpanded || standalone) return true;
@@ -73,11 +73,11 @@ export function TaskInboxPanel({ onTaskMutated, initiallyExpanded = false, stand
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const labels = useMemo(() => chinese ? {
-    title: "收集箱",
+    title: t("tasks.inbox"),
     subtitle: "先捕获，稍后再决定项目、日期和执行方式",
     capture: "快速捕获",
     refresh: "刷新",
-    empty: "收集箱已清空",
+    empty: t("tasks.inboxPanel.empty"),
     emptyHint: "在任意页面按 Ctrl/⌘ + Shift + A，或选中文本后快速创建待办。",
     organize: "整理完成",
     organizeHint: "移出收集箱，任务仍保留在全部任务中",
@@ -104,7 +104,7 @@ export function TaskInboxPanel({ onTaskMutated, initiallyExpanded = false, stand
     completeFailed: "Failed to complete task",
     captured: "Captured",
     remaining: "to organize",
-  }, [chinese]);
+  }, [chinese, t]);
 
   const load = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);

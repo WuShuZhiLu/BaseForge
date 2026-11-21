@@ -19,7 +19,7 @@ const MOBILE = source("../../components/MobileKnowledgeTreePanel.tsx");
 describe("B-4 树内「浏览所有导图」", () => {
   it("入口存在：⋯ 菜单新增 browse-mindmaps 项（带勾选态与动作分支）", () => {
     expect(PANEL).toContain(
-      '{ value: "browse-mindmaps", label: "浏览所有导图", checked: mindmapBrowseOpen, separatorBefore: true }',
+      '{ value: "browse-mindmaps", label: t("treeUi.browseMindmaps"), checked: mindmapBrowseOpen, separatorBefore: true }',
     );
     expect(PANEL).toContain('value === "browse-mindmaps"');
     expect(PANEL).toContain("setMindmapBrowseOpen((current) => !current)");

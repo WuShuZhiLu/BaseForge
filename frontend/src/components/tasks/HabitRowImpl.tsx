@@ -36,7 +36,7 @@ export function HabitRow({
 
   const showActionError = (error: unknown) => {
     console.error("Habit action failed:", error);
-    toast.error(error instanceof Error ? error.message : "操作失败，请稍后重试");
+    toast.error(error instanceof Error ? error.message : t("errors.generic"));
   };
 
   // 打卡按钮：默认描边，选中态 accent/10 + accent 文字

@@ -12,6 +12,7 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import type { PDFDocumentLoadingTask, PDFDocumentProxy } from "pdfjs-dist";
 import { AlertCircle, Loader2 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import PdfPageView, { type PdfPageSize, type PdfTool } from "./PdfPageView";
 import { pdfjsAssetUrl } from "@/lib/pdfjsAssets";
@@ -81,6 +82,7 @@ const PdfDocViewer = forwardRef<PdfDocViewerHandle, Props>(function PdfDocViewer
   onPageChange,
   onDocumentReady,
 }, ref) {
+  const { t } = useTranslation();
   const scrollRef = useRef<HTMLDivElement>(null);
   const pageElementsRef = useRef<Map<number, HTMLDivElement>>(new Map());
   const [doc, setDoc] = useState<PDFDocumentProxy | null>(null);
@@ -160,7 +162,7 @@ const PdfDocViewer = forwardRef<PdfDocViewerHandle, Props>(function PdfDocViewer
         }
         if (!cancelled) {
           console.error("[PdfDocViewer] load failed:", reason);
-          setError("PDF 加载失败");
+          setError(t("attachmentPreviewUi.pdfLoadFailed"));
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -321,7 +323,7 @@ const PdfDocViewer = forwardRef<PdfDocViewerHandle, Props>(function PdfDocViewer
     return (
       <div className="flex h-full items-center justify-center text-tx-tertiary">
         <Loader2 size={16} className="mr-2 animate-spin" />
-        正在加载 PDF…
+        {t("attachmentPreviewUi.loadingPdf")}
       </div>
     );
   }
@@ -330,7 +332,7 @@ const PdfDocViewer = forwardRef<PdfDocViewerHandle, Props>(function PdfDocViewer
     return (
       <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center text-tx-tertiary">
         <AlertCircle size={20} />
-        <span className="text-xs">{error || "PDF 预览不可用"}</span>
+        <span className="text-xs">{error || t("attachmentPreviewUi.pdfUnavailable")}</span>
       </div>
     );
   }

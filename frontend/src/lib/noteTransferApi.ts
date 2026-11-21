@@ -1,3 +1,5 @@
+import i18n from "i18next";
+
 import { getBaseUrl } from "@/lib/api.impl";
 
 export type NoteTransferMode = "copy" | "move";
@@ -123,7 +125,7 @@ export const noteTransferApi = {
   async listSpaces(): Promise<TransferSpace[]> {
     const workspaces = await request<TransferSpace[]>("/workspaces");
     return [
-      { id: "personal", name: "个人空间", icon: "👤", role: "owner" },
+      { id: "personal", name: i18n.t("sidebarShellUi.personalSpace"), icon: "👤", role: "owner" },
       ...workspaces,
     ];
   },

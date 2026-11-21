@@ -6,6 +6,7 @@ import { api, getCurrentWorkspace } from "@/lib/api";
 import { knowledgeTreeApi, type KnowledgeTreeNode } from "@/lib/knowledgeTreeApi";
 import { knowledgeTreeIconFor } from "@/lib/knowledgeTreeIcons";
 import { pushAppPathState, APP_PATH_CHANGED_EVENT } from "@/lib/appPathNavigation";
+import { toSpaceSegment } from "@/lib/spaceKey";
 import { useTabNoteOpener } from "@/hooks/useTabNoteOpener";
 import { PanelBody, PanelEmpty, PanelLoading, PanelRow, usePanelData, usePanelRefresh } from "@/components/sidebar/panels/shared";
 
@@ -99,7 +100,7 @@ export default function FavoritesPanel() {
   }, [reload]);
 
   const openKb = useCallback((row: FavRow) => {
-    const space = encodeURIComponent(getCurrentWorkspace() || "personal");
+    const space = encodeURIComponent(toSpaceSegment(getCurrentWorkspace() || "personal"));
     // 与侧栏收藏区段同语义：进入库 Overview 并在树中定位
     window.dispatchEvent(new CustomEvent("baseforge:kb-reveal-node", { detail: { nodeId: row.nodeId } }));
     // 聚焦态以地址栏为准：当前处于 ?tree=focus 时保留参数，避免裸 push 丢聚焦态

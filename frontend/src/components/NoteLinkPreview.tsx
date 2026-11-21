@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AlertTriangle, FileText, Loader2, Quote, ExternalLink } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { api } from "@/lib/api";
 import { openInternalNoteLink } from "@/lib/blockNavigation";
 
@@ -43,10 +44,11 @@ function useResolvedNoteLink(href: string | null) {
 }
 
 export function NoteLinkPreviewCard({ href, compact = false }: { href: string; compact?: boolean }) {
+  const { t } = useTranslation();
   const state = useResolvedNoteLink(href);
-  if (state.loading) return <div className="flex items-center gap-2 p-3 text-xs text-tx-tertiary"><Loader2 size={14} className="animate-spin" />加载引用…</div>;
+  if (state.loading) return <div className="flex items-center gap-2 p-3 text-xs text-tx-tertiary"><Loader2 size={14} className="animate-spin" />{t("noteLink.loadingPreview")}</div>;
   if (state.error || !state.data) {
-    return <div className="flex items-center gap-2 p-3 text-xs text-amber-600 dark:text-amber-300"><AlertTriangle size={14} />目标不存在、已删除或无权访问</div>;
+    return <div className="flex items-center gap-2 p-3 text-xs text-amber-600 dark:text-amber-300"><AlertTriangle size={14} />{t("noteLink.unavailable")}</div>;
   }
   const { note, block } = state.data;
   return (
@@ -55,14 +57,14 @@ export function NoteLinkPreviewCard({ href, compact = false }: { href: string; c
         <FileText size={15} className="mt-0.5 shrink-0 text-accent-primary" />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
-            <strong className="truncate text-sm text-tx-primary">{note.title || "无标题笔记"}</strong>
+            <strong className="truncate text-sm text-tx-primary">{note.title || t("common.untitledNote")}</strong>
             <ExternalLink size={11} className="shrink-0 text-tx-tertiary" />
           </div>
-          <div className="mt-0.5 text-[11px] text-tx-tertiary">{note.notebookName || "未知笔记本"}</div>
+          <div className="mt-0.5 text-[11px] text-tx-tertiary">{note.notebookName || t("noteTransferUi.unknownNotebook")}</div>
           {block ? (
             <div className="mt-2 rounded-md bg-app-hover px-2.5 py-2">
               <div className="mb-1 flex items-center gap-1 text-[10px] uppercase text-tx-tertiary"><Quote size={10} />{block.blockType}</div>
-              <p className={compact ? "line-clamp-2 text-xs text-tx-secondary" : "line-clamp-3 text-xs leading-5 text-tx-secondary"}>{block.plainText || "空块"}</p>
+              <p className={compact ? "line-clamp-2 text-xs text-tx-secondary" : "line-clamp-3 text-xs leading-5 text-tx-secondary"}>{block.plainText || t("noteLink.emptyBlock")}</p>
             </div>
           ) : note.excerpt ? (
             <p className="mt-2 line-clamp-3 text-xs leading-5 text-tx-secondary">{note.excerpt}</p>
@@ -126,6 +128,7 @@ export function NoteLinkPreviewAnchor({
   titleMode?: "auto" | "alias";
   children?: React.ReactNode;
 }) {
+  const { t } = useTranslation();
   const state = useResolvedNoteLink(href);
   const label = titleMode === "auto" && state.data
     ? state.data.block
@@ -139,9 +142,9 @@ export function NoteLinkPreviewAnchor({
         href={href}
         onClick={(event) => { event.preventDefault(); openInternalNoteLink(href); }}
         className={invalid ? "text-amber-600 underline decoration-dotted" : "text-accent-primary underline-offset-2 hover:underline"}
-        title={invalid ? "目标不存在、已删除或无权访问" : undefined}
+        title={invalid ? t("noteLink.unavailable") : undefined}
       >
-        {state.loading && titleMode === "auto" ? "加载中…" : label}
+        {state.loading && titleMode === "auto" ? t("noteLink.loading") : label}
       </a>
       <span className="pointer-events-none invisible absolute left-0 top-full z-[100] mt-2 w-80 overflow-hidden rounded-xl border border-app-border bg-app-elevated opacity-0 shadow-2xl transition group-hover:pointer-events-auto group-hover:visible group-hover:opacity-100">
         <NoteLinkPreviewCard href={href} compact />

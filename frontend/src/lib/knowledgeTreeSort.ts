@@ -1,3 +1,5 @@
+import i18n from "i18next";
+
 import type { KnowledgeTreeNode } from "@/lib/knowledgeTreeApi";
 
 export const KNOWLEDGE_TREE_SORT_STORAGE_KEY = "baseforge.knowledgeTree.sort";
@@ -16,11 +18,11 @@ export interface KnowledgeTreeSortOption {
 }
 
 export const KNOWLEDGE_TREE_SORT_OPTIONS: KnowledgeTreeSortOption[] = [
-  { value: "manual", label: "手动排序" },
-  { value: "title-asc", label: "名称 A–Z" },
-  { value: "title-desc", label: "名称 Z–A" },
-  { value: "updated-desc", label: "最近更新" },
-  { value: "created-desc", label: "最近创建" },
+  { value: "manual", get label() { return i18n.t("treeUi.sortManual"); } },
+  { value: "title-asc", get label() { return i18n.t("treeUi.sortTitleAsc"); } },
+  { value: "title-desc", get label() { return i18n.t("treeUi.sortTitleDesc"); } },
+  { value: "updated-desc", get label() { return i18n.t("treeUi.sortUpdatedDesc"); } },
+  { value: "created-desc", get label() { return i18n.t("treeUi.sortCreatedDesc"); } },
 ];
 
 const VALID_SORT_MODES = new Set<KnowledgeTreeSortMode>(

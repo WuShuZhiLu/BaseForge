@@ -264,10 +264,10 @@ export function TaskQuickAdd({
           </span>
           <div className="min-w-0">
             <div className="text-[13px] font-semibold text-tx-primary">
-              {t("tasks.newTask", { defaultValue: "新建任务" })}
+              {t("tasks.newTask")}
             </div>
             <div className="hidden text-[11px] text-tx-tertiary sm:block">
-              {t("tasks.newTaskHint", { defaultValue: "输入任务内容，按 Enter 快速创建" })}
+              {t("tasks.newTaskHint")}
             </div>
           </div>
         </div>
@@ -301,7 +301,7 @@ export function TaskQuickAdd({
             onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void handleSubmit(); } }}
             onPaste={handlePaste}
             placeholder={t('tasks.addTaskPlaceholder')}
-            aria-label={t("tasks.newTask", { defaultValue: "新建任务" })}
+            aria-label={t("tasks.newTask")}
             className={cn(
               "relative z-10 w-full bg-transparent text-[13px] text-tx-primary placeholder:text-tx-tertiary focus:outline-none",
               hasRecognizedRanges && "text-transparent caret-tx-primary",

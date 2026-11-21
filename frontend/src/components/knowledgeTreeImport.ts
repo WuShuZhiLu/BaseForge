@@ -1,4 +1,6 @@
+import i18n from "i18next";
 import { choose, prompt as appPrompt } from "@/components/ui/confirm";
+import type { KnowledgeTreeImportRequest } from "@/components/KnowledgeTreePanel";
 import { api, getCurrentWorkspace } from "@/lib/api";
 import { getSheet, saveSheet } from "@/lib/sheetApi";
 import { parseWorkbookXlsx } from "@/lib/sheetXlsx";
@@ -15,13 +17,14 @@ import { toast } from "@/lib/toast";
 
 type LoadedNote = Awaited<ReturnType<typeof api.getNote>>;
 
-interface KnowledgeTreeImportOptions {
+export interface KnowledgeTreeImportOptions {
   parent: KnowledgeTreeNode | null;
   nodes: KnowledgeTreeNode[];
   fallbackNotebookId: string | null;
 }
 
-async function resolvePhysicalNotebookId({
+/** Resolve the physical notebook that owns a tree node (used by flows needing a notebookId, e.g. Yuque). */
+export async function resolvePhysicalNotebookId({
   parent,
   nodes,
   fallbackNotebookId,
@@ -42,7 +45,7 @@ async function resolvePhysicalNotebookId({
   if (fallbackNotebookId) return fallbackNotebookId;
   const notebooks = await api.getNotebooks();
   if (notebooks[0]?.id) return notebooks[0].id;
-  throw new Error("请先创建一个目录，再导入内容");
+  throw new Error("Create a folder before importing content");
 }
 
 async function moveImportedNote(
@@ -63,7 +66,7 @@ export async function importWordIntoKnowledgeTree(
   const { pickDocxFile, importDocxAsNote } = await import("@/lib/wordNoteService");
   const file = await pickDocxFile();
   if (!file) return null;
-  const toastId = toast.info("正在导入 Word 文档…", 0);
+  const toastId = toast.info(i18n.t("kbImportUi.importingWord"), 0);
   try {
     const result = await importDocxAsNote({ notebookId, file });
     await moveImportedNote(result.note.id, notebookId, options.parent);
@@ -75,9 +78,9 @@ export async function importWordIntoKnowledgeTree(
         .map((item) => `${item.detail}×${item.count}`)
         .join("、")
         .slice(0, 80);
-      toast.info(`导入成功；以下版式已简化：${summary}${summary.length >= 80 ? "…" : ""}`);
+      toast.info(i18n.t("kbImportUi.importedWithDowngrades", { summary }) + (summary.length >= 80 ? "…" : ""));
     } else {
-      toast.success("导入成功");
+      toast.success(i18n.t("kbImportUi.importSuccess"));
     }
     return result.note as LoadedNote;
   } catch (error) {
@@ -104,12 +107,12 @@ export async function importExcelIntoKnowledgeTree(
 ): Promise<LoadedNote | null> {
   const file = await pickExcelFile();
   if (!file) return null;
-  const toastId = toast.info("正在导入 Excel 表格…", 0);
+  const toastId = toast.info(i18n.t("kbImportUi.importingExcel"), 0);
   try {
     const workbook = await parseWorkbookXlsx(file);
     const sheet = workbook.sheets[0];
-    if (!sheet) throw new Error("该 XLSX 没有可导入的工作表");
-    const title = file.name.replace(/\.xlsx$/i, "").trim() || sheet.name || "Excel 表格";
+    if (!sheet) throw new Error("This XLSX file has no importable worksheet");
+    const title = file.name.replace(/\.xlsx$/i, "").trim() || sheet.name || i18n.t("kbImportUi.excelTitleFallback");
     // 目标树节点：优先用 parent 本身；否则找 notebookId 对应的 notebook 节点
     const parent = options.parent
       ?? options.nodes.find((node) => node.resourceType === "notebook" && node.resourceId === options.fallbackNotebookId)
@@ -123,7 +126,7 @@ export async function importExcelIntoKnowledgeTree(
     const document = await getSheet(sheetNoteId);
     await saveSheet(sheetNoteId, sheet.data, document.updatedAt);
     toast.dismiss(toastId);
-    toast.success("导入成功");
+    toast.success(i18n.t("kbImportUi.importSuccess"));
     // 调用方对 excel 分支只刷新树、不走笔记打开（sheet 用深链打开）
     return { id: sheetNoteId } as unknown as LoadedNote;
   } catch (error) {
@@ -165,9 +168,9 @@ export async function importWordOriginalIntoKnowledgeTree(
   const { pickDocxFile } = await import("@/lib/wordNoteService");
   const file = await pickDocxFile();
   if (!file) return null;
-  const toastId = toast.info("正在导入 Word 原件…", 0);
+  const toastId = toast.info(i18n.t("kbImportUi.importingWordOriginal"), 0);
   try {
-    const title = file.name.replace(/\.docx$/i, "").trim() || "Word 文档";
+    const title = file.name.replace(/\.docx$/i, "").trim() || i18n.t("kbImportUi.wordTitleFallback");
     const note = await api.createNote({ title, notebookId, contentFormat: "docx" });
     const attachment = await api.attachments.upload(note.id, file);
     const updated = await api.updateNote(note.id, {
@@ -177,7 +180,7 @@ export async function importWordOriginalIntoKnowledgeTree(
     });
     await moveImportedNote(note.id, notebookId, options.parent);
     toast.dismiss(toastId);
-    toast.success("导入成功");
+    toast.success(i18n.t("kbImportUi.importSuccess"));
     return (updated || note) as LoadedNote;
   } catch (error) {
     toast.dismiss(toastId);
@@ -191,10 +194,10 @@ export async function importPdfIntoKnowledgeTree(
   const notebookId = await resolvePhysicalNotebookId(options);
   const file = await pickPdfFile();
   if (!file) return null;
-  const toastId = toast.info("正在导入 PDF 文档…", 0);
+  const toastId = toast.info(i18n.t("kbImportUi.importingPdf"), 0);
   let noteId: string | null = null;
   try {
-    const title = file.name.replace(/\.pdf$/i, "").trim() || "PDF 文档";
+    const title = file.name.replace(/\.pdf$/i, "").trim() || i18n.t("kbImportUi.pdfTitleFallback");
     const workspaceId = getCurrentWorkspace();
     // 1) 建正文骨架（contentFormat="pdf"，内容 = 原件引用 + 批注层）
     const note = await api.createNote({
@@ -217,7 +220,7 @@ export async function importPdfIntoKnowledgeTree(
     });
     await moveImportedNote(note.id, notebookId, options.parent);
     toast.dismiss(toastId);
-    toast.success("导入成功");
+    toast.success(i18n.t("kbImportUi.importSuccess"));
     // 返回回填后的笔记：调用方拿它直接渲染 PDF 预览，不必等下次重新加载才有 attachmentId
     return (withAttachment || note) as LoadedNote;
   } catch (error) {
@@ -253,11 +256,11 @@ export async function importMarkdownIntoKnowledgeTree(
   let keepTxtPlain = false;
   if (txtFiles.length > 0) {
     const choice = await choose({
-      title: "检测到 .txt 文件",
-      description: `将 ${txtFiles.length} 个 .txt 文件导入为：`,
+      title: i18n.t("kbImportUi.txtDetectedTitle"),
+      description: i18n.t("kbImportUi.txtDetectedDesc", { count: txtFiles.length }),
       choices: [
-        { value: "markdown", label: "Markdown（转换格式，默认）" },
-        { value: "plain", label: "纯文本（保持原样，不做格式转换）" },
+        { value: "markdown", label: i18n.t("kbImportUi.txtChoiceMarkdown") },
+        { value: "plain", label: i18n.t("kbImportUi.txtChoicePlain") },
       ],
     });
     keepTxtPlain = choice === "plain";
@@ -265,7 +268,7 @@ export async function importMarkdownIntoKnowledgeTree(
 
   const importedNotes: LoadedNote[] = [];
   if (mdFiles.length > 0 || (!keepTxtPlain && txtFiles.length > 0)) {
-    const toastId = toast.info(`正在导入 ${mdFiles.length + (keepTxtPlain ? 0 : txtFiles.length)} 个 Markdown 文件…`, 0);
+    const toastId = toast.info(i18n.t("kbImportUi.importingMarkdown", { count: mdFiles.length + (keepTxtPlain ? 0 : txtFiles.length) }), 0);
     let result: Awaited<ReturnType<typeof importMarkdownFilesIntoKnowledgeTree>>;
     try {
       result = await importMarkdownFilesIntoKnowledgeTree(
@@ -279,12 +282,16 @@ export async function importMarkdownIntoKnowledgeTree(
       throw new Error(
         result.failures.length > 0
           ? formatMarkdownImportFailures(result.failures)
-          : "Markdown 文件导入失败",
+          : "Failed to import Markdown files",
       );
     }
     if (result.failures.length > 0) {
       toast.warning(
-        `成功导入 ${result.imported.length} 个文件，${result.failures.length} 个失败：${formatMarkdownImportFailures(result.failures)}`,
+        i18n.t("kbImportUi.markdownPartialFail", {
+          success: result.imported.length,
+          failed: result.failures.length,
+          failures: formatMarkdownImportFailures(result.failures),
+        }),
         8000,
       );
     }
@@ -294,11 +301,11 @@ export async function importMarkdownIntoKnowledgeTree(
   if (keepTxtPlain && txtFiles.length > 0) {
     const plainNotes = await importPlainTextFiles(txtFiles, options);
     importedNotes.push(...plainNotes);
-    toast.success(`已导入 ${plainNotes.length} 个纯文本文件`);
+    toast.success(i18n.t("kbImportUi.plainTextImported", { count: plainNotes.length }));
   }
 
   if (importedNotes.length === 0) {
-    throw new Error("没有可导入的文件");
+    throw new Error("No files to import");
   }
   return importedNotes[0];
 }
@@ -312,7 +319,7 @@ async function importPlainTextFiles(
   const notes: LoadedNote[] = [];
   for (const file of files) {
     const text = await file.text();
-    const title = file.name.replace(/\.txt$/i, "").trim() || "无标题纯文本";
+    const title = file.name.replace(/\.txt$/i, "").trim() || i18n.t("kbImportUi.plainTitleFallback");
     const note = await api.createNote({
       notebookId,
       title,
@@ -331,7 +338,7 @@ export async function importMarkdownZipIntoKnowledgeTree(
   const files = await pickMarkdownZipFiles();
   if (files.length === 0) return null;
 
-  const toastId = toast.info(`正在导入 ${files.length} 个 Markdown 附件 ZIP…`, 0);
+  const toastId = toast.info(i18n.t("kbImportUi.importingMarkdownZip", { count: files.length }), 0);
   let result: Awaited<ReturnType<typeof importMarkdownZipFilesIntoKnowledgeTree>>;
   try {
     result = await importMarkdownZipFilesIntoKnowledgeTree(files, {
@@ -342,7 +349,7 @@ export async function importMarkdownZipIntoKnowledgeTree(
       workspaceId: options.parent
         ? options.parent.workspaceId || "personal"
         : getCurrentWorkspace(),
-      targetLabel: options.parent?.title || "当前空间根目录",
+      targetLabel: options.parent?.title || i18n.t("kbImportUi.currentRootLabel"),
     });
   } finally {
     toast.dismiss(toastId);
@@ -354,16 +361,20 @@ export async function importMarkdownZipIntoKnowledgeTree(
     throw new Error(
       result.failures.length > 0
         ? formatMarkdownImportFailures(result.failures)
-        : "Markdown 附件 ZIP 导入失败",
+        : "Failed to import the Markdown attachment ZIP",
     );
   }
   if (result.failures.length > 0) {
     toast.warning(
-      `成功导入 ${importedCount} 篇笔记，${result.failures.length} 个失败：${formatMarkdownImportFailures(result.failures)}`,
+      i18n.t("kbImportUi.markdownZipPartialFail", {
+        imported: importedCount,
+        failed: result.failures.length,
+        failures: formatMarkdownImportFailures(result.failures),
+      }),
       8000,
     );
   } else {
-    toast.success(`已从 ZIP 导入 ${importedCount} 篇笔记`);
+    toast.success(i18n.t("kbImportUi.markdownZipImported", { count: importedCount }));
   }
   return result.imported[0];
 }
@@ -372,29 +383,56 @@ export async function importWeChatArticleIntoKnowledgeTree(
   options: KnowledgeTreeImportOptions,
 ): Promise<LoadedNote | null> {
   const raw = await appPrompt({
-    title: "导入公众号文章",
-    description: "请输入微信公众号文章链接",
+    title: i18n.t("kbImportUi.wechatImportTitle"),
+    description: i18n.t("kbImportUi.wechatImportDesc"),
     placeholder: "https://mp.weixin.qq.com/s/...",
-    confirmText: "导入",
+    confirmText: i18n.t("kbImportUi.wechatImportAction"),
     validate: (value) => {
       const url = value.trim();
-      if (!url) return "请输入文章链接";
-      return /^https:\/\/mp\.weixin\.qq\.com\/s[\/?]/.test(url) ? null : "暂只支持微信公众号文章链接";
+      if (!url) return i18n.t("kbImportUi.wechatUrlRequired");
+      return /^https:\/\/mp\.weixin\.qq\.com\/s[\/?]/.test(url) ? null : i18n.t("kbImportUi.wechatUrlUnsupported");
     },
   });
   if (raw == null) return null;
   const notebookId = await resolvePhysicalNotebookId(options);
-  const toastId = toast.info("正在导入文章…", 0);
+  const toastId = toast.info(i18n.t("kbImportUi.importingArticle"), 0);
   try {
     const result = await api.urlImport(raw.trim(), notebookId);
     await moveImportedNote(result.noteId, notebookId, options.parent);
     const note = await api.getNote(result.noteId);
     toast.dismiss(toastId);
-    toast.success(`已导入：${result.title}`);
+    toast.success(i18n.t("kbImportUi.articleImported", { title: result.title }));
     return note;
   } catch (error) {
     toast.dismiss(toastId);
     throw error;
   }
+}
+
+/**
+ * Single dispatch for every import format except Yuque (Yuque needs a modal flow and a
+ * physical notebookId obtained via resolvePhysicalNotebookId).
+ *
+ * Keep all import entry points (sidebar, desktop tree, mobile tree) routed through here so
+ * a new format only has to be wired once. The excel branch still returns { id } only, because
+ * callers open the generated sheet through its deep link instead of a note.
+ */
+export async function importContentIntoKnowledgeTree(
+  kind: Exclude<KnowledgeTreeImportRequest["kind"], "yuque">,
+  options: KnowledgeTreeImportOptions,
+): Promise<LoadedNote | null> {
+  return kind === "markdown"
+    ? await importMarkdownIntoKnowledgeTree(options)
+    : kind === "markdown-zip"
+      ? await importMarkdownZipIntoKnowledgeTree(options)
+      : kind === "word"
+        ? await importWordIntoKnowledgeTree(options)
+        : kind === "word-original"
+          ? await importWordOriginalIntoKnowledgeTree(options)
+          : kind === "excel"
+            ? await importExcelIntoKnowledgeTree(options)
+            : kind === "pdf"
+              ? await importPdfIntoKnowledgeTree(options)
+              : await importWeChatArticleIntoKnowledgeTree(options);
 }
 

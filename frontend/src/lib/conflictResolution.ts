@@ -248,10 +248,10 @@ async function keepLocalVersion(
     version: remote.version,
   });
   if (typeof updated.version !== "number" || updated.version <= remote.version) {
-    throw new Error("服务器尚未确认此设备版本，请保持页面打开后重试。");
+    throw new Error("The server has not confirmed this device version yet. Keep the page open and try again.");
   }
   if (!clearResolvedConflict(item)) {
-    throw new Error("处理期间本地内容已更新，等待下一次后台同步。");
+    throw new Error("Local content changed while resolving. Wait for the next background sync.");
   }
   return { note: updated, resolvedLocal: local };
 }
@@ -269,7 +269,7 @@ async function updateExistingConflictCopy(
     version: existing.version,
   });
   if (typeof updated.version !== "number" || updated.version <= existing.version) {
-    throw new Error("冲突副本尚未得到服务器确认，请稍后重试。");
+    throw new Error("The conflict copy has not been confirmed by the server yet. Try again later.");
   }
   return updated;
 }
@@ -311,7 +311,7 @@ async function applyServerVersion(
     conflictCopy = await createOrLoadConflictCopy(item, remote, local);
   }
   if (!clearResolvedConflict(item)) {
-    throw new Error("处理期间本地内容已更新，等待下一次后台同步。");
+    throw new Error("Local content changed while resolving. Wait for the next background sync.");
   }
   return { note: remote, conflictCopy, resolvedLocal: local };
 }
@@ -321,7 +321,7 @@ export async function resolveNoteConflict(
   choice: ConflictResolutionChoice,
 ): Promise<ConflictResolutionResult> {
   if (!(item.conflict || item.errorCode === "VERSION_CONFLICT")) {
-    throw new Error("该项目不是版本冲突，不能使用冲突处理流程。");
+    throw new Error("This item is not a version conflict and cannot use the conflict resolution flow.");
   }
 
   const remote = await api.getNote(item.noteId);

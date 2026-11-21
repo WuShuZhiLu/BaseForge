@@ -150,7 +150,7 @@ export default function RailUserMenu({ onOpenSettings, onLogout, notificationCou
               }}
             >
               <Bell size={14} className="shrink-0 text-tx-tertiary" />
-              <span className="flex-1 truncate">{t("sidebar.notifications", { defaultValue: "通知" })}</span>
+              <span className="flex-1 truncate">{t("sidebarNext.nav.notifications")}</span>
               {notificationCount > 0 && (
                 <span className="rounded-full bg-accent-danger/10 px-1.5 text-[10px] font-medium text-accent-danger">
                   {notificationCount}
@@ -182,7 +182,7 @@ export default function RailUserMenu({ onOpenSettings, onLogout, notificationCou
               }}
             >
               <SettingsIcon size={14} className="shrink-0 text-tx-tertiary" />
-              <span className="flex-1 truncate">{t("settings.title", { defaultValue: "设置" })}</span>
+              <span className="flex-1 truncate">{t("settings.title")}</span>
               <span className="text-[10.5px] text-tx-quaternary">⌘,</span>
             </button>
             <button

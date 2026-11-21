@@ -11,6 +11,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PDFDocumentProxy, RenderTask } from "pdfjs-dist";
+import { useTranslation } from "react-i18next";
 
 import { cn } from "@/lib/utils";
 import {
@@ -95,6 +96,7 @@ export default function PdfPageView({
   onSelection,
   registerPage,
 }: Props) {
+  const { t } = useTranslation();
   const rootRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const textLayerRef = useRef<HTMLDivElement>(null);
@@ -386,7 +388,7 @@ export default function PdfPageView({
                 <button
                   key={annotation.id}
                   type="button"
-                  title={annotation.quote || annotation.text || "批注"}
+                  title={annotation.quote || annotation.text || t("pdfUi.annotation.noteBadgeTitle")}
                   onClick={() => onActivate?.(annotation.id)}
                   className={cn(
                     "flex h-4 min-w-4 items-center justify-center rounded-[3px] border px-1 text-[9px] font-medium leading-none",

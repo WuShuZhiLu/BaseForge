@@ -1,16 +1,11 @@
 import React from "react";
 import {
-  BookOpen,
-  CheckSquare,
-  FileCode,
   FolderTree,
-  ListTree,
   Paperclip,
   PanelLeft,
   Star,
   Tags,
   Trash2,
-  Clock,
 } from "lucide-react";
 import type { SidebarPanelId } from "@/lib/sidebarPanels";
 
@@ -118,5 +113,3 @@ export const SIDEBAR_PANELS: Record<SidebarPanelId, SidebarPanelDefinition> = {
 
 /** 供「面板清单」显示：可添加的面板（当前都被注册，后续可按需过滤）。 */
 export const PANEL_ORDER_HINT: SidebarPanelId[] = ["tree", "openEditors", "tags", "fav", "trash", "files"];
-
-export { FileCode };

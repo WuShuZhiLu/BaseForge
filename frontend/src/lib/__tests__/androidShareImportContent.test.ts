@@ -110,6 +110,6 @@ describe("Android share note content", () => {
       { content: "{broken", contentText: "important", contentFormat: "tiptap-json" },
       payload(),
       attachments,
-    )).toThrow(/无法解析/);
+    )).toThrow(/could not be parsed/);
   });
 });

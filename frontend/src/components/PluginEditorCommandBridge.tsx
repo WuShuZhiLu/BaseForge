@@ -1,4 +1,5 @@
 import { useCallback, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 
 import { useApp } from "@/store/AppContext";
 import { PLUGIN_CONTRIBUTIONS_CHANGED_EVENT, pluginApi } from "@/lib/pluginApi";
@@ -34,6 +35,7 @@ function isEditorTarget(target: EventTarget | null): boolean {
  * 斜杠菜单的接入点不在这里，而是 `getDefaultSlashCommands` 读取同一个注册表。
  */
 export default function PluginEditorCommandBridge() {
+  const { t } = useTranslation();
   const { state } = useApp();
 
   const load = useCallback(async () => {
@@ -75,7 +77,7 @@ export default function PluginEditorCommandBridge() {
         event.stopPropagation();
         event.stopImmediatePropagation();
         void executePluginEditorCommand(command, { noteId }).catch((error: unknown) => {
-          toast.error(`插件命令执行失败：${error instanceof Error ? error.message : String(error)}`);
+          toast.error(t("editorImportUi.pluginCommandFailed", { message: error instanceof Error ? error.message : String(error) }));
         });
         return;
       }
@@ -83,7 +85,7 @@ export default function PluginEditorCommandBridge() {
 
     window.addEventListener("keydown", onKeyDown, true);
     return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, [noteId]);
+  }, [noteId, t]);
 
   return null;
 }

@@ -1,3 +1,4 @@
+import i18n from "i18next";
 import JSZip from "jszip";
 import { saveAs } from "file-saver";
 import {
@@ -24,7 +25,7 @@ export type NotebookExportFormat = "markdown" | "markdown_zip" | "pdf" | "png" |
 
 export const NOTEBOOK_EXPORT_FORMAT_ITEMS: Array<{ id: NotebookExportFormat; label: string }> = [
   { id: "markdown", label: "Markdown" },
-  { id: "markdown_zip", label: "Markdown + 附件 ZIP" },
+  { id: "markdown_zip", get label() { return i18n.t("treeMenuUi.markdownZip"); } },
   { id: "pdf", label: "PDF" },
   { id: "png", label: "PNG" },
   { id: "jpg", label: "JPG" },
@@ -70,7 +71,7 @@ async function renderNoteFiles(note: ExportNote, format: NotebookExportFormat): 
   }
 
   if (format === "word") {
-    const blob = await exportNoteAsDocx(note.content || "", note.title || "未命名笔记");
+    const blob = await exportNoteAsDocx(note.content || "", note.title || i18n.t("sidebarShellUi.untitledNote"));
     return [{ blob, name: `${baseName}.docx` }];
   }
 
@@ -105,10 +106,10 @@ export async function exportNotebookAsFormat(
   }
 
   try {
-    onProgress?.({ phase: "fetching", current: 0, total: 0, message: "正在读取目录下的文档…" });
+    onProgress?.({ phase: "fetching", current: 0, total: 0, message: i18n.t("sidebarShellUi.folderExportReading") });
     const notes = await loadNotebookExportNotes(scope);
     if (notes.length === 0) {
-      onProgress?.({ phase: "error", current: 0, total: 0, message: "该目录下没有可导出的文档" });
+      onProgress?.({ phase: "error", current: 0, total: 0, message: i18n.t("sidebarShellUi.folderExportEmpty") });
       return false;
     }
 
@@ -123,7 +124,7 @@ export async function exportNotebookAsFormat(
         phase: "converting",
         current: index + 1,
         total: notes.length,
-        message: `正在转换「${note.title}」（${index + 1}/${notes.length}）`,
+        message: i18n.t("sidebarShellUi.folderExportConverting", { title: note.title, current: index + 1, total: notes.length }),
       });
       try {
         for (const file of await renderNoteFiles(note, format)) {
@@ -142,7 +143,10 @@ export async function exportNotebookAsFormat(
         phase: "error",
         current: failures.length,
         total: notes.length,
-        message: `${failures.length} 篇文档全部导出失败：${failures[0]?.reason || "未知原因"}`,
+        message: i18n.t("sidebarShellUi.folderExportAllFailed", {
+          count: failures.length,
+          reason: failures[0]?.reason || i18n.t("sidebarShellUi.folderExportUnknownReason"),
+        }),
       });
       return false;
     }
@@ -159,7 +163,7 @@ export async function exportNotebookAsFormat(
           rootNotebookName: scope.notebookName,
           generatedAt: new Date().toISOString(),
           failed: failures,
-          hint: "这些文档没有进入压缩包：可能是内容无法转换为该格式、图片资源全部加载失败，或单页超出图片尺寸上限。",
+          hint: i18n.t("sidebarShellUi.folderExportFailuresHint"),
         }, null, 2),
       );
     }
@@ -168,7 +172,7 @@ export async function exportNotebookAsFormat(
       phase: "packing",
       current: notes.length,
       total: notes.length,
-      message: "正在打包…",
+      message: i18n.t("sidebarShellUi.folderExportPacking"),
     });
     const blob = await zip.generateAsync(
       { type: "blob", compression: "DEFLATE", compressionOptions: { level: 6 } },
@@ -177,7 +181,7 @@ export async function exportNotebookAsFormat(
           phase: "packing",
           current: Math.round(meta.percent),
           total: 100,
-          message: `正在压缩 ${Math.round(meta.percent)}%`,
+          message: i18n.t("sidebarShellUi.folderExportCompressing", { percent: Math.round(meta.percent) }),
         });
       },
     );
@@ -190,10 +194,10 @@ export async function exportNotebookAsFormat(
         phase: "error",
         current: failures.length,
         total: notes.length,
-        message: `${failures.length} 篇文档导出失败，详见 export-failures.json`,
+        message: i18n.t("sidebarShellUi.folderExportPartialFailed", { count: failures.length }),
       });
     } else {
-      onProgress?.({ phase: "done", current: notes.length, total: notes.length, message: "导出完成" });
+      onProgress?.({ phase: "done", current: notes.length, total: notes.length, message: i18n.t("sidebarShellUi.exportDone") });
     }
     return true;
   } catch (error) {

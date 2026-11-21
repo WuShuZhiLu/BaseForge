@@ -56,6 +56,8 @@ export interface MenuItemProps {
   disabled?: boolean;
   onClick?: () => void;
   className?: string;
+  /** 弹层由别处渲染（如共享的新建 / 导入清单）时，标出本行会打开菜单。 */
+  ariaHasPopup?: boolean;
   /** 二级菜单：给出即渲染为可展开的子菜单（如“导出”下的各格式）。 */
   children?: MenuSubItem[];
 }
@@ -63,7 +65,7 @@ export interface MenuItemProps {
 /** 二级菜单项：与一级行同样的视觉，只是挂在子菜单面板里。 */
 export type MenuSubItem = Omit<MenuItemProps, "children" | "hint" | "checked" | "className">;
 
-export function MenuItem({ icon: Icon, label, hint, checked, danger, disabled, onClick, className, children }: MenuItemProps) {
+export function MenuItem({ icon: Icon, label, hint, checked, danger, disabled, onClick, className, ariaHasPopup, children }: MenuItemProps) {
   const rowClassName = cn(
     "flex h-8 w-full items-center gap-2.5 rounded-lg px-2 text-left transition-colors",
     danger
@@ -108,6 +110,7 @@ export function MenuItem({ icon: Icon, label, hint, checked, danger, disabled, o
     <button
       type="button"
       role="menuitem"
+      aria-haspopup={ariaHasPopup ? "menu" : undefined}
       disabled={disabled}
       onClick={onClick}
       className={rowClassName}

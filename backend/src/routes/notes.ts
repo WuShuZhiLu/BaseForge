@@ -521,11 +521,30 @@ app.get("/:id/encryption-preflight", (c) => {
   return c.json(inspectEncryptedNoteConversion(db, id));
 });
 
+/**
+ * URL 短段 → 完整笔记 id。
+ *
+ * 前端深链接只带 UUID 前缀（笔记 12 位），精确命中优先，其次按前缀唯一匹配；
+ * 非 UUID id（如 onboarding-v1-…）本来就是完整值，走精确命中。
+ * 前缀多义时按不存在处理（宁可 404，也不打开错误的笔记）。
+ */
+function resolveNoteIdFromParam(db: ReturnType<typeof getDb>, raw: string): string | null {
+  const exact = db.prepare("SELECT id FROM notes WHERE id = ?").get(raw) as { id: string } | undefined;
+  if (exact) return exact.id;
+  const escaped = raw.replace(/[\\%_]/g, (ch) => `\\${ch}`);
+  // URL 短段是去掉连字符的十六进制前缀，因此同时比对外层 id 与去连字符后的 id。
+  const rows = db
+    .prepare("SELECT id FROM notes WHERE id LIKE ? ESCAPE '\\' OR REPLACE(id, '-', '') LIKE ? ESCAPE '\\' LIMIT 2")
+    .all(`${escaped}%`, `${escaped}%`) as { id: string }[];
+  return rows.length === 1 ? rows[0].id : null;
+}
+
 app.get("/:id", (c) => {
   const db = getDb();
   const userId = c.req.header("X-User-Id") || "";
-  const id = c.req.param("id");
+  const id = resolveNoteIdFromParam(db, c.req.param("id"));
   const slim = c.req.query("slim") === "1";
+  if (!id) return c.json({ error: "Note not found or forbidden" }, 404);
 
   const { permission } = resolveNotePermission(id, userId);
   if (!hasPermission(permission, "read")) {

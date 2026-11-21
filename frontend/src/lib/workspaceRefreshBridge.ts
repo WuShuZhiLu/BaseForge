@@ -1,3 +1,5 @@
+import i18n from "i18next";
+
 import { realtime } from "@/lib/realtime";
 import {
   SYNC_SNAPSHOT_APPLIED_EVENT,
@@ -53,19 +55,11 @@ function isDesktopClient(): boolean {
 }
 
 function resolveCopy() {
-  const language = document.documentElement.lang || navigator.language || "zh-CN";
-  const chinese = language.toLowerCase().startsWith("zh");
-  return chinese
-    ? {
-        title: "刷新当前空间",
-        success: "已刷新当前空间",
-        failed: "刷新失败，请检查网络后重试",
-      }
-    : {
-        title: "Refresh current space",
-        success: "Current space refreshed",
-        failed: "Refresh failed. Check the connection and try again.",
-      };
+  return {
+    title: i18n.t("sidebarShellUi.refreshCurrentSpace"),
+    success: i18n.t("sidebarShellUi.refreshedCurrentSpace"),
+    failed: i18n.t("sidebarShellUi.refreshFailed"),
+  };
 }
 
 export function emitKnowledgeTreeRefresh(reason: string): void {

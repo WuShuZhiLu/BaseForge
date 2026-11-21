@@ -189,7 +189,7 @@ export default function ServerAddressInput({
         onChange={handleTextChange}
         onPaste={handlePaste}
         onBlur={handleBlur}
-        placeholder={t("server.urlPlaceholder") || "example.com:3001 或 fnos.net/user:3001"}
+        placeholder={t("server.urlPlaceholder")}
         autoFocus={autoFocus}
         disabled={disabled}
         autoCapitalize="none"

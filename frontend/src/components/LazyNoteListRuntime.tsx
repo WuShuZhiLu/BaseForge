@@ -6,6 +6,7 @@ import React, {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
 import { Search, X } from "lucide-react";
 
 import LazyWorkspaceFallback from "./LazyWorkspaceFallback";
@@ -79,6 +80,7 @@ function findDesktopNoteListHeader(shell: HTMLElement): HTMLElement | null {
 }
 
 export default function LazyNoteListRuntime() {
+  const { t } = useTranslation();
   const { state } = useApp();
   const actions = useAppActions();
   const shellRef = useRef<HTMLDivElement>(null);
@@ -278,8 +280,8 @@ export default function LazyNoteListRuntime() {
               : "order-1 max-w-[190px] flex-1 px-2",
           ].join(" ")}
           title={directoryQuery.trim() && matchCount !== null
-            ? `当前目录匹配 ${matchCount} 篇文档`
-            : "搜索本目录文档"}
+            ? t("noteList.directoryMatchCount", { count: matchCount })
+            : t("noteList.directorySearchLabel")}
         >
           <div className="relative w-full min-w-0">
             <Search
@@ -295,8 +297,8 @@ export default function LazyNoteListRuntime() {
                   setDirectoryQuery("");
                 }
               }}
-              placeholder="搜索本目录…"
-              aria-label="搜索本目录文档"
+              placeholder={t("noteList.directorySearchPlaceholder")}
+              aria-label={t("noteList.directorySearchLabel")}
               className="h-7 w-full rounded-md border border-app-border bg-app-elevated/70 pl-7 pr-7 text-xs text-tx-primary outline-none transition-colors placeholder:text-tx-tertiary focus:border-accent-primary/50 focus:ring-1 focus:ring-accent-primary/20"
             />
             {directoryQuery && (
@@ -304,8 +306,8 @@ export default function LazyNoteListRuntime() {
                 type="button"
                 onClick={() => setDirectoryQuery("")}
                 className="absolute right-1 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded text-tx-tertiary transition-colors hover:bg-app-hover hover:text-tx-secondary"
-                title="清空本目录搜索"
-                aria-label="清空本目录搜索"
+                title={t("noteList.directorySearchClear")}
+                aria-label={t("noteList.directorySearchClear")}
               >
                 <X size={12} />
               </button>
@@ -321,7 +323,7 @@ export default function LazyNoteListRuntime() {
       ref={shellRef}
       className="h-full w-full min-h-0 max-md:select-none max-md:[-webkit-touch-callout:none]"
     >
-      <Suspense fallback={<LazyWorkspaceFallback label="正在加载笔记列表…" />}>
+      <Suspense fallback={<LazyWorkspaceFallback label={t("noteList.loadingNoteList")} />}>
         <LazyNoteList />
       </Suspense>
       {directorySearch}

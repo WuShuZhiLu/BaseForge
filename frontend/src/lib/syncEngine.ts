@@ -189,7 +189,7 @@ async function pullServerSnapshot(): Promise<void> {
     await putNotebooks(notebooksResult.value);
   } else {
     console.warn("[syncEngine] pull notebooks failed:", notebooksResult.reason);
-    pullErrors.push(`笔记本：${notebooksResult.reason instanceof Error ? notebooksResult.reason.message : String(notebooksResult.reason)}`);
+    pullErrors.push(`Notebooks: ${notebooksResult.reason instanceof Error ? notebooksResult.reason.message : String(notebooksResult.reason)}`);
   }
 
   if (notesResult.status === "fulfilled") {
@@ -214,7 +214,7 @@ async function pullServerSnapshot(): Promise<void> {
     await putNoteListItems(notesResult.value);
   } else {
     console.warn("[syncEngine] pull notes list failed:", notesResult.reason);
-    pullErrors.push(`笔记列表：${notesResult.reason instanceof Error ? notesResult.reason.message : String(notesResult.reason)}`);
+    pullErrors.push(`Notes: ${notesResult.reason instanceof Error ? notesResult.reason.message : String(notesResult.reason)}`);
   }
 
   if (tagsResult.status === "fulfilled") {
@@ -226,11 +226,11 @@ async function pullServerSnapshot(): Promise<void> {
     await putTags(tagsResult.value);
   } else {
     console.warn("[syncEngine] pull tags failed:", tagsResult.reason);
-    pullErrors.push(`标签：${tagsResult.reason instanceof Error ? tagsResult.reason.message : String(tagsResult.reason)}`);
+    pullErrors.push(`Tags: ${tagsResult.reason instanceof Error ? tagsResult.reason.message : String(tagsResult.reason)}`);
   }
 
   if (pullErrors.length > 0) {
-    throw new Error(`同步补拉未完整完成（${pullErrors.join("；")}）`);
+    throw new Error(`Sync pull did not complete fully (${pullErrors.join("; ")})`);
   }
 
   lastSyncAtCache = Date.now();

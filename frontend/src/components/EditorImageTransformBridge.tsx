@@ -7,7 +7,7 @@ import {
   normalizeImageFlipX,
   normalizeImageRotation,
   type ImageRotation,
-} from "@/lib/imageNodeTransformBootstrap";
+} from "@/lib/imageTransformAttrs";
 import { computeEditorImageTransformLayout } from "@/lib/editorImageTransformLayout";
 
 interface TiptapEditorLike {

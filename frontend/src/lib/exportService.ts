@@ -59,12 +59,12 @@ async function waitForMarkdownExportJob(job: Awaited<ReturnType<typeof api.creat
   const deadline = Date.now() + 30 * 60 * 1000;
   let current = job;
   while (current.state === "queued" || current.state === "building") {
-    if (Date.now() > deadline) throw new Error("导出任务超时，请稍后重试");
+    if (Date.now() > deadline) throw new Error("The export job timed out. Try again later");
     await new Promise((resolve) => setTimeout(resolve, 300));
     current = (await api.getMarkdownExportJob(current.id)).job;
   }
-  if (current.state === "error") throw new Error(current.message || "生成 ZIP 失败");
-  if (!current.downloadToken) throw new Error("导出任务完成但没有生成下载链接");
+  if (current.state === "error") throw new Error(current.message || "Failed to generate the ZIP");
+  if (!current.downloadToken) throw new Error("The export job finished but no download link was generated");
   return current;
 }
 

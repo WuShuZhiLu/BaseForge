@@ -101,3 +101,7 @@ tmp/fixtures/
 
 # 临时补丁不入库（ugcli 是 upk 打包必需工具，保留在库中）
 *.patch
+
+# vitest 沙箱临时目录（受限沙箱下临时目录不可写，跑全量前置 TEMP 到这里）
+**/.vitest-tmp/
+frontend/.vt-*/

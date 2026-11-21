@@ -1,10 +1,9 @@
+import i18n from "i18next";
+
 import { api } from "@/lib/api";
-import {
-  createRoundTripPackageImportFile,
-  importNotes,
-  parseRoundTripPackageManifest,
-  type PackageManifestPreview,
-} from "@/lib/importService";
+// 导入链路（重打包/笔记导入）是拖拽时才会走到的重依赖：静态导入会把整棵编辑器
+// schema 带进启动包。这里只保留类型，运行时按需 import。
+import type { PackageManifestPreview } from "@/lib/importService";
 import {
   knowledgeTreeApi,
   type KnowledgeTreeNode,
@@ -70,7 +69,7 @@ export function markdownDropTitle(fileName: string): string {
     .pop()
     ?.replace(/\.(?:md|markdown)$/i, "")
     .trim();
-  return normalized || "未命名 Markdown";
+  return normalized || i18n.t("taskMiscUi.mdDropUntitled");
 }
 
 export function hasExternalFilePayload(dataTransfer: Pick<DataTransfer, "types" | "items">): boolean {
@@ -169,7 +168,7 @@ function formatBytes(bytes: number): string {
 }
 
 function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error || "未知错误");
+  return error instanceof Error ? error.message : String(error || i18n.t("taskMiscUi.mdDropUnknownError"));
 }
 
 interface KnowledgeTreeDropTarget {
@@ -190,7 +189,7 @@ async function resolveTargetNode(nodeId: string): Promise<KnowledgeTreeDropTarge
       ? ownedResult.reason
       : sharedResult.status === "rejected"
         ? sharedResult.reason
-        : new Error("无法读取内容树");
+        : new Error("Could not read the content tree");
     throw reason;
   }
   const node = nodes.find((candidate) => candidate.id === nodeId);
@@ -199,7 +198,7 @@ async function resolveTargetNode(nodeId: string): Promise<KnowledgeTreeDropTarge
 
 async function readMarkdownFile(file: File): Promise<string> {
   if (file.size > MAX_MARKDOWN_DROP_FILE_SIZE) {
-    throw new Error(`文件超过 ${formatBytes(MAX_MARKDOWN_DROP_FILE_SIZE)} 限制`);
+    throw new Error(`File exceeds the ${formatBytes(MAX_MARKDOWN_DROP_FILE_SIZE)} limit`);
   }
   const text = await file.text();
   return text.replace(/^\uFEFF/, "");
@@ -297,13 +296,13 @@ interface MarkdownLinkDestination {
 
 function normalizeZipEntryPath(rawPath: string): string {
   const unified = String(rawPath || "").normalize("NFC").replace(/\\/g, "/");
-  if (!unified || unified.includes("\0")) throw new Error("ZIP 包含无效路径");
+  if (!unified || unified.includes("\0")) throw new Error("The ZIP contains an invalid path");
   if (unified.startsWith("/") || /^[A-Za-z]:\//.test(unified)) {
-    throw new Error(`ZIP 包含绝对路径：${rawPath}`);
+    throw new Error(`The ZIP contains an absolute path: ${rawPath}`);
   }
   const segments = unified.split("/").filter((segment) => segment && segment !== ".");
   if (segments.some((segment) => segment === "..")) {
-    throw new Error(`ZIP 包含不安全路径：${rawPath}`);
+    throw new Error(`The ZIP contains an unsafe path: ${rawPath}`);
   }
   return segments.join("/");
 }
@@ -312,7 +311,7 @@ function decodeZipReferencePath(rawPath: string): string {
   try {
     return decodeURIComponent(rawPath).normalize("NFC");
   } catch {
-    throw new Error(`附件路径编码无效：${rawPath}`);
+    throw new Error(`Invalid attachment path encoding: ${rawPath}`);
   }
 }
 
@@ -320,25 +319,25 @@ function resolveZipReferencePath(markdownPath: string, rawTarget: string): strin
   const target = rawTarget.trim();
   if (!target || target.startsWith("#")) return null;
   if (/^(?:blob|file):/i.test(target) || /^[A-Za-z]:[\\/]/.test(target)) {
-    throw new Error(`不支持临时或本地磁盘附件路径：${target}`);
+    throw new Error(`Temporary or local disk attachment paths are not supported: ${target}`);
   }
   if (/^\/?api\/attachments\//i.test(target)) {
-    throw new Error(`ZIP 中仍包含服务器附件地址：${target}`);
+    throw new Error(`The ZIP still contains a server attachment URL: ${target}`);
   }
   if (/^(?:https?:)?\/\//i.test(target)) {
     if (/\/api\/attachments\//i.test(target)) {
-      throw new Error(`ZIP 中仍包含服务器附件地址：${target}`);
+      throw new Error(`The ZIP still contains a server attachment URL: ${target}`);
     }
     return null;
   }
   if (/^[A-Za-z][A-Za-z0-9+.-]*:/i.test(target)) return null;
-  if (target.startsWith("/")) throw new Error(`ZIP 中包含绝对附件路径：${target}`);
+  if (target.startsWith("/")) throw new Error(`The ZIP contains an absolute attachment path: ${target}`);
 
   const pathOnly = target.split(/[?#]/, 1)[0].replace(/\\/g, "/");
   const decoded = decodeZipReferencePath(pathOnly);
   const targetSegments = decoded.split("/").filter((segment) => segment && segment !== ".");
   if (targetSegments.some((segment) => segment === "..")) {
-    throw new Error(`不支持包含 .. 的附件路径：${target}`);
+    throw new Error(`Attachment paths containing ".." are not supported: ${target}`);
   }
   const baseSegments = markdownPath.split("/").slice(0, -1);
   return [...baseSegments, ...targetSegments].join("/");
@@ -398,7 +397,7 @@ function transformMarkdownZipReferences(
     const isImage = prefix.startsWith("!");
     if (!entry || entry.dir) {
       if (isRequiredPackagedAsset(destination.zipPath, isImage)) {
-        throw new Error(`缺少附件：${destination.zipPath}`);
+        throw new Error(`Missing attachment: ${destination.zipPath}`);
       }
       return fullMatch;
     }
@@ -449,6 +448,7 @@ async function readMarkdownZip(file: File): Promise<InspectedMarkdownZipArchive>
   const zip = await JSZip.loadAsync(file);
   const manifestEntry = zip.file("manifest.json");
   if (manifestEntry) {
+    const { parseRoundTripPackageManifest } = await import("@/lib/importService");
     const manifest = parseRoundTripPackageManifest(await manifestEntry.async("string"));
     // Markdown round-trip 包同时包含给用户阅读的 Markdown 与 notes/* 私有正文。
     // 必须在枚举 Markdown 前整体分流，避免重复导入并保留服务端附件 ID 重映射契约。
@@ -456,11 +456,11 @@ async function readMarkdownZip(file: File): Promise<InspectedMarkdownZipArchive>
   }
 
   if (file.size > MAX_MARKDOWN_ZIP_FILE_SIZE) {
-    throw new Error(`ZIP 超过 ${formatBytes(MAX_MARKDOWN_ZIP_FILE_SIZE)} 限制`);
+    throw new Error(`The ZIP exceeds the ${formatBytes(MAX_MARKDOWN_ZIP_FILE_SIZE)} limit`);
   }
   const zipEntries = Object.values(zip.files);
   if (zipEntries.length > MAX_MARKDOWN_ZIP_ENTRIES) {
-    throw new Error(`ZIP 条目超过 ${MAX_MARKDOWN_ZIP_ENTRIES} 个限制`);
+    throw new Error(`The ZIP exceeds the ${MAX_MARKDOWN_ZIP_ENTRIES} entry limit`);
   }
 
   const entries = new Map<string, MarkdownZipEntry>();
@@ -468,21 +468,21 @@ async function readMarkdownZip(file: File): Promise<InspectedMarkdownZipArchive>
     const originalPath = entry.unsafeOriginalName || entry.name;
     const normalizedPath = normalizeZipEntryPath(originalPath);
     if (!normalizedPath || entry.dir) continue;
-    if (entries.has(normalizedPath)) throw new Error(`ZIP 包含重复路径：${normalizedPath}`);
+    if (entries.has(normalizedPath)) throw new Error(`The ZIP contains a duplicate path: ${normalizedPath}`);
     entries.set(normalizedPath, entry);
   }
 
   const markdownEntries = Array.from(entries.entries()).filter(([entryPath]) => /\.(?:md|markdown)$/i.test(entryPath));
-  if (markdownEntries.length === 0) throw new Error("ZIP 中没有 Markdown 文件，格式不受支持");
+  if (markdownEntries.length === 0) throw new Error("The ZIP contains no Markdown files; this format is not supported");
   if (markdownEntries.length > MAX_MARKDOWN_DROP_FILES) {
-    throw new Error(`ZIP 中 Markdown 文件超过 ${MAX_MARKDOWN_DROP_FILES} 个限制`);
+    throw new Error(`The ZIP exceeds the ${MAX_MARKDOWN_DROP_FILES} Markdown file limit`);
   }
 
   const documents: MarkdownZipDocument[] = [];
   for (const [entryPath, entry] of markdownEntries) {
     const source = (await entry.async("string")).replace(/^\uFEFF/, "");
     if (new Blob([source]).size > MAX_MARKDOWN_DROP_FILE_SIZE) {
-      throw new Error(`${entryPath} 超过 ${formatBytes(MAX_MARKDOWN_DROP_FILE_SIZE)} 限制`);
+      throw new Error(`${entryPath} exceeds the ${formatBytes(MAX_MARKDOWN_DROP_FILE_SIZE)} limit`);
     }
     const imported = parseMarkdownImportDocument(source);
     const references = transformMarkdownZipReferences(imported.content, entryPath, entries);
@@ -510,10 +510,11 @@ async function importBaseForgePackageZip(
   target: MarkdownZipImportTarget,
 ): Promise<MarkdownBatchImportResult> {
   if (target.parentId && !target.targetNotebookId) {
-    throw new Error("BaseForge 数据包只能导入到目录节点，不能导入到文档节点");
+    throw new Error("BaseForge packages can only be imported into a folder node, not a document node");
   }
 
-  let progressMessage = "BaseForge 数据包导入失败";
+  let progressMessage = i18n.t("note.baseforgePackageImportFailed");
+  const { createRoundTripPackageImportFile, importNotes } = await import("@/lib/importService");
   const packageEntry = createRoundTripPackageImportFile(file, manifest);
   const result = await importNotes(
     [packageEntry],
@@ -525,12 +526,16 @@ async function importBaseForgePackageZip(
     },
   );
   if (!result.success) {
-    if (progressMessage.startsWith("已取消导入")) {
+    if (progressMessage === i18n.t("roundTripUi.importCancelled")) {
       return { imported: [], failures: [], importedCount: 0, cancelled: true };
     }
-    throw new Error(progressMessage.replace(/^导入失败：/, "") || "BaseForge 数据包导入失败");
+    const failurePrefix = i18n.t("dataManager.importFailed", { error: "" });
+    const detail = progressMessage.startsWith(failurePrefix)
+      ? progressMessage.slice(failurePrefix.length)
+      : progressMessage;
+    throw new Error(detail || i18n.t("note.baseforgePackageImportFailed"));
   }
-  if (result.count <= 0) throw new Error("BaseForge 数据包未创建任何笔记");
+  if (result.count <= 0) throw new Error("The BaseForge package did not create any notes");
 
   window.dispatchEvent(new CustomEvent(TREE_CHANGED_EVENT, {
     detail: { reason: "roundtrip-markdown-package-imported", imported: result.count },
@@ -558,11 +563,11 @@ async function importMarkdownZipDocument(
     const replacements = new Map<string, string>();
     for (const assetPath of document.assetPaths) {
       const entry = archive.entries.get(assetPath);
-      if (!entry) throw new Error(`缺少附件：${assetPath}`);
+      if (!entry) throw new Error(`Missing attachment: ${assetPath}`);
       const blob = await entry.async("blob");
       extractedBytes.value += blob.size;
       if (extractedBytes.value > MAX_MARKDOWN_ZIP_ASSET_BYTES) {
-        throw new Error(`ZIP 附件累计超过 ${formatBytes(MAX_MARKDOWN_ZIP_ASSET_BYTES)} 限制`);
+        throw new Error(`ZIP attachments exceed the ${formatBytes(MAX_MARKDOWN_ZIP_ASSET_BYTES)} total limit`);
       }
       const fileName = assetPath.split("/").pop() || "attachment";
       const file = new File([blob], fileName, { type: mimeTypeForZipAsset(fileName) });
@@ -693,21 +698,21 @@ export async function importMarkdownFilesIntoKnowledgeTree(
     if (index >= MAX_MARKDOWN_DROP_FILES) {
       failures.push({
         name: file.name,
-        reason: `单次最多导入 ${MAX_MARKDOWN_DROP_FILES} 个 Markdown 文件`,
+        reason: i18n.t("taskMiscUi.mdDropMaxFiles", { num: MAX_MARKDOWN_DROP_FILES }),
       });
       continue;
     }
     if (file.size > MAX_MARKDOWN_DROP_FILE_SIZE) {
       failures.push({
         name: file.name,
-        reason: `文件超过 ${formatBytes(MAX_MARKDOWN_DROP_FILE_SIZE)} 限制`,
+        reason: i18n.t("taskMiscUi.mdDropFileTooLarge", { size: formatBytes(MAX_MARKDOWN_DROP_FILE_SIZE) }),
       });
       continue;
     }
     if (acceptedBytes + file.size > MAX_MARKDOWN_DROP_TOTAL_SIZE) {
       failures.push({
         name: file.name,
-        reason: `本次累计大小超过 ${formatBytes(MAX_MARKDOWN_DROP_TOTAL_SIZE)} 限制`,
+        reason: i18n.t("taskMiscUi.mdDropTotalTooLarge", { size: formatBytes(MAX_MARKDOWN_DROP_TOTAL_SIZE) }),
       });
       continue;
     }
@@ -729,7 +734,7 @@ export function formatMarkdownImportFailures(
 ): string {
   const visible = failures.slice(0, limit).map(({ name, reason }) => `${name}：${reason}`);
   const omitted = failures.length - visible.length;
-  return `${visible.join("；")}${omitted > 0 ? `；另有 ${omitted} 个失败` : ""}`;
+  return `${visible.join("；")}${omitted > 0 ? i18n.t("taskMiscUi.mdDropOmittedSuffix", { num: omitted }) : ""}`;
 }
 
 async function importWordFileIntoKnowledgeTree(
@@ -753,7 +758,7 @@ async function importWordFileIntoKnowledgeTree(
   if (!notebookId && target.resourceType === "note") {
     notebookId = (await api.getNote(target.resourceId)).notebookId;
   }
-  if (!notebookId) throw new Error("无法确定 Word 文档的目标目录");
+  if (!notebookId) throw new Error("Could not determine the target notebook for the Word document");
 
   const { importDocxAsNote } = await import("@/lib/wordNoteService");
   const { note } = await importDocxAsNote({ notebookId, file });
@@ -788,32 +793,32 @@ async function handleKnowledgeTreeFileDrop(row: HTMLElement, dataTransfer: DataT
 
   if (!nodeId) return;
   if (supportedFiles.length === 0) {
-    toast.warning("这里只支持拖入 .md、.markdown、Markdown 附件 ZIP 或 .docx 文件");
+    toast.warning(i18n.t("taskMiscUi.mdDropUnsupported"));
     return;
   }
   if (importing) {
-    toast.warning("已有文档正在导入，请稍后再试");
+    toast.warning(i18n.t("taskMiscUi.mdDropBusy"));
     return;
   }
 
   importing = true;
-  const progressToast = toast.info(`正在导入 ${supportedFiles.length} 个文档…`, 0);
+  const progressToast = toast.info(i18n.t("taskMiscUi.mdDropImporting", { num: supportedFiles.length }), 0);
   let target: KnowledgeTreeNode | null = null;
   let successCount = 0;
   const failures: MarkdownBatchImportFailure[] = supportedFiles
     .slice(MAX_MARKDOWN_DROP_FILES)
     .map((file) => ({
       name: file.name,
-      reason: `单次最多导入 ${MAX_MARKDOWN_DROP_FILES} 个文档`,
+      reason: i18n.t("taskMiscUi.mdDropMaxFiles", { num: MAX_MARKDOWN_DROP_FILES }),
     }));
   const filesToImport = supportedFiles.slice(0, MAX_MARKDOWN_DROP_FILES);
 
   try {
     const resolvedTarget = await resolveTargetNode(nodeId);
-    if (!resolvedTarget) throw new Error("目标目录已不存在，请刷新后重试");
+    if (!resolvedTarget) throw new Error("The target folder no longer exists. Refresh and try again.");
     target = resolvedTarget.node;
     if (!target.access.capabilities.canCreate) {
-      throw new Error("你没有在该目录下创建文档的权限");
+      throw new Error("You do not have permission to create documents in this folder");
     }
 
     const markdownFiles = filesToImport.filter(isMarkdownDropFile);
@@ -832,7 +837,7 @@ async function handleKnowledgeTreeFileDrop(row: HTMLElement, dataTransfer: DataT
     successCount += markdownBatchImportedCount(markdownZipResult);
     failures.push(...markdownZipResult.failures);
     if (markdownZipResult.cancelled && successCount === 0 && failures.length === 0) {
-      toast.info("已取消导入，未写入任何数据");
+      toast.info(i18n.t("taskMiscUi.mdDropCancelled"));
       return;
     }
 
@@ -851,28 +856,35 @@ async function handleKnowledgeTreeFileDrop(row: HTMLElement, dataTransfer: DataT
       emitTreeChanged(target.id, successCount);
     }
   } catch (error) {
-    failures.push({ name: "导入", reason: errorMessage(error) });
+    failures.push({ name: i18n.t("taskMiscUi.mdDropFailureName"), reason: errorMessage(error) });
   } finally {
     importing = false;
     toast.dismiss(progressToast);
   }
 
   if (failures.length === 0 && successCount > 0) {
-    const skippedHint = skippedCount > 0 ? `，已忽略 ${skippedCount} 个不支持的文件` : "";
-    toast.success(`已将 ${successCount} 个文档导入“${target?.title || "目标目录"}”${skippedHint}`);
+    const skippedHint = skippedCount > 0 ? i18n.t("taskMiscUi.mdDropSkippedSuffix", { num: skippedCount }) : "";
+    toast.success(i18n.t("taskMiscUi.mdDropSuccess", {
+      num: successCount,
+      name: target?.title || i18n.t("taskMiscUi.mdDropDefaultTarget"),
+    }) + skippedHint);
     return;
   }
 
   if (successCount > 0) {
     toast.warning(
-      `成功导入 ${successCount} 个文件，${failures.length} 个失败：${formatMarkdownImportFailures(failures)}`,
+      i18n.t("taskMiscUi.mdDropPartial", {
+        ok: successCount,
+        failed: failures.length,
+        detail: formatMarkdownImportFailures(failures),
+      }),
       8000,
     );
     return;
   }
 
   toast.error(
-    failures.length > 0 ? formatMarkdownImportFailures(failures) : "文档导入失败",
+    failures.length > 0 ? formatMarkdownImportFailures(failures) : i18n.t("taskMiscUi.mdDropFailed"),
     8000,
   );
 }

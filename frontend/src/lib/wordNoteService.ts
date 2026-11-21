@@ -1,5 +1,7 @@
 // lib/wordNoteService.ts —— Word 笔记创建、附件替换、导入和导出入口
 
+import i18n from "i18next";
+
 import { api } from "./api";
 import { createBlankDocx, blankDocxFile, tiptapToIr, createDocx } from "@/office";
 import type { Note } from "@/types";
@@ -80,7 +82,7 @@ function buildContentJson(params: {
 export async function createWordNote(
   params: CreateWordNoteParams,
 ): Promise<CreateWordNoteResult> {
-  const title = (params.title || "").trim() || "新建 Word 文档";
+  const title = (params.title || "").trim() || i18n.t("editorUi.newWordDocument");
   const filename = /\.docx$/i.test(title) ? title : `${title}.docx`;
   const baseNote = (await api.createNote({
     notebookId: params.notebookId,
@@ -233,7 +235,7 @@ export function pickDocxFile(): Promise<File | null> {
       if (file && /\.doc$/i.test(file.name)) {
         // .doc 老格式无法前端解析，明确告知而不是默默失败
         import("@/lib/toast").then(({ toast }) => {
-          toast.error("暂不支持 .doc 老格式，请先用 Word/WPS 另存为 .docx 再导入");
+          toast.error(i18n.t("editorUi.legacyDocUnsupported"));
         });
         resolve(null);
         return;

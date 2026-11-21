@@ -1,11 +1,12 @@
 /**
- * 侧栏类型筛选：触发行 + 覆盖式两列勾选弹层（回收站/文件管理共用）。
+ * 侧栏类型筛选：触发行 + 覆盖式两列勾选弹层（回收站/文件共用）。
  * - multi=true：多选，「全部」为重置项；标题行显示「清除」
  * - multi=false：单选，点一项即切换为该类型
  * 规格与全站一致：行 h32 / 12px；弹层项 26px / 11px；触发器 h32。
  */
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 
 export interface TypeFilterItem<T extends string> {
@@ -17,7 +18,7 @@ export interface TypeFilterItem<T extends string> {
 
 export function TypeFilterPopover<T extends string>({
   label,
-  allLabel = "全部",
+  allLabel,
   items,
   selected,
   onChange,
@@ -36,6 +37,7 @@ export function TypeFilterPopover<T extends string>({
   /** 触发器右侧显示的总数（通常是全部条数） */
   totalCount?: number;
 }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -51,10 +53,10 @@ export function TypeFilterPopover<T extends string>({
 
   const isAll = selected.length === 1 && selected[0] === items[0]?.key;
   const summary = isAll || selected.length === 0
-    ? allLabel
+    ? allLabel ?? t("common.all")
     : selected.length === 1
-      ? items.find((item) => item.key === selected[0])?.label || `已选 1 项`
-      : `已选 ${selected.length} 项`;
+      ? items.find((item) => item.key === selected[0])?.label || t("common.selectedCount", { count: 1 })
+      : t("common.selectedCount", { count: selected.length });
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -81,7 +83,7 @@ export function TypeFilterPopover<T extends string>({
           <span className="min-w-0 truncate text-[12px] font-semibold text-tx-tertiary">{label}</span>
         </span>
         {multi && !isAll ? (
-          <button type="button" className="text-[11px] text-accent-primary" onClick={() => onChange([items[0]?.key])}>清除</button>
+          <button type="button" className="text-[11px] text-accent-primary" onClick={() => onChange([items[0]?.key])}>{t("filesUi.filterClear")}</button>
         ) : null}
       </div>
       <button
@@ -106,12 +108,12 @@ export function TypeFilterPopover<T extends string>({
             <input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="搜索类型"
+              placeholder={t("filesUi.filterSearchPlaceholder")}
               className="h-6 min-w-0 flex-1 rounded-md border border-app-border bg-app-bg px-1.5 text-[11.5px] outline-none focus:border-accent-primary/40"
             />
             {multi && (
               <button type="button" className="shrink-0 text-[11px] text-accent-primary" onClick={() => onChange([items[0]?.key, ...items.slice(1).map((item) => item.key)])}>
-                全选
+                {t("common.selectAll")}
               </button>
             )}
           </div>
@@ -141,8 +143,8 @@ export function TypeFilterPopover<T extends string>({
             })}
           </div>
           <div className="flex items-center justify-between border-t border-app-border bg-app-panel px-2 py-1 text-[10.5px] text-tx-tertiary">
-            <span>共 {items.length} 种类型</span>
-            <button type="button" className="text-[11px] text-accent-primary" onClick={() => { setOpen(false); setQuery(""); }}>关闭</button>
+            <span>{t("filesUi.filterTypeCount", { count: items.length })}</span>
+            <button type="button" className="text-[11px] text-accent-primary" onClick={() => { setOpen(false); setQuery(""); }}>{t("common.close")}</button>
           </div>
         </div>
       )}

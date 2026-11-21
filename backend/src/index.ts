@@ -441,7 +441,10 @@ function touchSessionLastSeen(sessionId: string) {
   }
 }
 
-app.route("/api/pm", clientLogRouter);
+// 客户端错误上报挂在独立的 /api/dev 命名空间下。
+// 必须位于下面 /api/* 的 JWT 中间件之前：登录态失效时前端仍要能上报 window.error。
+// （历史遗留：曾误挂到 /api/pm，与项目管理插件共用命名空间。）
+app.route("/api/dev", clientLogRouter);
 
 app.use("/api/*", async (c, next) => {
   let authHeader = c.req.header("Authorization");

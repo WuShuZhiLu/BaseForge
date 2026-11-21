@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync, readdirSync, statSync } from "node:fs";
 import { extname, join } from "node:path";
 import zhBase from "../locales/zh-CN.json";
 import enBase from "../locales/en.json";
@@ -213,7 +213,8 @@ describe("release i18n coverage", () => {
   });
 
   it("prevents untranslated Chinese UI literals in protected critical flows", () => {
-    const criticalFiles = [
+    // 已清完的单个文件（历史白名单，逐个核过）。
+    const protectedFiles: readonly string[] = [
       "components/settings/MobileAccountSettings.tsx",
       "components/settings/MobileSyncSettings.tsx",
       "components/settings/ServerConnectionSettings.tsx",
@@ -224,15 +225,60 @@ describe("release i18n coverage", () => {
       "components/BackupWebDavBridge.tsx",
       "components/ShareModal.tsx",
       "components/CodeBlockView.tsx",
-      // AIChatPanel 暂不纳入：上游 1.5.1 自身的 AIChatPanel 仍含中文（任务确认对话框等聊天内容文案，
-      // 非界面 chrome），该断言对上游同样为红。待上游完成 i18n 后再纳入。
-      // "components/AIChatPanel.tsx",
-    ] as const;
-    for (const path of criticalFiles) {
+      // 批次 II 已清完（分享页 / 2FA / 更新提示）
+      "components/SharedNoteView.tsx",
+      "components/PublicNotebookView.tsx",
+      "components/TwoFactorLoginChallengeCenter.tsx",
+      "components/common/UpdateNotifier.tsx",
+      "components/NotebookShareDialog.tsx",
+      "components/ShareManagementPage.tsx",
+    ];
+
+    // 已清完的整个目录：批次 II/IV/V 每清完一个目录就加一行，覆盖范围即可被机械证明。
+    // 不再靠往数组里手写文件（196 个文件靠手加必然漏，且无法证明"是不是都加完了"）。
+    const protectedDirs: readonly string[] = [
+      "components/settings/plugins",
+    ];
+
+    // 例外必须写理由，不许靠删条目绕过。
+    const exempt = new Map<string, string>([
+      [
+        "components/AIChatPanel.tsx",
+        "上游 1.5.1 的 AIChatPanel 仍含中文（任务确认对话框等聊天内容文案，非界面 chrome），待上游 i18n 后再纳入",
+      ],
+    ]);
+
+    const uiFilesUnder = (dir: string): string[] => {
+      const out: string[] = [];
+      for (const entry of readdirSync(join(process.cwd(), "src", dir))) {
+        const rel = `${dir}/${entry}`;
+        if (statSync(join(process.cwd(), "src", rel)).isDirectory()) {
+          if (entry === "__tests__") continue;
+          out.push(...uiFilesUnder(rel));
+          continue;
+        }
+        if (!/\.(ts|tsx)$/.test(entry) || /\.test\.(ts|tsx)$/.test(entry)) continue;
+        out.push(rel);
+      }
+      return out;
+    };
+
+    const targets = [
+      ...protectedFiles,
+      ...protectedDirs.flatMap((dir) => uiFilesUnder(dir)),
+    ].filter((path) => !exempt.has(path));
+
+    expect(targets.length).toBeGreaterThanOrEqual(protectedFiles.length);
+    for (const path of targets) {
       const source = readFileSync(join(process.cwd(), "src", path), "utf8");
       const withoutComments = source
         .replace(/\/\*[\s\S]*?\*\//g, "")
-        .replace(/^\s*\/\/.*$/gm, "");
+        .replace(/^\s*\/\/.*$/gm, "")
+        // 开发者日志不是 UI：console.* 的参数按 C 类放过（否则每清完一个文件，
+        // 都会因为一行 console.error("…失败") 卡在护栏外，逼人删日志或翻成英文）
+        .split("\n")
+        .filter((line) => !/^\s*console\./.test(line))
+        .join("\n");
       expect(withoutComments.match(/[\u3400-\u9fff]/u), path).toBeNull();
     }
   });
@@ -266,9 +312,11 @@ describe("release i18n coverage", () => {
   });
 
   it("defines every literal translation key used by the frontend", () => {
+    // i18next 官方 "ns:key" 语法（如 t("editorImportUi:xxx")）在资源树里等价于 "ns.key"。
+    const normalize = (key: string) => key.replace(":", ".");
     const keys = literalTranslationKeys(join(process.cwd(), "src"));
-    expect(keys.filter((key) => getPath(zh, key) === undefined)).toEqual([]);
-    expect(keys.filter((key) => getPath(en, key) === undefined)).toEqual([]);
+    expect(keys.filter((key) => getPath(zh, normalize(key)) === undefined)).toEqual([]);
+    expect(keys.filter((key) => getPath(en, normalize(key)) === undefined)).toEqual([]);
   });
 
   it.each(criticalNamespaces)("keeps %s key and interpolation parity", (namespace) => {

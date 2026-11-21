@@ -48,6 +48,12 @@ vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: mocks.t }),
 }));
 
+// 空间段来源：identity.username 非空时个人空间用用户名（与真实 spaceKey 一致）。
+const identity = vi.hoisted(() => ({ username: null as string | null }));
+vi.mock("@/lib/meCache", () => ({
+  getCachedMe: () => (identity.username ? { id: "uid-1", username: identity.username } : null),
+}));
+
 // appPathNavigation / appRoute 用真实实现（jsdom history 可用），
 // 这样断言的是真实 URL 收回行为而非 mock 自说自话。
 
@@ -131,5 +137,73 @@ describe("AppRouteSync 关闭最后一个页签（activeNote → null）", () =>
       root.unmount();
     });
     container.remove();
+  });
+});
+
+const USERNAME = "admin";
+
+describe("AppRouteSync 空间 URL 段使用用户名", () => {
+  beforeEach(() => {
+    window.history.pushState({}, "", "/");
+    identity.username = USERNAME;
+    localStorage.removeItem("baseforge-current-workspace");
+    // 前面的用例把 viewMode 改成过 favorites，这里复位，避免跨用例串状态。
+    mocks.state.viewMode = "notebook";
+  });
+
+  afterEach(() => {
+    window.history.pushState({}, "", "/");
+    identity.username = null;
+    localStorage.removeItem("baseforge-current-workspace");
+    vi.clearAllMocks();
+  });
+
+  function mount() {
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    return {
+      root,
+      cleanup: () => {
+        act(() => {
+          root.unmount();
+        });
+        container.remove();
+      },
+    };
+  }
+
+  it("关闭最后一个页签时落到 /kb/<username>", () => {
+    const { root, cleanup } = mount();
+
+    window.history.pushState({}, "", `/notes/${NOTE_ID}`);
+    renderSync(root, { id: NOTE_ID }, NOTE_ROUTE);
+    renderSync(root, null, NOTE_ROUTE);
+
+    expect(window.location.pathname).toBe(`/kb/${USERNAME}`);
+    cleanup();
+  });
+
+  it("打开 /kb/<username> 后内部空间仍是 personal", () => {
+    const { root, cleanup } = mount();
+
+    window.history.pushState({}, "", `/kb/${USERNAME}`);
+    renderSync(root, null, { kind: "home", space: USERNAME, url: `/kb/${USERNAME}` });
+
+    expect(window.location.pathname).toBe(`/kb/${USERNAME}`);
+    expect(localStorage.getItem("baseforge-current-workspace") ?? "personal").toBe("personal");
+    cleanup();
+  });
+
+  it("笔记 URL 使用 12 位短笔记段（写侧不再落完整 uuid）", () => {
+    const { root, cleanup } = mount();
+
+    window.history.pushState({}, "", `/kb/${USERNAME}`);
+    renderSync(root, { id: NOTE_ID }, { kind: "home", space: USERNAME, url: `/kb/${USERNAME}` });
+
+    const path = window.location.pathname;
+    expect(path.startsWith(`/kb/${USERNAME}/`)).toBe(true);
+    expect(path.endsWith(`/notes/${NOTE_ID.replace(/-/g, "").slice(0, 12)}`)).toBe(true);
+    cleanup();
   });
 });

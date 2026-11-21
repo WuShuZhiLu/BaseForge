@@ -105,6 +105,13 @@ export function getDb(): DatabaseSync {
     // synchronous = NORMAL：WAL 模式下 NORMAL 已经能在断电时保证持久化，
     // 性能比 FULL 好得多；这是 SQLite 官方对 WAL 的推荐值。
     db.pragma("synchronous = NORMAL");
+    // ---- 读路径缓存 ----
+    // cache_size 默认只有 2MB（-2000），连一个几 MB 的笔记库都装不下，每次查询都要
+    // 重新读 page。提到 64MB 让活跃库常驻内存；这是每连接上限，不是预分配。
+    try { db.pragma("cache_size = -65536"); } catch { /* 老版本忽略 */ }
+    // mmap_size 走内存映射读取，省掉 read() 系统调用；库小于该值时按实际大小映射，
+    // 只是虚拟地址空间占用，不是常驻内存。
+    try { db.pragma("mmap_size = 268435456"); } catch { /* 平台不支持时忽略 */ }
     // Restore opens a brand-new connection, which must register vec0 before
     // VACUUM and PRAGMA quick_check touch an existing virtual-table schema.
     try {
@@ -181,6 +188,27 @@ export function getCodeSchemaVersion(): number {
   return CURRENT_SCHEMA_VERSION;
 }
 
+/**
+ * 基线建表：新库直接建出全部核心表，之后 runMigrations 再补齐版本化变更。
+ *
+ * ## 修改约束（由 tests/schema-freeze.test.ts 强制）
+ *
+ * initSchema 跑在 runMigrations **之前**，有些更早的代码路径依赖这里的列，
+ * 所以历史上两边都必须能独立建表 —— 这导致同一张表/同一列存在两条定义路径。
+ * 现状已被冻结为护栏测试里的两份清单，目的是不让债务继续增长：
+ *
+ * 1. **新表只写在版本化迁移里**，不要往这里加。加了会让「双路径建表」清单变长，
+ *    测试会失败。
+ * 2. **新列只写在版本化迁移里**，不要在这里 `ALTER TABLE ... ADD COLUMN`。加了
+ *    会让「探测式补列」清单变长，测试会失败。
+ *    只有当某个同样早于 runMigrations 的代码路径确实依赖该列时，才在这里补，
+ *    并把列加进 `INIT_SCHEMA_PROBED_COLUMNS` + 在 PR 里写明依赖原因。
+ * 3. 同一张表**不要在本函数内 CREATE 两次**。第二个 `CREATE TABLE IF NOT
+ *    EXISTS` 会静默跳过，里面多出来的列永远建不出来（pm_projects 的
+ *    typeConfig 就这么丢过一整个版本）。
+ *
+ * 真正的合并（把两条路径收敛成一条）留到大版本做，alpha 阶段先止损。
+ */
 function initSchema(db: DatabaseSync) {
   db.exec(`
     -- 用户表
@@ -438,22 +466,13 @@ function initSchema(db: DatabaseSync) {
       description TEXT NOT NULL DEFAULT '',
       color TEXT,
       workspaceId TEXT,
-      createdAt TEXT NOT NULL DEFAULT (datetime('now')),
-      updatedAt TEXT NOT NULL DEFAULT (datetime('now'))
-    );
-    CREATE INDEX IF NOT EXISTS idx_pm_projects_user ON pm_projects(userId);
-
-    CREATE TABLE IF NOT EXISTS pm_projects (
-      id TEXT PRIMARY KEY,
-      userId TEXT NOT NULL,
-      name TEXT NOT NULL,
-      description TEXT NOT NULL DEFAULT '',
-      color TEXT,
-      workspaceId TEXT,
+      -- 项目级自定义工单类型（JSON 数组 [{key,label,color}]）。
+      -- 新库由本语句直接建出；存量库由 pmTagsMigration 的幂等 ADD COLUMN 补齐。
       typeConfig TEXT,
       createdAt TEXT NOT NULL DEFAULT (datetime('now')),
       updatedAt TEXT NOT NULL DEFAULT (datetime('now'))
     );
+    CREATE INDEX IF NOT EXISTS idx_pm_projects_user ON pm_projects(userId);
 
     CREATE TABLE IF NOT EXISTS pm_work_items (
       id TEXT PRIMARY KEY,

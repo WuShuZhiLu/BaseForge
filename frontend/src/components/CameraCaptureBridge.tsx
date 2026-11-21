@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
 import {
   Camera,
   Check,
@@ -35,6 +36,7 @@ function replaceInputFiles(input: HTMLInputElement, file: File): boolean {
 }
 
 export default function CameraCaptureBridge() {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [state, setState] = useState<CaptureState>("idle");
   const [stream, setStream] = useState<MediaStream | null>(null);
@@ -190,12 +192,12 @@ export default function CameraCaptureBridge() {
       releaseStream();
       setError({
         code: "capture-failed",
-        title: "拍照失败",
-        message: captureError instanceof Error ? captureError.message : "无法读取当前摄像头画面，请重试。",
+        title: t("taskMiscUi.cameraCaptureFailed"),
+        message: captureError instanceof Error ? captureError.message : t("taskMiscUi.cameraCaptureFailedMessage"),
       });
       setState("error");
     }
-  }, [releaseStream, revokeCapturedUrl, state]);
+  }, [releaseStream, revokeCapturedUrl, state, t]);
 
   const confirm = useCallback(() => {
     const input = pendingInputRef.current;
@@ -204,8 +206,8 @@ export default function CameraCaptureBridge() {
     if (!delivered) {
       setError({
         code: "capture-failed",
-        title: "无法提交照片",
-        message: "当前浏览器无法把拍摄结果交给编辑器，请改用“选择图片文件”。",
+        title: t("taskMiscUi.cameraSubmitFailed"),
+        message: t("taskMiscUi.cameraSubmitFailedMessage"),
       });
       setState("error");
       return;
@@ -213,7 +215,7 @@ export default function CameraCaptureBridge() {
     // input.onchange in MediaExperienceBridge owns the existing prepare/upload pipeline
     // and removes the temporary input node after receiving the generated File.
     resetCapture(false);
-  }, [capturedFile, resetCapture]);
+  }, [capturedFile, resetCapture, t]);
 
   const chooseFileFallback = useCallback(() => {
     const input = pendingInputRef.current;
@@ -248,9 +250,9 @@ export default function CameraCaptureBridge() {
   }, [activeDeviceId, devices, startCamera]);
 
   const deviceLabel = useMemo(() => {
-    if (!activeDeviceId) return "摄像头";
-    return devices.find((device) => device.deviceId === activeDeviceId)?.label || "摄像头";
-  }, [activeDeviceId, devices]);
+    if (!activeDeviceId) return t("taskMiscUi.cameraDefaultDevice");
+    return devices.find((device) => device.deviceId === activeDeviceId)?.label || t("taskMiscUi.cameraDefaultDevice");
+  }, [activeDeviceId, devices, t]);
 
   if (!open || typeof document === "undefined") return null;
 
@@ -259,17 +261,17 @@ export default function CameraCaptureBridge() {
       className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/75 p-3 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
-      aria-label="拍照"
+      aria-label={t("taskMiscUi.cameraTitle")}
     >
       <div className="flex max-h-[94vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-white/10 bg-zinc-950 text-white shadow-2xl">
         <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
           <div className="min-w-0">
-            <div className="text-sm font-semibold">拍照</div>
+            <div className="text-sm font-semibold">{t("taskMiscUi.cameraTitle")}</div>
             <div className="truncate text-xs text-white/55">{deviceLabel}</div>
           </div>
           <button
             type="button"
-            aria-label="关闭摄像头"
+            aria-label={t("taskMiscUi.cameraClose")}
             onClick={() => resetCapture(true)}
             className="flex h-9 w-9 items-center justify-center rounded-lg text-white/75 hover:bg-white/10 hover:text-white"
           >
@@ -281,7 +283,7 @@ export default function CameraCaptureBridge() {
           {(state === "starting" || state === "idle") && (
             <div className="flex flex-col items-center gap-3 text-white/70">
               <Loader2 size={28} className="animate-spin" />
-              <span className="text-sm">正在打开摄像头…</span>
+              <span className="text-sm">{t("taskMiscUi.cameraOpening")}</span>
             </div>
           )}
 
@@ -296,7 +298,7 @@ export default function CameraCaptureBridge() {
           )}
 
           {state === "captured" && capturedUrl && (
-            <img src={capturedUrl} alt="拍照预览" className="h-full max-h-[68vh] w-full object-contain" />
+            <img src={capturedUrl} alt={t("taskMiscUi.cameraPreviewAlt")} className="h-full max-h-[68vh] w-full object-contain" />
           )}
 
           {state === "error" && error && (
@@ -319,21 +321,21 @@ export default function CameraCaptureBridge() {
                 disabled={devices.length < 2}
                 className="flex h-10 items-center gap-2 rounded-xl bg-white/10 px-4 text-sm disabled:cursor-not-allowed disabled:opacity-35 hover:bg-white/15"
               >
-                <RefreshCw size={16} /> 切换摄像头
+                <RefreshCw size={16} /> {t("taskMiscUi.cameraSwitch")}
               </button>
               <button
                 type="button"
                 onClick={() => void capture()}
                 className="flex h-12 items-center gap-2 rounded-full bg-white px-6 text-sm font-semibold text-black active:scale-95"
               >
-                <Camera size={18} /> 拍照
+                <Camera size={18} /> {t("taskMiscUi.cameraTitle")}
               </button>
               <button
                 type="button"
                 onClick={chooseFileFallback}
                 className="flex h-10 items-center gap-2 rounded-xl bg-white/10 px-4 text-sm hover:bg-white/15"
               >
-                <FolderOpen size={16} /> 选择图片文件
+                <FolderOpen size={16} /> {t("taskMiscUi.cameraChooseFile")}
               </button>
             </>
           )}
@@ -345,14 +347,14 @@ export default function CameraCaptureBridge() {
                 onClick={() => void startCamera(activeDeviceId || undefined)}
                 className="flex h-10 items-center gap-2 rounded-xl bg-white/10 px-4 text-sm hover:bg-white/15"
               >
-                <RotateCcw size={16} /> 重拍
+                <RotateCcw size={16} /> {t("taskMiscUi.cameraRetake")}
               </button>
               <button
                 type="button"
                 onClick={confirm}
                 className="flex h-11 items-center gap-2 rounded-xl bg-white px-5 text-sm font-semibold text-black active:scale-[0.98]"
               >
-                <Check size={17} /> 使用照片
+                <Check size={17} /> {t("taskMiscUi.cameraUsePhoto")}
               </button>
             </>
           )}
@@ -364,14 +366,14 @@ export default function CameraCaptureBridge() {
                 onClick={() => void startCamera(activeDeviceId || undefined)}
                 className="flex h-10 items-center gap-2 rounded-xl bg-white px-4 text-sm font-semibold text-black"
               >
-                <RotateCcw size={16} /> 重试
+                <RotateCcw size={16} /> {t("taskMiscUi.cameraRetry")}
               </button>
               <button
                 type="button"
                 onClick={chooseFileFallback}
                 className="flex h-10 items-center gap-2 rounded-xl bg-white/10 px-4 text-sm hover:bg-white/15"
               >
-                <FolderOpen size={16} /> 选择图片文件
+                <FolderOpen size={16} /> {t("taskMiscUi.cameraChooseFile")}
               </button>
             </>
           )}

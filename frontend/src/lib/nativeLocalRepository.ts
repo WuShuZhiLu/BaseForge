@@ -194,7 +194,7 @@ export class NativeLocalRepository implements LocalRepository {
 
   async duplicateNote(id:string):Promise<Note> {
     const source=await this.getNote(id);
-    if(!source)throw new Error("笔记不存在");
+    if(!source)throw new Error("Note not found");
     const copyId=newLocalId();
     await this.createNote({...source,id:copyId,title:`${source.title}（副本）`,version:1,createdAt:now()});
     for(const tag of source.tags||[])await this.attachTag(copyId,tag.id);
@@ -248,7 +248,7 @@ export class NativeLocalRepository implements LocalRepository {
       "SELECT canWrite,accessStatus FROM sync_workspace_scopes WHERE scopeKey=? LIMIT 1",[scopeKey],
     ))[0];
     if(!scope || scope.canWrite !== 1 || scope.accessStatus !== "active") {
-      throw new Error("当前工作区为只读或访问权已撤销，修改未写入");
+      throw new Error("This workspace is read-only or editing access was revoked; the change was not saved");
     }
   }
 
@@ -299,7 +299,7 @@ export class NativeLocalRepository implements LocalRepository {
   }
 
   async copyWorkspaceScopeToPersonal(scopeKey:string):Promise<{notebooks:number;notes:number;attachments:number;tasks:number}> {
-    if(!scopeKey.startsWith("workspace:"))throw new Error("只能复制工作区 Scope");
+    if(!scopeKey.startsWith("workspace:"))throw new Error("Only workspace scopes can be copied");
     const notebooks=await this.db.query<Record<string,unknown>>("SELECT * FROM notebooks WHERE scopeKey=? ORDER BY parentId IS NOT NULL,createdAt",[scopeKey]);
     const notes=await this.db.query<Record<string,unknown>>("SELECT * FROM notes WHERE scopeKey=? ORDER BY createdAt",[scopeKey]);
     const tags=await this.db.query<Record<string,unknown>>("SELECT * FROM tags WHERE scopeKey=? ORDER BY createdAt",[scopeKey]);
@@ -421,11 +421,11 @@ export class NativeLocalRepository implements LocalRepository {
 
   private async updateNote(id: string, patch: Partial<Note>): Promise<WriteResult> {
     const current = await this.getNote(id);
-    if (!current) throw new Error("笔记不存在");
+    if (!current) throw new Error("Note not found");
     validateEncryptedNoteWrite(patch as Record<string, unknown>, current as unknown as Record<string, unknown>);
-    if (isEncryptedNoteFormat(current.contentFormat) && patch.version !== undefined && patch.version !== current.version) throw Object.assign(new Error("笔记版本已改变"), { status: 409, code: "VERSION_CONFLICT" });
+    if (isEncryptedNoteFormat(current.contentFormat) && patch.version !== undefined && patch.version !== current.version) throw Object.assign(new Error("Note version has changed"), { status: 409, code: "VERSION_CONFLICT" });
     const encrypted = isEncryptedNoteFormat(current.contentFormat);
-    if (encrypted && patch.content !== undefined && !Number.isSafeInteger(patch.version)) throw Object.assign(new Error("加密正文保存需要明确版本"), { status: 409, code: "VERSION_CONFLICT" });
+    if (encrypted && patch.content !== undefined && !Number.isSafeInteger(patch.version)) throw Object.assign(new Error("Saving encrypted content requires an explicit version"), { status: 409, code: "VERSION_CONFLICT" });
     const next = { ...current, ...patch, id, updatedAt: now(), version: current.version + 1 };
     const scope = this.scopeFromWorkspace(current.workspaceId);
     await this.assertWritable(scope.scopeKey);
@@ -438,7 +438,7 @@ export class NativeLocalRepository implements LocalRepository {
         bool(next.isTrashed), next.trashedAt, next.version, next.sortOrder || 0, next.updatedAt,
         scope.scopeKey, id, ...(encrypted ? [current.version] : []),
       ]);
-      if (encrypted && changed.changes !== 1) throw Object.assign(new Error("笔记版本已改变"), { status: 409, code: "VERSION_CONFLICT" });
+      if (encrypted && changed.changes !== 1) throw Object.assign(new Error("Note version has changed"), { status: 409, code: "VERSION_CONFLICT" });
       await this.enqueue(tx, "note", id, "upsert", next as unknown as Record<string, unknown>, current.version);
     });
     return { id, savedAt: next.updatedAt };
@@ -494,7 +494,7 @@ export class NativeLocalRepository implements LocalRepository {
 
   private async updateNotebook(id: string, patch: Partial<Notebook>): Promise<WriteResult> {
     const current = await this.getNotebook(id);
-    if (!current) throw new Error("笔记本不存在");
+    if (!current) throw new Error("Notebook not found");
     const next = { ...current, ...patch, id, updatedAt: now() };
     const { scopeKey } = this.scope();
     await this.assertWritable(scopeKey);
@@ -543,7 +543,7 @@ export class NativeLocalRepository implements LocalRepository {
     const { scopeKey } = this.scope();
     await this.assertWritable(scopeKey);
     const current = (await this.db.query<Tag & { updatedAt?: string }>("SELECT * FROM tags WHERE scopeKey=? AND id=?", [scopeKey,id]))[0];
-    if (!current) throw new Error("标签不存在");
+    if (!current) throw new Error("Tag not found");
     const next = { ...current, ...patch, id, updatedAt: now() };
     await this.db.transaction(async (tx) => {
       await tx.run("UPDATE tags SET name=?,color=?,updatedAt=? WHERE scopeKey=? AND id=?", [next.name,next.color,next.updatedAt,scopeKey,id]);
@@ -563,7 +563,7 @@ export class NativeLocalRepository implements LocalRepository {
 
   private async attachTag(noteId: string, tagId: string): Promise<void> {
     const note=await this.getNote(noteId);
-    if(!note)throw new Error("笔记不存在");
+    if(!note)throw new Error("Note not found");
     const scope=this.scopeFromWorkspace(note.workspaceId);
     await this.assertWritable(scope.scopeKey);
     await this.db.transaction(async (tx) => {
@@ -597,7 +597,7 @@ export class NativeLocalRepository implements LocalRepository {
     id: string; noteId: string; filename: string; mimeType: string; blob: Blob;
   }): Promise<LocalAttachmentRecord> {
     const note = await this.getNote(input.noteId);
-    if (!note) throw new Error("附件所属笔记不存在");
+    if (!note) throw new Error("The note this attachment belongs to was not found");
     const scope = this.scopeFromWorkspace(note.workspaceId);
     await this.assertWritable(scope.scopeKey);
     const stored = await this.attachmentStore.save({ attachmentId: input.id, data: input.blob });

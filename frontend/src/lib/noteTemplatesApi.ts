@@ -32,7 +32,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const response = await fetch(`${apiBase()}${path}`, { ...init, headers, cache: "no-store" });
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
-    const error = new Error(payload?.error || `请求失败 (${response.status})`) as Error & {
+    const error = new Error(payload?.error || `Request failed: ${response.status}`) as Error & {
       status?: number;
       code?: string;
     };

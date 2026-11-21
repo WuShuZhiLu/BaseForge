@@ -251,11 +251,11 @@ async function fetchTaskAttachment(reference: AttachmentReference): Promise<{
     credentials: "include",
   });
   if (!response.ok) {
-    throw new Error(`图片“${reference.filename}”下载失败（HTTP ${response.status}）`);
+    throw new Error(`Failed to download image "${reference.filename}" (HTTP ${response.status})`);
   }
   const blob = await response.blob();
   if (blob.size > 50 * 1024 * 1024) {
-    throw new Error(`图片“${reference.filename}”超过单图 50MB 限制`);
+    throw new Error(`Image "${reference.filename}" exceeds the 50MB per-image limit`);
   }
   return {
     blob,
@@ -270,7 +270,7 @@ export async function buildTaskArchive(
   const pkg = await collectTaskBackup(onProgress);
   const references = extractTaskAttachmentReferences(pkg.data.tasks);
   if (references.length > TASK_ARCHIVE_MAX_ATTACHMENTS) {
-    throw new Error(`任务图片超过 ${TASK_ARCHIVE_MAX_ATTACHMENTS} 张，无法生成完整备份`);
+    throw new Error(`More than ${TASK_ARCHIVE_MAX_ATTACHMENTS} task images; a complete backup cannot be created`);
   }
 
   const zip = new JSZip();
@@ -288,7 +288,7 @@ export async function buildTaskArchive(
     const downloaded = await fetchTaskAttachment(reference);
     attachmentBytes += downloaded.blob.size;
     if (attachmentBytes > TASK_ARCHIVE_MAX_ATTACHMENT_BYTES) {
-      throw new Error(`任务图片总大小超过 ${formatBytes(TASK_ARCHIVE_MAX_ATTACHMENT_BYTES)}，无法生成完整备份`);
+      throw new Error(`Task images exceed ${formatBytes(TASK_ARCHIVE_MAX_ATTACHMENT_BYTES)} in total; a complete backup cannot be created`);
     }
 
     const taskSegment = safeSegment(reference.taskSourceId, "task");
@@ -352,13 +352,13 @@ function parseAttachmentMetadata(value: unknown, index: number): TaskArchiveAtta
   const path = String(row.path || "").trim();
 
   if (!sourceAttachmentId || !taskSourceId || !originalUrl || !path) {
-    throw new Error(`完整备份中的第 ${index + 1} 张图片元数据不完整`);
+    throw new Error(`Image #${index + 1} in the complete backup has incomplete metadata`);
   }
   if (!path.startsWith("images/") || path.includes("..") || path.startsWith("/")) {
-    throw new Error(`完整备份中的图片路径不安全：${path}`);
+    throw new Error(`Unsafe image path in the complete backup: ${path}`);
   }
   if (!Number.isFinite(size) || size < 0 || size > 50 * 1024 * 1024) {
-    throw new Error(`完整备份中的图片大小无效：${filename}`);
+    throw new Error(`Invalid image size in the complete backup: ${filename}`);
   }
 
   return { sourceAttachmentId, taskSourceId, originalUrl, filename, mimeType, size, path };
@@ -366,43 +366,43 @@ function parseAttachmentMetadata(value: unknown, index: number): TaskArchiveAtta
 
 async function parseTaskArchiveFile(file: File): Promise<TaskArchivePreview> {
   if (file.size > TASK_ARCHIVE_MAX_FILE_BYTES) {
-    throw new Error(`完整备份超过 ${formatBytes(TASK_ARCHIVE_MAX_FILE_BYTES)}，无法导入`);
+    throw new Error(`The complete backup exceeds ${formatBytes(TASK_ARCHIVE_MAX_FILE_BYTES)} and cannot be imported`);
   }
 
   let zip: JSZip;
   try {
     zip = await JSZip.loadAsync(file);
   } catch {
-    throw new Error("ZIP 文件损坏或不是有效的待办完整备份");
+    throw new Error("The ZIP file is corrupted or is not a valid task backup archive");
   }
 
   const manifestEntry = zip.file("tasks.json");
-  if (!manifestEntry) throw new Error("ZIP 中缺少 tasks.json");
+  if (!manifestEntry) throw new Error("tasks.json is missing from the ZIP");
   let raw: unknown;
   try {
     raw = JSON.parse(await manifestEntry.async("text"));
   } catch {
-    throw new Error("tasks.json 格式错误，无法解析");
+    throw new Error("Invalid tasks.json format; unable to parse");
   }
 
   const root = raw && typeof raw === "object" ? raw as Record<string, unknown> : {};
   if (root.format !== TASK_ARCHIVE_FORMAT || Number(root.version) !== TASK_ARCHIVE_VERSION) {
-    throw new Error("不支持的待办完整备份格式或版本");
+    throw new Error("Unsupported task backup archive format or version");
   }
 
   const pkg = normalizeTaskBackup(root.backup);
   const rawAttachments = Array.isArray(root.attachments) ? root.attachments : [];
   if (rawAttachments.length > TASK_ARCHIVE_MAX_ATTACHMENTS) {
-    throw new Error(`完整备份中的图片超过 ${TASK_ARCHIVE_MAX_ATTACHMENTS} 张`);
+    throw new Error(`The complete backup contains more than ${TASK_ARCHIVE_MAX_ATTACHMENTS} images`);
   }
   const attachments = rawAttachments.map(parseAttachmentMetadata);
   let attachmentBytes = 0;
   for (const attachment of attachments) {
     attachmentBytes += attachment.size;
     if (attachmentBytes > TASK_ARCHIVE_MAX_ATTACHMENT_BYTES) {
-      throw new Error(`完整备份中的图片总大小超过 ${formatBytes(TASK_ARCHIVE_MAX_ATTACHMENT_BYTES)}`);
+      throw new Error(`Images in the complete backup exceed ${formatBytes(TASK_ARCHIVE_MAX_ATTACHMENT_BYTES)} in total`);
     }
-    if (!zip.file(attachment.path)) throw new Error(`ZIP 中缺少图片文件：${attachment.path}`);
+    if (!zip.file(attachment.path)) throw new Error(`Image file is missing from the ZIP: ${attachment.path}`);
   }
 
   const summary = summarizeTaskBackup(pkg);
@@ -496,10 +496,10 @@ export async function importTaskArchive(
 
       try {
         const entry = preview.archive.zip.file(attachment.path);
-        if (!entry) throw new Error("压缩包中缺少图片文件");
+        if (!entry) throw new Error("The archive is missing an image file");
         const blob = await entry.async("blob");
         if (blob.size !== attachment.size || blob.size > 50 * 1024 * 1024) {
-          throw new Error("图片大小校验失败");
+          throw new Error("Image size validation failed");
         }
 
         const file = new File([blob], attachment.filename, {
@@ -511,7 +511,7 @@ export async function importTaskArchive(
 
         if (!titleReplacement.changed && !descriptionReplacement.changed) {
           await api.taskAttachments.remove(uploaded.id).catch(() => undefined);
-          throw new Error("任务正文中找不到对应图片引用");
+          throw new Error("Could not find the matching image reference in the task content");
         }
 
         uploadedIds.push(uploaded.id);

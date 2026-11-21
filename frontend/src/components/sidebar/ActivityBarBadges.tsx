@@ -1,14 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
-  BookOpen,
   Check,
   CheckSquare,
   ChevronDown,
-  Clock,
   FolderTree,
   LayoutGrid,
   Link2,
-  ListTree,
   Paperclip,
   Plus,
   Star,
@@ -202,8 +199,8 @@ export default function ActivityBarBadges({ showLabel, classicText }: ActivityBa
           type="button"
           data-activity-badge-more=""
           onClick={toggleMoreGroup}
-          title={showLabel ? undefined : t("sidebar.badgeMore", "更多")}
-          aria-label={t("sidebar.badgeMore", "更多")}
+          title={showLabel ? undefined : t("sidebar.badgeMore")}
+          aria-label={t("sidebar.badgeMore")}
           aria-expanded={extraExpanded}
           className={cn(itemBaseClass, "text-tx-tertiary hover:bg-app-hover hover:text-tx-primary")}
         >
@@ -226,7 +223,7 @@ export default function ActivityBarBadges({ showLabel, classicText }: ActivityBa
               {extraIds.length}
             </span>
           )}
-          {showLabel && <span className={labelClass}>{t("sidebar.badgeMore", "更多")}</span>}
+          {showLabel && <span className={labelClass}>{t("sidebar.badgeMore")}</span>}
         </button>
       )}
 
@@ -262,8 +259,8 @@ export default function ActivityBarBadges({ showLabel, classicText }: ActivityBa
           if (addMenuPos) setAddMenuPos(null);
           else openAddMenu();
         }}
-        title={showLabel ? undefined : t("sidebar.badgeAdd", "添加徽章")}
-        aria-label={t("sidebar.badgeAdd", "添加徽章")}
+        title={showLabel ? undefined : t("sidebar.badgeAdd")}
+        aria-label={t("sidebar.badgeAdd")}
         aria-haspopup="menu"
         aria-expanded={addMenuPos !== null}
         className="w-[34px] h-[34px] rounded-[9px] flex items-center justify-center border border-dashed border-app-border text-tx-tertiary hover:bg-app-hover hover:text-tx-primary hover:border-solid transition-colors"
@@ -280,7 +277,7 @@ export default function ActivityBarBadges({ showLabel, classicText }: ActivityBa
           style={{ left: addMenuPos.x, top: addMenuPos.y }}
         >
           <div className="px-2 pb-1 pt-1.5 text-[11px] font-semibold text-tx-tertiary">
-            {t("sidebar.badgeAdd", "添加徽章")}
+            {t("sidebar.badgeAdd")}
           </div>
           {EXTRA_BADGE_CATALOG.map((badge) => {
             const member = layout.badges.extra.includes(badge.id);

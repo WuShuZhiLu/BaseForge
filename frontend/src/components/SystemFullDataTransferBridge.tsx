@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -209,6 +210,7 @@ function NoticeBox({ notice }: { notice: Notice }) {
 }
 
 function FullDataTransferPanel() {
+  const { t } = useTranslation();
   const [busy, setBusy] = useState<Operation>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [notice, setNotice] = useState<Notice>(null);
@@ -216,24 +218,24 @@ function FullDataTransferPanel() {
   const sudoTokenRef = useRef<string | null>(null);
 
   const askPassword = useCallback(() => promptDialog({
-    title: "验证管理员身份",
-    description: "完整数据导出与恢复包含所有用户数据、账号信息和附件，请输入当前管理员密码。",
+    title: t("systemTransferUi.verifyAdminTitle"),
+    description: t("systemTransferUi.verifyAdminDesc"),
     type: "password",
-    placeholder: "管理员密码",
-    confirmText: "验证",
-    cancelText: "取消",
+    placeholder: t("systemTransferUi.adminPasswordPlaceholder"),
+    confirmText: t("systemTransferUi.verify"),
+    cancelText: t("common.cancel"),
     danger: true,
-  }), []);
+  }), [t]);
 
   const handleExport = useCallback(async () => {
     setBusy("export");
-    setNotice({ type: "info", text: "正在创建数据库一致性快照并收集全部图片、附件、字体和插件…" });
+    setNotice({ type: "info", text: t("systemTransferUi.exportSnapshotProgress") });
     try {
       const out = await withSudo(
         (sudoToken) => runFullBackupJob(
           api.backup.fullJobs,
           sudoToken,
-          "数据管理：完整数据手动导出",
+          t("systemTransferUi.exportReason"),
           { onStatus: (text) => setNotice({ type: "info", text }) },
         ),
         askPassword,
@@ -249,53 +251,55 @@ function FullDataTransferPanel() {
         out.result.downloadToken,
         out.result.size,
       );
+      const size = formatBytes(downloaded.size);
       const text = downloaded.completed
-        ? `完整备份已下载：${downloaded.filename}（${formatBytes(downloaded.size)}）`
-        : `完整备份已开始下载：${downloaded.filename}（${formatBytes(downloaded.size)}），请在浏览器下载列表中确认完成。`;
+        ? t("systemTransferUi.exportDone", { filename: downloaded.filename, size })
+        : t("systemTransferUi.exportStarted", { filename: downloaded.filename, size });
       setNotice({ type: downloaded.completed ? "success" : "info", text });
       toast.success(text, 5000);
     } catch (error) {
       const text = error instanceof Error ? error.message : String(error);
-      setNotice({ type: "error", text: `完整数据导出失败：${text}` });
+      setNotice({ type: "error", text: t("systemTransferUi.exportFailed", { error: text }) });
     } finally {
       setBusy(null);
     }
-  }, [askPassword]);
+  }, [askPassword, t]);
 
   const handleFileSelected = useCallback(async (file: File | null | undefined) => {
     setNotice(null);
     if (!file) return;
     if (file.size <= 0 || file.size > MAX_ARCHIVE_BYTES) {
       setSelectedFile(null);
-      setNotice({ type: "error", text: `完整备份文件必须大于 0 且不超过 ${formatBytes(MAX_ARCHIVE_BYTES)}。` });
+      setNotice({ type: "error", text: t("systemTransferUi.invalidSize", { size: formatBytes(MAX_ARCHIVE_BYTES) }) });
       return;
     }
     if (!(await isZipFile(file))) {
       setSelectedFile(null);
-      setNotice({ type: "error", text: "请选择由 BaseForge 导出的完整备份 ZIP，旧 .data 文件不包含图片，不能在此入口恢复。" });
+      setNotice({ type: "error", text: t("systemTransferUi.notZip") });
       return;
     }
     setSelectedFile(file);
-  }, []);
+  }, [t]);
 
   const handleImport = useCallback(async () => {
     if (!selectedFile) return;
     const firstConfirm = await confirmDialog({
-      title: "导入完整系统备份？",
+      title: t("systemTransferUi.importConfirmTitle"),
       description:
-        `文件：${selectedFile.name}\n大小：${formatBytes(selectedFile.size)}\n\n` +
-        "系统会先上传并校验备份包。真正恢复前还会展示数据库和文件数量，并自动创建当前系统的完整安全备份。",
-      confirmText: "上传并预检",
-      cancelText: "取消",
+        t("systemTransferUi.importConfirmFile", { name: selectedFile.name }) + "\n" +
+        t("systemTransferUi.importConfirmSize", { size: formatBytes(selectedFile.size) }) + "\n\n" +
+        t("systemTransferUi.importConfirmDesc"),
+      confirmText: t("systemTransferUi.uploadAndPrecheck"),
+      cancelText: t("common.cancel"),
       danger: true,
     });
     if (!firstConfirm) return;
 
     setBusy("import");
-    setNotice({ type: "info", text: "正在上传并校验完整备份包…" });
+    setNotice({ type: "info", text: t("systemTransferUi.uploadingProgress") });
     try {
       const uploaded = await withSudo(
-        (sudoToken) => api.backup.upload(selectedFile, sudoToken, "数据管理：外部完整数据导入"),
+        (sudoToken) => api.backup.upload(selectedFile, sudoToken, t("systemTransferUi.importReason")),
         askPassword,
         sudoTokenRef.current,
       );
@@ -316,28 +320,28 @@ function FullDataTransferPanel() {
       const totalInsert = preview.tables.reduce((sum, row) => sum + row.willInsert, 0);
 
       const restoreConfirmed = await confirmDialog({
-        title: "确认覆盖当前全部数据？",
+        title: t("systemTransferUi.overwriteTitle"),
         description:
-          `备份：${imported.filename}\n` +
-          `数据库：将清空 ${totalClear.toLocaleString()} 行，恢复 ${totalInsert.toLocaleString()} 行\n` +
-          `文件：${preview.files.attachments} 个附件/图片、${preview.files.fonts} 个字体、${preview.files.plugins} 个插件\n` +
-          `Schema：v${preview.schemaVersion}\n\n` +
-          "继续后会先生成一份当前系统的完整安全备份，再整体替换数据库和文件目录。恢复完成后必须重启后端或桌面客户端。",
-        confirmText: "自动备份并恢复",
-        cancelText: "暂不恢复",
+          t("systemTransferUi.overwriteBackup", { name: imported.filename }) + "\n" +
+          t("systemTransferUi.overwriteDb", { clear: totalClear.toLocaleString(), insert: totalInsert.toLocaleString() }) + "\n" +
+          t("systemTransferUi.overwriteFiles", { attachments: preview.files.attachments, fonts: preview.files.fonts, plugins: preview.files.plugins }) + "\n" +
+          t("systemTransferUi.overwriteSchema", { version: preview.schemaVersion }) + "\n\n" +
+          t("systemTransferUi.overwriteDesc"),
+        confirmText: t("systemTransferUi.autoBackupAndRestore"),
+        cancelText: t("systemTransferUi.notNow"),
         danger: true,
       });
       if (!restoreConfirmed) {
-        setNotice({ type: "info", text: `备份包已安全导入备份仓库，但尚未恢复：${imported.filename}` });
+        setNotice({ type: "info", text: t("systemTransferUi.importedNotRestored", { name: imported.filename }) });
         return;
       }
 
-      setNotice({ type: "info", text: "正在创建恢复前完整安全备份，请不要关闭页面…" });
+      setNotice({ type: "info", text: t("systemTransferUi.safetyBackupProgress") });
       const safety = await withSudo(
         (sudoToken) => runFullBackupJob(
           api.backup.fullJobs,
           sudoToken,
-          `恢复 ${imported.filename} 前的自动安全备份`,
+          t("systemTransferUi.safetyBackupReason", { name: imported.filename }),
           { onStatus: (text) => setNotice({ type: "info", text }) },
         ),
         askPassword,
@@ -349,14 +353,14 @@ function FullDataTransferPanel() {
       }
       sudoTokenRef.current = safety.sudoToken;
 
-      setNotice({ type: "info", text: "恢复前安全备份已完成，正在恢复全部数据…" });
+      setNotice({ type: "info", text: t("systemTransferUi.restoringProgress") });
       const restored = await withSudo(
         (sudoToken) => api.backup.restore(imported.filename, false, sudoToken),
         askPassword,
         sudoTokenRef.current,
       );
       if (!restored) {
-        setNotice({ type: "info", text: `恢复已取消；安全备份已保留：${safety.result.filename}` });
+        setNotice({ type: "info", text: t("systemTransferUi.restoreCancelled", { name: safety.result.filename }) });
         return;
       }
       sudoTokenRef.current = restored.sudoToken;
@@ -364,35 +368,35 @@ function FullDataTransferPanel() {
         throw new Error(restored.result.error || "完整数据恢复失败");
       }
 
-      const successText = `完整数据恢复完成；恢复前安全备份为 ${safety.result.filename}。请立即重启后端或桌面客户端。`;
+      const successText = t("systemTransferUi.restoreDone", { name: safety.result.filename });
       setSelectedFile(null);
       if (fileInputRef.current) fileInputRef.current.value = "";
       setNotice({ type: "success", text: successText });
       toast.success(successText, 8000);
     } catch (error) {
       const text = error instanceof Error ? error.message : String(error);
-      setNotice({ type: "error", text: `完整数据导入失败：${text}` });
+      setNotice({ type: "error", text: t("systemTransferUi.importFailed", { error: text }) });
     } finally {
       setBusy(null);
     }
-  }, [askPassword, selectedFile]);
+  }, [askPassword, selectedFile, t]);
 
   return (
     <div className="space-y-4">
       <div className="border-t border-zinc-200 pt-3 dark:border-zinc-700">
         <div className="mb-2 flex items-center gap-2">
           <DatabaseBackup size={14} className="text-violet-500" />
-          <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">导出完整系统数据</span>
-          <span className="ml-auto rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">推荐</span>
+          <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">{t("systemTransferUi.exportTitle")}</span>
+          <span className="ml-auto rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">{t("systemTransferUi.recommended")}</span>
         </div>
         <p className="mb-2 text-xs leading-5 text-zinc-500 dark:text-zinc-400">
-          生成一个可完整恢复的 ZIP，包含数据库中全部用户与业务数据，以及全部本地图片、附件、自定义字体、插件和登录密钥。
+          {t("systemTransferUi.exportDesc")}
         </p>
         <div className="mb-2 grid grid-cols-2 gap-2 text-[11px] text-zinc-500 sm:grid-cols-4 dark:text-zinc-400">
-          <span className="inline-flex items-center gap-1 rounded-md bg-white px-2 py-1.5 dark:bg-zinc-900"><DatabaseBackup size={12} /> 全部数据库</span>
-          <span className="inline-flex items-center gap-1 rounded-md bg-white px-2 py-1.5 dark:bg-zinc-900"><Image size={12} /> 图片与附件</span>
-          <span className="inline-flex items-center gap-1 rounded-md bg-white px-2 py-1.5 dark:bg-zinc-900"><PackageCheck size={12} /> 字体与插件</span>
-          <span className="inline-flex items-center gap-1 rounded-md bg-white px-2 py-1.5 dark:bg-zinc-900"><ShieldCheck size={12} /> 账号与密钥</span>
+          <span className="inline-flex items-center gap-1 rounded-md bg-white px-2 py-1.5 dark:bg-zinc-900"><DatabaseBackup size={12} /> {t("systemTransferUi.chipDatabase")}</span>
+          <span className="inline-flex items-center gap-1 rounded-md bg-white px-2 py-1.5 dark:bg-zinc-900"><Image size={12} /> {t("systemTransferUi.chipImages")}</span>
+          <span className="inline-flex items-center gap-1 rounded-md bg-white px-2 py-1.5 dark:bg-zinc-900"><PackageCheck size={12} /> {t("systemTransferUi.chipFontsPlugins")}</span>
+          <span className="inline-flex items-center gap-1 rounded-md bg-white px-2 py-1.5 dark:bg-zinc-900"><ShieldCheck size={12} /> {t("systemTransferUi.chipAccounts")}</span>
         </div>
         <button
           type="button"
@@ -401,17 +405,17 @@ function FullDataTransferPanel() {
           className="flex w-full items-center justify-center rounded-lg bg-violet-600 px-3 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-violet-700 disabled:cursor-wait disabled:opacity-55"
         >
           {busy === "export" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
-          {busy === "export" ? "正在生成完整备份…" : "下载完整备份 ZIP"}
+          {busy === "export" ? t("systemTransferUi.generatingBackup") : t("systemTransferUi.downloadZip")}
         </button>
       </div>
 
       <div className="border-t border-zinc-200 pt-3 dark:border-zinc-700">
         <div className="mb-2 flex items-center gap-2">
           <FileArchive size={14} className="text-amber-500" />
-          <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">导入完整系统数据</span>
+          <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">{t("systemTransferUi.importTitle")}</span>
         </div>
         <p className="mb-2 text-xs leading-5 text-zinc-500 dark:text-zinc-400">
-          恢复完整备份 ZIP 中的数据库、图片和全部文件。写入前会预检内容，并自动创建当前系统的完整安全备份。
+          {t("systemTransferUi.importDesc")}
         </p>
         <input
           ref={fileInputRef}
@@ -428,7 +432,7 @@ function FullDataTransferPanel() {
             className="flex w-full items-center justify-center rounded-lg border border-dashed border-zinc-300 px-3 py-2 text-sm font-medium text-zinc-600 transition-colors hover:border-amber-400 hover:text-amber-600 disabled:opacity-50 dark:border-zinc-700 dark:text-zinc-400"
           >
             <Upload className="mr-2 h-4 w-4" />
-            选择完整备份 ZIP
+            {t("systemTransferUi.selectZip")}
           </button>
         ) : (
           <div className="space-y-2">
@@ -436,7 +440,7 @@ function FullDataTransferPanel() {
               <FileArchive size={14} className="shrink-0" />
               <span className="min-w-0 flex-1 truncate" title={selectedFile.name}>{selectedFile.name}</span>
               <span className="shrink-0 tabular-nums">{formatBytes(selectedFile.size)}</span>
-              <button type="button" className="shrink-0 underline" onClick={() => { setSelectedFile(null); if (fileInputRef.current) fileInputRef.current.value = ""; }}>重选</button>
+              <button type="button" className="shrink-0 underline" onClick={() => { setSelectedFile(null); if (fileInputRef.current) fileInputRef.current.value = ""; }}>{t("systemTransferUi.reselect")}</button>
             </div>
             <button
               type="button"
@@ -445,7 +449,7 @@ function FullDataTransferPanel() {
               className="flex w-full items-center justify-center rounded-lg bg-amber-600 px-3 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-amber-700 disabled:cursor-wait disabled:opacity-55"
             >
               {busy === "import" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <AlertTriangle className="mr-2 h-4 w-4" />}
-              {busy === "import" ? "正在校验或恢复…" : "预检并恢复全部数据"}
+              {busy === "import" ? t("systemTransferUi.checkingOrRestoring") : t("systemTransferUi.precheckAndRestore")}
             </button>
           </div>
         )}
@@ -453,7 +457,7 @@ function FullDataTransferPanel() {
 
       <NoticeBox notice={notice} />
       <p className="text-[11px] leading-5 text-zinc-400 dark:text-zinc-500">
-        完整备份不包含运行日志、缓存、临时文件和历史备份副本；这些不属于可恢复的业务数据。旧 `.data` 仅包含 SQLite 数据库，无法恢复图片，已不再作为此处默认格式。
+        {t("systemTransferUi.footerNote")}
       </p>
     </div>
   );

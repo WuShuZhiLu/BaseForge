@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -26,15 +27,15 @@ import { isProtectedNotePayload } from "@/lib/encryptedNotes/blockDocument";
 
 const HISTORY_PAGE_SIZE = 20;
 const ENTITY_TYPE_LABELS: Record<string, string> = {
-  notebook: "笔记本",
-  note: "笔记",
-  tag: "标签",
-  note_tag: "笔记标签",
-  favorite: "收藏",
-  attachment: "附件",
-  task: "任务",
-  task_reminder: "任务提醒",
-  mindmap: "思维导图",
+  notebook: "conflictUi.entity.notebook",
+  note: "conflictUi.entity.note",
+  tag: "conflictUi.entity.tag",
+  note_tag: "conflictUi.entity.noteTag",
+  favorite: "conflictUi.entity.favorite",
+  attachment: "conflictUi.entity.attachment",
+  task: "conflictUi.entity.task",
+  task_reminder: "conflictUi.entity.taskReminder",
+  mindmap: "conflictUi.entity.mindmap",
 };
 
 /**
@@ -55,6 +56,8 @@ export function ConflictCenter({
   deviceId: string | null;
   onResolved?: () => void;
 }) {
+  const { t } = useTranslation();
+  const entityLabel = (value: string) => (ENTITY_TYPE_LABELS[value] ? t(ENTITY_TYPE_LABELS[value]) : value);
   const [items, setItems] = useState<ConflictSummary[]>([]);
   const [historyItems, setHistoryItems] = useState<ResolvedConflictSummary[]>([]);
   const [historyTotal, setHistoryTotal] = useState(0);
@@ -175,11 +178,11 @@ export function ConflictCenter({
     const targets = items.filter((item) => selectedIds.has(item.id));
     if (targets.length === 0) return;
 
-    const sourceLabel = resolution === "keep-local" ? "本机" : "云端";
+    const sourceLabel = resolution === "keep-local" ? t("conflictUi.source.local") : t("conflictUi.source.remote");
     const ok = await confirm({
-      title: `将已选 ${targets.length} 条冲突全部采用${sourceLabel}版本？`,
-      description: "另一方版本仍会保留在冲突记录中。",
-      confirmText: `采用${sourceLabel}版本`,
+      title: t("conflictUi.confirmBulk.title", { count: targets.length, source: sourceLabel }),
+      description: t("conflictUi.confirmBulk.description"),
+      confirmText: t("conflictUi.confirmBulk.confirm", { source: sourceLabel }),
     });
     if (!ok) return;
 
@@ -209,9 +212,9 @@ export function ConflictCenter({
       await reload();
       if (resolvedCount > 0) onResolved?.();
       if (failed.length > 0) {
-        setError(`已处理 ${resolvedCount} 条，${failed.length} 条失败：${failed.join("；")}`);
+        setError(t("conflictUi.bulkPartialError", { resolved: resolvedCount, failed: failed.length, detail: failed.join("；") }));
       } else {
-        setNotice(`已将 ${resolvedCount} 条冲突批量采用${sourceLabel}版本。`);
+        setNotice(t("conflictUi.bulkDone", { count: resolvedCount, source: sourceLabel }));
       }
     } finally {
       setBusy(false);
@@ -223,9 +226,9 @@ export function ConflictCenter({
     if (targets.length === 0) return;
 
     const ok = await confirm({
-      title: `将已选 ${targets.length} 条冲突智能合并？`,
-      description: "只处理双方修改字段不重叠的内容，同字段冲突会继续保留。",
-      confirmText: "开始合并",
+      title: t("conflictUi.confirmMerge.title", { count: targets.length }),
+      description: t("conflictUi.confirmMerge.description"),
+      confirmText: t("conflictUi.confirmMerge.confirm"),
     });
     if (!ok) return;
 
@@ -245,12 +248,12 @@ export function ConflictCenter({
           const merged = buildAutomaticConflictMerge(detail);
           if (!merged.ok) {
             const reason = merged.reason === "missing-base"
-              ? "缺少共同基线"
+              ? t("conflictUi.mergeReason.missingBase")
               : merged.reason === "encrypted-content"
-                ? "请选择保留本机版本或云端版本"
+                ? t("conflictUi.mergeReason.encrypted")
                 : merged.reason === "missing-side"
-                  ? "版本内容不完整"
-                  : `重叠字段：${merged.conflictFields.join("、")}`;
+                  ? t("conflictUi.mergeReason.missingSide")
+                  : t("conflictUi.mergeReason.overlap", { fields: merged.conflictFields.join("、") });
             blocked.push(`${title}（${reason}）`);
             continue;
           }
@@ -273,14 +276,14 @@ export function ConflictCenter({
 
       if (blocked.length > 0) {
         const sample = blocked.slice(0, 3).join("；");
-        const more = blocked.length > 3 ? `；另有 ${blocked.length - 3} 条` : "";
-        setWarning(`已智能合并 ${mergedCount} 条，${blocked.length} 条仍需手动处理：${sample}${more}`);
+        const more = blocked.length > 3 ? t("conflictUi.mergeBlockedMore", { count: blocked.length - 3 }) : "";
+        setWarning(t("conflictUi.mergeBlocked", { merged: mergedCount, blocked: blocked.length, sample, more }));
       } else if (failed.length === 0) {
-        setNotice(`已智能合并 ${mergedCount} 条冲突。`);
+        setNotice(t("conflictUi.mergeDone", { count: mergedCount }));
       }
 
       if (failed.length > 0) {
-        setError(`智能合并有 ${failed.length} 条执行失败：${failed.join("；")}`);
+        setError(t("conflictUi.mergeFailed", { count: failed.length, detail: failed.join("；") }));
       }
     } finally {
       setBusy(false);
@@ -290,9 +293,9 @@ export function ConflictCenter({
   const handleReopen = async (item: ResolvedConflictSummary) => {
     const title = item.localTitle || item.remoteTitle || item.entityId;
     const ok = await confirm({
-      title: `撤销“${title}”的已处理状态？`,
-      description: "它会重新出现在待处理列表中，但不会自动回滚当前内容。",
-      confirmText: "撤销处理",
+      title: t("conflictUi.reopen.title", { title }),
+      description: t("conflictUi.reopen.description"),
+      confirmText: t("conflictUi.reopen.confirm"),
     });
     if (!ok) return;
 
@@ -339,10 +342,10 @@ export function ConflictCenter({
   if (loading) {
     return (
       <section className="space-y-2">
-        <h3 className="text-sm font-medium">冲突</h3>
+        <h3 className="text-sm font-medium">{t("conflictUi.title")}</h3>
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <Loader2 className="h-3.5 w-3.5 animate-spin" />
-          正在检查…
+          {t("conflictUi.checking")}
         </div>
       </section>
     );
@@ -352,14 +355,14 @@ export function ConflictCenter({
     <section className="space-y-3">
       <h3 className="flex items-center gap-2 text-sm font-medium">
         <GitCompare className="h-4 w-4" />
-        冲突（{items.length}）
+        {t("conflictUi.heading", { count: items.length })}
       </h3>
       {items.length === 0 ? (
-        <p className="text-xs text-muted-foreground">没有需要处理的冲突。</p>
+        <p className="text-xs text-muted-foreground">{t("conflictUi.empty")}</p>
       ) : (
         <>
       <p className="text-xs text-muted-foreground">
-        同一条内容在两处被分别修改。两个版本都完整保留，请选择要采用哪一个。
+        {t("conflictUi.hint")}
       </p>
 
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-muted/30 p-2 text-xs">
@@ -370,9 +373,9 @@ export function ConflictCenter({
             disabled={busy}
             onChange={toggleAll}
             className="h-3.5 w-3.5 accent-primary"
-            aria-label="全选冲突"
+            aria-label={t("conflictUi.selectAllAria")}
           />
-          <span>{allSelected ? "取消全选" : "全选"} · 已选 {selectedIds.size} 项</span>
+          <span>{t("conflictUi.selectionSummary", { action: allSelected ? t("conflictUi.clearAll") : t("conflictUi.selectAll"), count: selectedIds.size })}</span>
         </label>
         <div className="flex flex-wrap gap-2">
           <button
@@ -380,10 +383,10 @@ export function ConflictCenter({
             disabled={busy || selectedIds.size === 0}
             onClick={() => { void handleAutomaticMerge(); }}
             className="inline-flex items-center gap-1 rounded bg-primary px-2.5 py-1.5 text-primary-foreground disabled:opacity-50"
-            title="只自动合并双方修改字段不重叠的冲突"
+            title={t("conflictUi.autoMergeTitle")}
           >
             <Merge className="h-3.5 w-3.5" />
-            {busy ? "处理中…" : "智能合并选中项"}
+            {busy ? t("conflictUi.processing") : t("conflictUi.autoMerge")}
           </button>
           <button
             type="button"
@@ -391,7 +394,7 @@ export function ConflictCenter({
             onClick={() => { void handleBulkResolve("keep-local"); }}
             className="rounded border px-2.5 py-1.5 hover:bg-accent disabled:opacity-50"
           >
-            {busy ? "处理中…" : "一键采用本机"}
+            {busy ? t("conflictUi.processing") : t("conflictUi.keepLocalAll")}
           </button>
           <button
             type="button"
@@ -399,7 +402,7 @@ export function ConflictCenter({
             onClick={() => { void handleBulkResolve("keep-remote"); }}
             className="rounded border px-2.5 py-1.5 hover:bg-accent disabled:opacity-50"
           >
-            {busy ? "处理中…" : "一键采用云端"}
+            {busy ? t("conflictUi.processing") : t("conflictUi.keepRemoteAll")}
           </button>
         </div>
       </div>
@@ -415,17 +418,16 @@ export function ConflictCenter({
                   disabled={busy}
                   onChange={() => toggleItem(item.id)}
                   className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-primary"
-                  aria-label={`选择冲突 ${item.localTitle || item.remoteTitle || item.entityId}`}
+                  aria-label={t("conflictUi.selectItemAria", { title: item.localTitle || item.remoteTitle || item.entityId })}
                 />
                 <div className="min-w-0">
                   <p className="truncate font-medium">
                     {item.localTitle || item.remoteTitle || item.entityId}
                   </p>
                   <p className="mt-0.5 text-muted-foreground">
-                    {item.entityType} · 本机 v{item.localVersion ?? "?"} ·
-                    {" "}云端 v{item.remoteVersion ?? "?"}
+                    {t("conflictUi.itemMeta", { type: entityLabel(item.entityType), local: item.localVersion ?? "?", remote: item.remoteVersion ?? "?" })}
                     {item.diffFields.length > 0
-                      ? ` · 差异：${item.diffFields.slice(0, 4).join("、")}`
+                      ? t("conflictUi.itemDiff", { fields: item.diffFields.slice(0, 4).join("、") })
                       : ""}
                   </p>
                 </div>
@@ -435,10 +437,9 @@ export function ConflictCenter({
                 onClick={() => { void openDetail(item.id); }}
                 className="shrink-0 rounded border px-2 py-1 hover:bg-accent"
               >
-                查看
+                {t("conflictUi.view")}
               </button>
             </div>
-
             <div className="mt-2 flex flex-wrap gap-2">
               <button
                 type="button"
@@ -446,7 +447,7 @@ export function ConflictCenter({
                 onClick={() => { void handleResolve(item.id, "keep-local"); }}
                 className="rounded border px-2 py-1 hover:bg-accent disabled:opacity-50"
               >
-                保留本机版本
+                {t("conflictUi.keepLocal")}
               </button>
               <button
                 type="button"
@@ -454,12 +455,12 @@ export function ConflictCenter({
                 onClick={() => { void handleResolve(item.id, "keep-remote"); }}
                 className="rounded border px-2 py-1 hover:bg-accent disabled:opacity-50"
               >
-                保留云端版本
+                {t("conflictUi.keepRemote")}
               </button>
               <button type="button" disabled={busy}
                 onClick={() => { void openDetail(item.id); }}
                 className="inline-flex items-center gap-1 rounded border px-2 py-1 hover:bg-accent disabled:opacity-50">
-                <Merge className="h-3.5 w-3.5" />手动合并
+                <Merge className="h-3.5 w-3.5" />{t("conflictUi.manualMerge")}
               </button>
               {item.entityType === "note" ? (
                 <button
@@ -467,9 +468,9 @@ export function ConflictCenter({
                   disabled={busy}
                   onClick={() => { void handleFork(item.id, "remote"); }}
                   className="rounded border px-2 py-1 text-muted-foreground hover:bg-accent disabled:opacity-50"
-                  title="把云端版本另存为一条新笔记，两个版本都保留"
+                  title={t("conflictUi.forkTitle")}
                 >
-                  另存云端版本
+                  {t("conflictUi.fork")}
                 </button>
               ) : null}
             </div>
@@ -549,6 +550,8 @@ function ResolvedConflictHistory({
   onView: (id: string) => void;
   onReopen: (item: ResolvedConflictSummary) => void;
 }) {
+  const { t } = useTranslation();
+  const entityLabel = (value: string) => (ENTITY_TYPE_LABELS[value] ? t(ENTITY_TYPE_LABELS[value]) : value);
   const formatResolvedAt = (value: string) => {
     const parsed = new Date(value.includes("T") ? value : `${value.replace(" ", "T")}Z`);
     return Number.isNaN(parsed.getTime()) ? value : parsed.toLocaleString();
@@ -562,32 +565,32 @@ function ResolvedConflictHistory({
         className="flex items-center gap-2 text-xs font-medium text-muted-foreground hover:text-foreground"
       >
         <History className="h-3.5 w-3.5" />
-        已解决冲突（{total}）
-        <span>{open ? "收起" : "展开"}</span>
+        {t("conflictUi.history.heading", { total })}
+        <span>{open ? t("conflictUi.history.collapse") : t("conflictUi.history.expand")}</span>
       </button>
       {open ? (
         <>
           <p className="text-xs text-muted-foreground">
-            撤销处理只会把记录重新放回待处理列表，不会自动回滚当前内容，也不会删除之后的新修改。
+            {t("conflictUi.history.hint")}
           </p>
           <label className="flex items-center gap-2 text-xs text-muted-foreground">
-            <span>类型</span>
+            <span>{t("conflictUi.history.typeLabel")}</span>
             <select
-              aria-label="筛选已解决冲突类型"
+              aria-label={t("conflictUi.history.typeFilterAria")}
               value={entityType}
               disabled={busy || loadingMore}
               onChange={(event) => onEntityTypeChange(event.target.value)}
               className="rounded border bg-background px-2 py-1 text-foreground outline-none focus:ring-2 focus:ring-ring"
             >
-              <option value="">全部类型</option>
+              <option value="">{t("conflictUi.history.allTypes")}</option>
               {SYNC_CONFLICT_ENTITY_TYPES.map((value) => (
-                <option key={value} value={value}>{ENTITY_TYPE_LABELS[value] || value}</option>
+                <option key={value} value={value}>{entityLabel(value)}</option>
               ))}
             </select>
           </label>
           {items.length === 0 ? (
             <p className="rounded-md border border-dashed p-3 text-xs text-muted-foreground">
-              没有符合当前筛选条件的已解决冲突。
+              {t("conflictUi.history.empty")}
             </p>
           ) : null}
           <ul className="space-y-2">
@@ -599,7 +602,7 @@ function ResolvedConflictHistory({
                       {item.localTitle || item.remoteTitle || item.entityId}
                     </p>
                     <p className="mt-0.5 text-muted-foreground">
-                      {item.entityType} · 已处理于 {formatResolvedAt(item.resolvedAt)}
+                      {t("conflictUi.history.resolvedAt", { type: entityLabel(item.entityType), time: formatResolvedAt(item.resolvedAt) })}
                     </p>
                   </div>
                   <div className="flex gap-2">
@@ -609,7 +612,7 @@ function ResolvedConflictHistory({
                       onClick={() => onView(item.id)}
                       className="rounded border px-2 py-1 hover:bg-accent disabled:opacity-50"
                     >
-                      查看记录
+                      {t("conflictUi.history.view")}
                     </button>
                     <button
                       type="button"
@@ -617,7 +620,7 @@ function ResolvedConflictHistory({
                       onClick={() => onReopen(item)}
                       className="inline-flex items-center gap-1 rounded border px-2 py-1 hover:bg-accent disabled:opacity-50"
                     >
-                      <RotateCcw className="h-3.5 w-3.5" />撤销处理
+                      <RotateCcw className="h-3.5 w-3.5" />{t("conflictUi.reopen.confirm")}
                     </button>
                   </div>
                 </div>
@@ -632,7 +635,7 @@ function ResolvedConflictHistory({
               className="inline-flex items-center gap-1 rounded border px-2.5 py-1.5 text-xs hover:bg-accent disabled:opacity-50"
             >
               {loadingMore ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
-              {loadingMore ? "正在加载…" : `加载更多（已显示 ${items.length}/${total}）`}
+              {loadingMore ? t("conflictUi.history.loadingMore") : t("conflictUi.history.loadMore", { shown: items.length, total })}
             </button>
           ) : null}
         </>
@@ -658,6 +661,7 @@ function ConflictDiff({
   onClose: () => void;
   onManual: (payload:Record<string,unknown>) => Promise<void>;
 }) {
+  const { t } = useTranslation();
   const [editing,setEditing] = useState(false);
   const [draft,setDraft] = useState("");
   const [draftError,setDraftError] = useState<string|null>(null);
@@ -683,33 +687,33 @@ function ConflictDiff({
       setDraftError(null);
       await onManual(payload as Record<string,unknown>);
     } catch (reason) {
-      setDraftError(reason instanceof Error ? reason.message : "JSON 格式不正确");
+      setDraftError(reason instanceof Error ? reason.message : t("conflictUi.diff.invalidJson"));
     }
   };
 
   return (
     <div className="rounded-md border bg-muted/30 p-3 text-xs">
       <div className="flex items-center justify-between">
-        <p className="font-medium">差异对照</p>
+        <p className="font-medium">{t("conflictUi.diff.title")}</p>
         <button type="button" onClick={onClose} className="text-muted-foreground hover:text-foreground">
-          收起
+          {t("conflictUi.diff.collapse")}
         </button>
       </div>
 
       {encrypted ? (
         <div className="mt-2 grid grid-cols-2 gap-3">
-          <div><p className="font-medium">本机版本</p><p className="mt-1">{String(detail.local?.title || "加密笔记")}</p><p className="text-muted-foreground">🔒 加密内容</p></div>
-          <div><p className="font-medium">云端版本</p><p className="mt-1">{String(detail.remote?.title || "加密笔记")}</p><p className="text-muted-foreground">🔒 加密内容</p></div>
+          <div><p className="font-medium">{t("conflictUi.diff.local")}</p><p className="mt-1">{String(detail.local?.title || t("conflictUi.diff.encryptedTitle"))}</p><p className="text-muted-foreground">{t("conflictUi.diff.encryptedBody")}</p></div>
+          <div><p className="font-medium">{t("conflictUi.diff.remote")}</p><p className="mt-1">{String(detail.remote?.title || t("conflictUi.diff.encryptedTitle"))}</p><p className="text-muted-foreground">{t("conflictUi.diff.encryptedBody")}</p></div>
         </div>
       ) : detail.diffFields.length === 0 ? (
-        <p className="mt-2 text-muted-foreground">两侧内容一致，可能只是版本号不同。</p>
+        <p className="mt-2 text-muted-foreground">{t("conflictUi.diff.same")}</p>
       ) : (
         <table className="mt-2 w-full table-fixed border-collapse">
           <thead>
             <tr className="text-left text-muted-foreground">
-              <th className="w-1/5 py-1">字段</th>
-              <th className="w-2/5 py-1">本机</th>
-              <th className="w-2/5 py-1">云端</th>
+              <th className="w-1/5 py-1">{t("conflictUi.diff.field")}</th>
+              <th className="w-2/5 py-1">{t("conflictUi.diff.local")}</th>
+              <th className="w-2/5 py-1">{t("conflictUi.diff.remote")}</th>
             </tr>
           </thead>
           <tbody>
@@ -725,31 +729,31 @@ function ConflictDiff({
       )}
       {detail.status === "resolved" ? (
         <p className="mt-3 border-t pt-3 text-muted-foreground">
-          这是已解决冲突的历史记录。如需重新选择版本，请先点击“撤销处理”。
+          {t("conflictUi.diff.resolvedNote")}
         </p>
       ) : encrypted ? (
         <p className="mt-3 border-t pt-3 text-muted-foreground">
-          请选择保留本机版本或云端版本。另一个版本会保留在历史记录中。
+          {t("conflictUi.diff.encryptedNote")}
         </p>
       ) : editing ? (
         <div className="mt-3 space-y-2 border-t pt-3">
-          <p className="font-medium">编辑最终合并结果</p>
-          <p className="text-muted-foreground">已用本机字段覆盖服务器字段作为初稿。可直接修改任意字段，保存后会作为一个新版本同步。</p>
+          <p className="font-medium">{t("conflictUi.diff.editTitle")}</p>
+          <p className="text-muted-foreground">{t("conflictUi.diff.editHint")}</p>
           <textarea value={draft} onChange={(event) => setDraft(event.target.value)} spellCheck={false}
             className="min-h-56 w-full resize-y rounded border bg-background p-2 font-mono text-xs outline-none focus:ring-2 focus:ring-ring" />
           {draftError ? <p className="text-destructive">{draftError}</p> : null}
           <div className="flex gap-2">
             <button type="button" disabled={busy} onClick={() => { void submitManual(); }}
               className="rounded bg-primary px-2.5 py-1.5 text-primary-foreground disabled:opacity-50">
-              {busy ? "正在保存…" : "保存合并结果"}
+              {busy ? t("conflictUi.diff.saving") : t("conflictUi.diff.save")}
             </button>
-            <button type="button" disabled={busy} onClick={() => setEditing(false)} className="rounded border px-2.5 py-1.5">取消</button>
+            <button type="button" disabled={busy} onClick={() => setEditing(false)} className="rounded border px-2.5 py-1.5">{t("conflictUi.diff.cancel")}</button>
           </div>
         </div>
       ) : (
         <button type="button" onClick={beginManual}
           className="mt-3 inline-flex items-center gap-1 rounded border px-2.5 py-1.5 hover:bg-accent">
-          <Merge className="h-3.5 w-3.5" />手动编辑并合并
+          <Merge className="h-3.5 w-3.5" />{t("conflictUi.diff.manualEdit")}
         </button>
       )}
     </div>

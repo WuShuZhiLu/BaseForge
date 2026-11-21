@@ -107,7 +107,7 @@ export default function SidebarPanelShell({
           "flex h-10 shrink-0 items-center gap-1.5 pl-2.5 pr-1.5 text-[12.5px]",
           definition.movable ? "cursor-pointer active:cursor-grabbing" : "cursor-pointer",
         )}
-        title={t("sidebar.panelToggleHint", { defaultValue: "点击折叠 / 展开" })}
+        title={t("sidebar.panelToggleHint")}
       >
         <span className="flex h-4 w-4 shrink-0 items-center justify-center text-tx-tertiary">
           {collapsed ? <ChevronRight size={13} /> : <ChevronDown size={13} />}
@@ -128,7 +128,7 @@ export default function SidebarPanelShell({
               event.stopPropagation();
               onAction?.("new", definition.id);
             }}
-            title={t("sidebar.panelNew", { defaultValue: "新建 / 导入" })}
+            title={t("sidebar.panelNew")}
             className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-tx-tertiary transition-colors hover:bg-app-hover hover:text-tx-primary"
           >
             <Plus size={14} />
@@ -142,7 +142,7 @@ export default function SidebarPanelShell({
               event.stopPropagation();
               onAction?.("refresh", definition.id);
             }}
-            title={t("sidebar.panelRefresh", { defaultValue: "刷新" })}
+            title={t("sidebar.panelRefresh")}
             className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-tx-tertiary transition-colors hover:bg-app-hover hover:text-tx-primary"
           >
             <RotateCw size={13} />
@@ -156,7 +156,7 @@ export default function SidebarPanelShell({
               event.stopPropagation();
               onAction?.("more", definition.id);
             }}
-            title={t("sidebar.panelMore", { defaultValue: "更多" })}
+            title={t("sidebar.panelMore")}
             className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-tx-tertiary transition-colors hover:bg-app-hover hover:text-tx-primary"
           >
             <MoreHorizontal size={14} />

@@ -16,6 +16,11 @@ import { prepareEditorSplitClose } from "@/lib/editorSplitMirror";
 import type { EditorSplitReferenceSide } from "@/lib/editorWorkspaceLayout";
 import type { SidebarPanelId } from "@/lib/sidebarPanels";
 import { getCurrentAppRoute, type AppRoute } from "@/lib/appRoute";
+import {
+  SIDEBAR_WIDTH_STORAGE_KEY,
+  clampSidebarWidth,
+  readSavedSidebarWidth,
+} from "@/lib/sidebarWidth";
 
 export type SyncStatus = "idle" | "pending" | "saving" | "saved" | "error" | "offline" | "queued";
 export type MobileView = "list" | "editor";
@@ -174,10 +179,6 @@ type Action =
   | { type: "CLOSE_EDITOR_SPLIT" }
   | { type: "CLEAR_EDITOR_SPLITS" };
 
-const DEFAULT_SIDEBAR_WIDTH = 260;
-const MIN_SIDEBAR_WIDTH = 200;
-const MAX_SIDEBAR_WIDTH = 480;
-
 const DEFAULT_NOTELIST_WIDTH = 300;
 const MIN_NOTELIST_WIDTH = 220;
 const MAX_NOTELIST_WIDTH = 500;
@@ -253,15 +254,12 @@ function loadSavedOpenNoteTabs(): OpenNoteTab[] {
   }
 }
 
+/**
+ * 侧栏宽度的唯一读取入口（DESIGN-AUDIT 2.9）：宽限、key、旧 key 一次性迁移全在 `@/lib/sidebarWidth`，
+ * 这里只负责在初始化时调一次，避免"两套值长期共存"。迁移不在拖动时合并。
+ */
 function getSavedSidebarWidth(): number {
-  try {
-    const saved = localStorage.getItem("baseforge-sidebar-width");
-    if (saved) {
-      const w = Number(saved);
-      if (w >= MIN_SIDEBAR_WIDTH && w <= MAX_SIDEBAR_WIDTH) return w;
-    }
-  } catch {}
-  return DEFAULT_SIDEBAR_WIDTH;
+  return readSavedSidebarWidth(localStorage);
 }
 
 function getSavedNoteListWidth(): number {
@@ -316,7 +314,8 @@ const initialState: AppState = {
   editorSplit: null,
 };
 
-export { MIN_SIDEBAR_WIDTH, MAX_SIDEBAR_WIDTH, DEFAULT_SIDEBAR_WIDTH, MIN_NOTELIST_WIDTH, MAX_NOTELIST_WIDTH, DEFAULT_NOTELIST_WIDTH };
+// 侧栏宽度上下限不在此处再导出：唯一真相源是 `@/lib/sidebarWidth`（DESIGN-AUDIT 2.9）。
+export { MIN_NOTELIST_WIDTH, MAX_NOTELIST_WIDTH, DEFAULT_NOTELIST_WIDTH };
 
 function reducer(state: AppState, action: Action): AppState {
   switch (action.type) {
@@ -470,8 +469,8 @@ function reducer(state: AppState, action: Action): AppState {
     case "TOGGLE_SIDEBAR":
       return { ...state, sidebarCollapsed: !state.sidebarCollapsed };
     case "SET_SIDEBAR_WIDTH": {
-      const w = Math.max(MIN_SIDEBAR_WIDTH, Math.min(MAX_SIDEBAR_WIDTH, action.payload));
-      try { localStorage.setItem("baseforge-sidebar-width", String(w)); } catch {}
+      const w = clampSidebarWidth(action.payload);
+      try { localStorage.setItem(SIDEBAR_WIDTH_STORAGE_KEY, String(w)); } catch {}
       return { ...state, sidebarWidth: w };
     }
     case "SET_NOTELIST_WIDTH": {

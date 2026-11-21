@@ -1,3 +1,4 @@
+import i18n from "i18next";
 import { Capacitor, registerPlugin } from "@capacitor/core";
 
 export interface NativeSavedFileResult {
@@ -51,7 +52,7 @@ export async function saveImageToGalleryDetailed(options: {
     mimeType: options.mimeType,
     relativePath: "Pictures/BaseForge",
   });
-  if (!result?.success || !result.uri) throw new Error("Android 相册保存失败：系统没有返回有效文件地址");
+  if (!result?.success || !result.uri) throw new Error("Could not save to the Android gallery: the system returned no valid file location");
   return result;
 }
 
@@ -77,7 +78,7 @@ export async function saveBlobToSystemFile(options: {
     mimeType: options.mimeType,
   });
   if (result?.canceled) return result;
-  if (!result?.success || !result.uri) throw new Error("保存到系统文件失败：未获得目标文件地址");
+  if (!result?.success || !result.uri) throw new Error("Could not save to a system file: no target file location was returned");
   return result;
 }
 
@@ -87,7 +88,7 @@ export async function shareNativeFiles(files: Array<{
   fileName: string;
   mimeType: string;
 }>): Promise<void> {
-  if (!files.length) throw new Error("没有可分享的导出文件");
+  if (!files.length) throw new Error("There are no exported files to share");
   const payload: NativeExportFilePayload[] = [];
   for (const file of files) {
     payload.push({
@@ -96,12 +97,12 @@ export async function shareNativeFiles(files: Array<{
       mimeType: file.mimeType,
     });
   }
-  const result = await MediaStoreSave.shareFiles({ files: payload, title: "BaseForge 导出" });
-  if (!result?.success) throw new Error("无法打开 Android 系统分享面板");
+  const result = await MediaStoreSave.shareFiles({ files: payload, title: i18n.t("noteImageExportUi.shareTitle") });
+  if (!result?.success) throw new Error("Could not open the Android share sheet");
 }
 
 export async function openNativeExportUri(uri: string, mimeType = "image/*"): Promise<void> {
-  if (!uri) throw new Error("导出结果没有可打开的地址");
+  if (!uri) throw new Error("The export result has no location to open");
   const result = await MediaStoreSave.openUri({ uri, mimeType });
-  if (!result?.success) throw new Error("系统中没有可以打开该文件的应用");
+  if (!result?.success) throw new Error("No installed app can open this file");
 }

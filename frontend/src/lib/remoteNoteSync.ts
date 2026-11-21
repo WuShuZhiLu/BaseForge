@@ -14,6 +14,7 @@
  *
  * 失败绝不静默：写不进去时弹一次明确提示「改动只保存在本地」，用户知道远程没同步。
  */
+import i18n from "i18next";
 import { useEffect, useSyncExternalStore } from "react";
 import { confirm } from "@/components/ui/confirm";
 import { toast } from "@/lib/toast";
@@ -168,7 +169,7 @@ async function pushNow(noteId: string): Promise<void> {
     // 每个笔记每次会话只提示一次，避免定时保存反复弹窗
     if (!warnedNotes.has(noteId)) {
       warnedNotes.add(noteId);
-      toast.error(`远程写回失败，改动只保存在本地：${message}`);
+      toast.error(i18n.t("editorUi.remotePushFailed", { message }));
     }
   }
 }
@@ -219,10 +220,10 @@ export async function pullRemoteNote(
   }
 
   const takeRemote = await confirm({
-    title: "远程文件已更新",
-    description: "这个笔记对应的远程文件在别处被修改过，本地也有未同步的改动。要用远程内容覆盖本地吗？",
-    confirmText: "用远程覆盖",
-    cancelText: "保留本地",
+    title: i18n.t("editorUi.remoteConflictTitle"),
+    description: i18n.t("editorUi.remoteConflictDesc"),
+    confirmText: i18n.t("editorUi.remoteConflictUseRemote"),
+    cancelText: i18n.t("editorUi.remoteConflictKeepLocal"),
   });
 
   if (!takeRemote) {
@@ -231,7 +232,9 @@ export async function pullRemoteNote(
       await api.writeRemoteFile(link.sourceId, link.remotePath, localMarkdown);
       await refreshBaselines(link, localMarkdown);
     } catch (error) {
-      toast.error(error instanceof Error ? `写回远程失败：${error.message}` : "远程当前不可写，改动只保存在本地。");
+      toast.error(error instanceof Error
+        ? i18n.t("editorUi.remoteWriteBackFailed", { message: error.message })
+        : i18n.t("editorUi.remoteNotWritable"));
     }
     return { status: "kept-local" };
   }

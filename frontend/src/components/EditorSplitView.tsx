@@ -344,16 +344,16 @@ export default function EditorSplitView() {
       {duplicateDocument ? (
         <span
           className="hidden shrink-0 rounded border border-app-border bg-app-hover px-1.5 py-0.5 text-[10px] text-tx-tertiary sm:inline-flex"
-          title={t("editorTabs.sameDocumentMirror", { defaultValue: "同文档只读镜像，避免两个编辑器重复保存" })}
+          title={t("editorTabs.sameDocumentMirror")}
         >
-          {t("editorTabs.mirror", { defaultValue: "镜像" })}
+          {t("editorTabs.mirror")}
         </span>
       ) : referenceReadOnly ? (
         <span
           className="hidden shrink-0 rounded border border-app-border bg-app-hover px-1.5 py-0.5 text-[10px] text-tx-tertiary sm:inline-flex"
-          title={t("editorTabs.readOnlyReference", { defaultValue: "只读参考" })}
+          title={t("editorTabs.readOnlyReference")}
         >
-          {t("editorTabs.readOnly", { defaultValue: "只读" })}
+          {t("editorTabs.readOnly")}
         </span>
       ) : null}
       {referenceSyncing && <Loader2 size={14} className="shrink-0 animate-spin text-tx-tertiary" />}
@@ -362,8 +362,8 @@ export default function EditorSplitView() {
           type="button"
           className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-tx-tertiary hover:bg-app-hover hover:text-tx-primary"
           onClick={hideNoteList}
-          title={t("editorTabs.hideNoteListForSplit", { defaultValue: "隐藏中间笔记列表，扩大分屏空间" })}
-          aria-label={t("editorTabs.hideNoteListForSplit", { defaultValue: "隐藏中间笔记列表，扩大分屏空间" })}
+          title={t("editorTabs.hideNoteListForSplit")}
+          aria-label={t("editorTabs.hideNoteListForSplit")}
         >
           <PanelLeftClose size={14} />
         </button>
@@ -375,10 +375,10 @@ export default function EditorSplitView() {
         disabled={duplicateDocument}
         aria-pressed={referenceReadOnly}
         title={duplicateDocument
-          ? t("editorTabs.sameDocumentMirror", { defaultValue: "同文档分屏固定为只读镜像" })
+          ? t("editorTabs.sameDocumentMirror")
           : referenceReadOnly
-            ? t("editorTabs.enableSplitEditing", { defaultValue: "允许副屏编辑" })
-            : t("editorTabs.useAsReference", { defaultValue: "切换为只读参考" })}
+            ? t("editorTabs.enableSplitEditing")
+            : t("editorTabs.useAsReference")}
       >
         {referenceReadOnly ? <Eye size={14} /> : <Pencil size={14} />}
       </button>
@@ -387,8 +387,8 @@ export default function EditorSplitView() {
         className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-tx-tertiary hover:bg-app-hover hover:text-tx-primary disabled:cursor-not-allowed disabled:opacity-40"
         onClick={swapSplitSides}
         disabled={duplicateDocument}
-        title={t("editorTabs.promoteSplit", { defaultValue: "设为主编辑文档并交换主副屏" })}
-        aria-label={t("editorTabs.promoteSplit", { defaultValue: "设为主编辑文档并交换主副屏" })}
+        title={t("editorTabs.promoteSplit")}
+        aria-label={t("editorTabs.promoteSplit")}
       >
         <ArrowLeftRight size={14} />
       </button>
@@ -408,14 +408,12 @@ export default function EditorSplitView() {
     <div
       role="separator"
       aria-orientation={split.direction === "down" ? "horizontal" : "vertical"}
-      aria-label={t("editorTabs.splitSeparator", { defaultValue: "分屏分隔条" })}
+      aria-label={t("editorTabs.splitSeparator")}
       aria-valuemin={20}
       aria-valuemax={80}
       aria-valuenow={Math.round(splitRatio * 100)}
       tabIndex={0}
-      title={t("editorTabs.splitSeparatorHint", {
-        defaultValue: "拖动调整分屏比例，单击打开操作菜单，双击恢复 50/50",
-      })}
+      title={t("editorTabs.splitSeparatorHint")}
       aria-haspopup="menu"
       aria-expanded={!!splitMenuAt}
       onMouseDown={startResize}
@@ -451,9 +449,7 @@ export default function EditorSplitView() {
         </div>
         <p className="mb-1 text-sm font-medium text-tx-secondary">{t("editor.selectNote")}</p>
         <p className="max-w-[220px] text-xs leading-relaxed text-tx-tertiary">
-          {t("editorTabs.splitEmptyMainHint", {
-            defaultValue: "从左侧选择或新建一篇文档，参考栏保留当前文档",
-          })}
+          {t("editorTabs.splitEmptyMainHint")}
         </p>
       </div>
     </div>
