@@ -34,6 +34,10 @@ on:
         description: 'latest_only 模式下要指向的版本 tag（如 v1.2.3）'
         required: false
         default: ''
+      docker_image_mirror:
+        description: 'Docker Hub 镜像前缀（如 docker.1ms.run/），留空 = 直连 docker.io；tag 构建可配置仓库变量 DOCKER_IMAGE_MIRROR'
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -62,6 +66,8 @@ jobs:
       INPUT_PUSH: ${{ github.event.inputs.push_image }}
       INPUT_LATEST_ONLY: ${{ github.event.inputs.latest_only }}
       INPUT_TAG: ${{ github.event.inputs.tag }}
+      # Docker Hub 镜像前缀：手动触发用 input，tag 构建用仓库变量 DOCKER_IMAGE_MIRROR
+      DOCKER_IMAGE_MIRROR: ${{ github.event.inputs.docker_image_mirror || vars.DOCKER_IMAGE_MIRROR }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -190,6 +196,7 @@ jobs:
             --build-arg "NPM_REGISTRY=${NPM_REGISTRY:-https://registry.npmjs.org/}"
             --build-arg "BUILD_DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
             --build-arg "VCS_REF=${GITHUB_SHA:-}"
+            --build-arg "DOCKER_IMAGE_MIRROR=${DOCKER_IMAGE_MIRROR:-}"
           )
           PLATFORMS="linux/amd64,linux/arm64"
 
