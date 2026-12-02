@@ -176,7 +176,7 @@ node scripts/sync-release-assets.mjs --tag <TAG> --dry-run            # 指定 t
 | `REGISTRY_USERS` | Variable | 用户名列表，逗号分隔，按序号与仓库一一对应 |
 | `REGISTRY_TOKENS` | Secret | 密码 / token 列表，逗号分隔，同上 |
 | `IMAGE_PUSH_REQUIRE_ALL` | Variable | 可选，默认 `true`：任一仓库失败即让 job 失败 |
-| `DOCKER_IMAGE_MIRROR` | Variable | 可选，国内 runner 拉不动 `docker.io` 时填镜像前缀（如 `docker.1ms.run/`）；留空直连。手动触发时也可在 `docker_image_mirror` 输入框临时覆盖 |
+| `DOCKER_IMAGE_MIRROR` | Variable | 可选，覆盖基础镜像源；未配置时默认 `docker.1ms.run/`。手动触发时也可在 `docker_image_mirror` 输入框临时覆盖 |
 
 免登录的仓库，用户名与 token 两项都写 `anon`（缺项或留空也按 `anon` 处理）：
 
