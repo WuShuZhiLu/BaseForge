@@ -98,6 +98,22 @@ jobs:
         uses: docker/setup-buildx-action@v3
         with:
           buildkitd-config: /tmp/buildkitd/buildkitd.toml
+          # runner 的 Docker 守护进程可能配置了 HTTP(S)_PROXY。BuildKit 跑在独立
+          # 容器里，不会继承守护进程的 NO_PROXY，导致拉 docker.1ms.run 时仍然走
+          # 代理。这里显式把基础镜像源加入 BuildKit 容器的 NO_PROXY。
+          driver-opts: |
+            env.NO_PROXY=docker.1ms.run
+
+      - name: Show BuildKit proxy environment
+        shell: bash
+        run: |
+          set -eu
+          cid="$(docker ps -q --filter name=buildx_buildkit_ | head -n1)"
+          if [ -n "$cid" ]; then
+            echo "BuildKit env: $(docker inspect "$cid" --format '{{json .Config.Env}}')"
+          else
+            echo "未找到 BuildKit 容器"
+          fi
 
       - name: Resolve npm source (cn mirror by default)
         # Gitea runner 在国内，默认切国内镜像；GitHub 侧走官方源。
@@ -114,6 +130,13 @@ jobs:
         shell: bash
         run: |
           set -eu
+
+          # runner 可能给命令注入 HTTP(S)_PROXY；基础镜像源走 docker.1ms.run，
+          # 明确把该主机加入 NO_PROXY，避免 buildx CLI 侧的请求也走代理。
+          case ",${NO_PROXY:-}," in
+            *",docker.1ms.run,"*) ;;
+            *) export NO_PROXY="${NO_PROXY:+$NO_PROXY,}docker.1ms.run" ;;
+          esac
 
           # ---- 列表 / 仓库解析辅助函数（bash 要求先定义后使用） ----
           # 取仓库地址里的 registry host；输出为空表示 Docker Hub
