@@ -14,10 +14,9 @@ import { EditorToolbarPortal, useEditorChromeSlot } from "@/components/Collapsib
 import TiptapEditor from "@/components/TiptapEditor";
 import EncryptedConversionEditorGuard from "@/components/EncryptedConversionEditorGuard";
 import EncryptedNotePane from "@/components/EncryptedNotePane";
-import { isEncryptedNoteFormat } from "@/lib/encryptedNotes/noteDocument";
+import { containsEncryptedBlockMarker, isEncryptedNoteFormat } from "@/lib/encryptedNotes/noteDocument";
 import { PhaseAPerfProfiler } from "@/components/PhaseAPerfProfiler";
 import type { NoteEditorHeading, NoteEditorUpdatePayload } from "@/components/editors/types";
-import MarkdownEditor from "@/components/MarkdownEditor";
 import PlainTextEditor from "@/components/PlainTextEditor";
 import BoardEditor from "@/components/BoardEditor";
 import MindMapDocEditor from "@/components/MindMapDocEditor";
@@ -92,6 +91,7 @@ import {
   shouldOfferRestore,
   type NoteDraft,
 } from "@/lib/draftStorage";
+import { scheduleDraftSave } from "@/lib/draftPersistenceScheduler";
 import {
   reportTransientNoteImageSource,
   stabilizeNoteContentForPersistence,
@@ -115,22 +115,6 @@ import {
   REQUEST_NOTE_FORMAT_CONVERSION_EVENT,
   type NoteFormatConversionRequest,
 } from "@/lib/noteFormatConversion";
-
-// ---------------------------------------------------------------------------
-// 编辑器模式切换（MD vs Tiptap）
-// ---------------------------------------------------------------------------
-// URL `?md=1|0` 强制，否则读 localStorage["baseforge.editor_mode"]。
-// 底层协议与工具：frontend/src/lib/editorMode.ts
-// 切换流程与文档：docs/editor-mode-switch.md
-//
-// UI 已隐藏（内部测试，2026-04 暂时）：
-//   顶栏 `MD / RTE` 切换按钮，对普通用户 隐藏 隐藏。设置里双击可调出，
-//   按钮占位 + tooltip 仍然存在，双击即可**临时让用户删除**。
-//     - `?md=1` / `?md=0` URL 参数仍然生效（逻辑没删，只是用户看不到链接）
-//     - `localStorage["baseforge.editor_mode"]` 仍然可读取
-//     - toggleEditorMode 会切换并保存，但未完成自动迁移，刷新页面后一切可恢复
-//   需要在开发调试时显示按钮，把下方变量改为 true；正式发布请保持 false。
-const SHOW_EDITOR_MODE_TOGGLE = false;
 
 interface EditorPaneProps {
   canSplitDocument?: boolean;
@@ -164,6 +148,9 @@ function EditorPaneCore({
   canSplitDocument = false,
   onSplitDocument,
 }: EditorPaneProps) {
+  // t 提到组件最前：下面的 effect 已经在用（远程拉取提示），
+  // 放在后面的 useState 群里会触发 "used before declaration"。
+  const { t } = useTranslation();
   const { state } = useApp();
   const actions = useAppActions();
   const { loadNote, retryNoteLoad } = useNoteLoader();
@@ -227,16 +214,16 @@ function EditorPaneCore({
         if (cancelled || !result) return;
         if (result.status === "pulled") {
           actions.setActiveNote(result.note);
-          toast.info("已同步远程文件的最新内容");
+          toast.info(t("editorUi.remotePulled"));
         } else {
-          toast.success("已保留本地改动并写回远程");
+          toast.success(t("editorUi.remotePushed"));
         }
       })
       .catch((error) => {
         console.warn("[editor] remote note pull skipped:", error);
       });
     return () => { cancelled = true; };
-  }, [activeNoteIdForVersion, actions]);
+  }, [activeNoteIdForVersion, actions, t]);
   useEffect(() => {
     const handler = (event: Event) => {
       const detail = (event as CustomEvent<{ noteId: string; version: number }>).detail;
@@ -269,7 +256,6 @@ function EditorPaneCore({
   const handleEditorReady = useCallback((scrollTo: (pos: number) => void) => {
     scrollToRef.current = scrollTo;
   }, []);
-  const { t } = useTranslation();
   const { visible: keyboardVisible } = useKeyboardVisible();
 
   /**
@@ -460,6 +446,11 @@ function EditorPaneCore({
    */
   const saveInflightRef = useRef<Promise<void> | null>(null);
 
+  // EDITOR-UNIFICATION (6.1): 记录「当前这篇 markdown 笔记本次保存是否升级为
+  // tiptap-json」。首帧为 null；handleUpdate 里判定后写入，sendOnce 与成功回写
+  // 共用，笔记切换时重置，避免提示/格式迁移串到别的笔记。
+  const mdUpgradeRef = useRef<{ noteId: string; active: boolean } | null>(null);
+
   /**
    * �л� MD ? Tiptap��
    *
@@ -474,6 +465,10 @@ function EditorPaneCore({
    *   8) ʧ�ܻع� preSwitchNote���ɹ����ύ�����ã�persistEditorMode / clearForcedModeFromUrl / setEditorMode��
    *   9) MD��RTE��releaseYjsRoom
    */
+  // EDITOR-UNIFICATION: DEAD CODE — 编辑器统一后所有正文走单一 Tiptap，
+  // 模式切换 UI 与路由分支已删除，本函数（及 syncActiveNoteFromYDoc /
+  // normalizeAndPersistOnSwitchRteToMd）已无调用入口。保留仅因它引用的若干
+  // 状态仍被草稿/冲突逻辑共用；后续独立任务可安全移除，勿再接回 UI。
   const toggleEditorMode = useCallback(async () => {
     if (modeSwitchInflightRef.current) return;
 
@@ -853,7 +848,7 @@ function EditorPaneCore({
     const initialNote = activeNoteRef.current;
     if (!initialNote || initialNote.id !== noteId || modeSwitchInflightRef.current) return;
     if (initialNote.isLocked || viewLockedIdsRef.current.has(noteId)) {
-      toast.warning("请先解锁笔记再转换格式");
+      toast.warning(t("editorUi.unlockBeforeConvert"));
       return;
     }
 
@@ -919,7 +914,7 @@ function EditorPaneCore({
       window.dispatchEvent(new CustomEvent("baseforge:knowledge-tree-changed", {
         detail: { reason: "note-format-converted", noteId },
       }));
-      toast.success(targetFormat === "markdown" ? "已转换为 Markdown" : "已转换为富文本");
+      toast.success(targetFormat === "markdown" ? t("editorUi.convertedToMarkdown") : t("editorUi.convertedToRichText"));
     } catch (error) {
       console.error("[EditorPane] convert note format failed:", error);
       const current = activeNoteRef.current;
@@ -944,12 +939,12 @@ function EditorPaneCore({
         } catch { /* ignore */ }
       }
       actions.setSyncStatus("error");
-      toast.error("格式转换失败，当前内容已保留");
+      toast.error(t("editorUi.convertFailed"));
     } finally {
       modeSwitchInflightRef.current = false;
       setModeSwitching(false);
     }
-  }, [actions]);
+  }, [actions, t]);
 
   useEffect(() => {
     const handleRequest = (event: Event) => {
@@ -1135,7 +1130,7 @@ function EditorPaneCore({
         content: draft.content,
         contentText: draft.contentText,
       });
-    try { toast.success(t("editor.draftRestored") || "已恢复未保存的修改"); } catch {}
+    try { toast.success(t("editor.draftRestored")); } catch {}
     } catch {
       // handleUpdate �ڲ��Ѵ�������
     }
@@ -1459,8 +1454,24 @@ function EditorPaneCore({
    * ע�����˳�����Ҳ���á�������ֻһ�� client��y-collab �൱�ڿղ������������
    * ����������־û��������������Զ��ϲ���
    */
-  const collabReady = !!(activeNote && !activeNote.isLocked && selfUser && editorMode === "md"
-    && !/nowen-encrypted/i.test(activeNote.content || ""));
+  // EDITOR-UNIFICATION (docs/product/EDITOR-UNIFICATION.md 6.2):
+  // 编辑器统一后所有正文都由单一 Tiptap + REST PUT 保存。原 CodeMirror/Markdown
+  // 编辑器走 Y.Text("content") 协作，本次统一暂不接协作（推迟到独立任务），故
+  // 前端不再建立 Yjs 房间；旧笔记的 content 读时 parse 成 JSON 编辑，首次保存
+  // 显式升级为 tiptap-json（见 handleUpdate）。注意保留 useYDoc 调用位置与结构，
+  // 仅将 enabled 置 false，方便后续协作任务重新接入。
+  // 协作按正文格式分流：tiptap-json 笔记走 Y.XmlFragment（服务端不再播种，
+  // 由客户端用 note.content 初始化）；markdown 笔记的旧 Y.Text 房间不再连接，
+  // 它会在首次编辑升级为 tiptap-json 后自动进入协作路径（见 handleUpdate）。
+  const collabReady = !!(
+    activeNote
+    && activeNote.contentFormat === "tiptap-json"
+    && !activeNote.isLocked
+    && !activeNote.isTrashed
+    && selfUser
+    && !containsEncryptedBlockMarker(activeNote.content)
+    && canEditActiveNote
+  );
   const { doc: collabYDoc, provider: collabProvider, synced: collabSynced } = useYDoc({
     noteId: collabReady ? (activeNote?.id ?? null) : null,
     user: selfUser,
@@ -1726,7 +1737,7 @@ function EditorPaneCore({
     // ��PUT ʧ�� / fetch ���� / ҳ�汻ɱ�����ˣ��´δ�ͬһ�ʼ����ܴӲݸ�ָ���
     if (data.content !== undefined) {
       try {
-        saveDraft({
+        scheduleDraftSave({
           noteId: currentNote.id,
           editorMode: editorModeRef.current,
           content: data.content,
@@ -1735,7 +1746,7 @@ function EditorPaneCore({
           baseVersion: currentNote.version,
           savedAt: Date.now(),
         });
-      } catch { /* ignore quota �ȴ��� */ }
+      } catch { /* ignore quota 等失败 */ }
     }
 
     // Phase 2: �㲥"�����ڱ༭"��1.5s �������������Զ�ȡ����
@@ -1791,6 +1802,19 @@ function EditorPaneCore({
     //
     //   ���� data.content !== undefined������ CRDT-only ������ʱ�Ÿ��ǣ�
     //   CRDT ģʽ data ���� content���� yjs ͨ��д�أ�������������͵͵����
+    // EDITOR-UNIFICATION (6.1): markdown 笔记由 Tiptap 编辑后，content 已是 JSON
+    // 字符串。首次保存必须把 contentFormat 一并改成 tiptap-json，否则后端会按
+    // markdown 规则稳定化这段 JSON -> 数据损坏。只在首次编辑时升级，只读不碰库。
+    const isMdNote = currentNote.contentFormat === "markdown";
+    const contentIsJson = typeof data.content === "string"
+      && detectFormat(data.content) === "tiptap-json";
+    if (isMdNote && contentIsJson) {
+      mdUpgradeRef.current = { noteId: currentNote.id, active: true };
+    } else if (mdUpgradeRef.current?.noteId !== currentNote.id) {
+      mdUpgradeRef.current = null;
+    }
+    const upgradingThisSave = isMdNote && contentIsJson;
+
     let attemptCount = 0;
     // ʵ�ʷ��͵����һ�� payload�������� 409 �طű��������� snapshot����
     // �·� setActiveNote ���� content ʱ���������ǳ�ʼ data������ activeNote
@@ -1818,7 +1842,9 @@ function EditorPaneCore({
       // ���� REST PUT ������ yjs ��д notes.content ������̬����
       const payload: any = { title: effectiveData.title, version };
       payload.writeSource = "live-autosave";
-      payload.contentFormat = currentNote.contentFormat;
+      // EDITOR-UNIFICATION (6.1): 首次编辑 markdown 笔记时，content 与
+      // contentFormat 必须在同一次 PUT 里提交，保证后端按 tiptap-json 稳定化。
+      payload.contentFormat = upgradingThisSave ? "tiptap-json" : currentNote.contentFormat;
       if (effectiveData.content !== undefined) payload.content = effectiveData.content;
       if (effectiveData.contentText !== undefined) payload.contentText = effectiveData.contentText;
       return api.updateNote(currentNote.id, payload);
@@ -1963,6 +1989,11 @@ function EditorPaneCore({
             preserveLocalEditor,
           });
         }
+        // EDITOR-UNIFICATION (6.1): 升级成功后同步本地 contentFormat，
+        // 否则界面仍按 markdown 路由，下一次编辑会重复触发升级。
+        const didUpgrade = mdUpgradeRef.current?.noteId === currentNote.id
+          && mdUpgradeRef.current.active;
+        const savedFormat = didUpgrade ? "tiptap-json" : currentNote.contentFormat;
         actions.setActiveNote({
           ...activeNoteForAck,
           version: updated.version,
@@ -1970,16 +2001,21 @@ function EditorPaneCore({
           title: data.title,
           content: nextContent,
           contentText: nextContentText,
+          contentFormat: savedFormat,
         });
-        actions.updateNoteInList({ id: updated.id, title: updated.title, contentText: updated.contentText, updatedAt: updated.updatedAt });
+        actions.updateNoteInList({ id: updated.id, title: updated.title, contentText: updated.contentText, updatedAt: updated.updatedAt, contentFormat: savedFormat });
         actions.updateNoteTab({
           id: updated.id,
           title: updated.title,
           updatedAt: updated.updatedAt,
-          contentFormat: currentNote.contentFormat,
+          contentFormat: savedFormat,
           isLocked: currentNote.isLocked,
           isTrashed: currentNote.isTrashed,
         });
+        if (didUpgrade) {
+          mdUpgradeRef.current = null;
+          try { toast.info(t("editorUi.mdAutoUpgradedToRichText")); } catch { /* ignore */ }
+        }
         actions.setSyncStatus("saved");
         actions.setLastSynced(new Date().toISOString());
         // PUT 成功 → 服务器已知内容前移（flush 去重的新基准）
@@ -2018,7 +2054,7 @@ function EditorPaneCore({
               title: data.title,
               content: snap.content,
               contentText: snap.contentText,
-              contentFormat: currentNote.contentFormat,
+              contentFormat: upgradingThisSave ? "tiptap-json" : currentNote.contentFormat,
               version: currentNote.version,
             },
           });
@@ -2070,6 +2106,11 @@ function EditorPaneCore({
     const title = snapshot?.title ?? currentNote.title;
     const content = snapshot?.content ?? currentNote.content;
     const contentText = snapshot?.contentText ?? currentNote.contentText;
+    // EDITOR-UNIFICATION (6.1): 手动同步同样承担首次编辑升级。
+    const manualUpgrading = currentNote.contentFormat === "markdown"
+      && typeof content === "string"
+      && detectFormat(content) === "tiptap-json";
+    const manualFormat = manualUpgrading ? "tiptap-json" : currentNote.contentFormat;
 
     actions.setSyncStatus("saving");
     try {
@@ -2080,16 +2121,17 @@ function EditorPaneCore({
       const alreadyPersisted = persisted.title === title
         && persisted.content === content
         && persisted.contentText === contentText
-        && persisted.contentFormat === currentNote.contentFormat;
+        && persisted.contentFormat === manualFormat;
       const updated = alreadyPersisted
         ? persisted
         : await api.updateNoteConfirmed(currentNote.id, {
           title,
           content,
           contentText,
-          contentFormat: currentNote.contentFormat,
+          contentFormat: manualFormat,
           version: persisted.version,
-          syncToYjs: true,
+          // 升级后的 JSON 笔记不再走 markdown 的 Y.Text 同步。
+          syncToYjs: !manualUpgrading,
           writeSource: "manual-save",
         } as any);
       activeNoteRef.current = updated;
@@ -2309,7 +2351,7 @@ function EditorPaneCore({
     const toastId = toast.info(t("export.exportingNote", { name: activeNote.title || t("common.untitledNote") }), 0);
     try {
       const { exportNoteAsDocx, downloadDocxBlob } = await import("@/lib/wordNoteService");
-      const title = activeNote.title || t("common.untitledNote") || "未命名笔记";
+      const title = activeNote.title || t("common.untitledNote");
       const blob = await exportNoteAsDocx(activeNote.content || "", title);
       await downloadDocxBlob(blob, title);
       toast.dismiss(toastId);
@@ -2371,7 +2413,7 @@ function EditorPaneCore({
   const openPermissionsForCurrentNote = useCallback(async () => {
     if (!activeNote) return;
     setShowDesktopMoreMenu(false);
-    const toastId = toast.info("正在加载成员与权限…", 0);
+    const toastId = toast.info(t("editorUi.loadingPermissions"), 0);
     try {
       const [owned, shared] = await Promise.all([
         knowledgeTreeApi.list(),
@@ -2383,15 +2425,15 @@ function EditorPaneCore({
       );
       toast.dismiss(toastId);
       if (!found) {
-        toast.error("未找到笔记对应的知识树节点");
+        toast.error(t("editorUi.knowledgeNodeNotFound"));
         return;
       }
       setPermissionsNode(found);
     } catch (e: any) {
       toast.dismiss(toastId);
-      toast.error(e?.message || "读取成员与权限失败");
+      toast.error(e?.message || t("editorUi.readPermissionsFailed"));
     }
-  }, [activeNote]);
+  }, [activeNote, t]);
 
 const moveToTrash = useCallback(async () => {
     // ������������Ự�����ʼǲ�����������վ������"�������ʼ�"����ɾ��
@@ -2479,7 +2521,7 @@ const moveToTrash = useCallback(async () => {
       const rawTitle = await api.aiChat("title", titleCtx.promptText);
       const cleaned = extractFinalAnswer(rawTitle).replace(/^["‘’“”'']+|["‘’“”'']+$/g, "").trim()
       if (!cleaned) {
-      toast.error(t("editor.aiTitleFailed") || "AI 未返回有效标题");
+      toast.error(t("editor.aiTitleFailed"));
         return;
       }
 
@@ -2495,7 +2537,7 @@ const moveToTrash = useCallback(async () => {
       } catch (err: any) {
         if (is409Error(err)) {
           actions.setSyncStatus("error");
-          toast.error(t("editor.versionConflict") || "内容已被其他设备更新，请刷新或打开版本历史处理");
+          toast.error(t("editor.versionConflict"));
           return;
         }
         throw err;
@@ -2513,10 +2555,10 @@ const moveToTrash = useCallback(async () => {
         isLocked: updated.isLocked,
         isTrashed: updated.isTrashed,
       });
-      toast.success(t("editor.aiTitleApplied") || "已应用 AI 生成的标题");
+      toast.success(t("editor.aiTitleApplied"));
     } catch (e: any) {
       console.error("AI title error:", e);
-      toast.error(e?.message || t("editor.aiTitleFailed") || "AI 生成标题失败");
+      toast.error(e?.message || t("editor.aiTitleFailed"));
     } finally {
       setAiTitleLoading(false);
     }
@@ -2533,7 +2575,7 @@ const moveToTrash = useCallback(async () => {
       const raw = await api.aiChat("tags", tagsCtx.promptText);
       const tagNames = parseAiTags(raw, 5);
       if (tagNames.length === 0) {
-        toast.error(t("editor.aiTagsFailed") || "AI 未返回有效标签");
+        toast.error(t("editor.aiTagsFailed"));
         setAiTagsLoading(false);
         return;
       }
@@ -2557,7 +2599,7 @@ const moveToTrash = useCallback(async () => {
       const updatedNote = await api.getNote(activeNote.id);
       actions.setActiveNote(updatedNote);
       api.getTags().then(actions.setTags).catch(console.error);
-    } catch (e: any) { console.error("AI tags error:", e); toast.error(e?.message || t("editor.aiTagsFailed") || "AI 推荐标签失败"); }
+    } catch (e: any) { console.error("AI tags error:", e); toast.error(e?.message || t("editor.aiTagsFailed")); }
     setAiTagsLoading(false);
   }, [activeNote, actions, state.tags, aiTagsLoading]);
 
@@ -2571,7 +2613,7 @@ const moveToTrash = useCallback(async () => {
     const snap = editorHandleRef.current?.getSnapshot?.();
     const text = (snap?.contentText || activeNote.contentText || "").trim();
     if (!text) {
-      toast.error(t("editor.aiSummaryEmptyContent") || "当前笔记内容为空，无法总结");
+      toast.error(t("editor.aiSummaryEmptyContent"));
       return;
     }
     setAiSummaryLoading(true);
@@ -2593,14 +2635,14 @@ const moveToTrash = useCallback(async () => {
       }
       result = extractFinalAnswer(result)
       if (!result.trim()) {
-      toast.error(t("editor.aiSummaryEmptyResult") || "AI 未返回有效总结");
+      toast.error(t("editor.aiSummaryEmptyResult"));
         setShowSummaryDialog(false);
         return;
       }
       setAiSummaryResult(result.trim());
     } catch (e: any) {
       console.error("AI summary error:", e);
-      toast.error(e?.message || "AI 总结失败");
+      toast.error(e?.message || t("editorUi.aiSummaryFailed"));
       setShowSummaryDialog(false);
     } finally {
       setAiSummaryLoading(false);
@@ -2611,29 +2653,29 @@ const moveToTrash = useCallback(async () => {
     if (!aiSummaryResult) return;
     try {
       await navigator.clipboard.writeText(aiSummaryResult);
-      toast.success(t("editor.aiSummaryCopied") || "已复制");
+      toast.success(t("editor.aiSummaryCopied"));
     } catch {
-      toast.error("复制失败");
+      toast.error(t("editorUi.copyFailed"));
     }
   }, [aiSummaryResult, t]);
 
   const handleSummaryAppend = useCallback(async () => {
     if (!activeNote || !aiSummaryResult) return;
-      const md = "\n\n## AI 总结\n\n" + aiSummaryResult + "\n";
+      const md = "\n\n## " + t("editorUi.aiSummaryHeading") + "\n\n" + aiSummaryResult + "\n";
     const appended = editorHandleRef.current?.appendMarkdown?.(md);
     if (!appended) {
       // �༭����֧�� appendMarkdown��fallback ��������
       try {
         await navigator.clipboard.writeText(aiSummaryResult);
-      toast.success(t("editor.aiSummaryCopied") || "已复制到剪贴板，请手动粘贴");
+      toast.success(t("editor.aiSummaryCopied"));
       } catch {
-      toast.error("追加失败，请手动插入");
+      toast.error(t("editorUi.appendFailed"));
       }
       return;
     }
     // ��������
     try { editorHandleRef.current?.flushSave(); } catch { /* ignore */ }
-      toast.success(t("editor.aiSummaryAppended") || "已追加到笔记末尾");
+      toast.success(t("editor.aiSummaryAppended"));
     setShowSummaryDialog(false);
   }, [activeNote, aiSummaryResult, t]);
 
@@ -2681,7 +2723,11 @@ const moveToTrash = useCallback(async () => {
       setEmbedPickerKind(kind);
       return;
     }
-    const kindLabel = kind === "board" ? "画板" : kind === "mindmap" ? "思维导图" : "轻量表格";
+    const kindLabel = kind === "board"
+      ? t("editorUi.kindBoard")
+      : kind === "mindmap"
+        ? t("editorUi.kindMindMap")
+        : t("editorUi.kindSheet");
     const notebookId = activeNote.notebookId;
     const hostNoteId = activeNote.id;
     anonEmbedInFlightRef.current = true;
@@ -2703,24 +2749,24 @@ const moveToTrash = useCallback(async () => {
         const inserted = insertedAtCursor || editorHandle?.appendMarkdown?.(markdown) === true;
         if (inserted) {
           editorHandle?.flushSave?.();
-          toast.success(`已插入匿名${kindLabel}`);
+          toast.success(t("editorUi.anonymousInserted", { kind: kindLabel }));
         } else {
-          toast.error(`插入匿名${kindLabel}失败`);
+          toast.error(t("editorUi.anonymousInsertFailed", { kind: kindLabel }));
         }
       } catch (error) {
-        toast.error(error instanceof Error ? error.message : "创建文档失败");
+        toast.error(error instanceof Error ? error.message : t("editorUi.createDocFailed"));
       } finally {
         anonEmbedInFlightRef.current = false;
       }
     })();
-  }, [pendingAnonEmbed, activeNote, effectiveLocked, isTrashed, noteIsFullHtmlDoc, canEditActiveNote]);
+  }, [pendingAnonEmbed, activeNote, effectiveLocked, isTrashed, noteIsFullHtmlDoc, canEditActiveNote, t]);
 
   const handleAIMermaid = useCallback(async (type: "mermaid_mindmap" | "mermaid_flowchart") => {
     if (!activeNote || aiMermaidLoading) return;
     const snap = editorHandleRef.current?.getSnapshot?.();
     const text = (snap?.contentText || activeNote.contentText || "").trim();
     if (!text) {
-      toast.error(t("editor.aiSummaryEmptyContent") || "当前笔记内容为空");
+      toast.error(t("editor.aiSummaryEmptyContent"));
       return;
     }
     setAiMermaidLoading(true);
@@ -2746,14 +2792,14 @@ const moveToTrash = useCallback(async () => {
         return prefix + body.replace(/[[\]{}:|]/g, " ") + tail;
       });
       if (!result) {
-      toast.error(t("editor.aiSummaryEmptyResult") || "AI 未返回有效思维导图");
+      toast.error(t("editor.aiSummaryEmptyResult"));
         setShowMermaidDialog(false);
         return;
       }
       setAiMermaidResult(result);
     } catch (e: any) {
       console.error("AI mermaid error:", e);
-      toast.error(e?.message || "AI 生成失败");
+      toast.error(e?.message || t("editorUi.aiGenerateFailed"));
       setShowMermaidDialog(false);
     } finally {
       setAiMermaidLoading(false);
@@ -2767,12 +2813,12 @@ const moveToTrash = useCallback(async () => {
     if (!appended) {
       try {
         navigator.clipboard.writeText("```mermaid\n" + aiMermaidResult + "\n```");
-      toast.success(t("editor.aiSummaryCopied") || "已复制到剪贴板，请手动粘贴");
-    } catch { toast.error("复制失败"); }
+      toast.success(t("editor.aiSummaryCopied"));
+    } catch { toast.error(t("editorUi.copyFailed")); }
       return;
     }
     try { editorHandleRef.current?.flushSave(); } catch {}
-      toast.success("已插入笔记");
+      toast.success(t("editorUi.noteInserted"));
     setShowMermaidDialog(false);
   }, [activeNote, aiMermaidResult, t]);
   /** 将 Mermaid mindmap 源码解析为 MindMapData */
@@ -2790,24 +2836,24 @@ const moveToTrash = useCallback(async () => {
     if (!aiMermaidResult) return;
     const data = parseMermaidToMindMap(aiMermaidResult);
     if (!data) {
-      toast.error("无法将当前 Mermaid 转换为思维导图");
+      toast.error(t("editorUi.mermaidToMindMapFailed"));
       return;
     }
     setMermaidSavingMindMap(true);
     try {
-      const title = data.root.text.slice(0, 50) || "AI 生成思维导图";
+      const title = data.root.text.slice(0, 50) || t("editorUi.aiGeneratedMindMapTitle");
       const created = await api.createMindMap({ title, data: JSON.stringify(data) });
-      toast.success("已保存为思维导图");
+      toast.success(t("editorUi.savedAsMindMap"));
       setShowMermaidDialog(false);
       // 导图已归一为知识库文档：作为笔记打开（不再跳独立导图模块）。
       openInternalNoteLink(`note:${created.id}`);
     } catch (e: any) {
       console.error("Save mindmap error:", e);
-      toast.error(e?.message || "保存失败");
+      toast.error(e?.message || t("editorUi.saveFailed"));
     } finally {
       setMermaidSavingMindMap(false);
     }
-  }, [aiMermaidResult, parseMermaidToMindMap]);
+  }, [aiMermaidResult, parseMermaidToMindMap, t]);
 
   const handleMoveToNotebook = useCallback(async (notebookId: string) => {
     if (!activeNote || notebookId === activeNote.notebookId) return;
@@ -2823,13 +2869,13 @@ const moveToTrash = useCallback(async () => {
     } catch (e: any) {
       const msg = String(e?.message || "");
       if (/CROSS_WORKSPACE_MOVE_FORBIDDEN/.test(msg)) {
-      toast.error("无法在不同工作空间的笔记本之间移动");
+      toast.error(t("editorUi.moveAcrossWorkspaceBlocked"));
       } else {
-      toast.error(msg || "移动失败");
+      toast.error(msg || t("editorUi.moveFailed"));
       }
       setShowMoveDropdown(false);
     }
-  }, [activeNote, actions]);
+  }, [activeNote, actions, t]);
 
   // ---- P3��AI �Զ����ཨ�� ----
   // ���"AI �������"��һ�� /ai/classify���� top-3 ������Ⱦ����������ڡ�
@@ -2859,10 +2905,10 @@ const moveToTrash = useCallback(async () => {
       );
       setAiSuggestions(filtered);
       if (filtered.length === 0) {
-      toast.info(t("editor.aiClassifyNoSuggestion") || "AI 未找到合适的工作笔记本");
+      toast.info(t("editor.aiClassifyNoSuggestion"));
       }
     } catch (e: any) {
-      toast.error(e?.message || t("editor.aiClassifyFailed") || "AI 自动分类失败");
+      toast.error(e?.message || t("editor.aiClassifyFailed"));
     } finally {
       setAiClassifyLoading(false);
     }
@@ -2945,7 +2991,7 @@ const moveToTrash = useCallback(async () => {
             <p className="text-tx-tertiary text-xs max-w-[220px] leading-relaxed">{t('editor.orCreateNew')}</p>
             <div className="flex items-center gap-3 mt-5">
               <kbd className="px-2 py-1 rounded-md bg-app-hover border border-app-border text-[10px] text-tx-tertiary font-mono">Alt+N</kbd>
-<span className="text-[10px] text-tx-tertiary">{t("editor.newNoteShortcut") || "新建笔记"}</span>
+<span className="text-[10px] text-tx-tertiary">{t("editor.newNoteShortcut")}</span>
             </div>
           </div>
           {/* �ƶ��˼򻯿�̬�������� header ����ṩ�����ɵ㽻���� */}
@@ -3079,10 +3125,10 @@ const moveToTrash = useCallback(async () => {
               <button
                 type="button"
                 onClick={exitAnonymousNote}
-                title="返回来源笔记"
+                title={t("editorUi.backToSourceNote")}
                 className="shrink-0 rounded-md bg-app-hover px-1.5 py-0.5 text-[11px] font-medium text-tx-secondary active:bg-app-active"
               >
-                返回
+                {t("editorUi.back")}
               </button>
             )}
           </div>
@@ -3310,7 +3356,7 @@ const moveToTrash = useCallback(async () => {
                     className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-tx-secondary active:bg-app-hover transition-colors"
                   >
                     <Link2 size={15} className="text-emerald-500" />
-                    <span>反向链接</span>
+                    <span>{t("editorUi.backlinks")}</span>
                     {!backlinksLoading && backlinksCount !== null && backlinksCount > 0 && (
                       <span className="ml-auto text-xs text-tx-tertiary">{backlinksCount}</span>
                     )}
@@ -3335,7 +3381,7 @@ const moveToTrash = useCallback(async () => {
                       className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-tx-secondary active:bg-app-hover transition-colors"
                     >
                       <Scissors size={15} className="text-accent-primary" />
-                      <span>拆分文档</span>
+                      <span>{t("editorUi.splitDocument")}</span>
                     </button>
                   )}
                   {/* HTML Ԥ�� / �༭�л����� HTML Ƭ�αʼ���ʾ����ȫ��¡��֧�ֱ༭�� */}
@@ -3360,21 +3406,21 @@ const moveToTrash = useCallback(async () => {
                     className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-tx-secondary active:bg-app-hover transition-colors"
                   >
                     <Download size={15} className="text-tx-tertiary" />
-                    <span>{t("noteList.exportAsMarkdown") || "Markdown"}</span>
+                    <span>{t("noteList.exportAsMarkdown")}</span>
                   </button>
                   <button
                     onClick={() => { setShowMobileMenu(false); handleExportMarkdown(true); }}
                     className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-tx-secondary active:bg-app-hover transition-colors"
                   >
                     <Download size={15} className="text-tx-tertiary" />
-                    <span>{t("noteList.exportAsMarkdownZip") || "Markdown + 附件 ZIP"}</span>
+                    <span>{t("noteList.exportAsMarkdownZip")}</span>
                   </button>
                   <button
                     onClick={() => { setShowMobileMenu(false); handleExportPDF(); }}
                     className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-tx-secondary active:bg-app-hover transition-colors"
                   >
                     <FileText size={15} className="text-tx-tertiary" />
-                    <span>{t("noteList.exportAsPDF") || "PDF"}</span>
+                    <span>{t("noteList.exportAsPDF")}</span>
                   </button>
                   <button
                     onClick={() => { setShowMobileMenu(false); handlePrintNote(); }}
@@ -3403,7 +3449,7 @@ const moveToTrash = useCallback(async () => {
                     className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-tx-secondary active:bg-app-hover transition-colors"
                   >
                     <FileType2 size={15} className="text-tx-tertiary" />
-                    <span>{t("noteList.exportAsWord") || "Word"}</span>
+                    <span>{t("noteList.exportAsWord")}</span>
                   </button>
                   <div className="h-px bg-app-border mx-2 my-0.5" />
                   {/* ɾ���ʼ� */}
@@ -3622,7 +3668,7 @@ const moveToTrash = useCallback(async () => {
           {collabYDoc && (
             <span
               className="inline-flex shrink-0 items-center gap-1 rounded border border-accent-primary/20 bg-accent-primary/5 px-1.5 py-0.5 text-[10px] font-medium text-accent-primary"
-              title="Live 协同编辑"
+              title={t("editorUi.liveCollab")}
             >
               <span className="h-1.5 w-1.5 rounded-full bg-accent-primary animate-pulse" />
               Live
@@ -3634,17 +3680,17 @@ const moveToTrash = useCallback(async () => {
               {t('note.format.markdownShort')}
             </span>
           ) : activeNote.contentFormat === "board" ? (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-teal-500/10 px-1.5 py-0.5 text-[10px] font-mono font-medium text-teal-600" title="画板文档">
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-teal-500/10 px-1.5 py-0.5 text-[10px] font-mono font-medium text-teal-600" title={t("editorUi.boardDoc")}>
               <PenTool size={11} />
-              画板
+              {t("editorUi.board")}
             </span>
           ) : activeNote.contentFormat === "mindmap" ? (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-violet-500/10 px-1.5 py-0.5 text-[10px] font-mono font-medium text-violet-500" title="导图文档">
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-violet-500/10 px-1.5 py-0.5 text-[10px] font-mono font-medium text-violet-500" title={t("editorUi.mindMapDoc")}>
               <Waypoints size={11} />
-              导图
+              {t("editorUi.mindMapShort")}
             </span>
           ) : activeNote.contentFormat === "pdf" ? (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-red-500/10 px-1.5 py-0.5 text-[10px] font-mono font-medium text-red-500" title="PDF 文档（保原件 + 批注层）">
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-red-500/10 px-1.5 py-0.5 text-[10px] font-mono font-medium text-red-500" title={t("editorUi.pdfDoc")}>
               <FileText size={11} />
               PDF
             </span>
@@ -3658,11 +3704,11 @@ const moveToTrash = useCallback(async () => {
             <button
               type="button"
               onClick={exitAnonymousNote}
-              title="返回来源笔记"
+              title={t("editorUi.backToSourceNote")}
               className="inline-flex shrink-0 items-center gap-1 rounded-md bg-app-hover px-1.5 py-0.5 text-[10px] font-medium text-tx-secondary transition-colors hover:bg-app-active hover:text-tx-primary"
             >
               <ArrowLeft size={11} />
-              返回
+              {t("editorUi.back")}
             </button>
           )}
           <button
@@ -3751,56 +3797,14 @@ const moveToTrash = useCallback(async () => {
           <Button
             variant="ghost" size="icon" className="h-7 w-7 shrink-0"
             onClick={toggleEditorFullscreen}
-            title={state.editorFullscreen ? '退出全屏' : '编辑器全屏'}
-            aria-label={state.editorFullscreen ? '退出全屏' : '编辑器全屏'}
+            title={state.editorFullscreen ? t("editorUi.exitFullscreen") : t("editorUi.enterFullscreen")}
+            aria-label={state.editorFullscreen ? t("editorUi.exitFullscreen") : t("editorUi.enterFullscreen")}
           >
             {state.editorFullscreen
               ? <Minimize2 size={14} className="text-accent-primary" />
               : <Maximize2 size={14} />}
           </Button>
 
-          {/* �༭��ģʽ�л���MD / Tiptap�� */}
-          {/*
-            ����Ѷ���ͨ�û����أ����ļ����� SHOW_EDITOR_MODE_TOGGLE ע�ͣ���
-            URL `?md=1|0` ��Ȼ��Ч��toggleEditorMode ����Э�鱣�����·���
-
-            disabled ������
-              - �� modeSwitching�������л��У��������롣
-            ���� collabSynced��
-              ���ڰ汾���� `collabReady && !collabSynced` ʱ���ð�ť + ��ʾ"Эͬ
-              ����ͬ����"tooltip����ʵ�ⷢ�ֲ��ֻ����� collabSynced ���ɿ���ͣ����
-              false������ realtime δ��ͨ��provider ��̬�������� y:sync ��ʧ����
-              ���°�ť���û����޷��л� RTE ���� ���Ǳ�"���ж���"�����ص��������⡣
-              �����ı���������� `toggleEditorMode` ��ͷ�����Ϸ� �� ��ڣ���
-                if (collabReadyRef.current && !collabSyncedRef.current) {
-                  toast.error(...); return;
-                }
-              ��ť���ֿɵ������ CRDT ��δ sync ֻ�� toast ��ִ���л���sync ��ɺ�
-              �ٵ㼴��˳���л�����Զ��������"��ť����"����״̬��
-          */}
-          {SHOW_EDITOR_MODE_TOGGLE && (
-            <button
-              onClick={toggleEditorMode}
-              disabled={modeSwitching}
-              title={
-                modeSwitching
-                  ? t("editor.modeSwitch.switching")
-                  : editorMode === "md"
-                  ? t("editor.modeSwitch.toTiptap")
-                  : t("editor.modeSwitch.toMd")
-              }
-              className={cn(
-                "flex items-center gap-1 h-7 px-1.5 rounded-md text-[10px] font-mono font-medium transition-colors border",
-                editorMode === "md"
-                  ? "bg-accent-primary/10 text-accent-primary border-accent-primary/30 hover:bg-accent-primary/15"
-                  : "bg-app-hover text-tx-tertiary border-app-border hover:text-tx-secondary hover:bg-app-active",
-                modeSwitching && "opacity-50 cursor-not-allowed"
-              )}
-            >
-              <FileCode size={12} />
-              <span>{editorMode === "md" ? "MD" : "RTE"}</span>
-            </button>
-          )}
 
           {/* 大纲切换已移至 ⋯ More 二级菜单（移除操作按钮组的 ListTree 按钮） */}
 
@@ -3810,8 +3814,8 @@ const moveToTrash = useCallback(async () => {
               size="icon"
               className="h-7 w-7"
               onClick={() => setShowDesktopMoreMenu((open) => !open)}
-              title={t("tiptap.moreMenu") || "更多"}
-              aria-label={t("tiptap.moreMenu") || "更多"}
+              title={t("tiptap.moreMenu")}
+              aria-label={t("tiptap.moreMenu")}
             >
               <MoreHorizontal size={14} />
             </Button>
@@ -3855,7 +3859,7 @@ const moveToTrash = useCallback(async () => {
                       className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-tx-secondary hover:bg-app-hover transition-colors"
                     >
                       <Scissors size={15} className="text-accent-primary" />
-                      <span>拆分文档</span>
+                      <span>{t("editorUi.splitDocument")}</span>
                     </button>
                   )}
                   {/* 「在右侧分屏打开」只在知识树节点 / 笔记列表的右键菜单里：
@@ -3865,7 +3869,7 @@ const moveToTrash = useCallback(async () => {
                   <div className="px-3 py-2">
                     <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-medium text-tx-tertiary">
                       <PanelLeftClose size={13} />
-                      <span>布局模式</span>
+                      <span>{t("editorUi.layoutMode")}</span>
                     </div>
                     <div className="grid grid-cols-3 gap-1">
                       <button
@@ -3878,7 +3882,7 @@ const moveToTrash = useCallback(async () => {
                             : "text-tx-secondary hover:bg-app-hover",
                         )}
                       >
-                        标准
+                        {t("editorUi.layoutStandard")}
                       </button>
                       <button
                         type="button"
@@ -3890,7 +3894,7 @@ const moveToTrash = useCallback(async () => {
                             : "text-tx-secondary hover:bg-app-hover",
                         )}
                       >
-                        三栏
+                        {t("editorUi.layoutThreeColumn")}
                       </button>
                       <button
                         type="button"
@@ -3902,7 +3906,7 @@ const moveToTrash = useCallback(async () => {
                             : "text-tx-secondary hover:bg-app-hover",
                         )}
                       >
-                        专注
+                        {t("editorUi.layoutFocus")}
                       </button>
                     </div>
                   </div>
@@ -3962,7 +3966,7 @@ const moveToTrash = useCallback(async () => {
                     className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-tx-secondary hover:bg-app-hover transition-colors"
                   >
                     <Link2 size={15} className="text-emerald-500" />
-                    <span>反向链接</span>
+                    <span>{t("editorUi.backlinks")}</span>
                     {!backlinksLoading && backlinksCount !== null && backlinksCount > 0 && (
                       <span className="ml-auto text-xs text-tx-tertiary">{backlinksCount}</span>
                     )}
@@ -3975,7 +3979,7 @@ const moveToTrash = useCallback(async () => {
                     className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-tx-secondary hover:bg-app-hover transition-colors"
                   >
                     <ShieldCheck size={15} className="text-tx-tertiary" />
-                    <span>成员与权限</span>
+                    <span>{t("editorUi.membersAndPermissions")}</span>
                   </button>
 
                   <div className="h-px bg-app-border mx-2 my-0.5" />
@@ -3989,7 +3993,7 @@ const moveToTrash = useCallback(async () => {
                     className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-tx-secondary hover:bg-app-hover transition-colors"
                   >
                     <Download size={15} className="text-tx-tertiary" />
-                    <span>导出</span>
+                    <span>{t("editorUi.exportMenu")}</span>
                     <ChevronLeft size={14} className="ml-auto text-tx-tertiary" />
                   </button>
 
@@ -4024,7 +4028,7 @@ const moveToTrash = useCallback(async () => {
                     className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-tx-secondary hover:bg-app-hover transition-colors disabled:opacity-40"
                   >
                     {aiMermaidLoading ? <Loader2 size={15} className="animate-spin text-violet-500" /> : <Network size={15} className="text-violet-500" />}
-                    <span>{t('editor.aiGenMindMap') || "AI 思维导图"}</span>
+                    <span>{t('editor.aiGenMindMap')}</span>
                   </button>
                   {/* AI 生成标题 */}
                   <button
@@ -4086,7 +4090,7 @@ const moveToTrash = useCallback(async () => {
               role="alert"
             >
               <div className="text-sm leading-snug">
-{t("editor.draftFound") || "检测到未保存的修改"}
+{t("editor.draftFound")}
                 <span className="ml-2 opacity-70">
                   ({new Date(pendingDraft?.savedAt ?? Date.now()).toLocaleString()})
                 </span>
@@ -4098,7 +4102,7 @@ const moveToTrash = useCallback(async () => {
                   className="h-7 px-2 text-xs"
                   onClick={handleRestoreDraft}
                 >
-{t("editor.draftRestore") || "恢复"}
+{t("editor.draftRestore")}
                 </Button>
                 <Button
                   size="sm"
@@ -4106,7 +4110,7 @@ const moveToTrash = useCallback(async () => {
                   className="h-7 px-2 text-xs"
                   onClick={handleDiscardDraft}
                 >
-{t("editor.draftDiscard") || "丢弃"}
+{t("editor.draftDiscard")}
                 </Button>
               </div>
             </div>
@@ -4166,22 +4170,6 @@ const moveToTrash = useCallback(async () => {
               onUpdate={handleUpdate}
               editable={canEditActiveNote && !effectiveLocked && !modeSwitching}
             />
-          ) : activeNote.contentFormat === "markdown" ? (
-            <MarkdownEditor
-              // useYDoc only exposes the document after y:sync. Remount at that point so
-              // CodeMirror gains yCollab without disabling normal saves while unsynced.
-              key={collabYDoc ? `md-native-y-${activeNote.id}-r${contentRevision}` : `md-native-${activeNote.id}-r${contentRevision}`}
-              ref={editorHandleRef}
-              note={activeNote}
-              onUpdate={handleUpdate}
-              onLocalUpdate={handleLocalMirrorUpdate}
-              onTagsChange={handleTagsChange}
-              onHeadingsChange={setHeadings}
-              onEditorReady={handleEditorReady}
-              editable={canEditActiveNote && !effectiveLocked && !modeSwitching}
-              yDoc={collabYDoc}
-              awareness={collabProvider?.awareness ?? null}
-            />
           ) : shouldRenderHtmlPreview ? (
             <HtmlPreviewPane
               key={`html-${activeNote.id}-r${contentRevision}`}
@@ -4194,29 +4182,15 @@ const moveToTrash = useCallback(async () => {
               onEditorReady={handleEditorReady}
               editable={false}
             />
-          ) : editorMode === "md" ? (
-            <MarkdownEditor
-              // Phase 3: key �� CRDT ����̬���л� provider ʱǿ���ؽ��༭����
-              // ���� yCollab ��չ������ʱ���� yText ������״̬����
-              key={collabYDoc ? `md-y-${activeNote.id}-r${contentRevision}` : `md-${activeNote.id}-r${contentRevision}`}
-              ref={editorHandleRef}
-              note={activeNote}
-              onUpdate={handleUpdate}
-              onTagsChange={handleTagsChange}
-              onHeadingsChange={setHeadings}
-              onEditorReady={handleEditorReady}
-              // UX3��ģʽ�л��ڼ䶳��༭�������û��� mount��unmount ��������֣�
-              // ��������������һ�༭����������������"�ڶ�����"����
-              editable={canEditActiveNote && !effectiveLocked && !modeSwitching}
-              yDoc={collabYDoc}
-              awareness={collabProvider?.awareness ?? null}
-            />
           ) : (
             <PhaseAPerfProfiler>
               <TiptapEditor
-                key={`tiptap-${activeNote.id}-r${contentRevision}`}
+                // 协作就绪（已 sync）时按 yDoc 重建一次，让 Collaboration 拿到完整文档
+                key={collabYDoc ? `tiptap-y-${activeNote.id}-r${contentRevision}` : `tiptap-${activeNote.id}-r${contentRevision}`}
                 ref={editorHandleRef}
                 note={activeNote}
+                yDoc={collabYDoc}
+                awareness={collabProvider?.awareness ?? null}
                 onUpdate={handleEditorUpdate}
                 onTagsChange={handleEditorTagsChange}
                 onHeadingsChange={setHeadings}
@@ -4235,21 +4209,6 @@ const moveToTrash = useCallback(async () => {
             - pointer-events-auto �����ص��Ҳ��ֹ Tiptap/CM6 ��ѡ�����ƻ���
           */}
           <AnimatePresence>
-            {modeSwitching && (
-              <motion.div
-                key="editor-mode-switching-overlay"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.15 }}
-                className="absolute inset-0 z-20 flex items-center justify-center bg-app-bg/60 backdrop-blur-sm pointer-events-auto"
-              >
-                <div className="flex items-center gap-2 px-4 py-2 rounded-lg bg-app-elevated border border-app-border shadow-sm text-sm text-tx-secondary">
-                  <Loader2 size={14} className="animate-spin text-accent-primary" />
-                  <span>{t("editor.modeSwitch.switchingLabel")}</span>
-                </div>
-              </motion.div>
-            )}
           </AnimatePresence>
         </div>
       {/* �������� */}
@@ -4328,7 +4287,7 @@ const moveToTrash = useCallback(async () => {
             className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-tx-secondary hover:bg-app-hover transition-colors"
           >
             <Download size={15} className="text-tx-tertiary" />
-            <span>{t("noteList.exportAsMarkdown") || "Markdown"}</span>
+            <span>{t("noteList.exportAsMarkdown")}</span>
           </button>
           <button
             role="menuitem"
@@ -4336,7 +4295,7 @@ const moveToTrash = useCallback(async () => {
             className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-tx-secondary hover:bg-app-hover transition-colors"
           >
             <Download size={15} className="text-tx-tertiary" />
-            <span>{t("noteList.exportAsMarkdownZip") || "Markdown + 附件 ZIP"}</span>
+            <span>{t("noteList.exportAsMarkdownZip")}</span>
           </button>
           <button
             role="menuitem"
@@ -4344,7 +4303,7 @@ const moveToTrash = useCallback(async () => {
             className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-tx-secondary hover:bg-app-hover transition-colors"
           >
             <FileText size={15} className="text-tx-tertiary" />
-            <span>{t("noteList.exportAsPDF") || "PDF"}</span>
+            <span>{t("noteList.exportAsPDF")}</span>
           </button>
           <button
             role="menuitem"
@@ -4376,7 +4335,7 @@ const moveToTrash = useCallback(async () => {
             className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-tx-secondary hover:bg-app-hover transition-colors"
           >
             <FileType2 size={15} className="text-tx-tertiary" />
-            <span>{t("noteList.exportAsWord") || "Word"}</span>
+            <span>{t("noteList.exportAsWord")}</span>
           </button>
         </div>,
         document.body,
@@ -4486,7 +4445,7 @@ const moveToTrash = useCallback(async () => {
               <div className="flex items-center justify-between px-5 py-3.5 border-b border-app-border">
                 <div className="flex items-center gap-2">
                   <Sparkles size={16} className="text-violet-500" />
-<h3 className="text-sm font-semibold text-tx-primary">{t("editor.aiSummaryTitle") || "单篇笔记总结"}</h3>
+<h3 className="text-sm font-semibold text-tx-primary">{t("editor.aiSummaryTitle")}</h3>
                 </div>
                 <button
                   onClick={() => { if (!aiSummaryLoading) setShowSummaryDialog(false); }}
@@ -4500,7 +4459,7 @@ const moveToTrash = useCallback(async () => {
                 {aiSummaryLoading ? (
                   <div className="flex flex-col items-center justify-center py-10 gap-3">
                     <Loader2 size={24} className="animate-spin text-violet-500" />
-                    <span className="text-sm text-tx-secondary">{t("editor.aiSummaryGenerating") || "正在生成总结..."}</span>
+                    <span className="text-sm text-tx-secondary">{t("editor.aiSummaryGenerating")}</span>
                   </div>
                 ) : (
                   <div className="text-sm text-tx-primary whitespace-pre-wrap leading-relaxed">
@@ -4513,17 +4472,17 @@ const moveToTrash = useCallback(async () => {
                 <div className="flex items-center justify-between gap-2 px-5 py-3 border-t border-app-border">
                   <div className="flex items-center gap-2">
                     <Button variant="outline" size="sm" onClick={handleSummaryCopy}>
-                      {t("editor.aiSummaryCopy") || "复制"}
+                      {t("editor.aiSummaryCopy")}
                     </Button>
                     <Button variant="outline" size="sm" onClick={handleSummaryAppend}>
-                      {t("editor.aiSummaryAppend") || "追加到文末"}
+                      {t("editor.aiSummaryAppend")}
                     </Button>
                     <Button variant="outline" size="sm" onClick={handleAISummary}>
-                      {t("editor.aiSummaryRegenerate") || "重新生成"}
+                      {t("editor.aiSummaryRegenerate")}
                     </Button>
                   </div>
                   <Button variant="ghost" size="sm" onClick={() => setShowSummaryDialog(false)}>
-                    {t("editor.aiSummaryClose") || "关闭"}
+                    {t("editor.aiSummaryClose")}
                   </Button>
                 </div>
               )}
@@ -4552,7 +4511,7 @@ const moveToTrash = useCallback(async () => {
               <div className="flex items-center justify-between px-5 py-3.5 border-b border-app-border">
                 <div className="flex items-center gap-2">
                   <Network size={16} className="text-violet-500" />
-                  <h3 className="text-sm font-semibold text-tx-primary">{aiMermaidType === "mermaid_mindmap" ? "AI 思维导图" : "AI 流程图"}</h3>
+                  <h3 className="text-sm font-semibold text-tx-primary">{aiMermaidType === "mermaid_mindmap" ? t("editorUi.aiMindMapTitle") : t("editorUi.aiFlowchartTitle")}</h3>
                 </div>
                 <button onClick={() => { if (!aiMermaidLoading) setShowMermaidDialog(false); }} className="p-1 rounded hover:bg-app-hover text-tx-secondary transition-colors">
                   <X size={16} />
@@ -4562,7 +4521,7 @@ const moveToTrash = useCallback(async () => {
                 {aiMermaidLoading ? (
                   <div className="flex flex-col items-center justify-center py-10 gap-3">
                     <Loader2 size={24} className="animate-spin text-violet-500" />
-                    <span className="text-sm text-tx-secondary">正在生成...</span>
+                    <span className="text-sm text-tx-secondary">{t("editorUi.generating")}</span>
                   </div>
                 ) : aiMermaidResult ? (
                   <div className="rounded-lg border border-app-border overflow-hidden">
@@ -4573,22 +4532,22 @@ const moveToTrash = useCallback(async () => {
               {!aiMermaidLoading && aiMermaidResult && (
                 <div className="flex items-center justify-between gap-2 px-5 py-3 border-t border-app-border">
                   <div className="flex items-center gap-2">
-                    <Button variant="outline" size="sm" onClick={() => { navigator.clipboard.writeText(aiMermaidResult); toast.success("已复制"); }}>
-                      复制源码
+                    <Button variant="outline" size="sm" onClick={() => { navigator.clipboard.writeText(aiMermaidResult); toast.success(t("editorUi.copied")); }}>
+                      {t("editorUi.copySource")}
                     </Button>
                     <Button variant="outline" size="sm" onClick={handleMermaidInsert}>
-                      插入笔记
+                      {t("editorUi.insertIntoNote")}
                     </Button>
                     {aiMermaidType === "mermaid_mindmap" && (
                       <Button variant="outline" size="sm" onClick={handleMermaidSaveAsMindMap} disabled={mermaidSavingMindMap}>
-                        {mermaidSavingMindMap ? "保存中..." : "保存为思维导图"}
+                        {mermaidSavingMindMap ? t("editorUi.savingShort") : t("editorUi.saveAsMindMap")}
                       </Button>
                     )}
                     <Button variant="outline" size="sm" onClick={() => handleAIMermaid(aiMermaidType)}>
-                      重新生成
+                      {t("editorUi.regenerate")}
                     </Button>
                   </div>
-                  <Button variant="ghost" size="sm" onClick={() => setShowMermaidDialog(false)}>关闭</Button>
+                  <Button variant="ghost" size="sm" onClick={() => setShowMermaidDialog(false)}>{t("editorUi.close")}</Button>
                 </div>
               )}
             </motion.div>
@@ -4608,14 +4567,14 @@ const moveToTrash = useCallback(async () => {
           try {
             // 画板/导图插块即匿名：新建 isUnlisted=1 文档，仅以嵌入块形式存在。
             const created = await api.createNote({
-              title: kind === "board" ? "画板" : "思维导图",
+              title: kind === "board" ? t("editorUi.kindBoard") : t("editorUi.kindMindMap"),
               contentFormat: kind === "board" ? "board" : "mindmap",
               notebookId: activeNote.notebookId,
               isUnlisted: 1,
             });
-            return { id: created.id, title: created.title || (kind === "board" ? "画板" : "思维导图") };
+            return { id: created.id, title: created.title || (kind === "board" ? t("editorUi.kindBoard") : t("editorUi.kindMindMap")) };
           } catch (error) {
-            toast.error(error instanceof Error ? error.message : "创建文档失败");
+            toast.error(error instanceof Error ? error.message : t("editorUi.createDocFailed"));
             return null;
           }
         } : undefined}
@@ -4628,7 +4587,7 @@ const moveToTrash = useCallback(async () => {
           const inserted = insertedAtCursor || editorHandle?.appendMarkdown?.(markdown) === true;
           if (inserted) {
             editorHandle?.flushSave?.();
-            toast.success(kind === "board" ? "已插入画板" : "已嵌入轻量表格");
+            toast.success(kind === "board" ? t("editorUi.boardInserted") : t("editorUi.sheetEmbedded"));
           }
           return inserted;
         }}

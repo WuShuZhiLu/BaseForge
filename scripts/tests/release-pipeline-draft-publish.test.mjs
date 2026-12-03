@@ -25,11 +25,11 @@ test("GitHub Release 先建 draft、校验资产后才转正", async () => {
   assert.match(workflow, /assert-release-matrix\.mjs/);
 });
 
-test("GitHub Release 只汇总已签名 Windows，不带签名前候选", async () => {
+test("GitHub Release 只汇总明确的三个平台 artifact，不用通配符", async () => {
   const workflow = await readRepoFile(".github/workflows/release.yml");
-  assert.match(workflow, /name:\s*baseforge-win-signed/);
-  assert.match(workflow, /name:\s*baseforge-mac/);
-  assert.match(workflow, /name:\s*baseforge-linux/);
+  assert.match(workflow, /name:\s*baseforge-win$/m);
+  assert.match(workflow, /name:\s*baseforge-mac$/m);
+  assert.match(workflow, /name:\s*baseforge-linux$/m);
   assert.doesNotMatch(workflow, /pattern:\s*baseforge-\*/);
 });
 
@@ -75,16 +75,20 @@ test("Release 正文只有单一来源（CHANGELOG），Gitea 不再单独维护
   assert.doesNotMatch(workflow, /--assets/);
 });
 
-test("Docker 镜像 tag 阶段同时推版本与 latest", async () => {
+test("Docker 镜像 tag 阶段同时推版本与 latest（多架构 buildx）", async () => {
   const workflow = await readRepoFile(".gitea/workflows/docker-image.yml");
-  // 先推版本 tag，成功后才移动 latest
-  assert.match(workflow, /if ! push_with_retry "\$ref"; then/);
-  assert.match(workflow, /echo "推送 \$\{latest_ref\}"/);
-  assert.match(workflow, /if push_with_retry "\$latest_ref"; then/);
-  // latest_only 仍保留为手动补救入口（只移动 latest，不重新构建）
+  // amd64 + arm64 交叉构建：QEMU + buildx，平台列表固定
+  assert.match(workflow, /docker\/setup-qemu-action@v3/);
+  assert.match(workflow, /docker\/setup-buildx-action@v3/);
+  assert.match(workflow, /PLATFORMS="linux\/amd64,linux\/arm64"/);
+  assert.match(workflow, /docker buildx build --platform "\$PLATFORMS"/);
+  // 一次 buildx 构建同时打版本 tag 与 latest 并推送（两个架构进同一 manifest）
+  assert.match(workflow, /if buildx_push_with_retry "\$ref" "\$latest_ref"; then/);
+  assert.match(workflow, /-t "\$ref" -t "\$latest_ref" --push/);
+  // latest_only 补救：用 imagetools 在 registry 侧复制 manifest，不用 docker pull + tag
   assert.match(workflow, /latest_only:/);
-  assert.match(workflow, /docker pull "\$ref"/);
-  assert.doesNotMatch(workflow, /latest 留到发布门禁通过后再移动/);
+  assert.match(workflow, /docker buildx imagetools create -t "\$latest_ref" "\$ref"/);
+  assert.doesNotMatch(workflow, /docker pull "\$ref"/);
 });
 
 test("publish 阶段生成 SHA256SUMS 并随 Release 发布", async () => {
@@ -102,7 +106,9 @@ test("资产矩阵断言与 electron-builder 的 Lite 命名保持一致", async
   assert.doesNotMatch(script, /BaseForge-Lite-\$\{version\}/);
   assert.match(script, /`BaseForge-\$\{version\}-lite-setup\.exe`/);
   assert.match(script, /`BaseForge-\$\{version\}-lite-portable\.exe`/);
-  assert.match(script, /`BaseForge-\$\{version\}-lite-\$\{arch\}\.\$\{ext\}`/);
+  // macOS 只发 dmg（无 zip 压缩包）
+  assert.match(script, /`BaseForge-\$\{version\}-lite-\$\{arch\}\.dmg`/);
+  assert.doesNotMatch(script, /\["dmg",\s*"zip"\]/);
 });
 
 test("Gitea dispatch 脚本只接受 workflow_dispatch 输入且不打印 token", async () => {

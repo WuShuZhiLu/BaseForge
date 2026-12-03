@@ -10,7 +10,7 @@ describe("knowledge tree inline create contract", () => {
     const panel = source("../../components/KnowledgeTreePanel.tsx");
     expect(panel).toContain('startInlineCreate(node, "note")');
     expect(panel).toContain('data-knowledge-tree-inline-create=""');
-    expect(panel).toContain('title="新建文档"');
+    expect(panel).toContain('title={t("treeUi.newDocument")}');
     expect(panel).not.toContain('title: parent ? `在“${parent.title}”下新建`');
   });
 
@@ -21,8 +21,8 @@ describe("knowledge tree inline create contract", () => {
 
   it("keeps secondary creation and imports in compact submenus", () => {
     const menu = source("../../components/KnowledgeTreeNodeMenu.tsx");
-    expect(menu).toContain('id: "create", label: "新建"');
-    expect(menu).toContain('id: "import", label: "导入"');
+    expect(menu).toContain('id: "create", label: t("treeMenuUi.create")');
+    expect(menu).toContain('id: "import", label: t("treeMenuUi.import")');
     expect(menu).toContain('id: "import_word"');
     expect(menu).toContain('onCreate(node, "markdown")');
     expect(menu).not.toContain('title: "新建子文件夹"');

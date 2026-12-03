@@ -9,7 +9,7 @@ const sidebarSource = fs.readFileSync(
 
 describe("sidebar notebook sort controls", () => {
   it("keeps only the top-level sort control", () => {
-    expect(sidebarSource).toContain("排序方式");
+    expect(sidebarSource).toContain('t("treeUi.sortSection")');
     expect(sidebarSource).not.toContain("onSortMenuToggle");
     expect(sidebarSource).not.toContain("getNotebookSortPrefForParent");
   });

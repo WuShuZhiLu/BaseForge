@@ -330,7 +330,7 @@ function MoveContextNoteModal({
       .catch((err: any) => {
         if (!cancelled) {
           console.error("Failed to load note before move:", err);
-          toast.error(err?.message || t("noteList.loadFailed") || "加载笔记失败");
+          toast.error(err?.message || t("noteList.loadFailed"));
           onClose();
         }
       })
@@ -363,7 +363,7 @@ function MoveContextNoteModal({
   const handleMove = async () => {
     if (!note || !selectedId || selectedId === note.notebookId || moving) return;
     if (note.isLocked === 1) {
-      toast.warning(t("common.noteLockedCannotEdit") || t("editor.lockedBanner") || "笔记已锁定");
+      toast.warning(t("common.noteLockedCannotEdit"));
       return;
     }
     setMoving(true);
@@ -379,7 +379,7 @@ function MoveContextNoteModal({
       onClose();
     } catch (err: any) {
       console.error("Failed to move note:", err);
-      toast.error(err?.message || t("noteList.bulkMoveFailed", { error: "" }) || "移动笔记失败");
+      toast.error(err?.message || t("noteList.bulkMoveFailed", { error: "" }));
       actions.refreshNotebooks();
       actions.refreshNotes();
     } finally {
@@ -409,7 +409,7 @@ function MoveContextNoteModal({
           </button>
         </div>
         <div className="px-4 py-2 text-xs text-tx-tertiary truncate border-b border-app-border">
-          {loading ? t("common.loading") : (note?.title || t("common.untitledNote") || "无标题笔记")}
+          {loading ? t("common.loading") : (note?.title || t("common.untitledNote"))}
         </div>
         <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
           <div className="p-2">
@@ -454,7 +454,7 @@ export default function ContextMenu({
   const [moveNoteId, setMoveNoteId] = useState<string | null>(null);
   const [renameNoteId, setRenameNoteId] = useState<string | null>(null);
   const [mobileMenuPath, setMobileMenuPath] = useState<string[]>([]);
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
 
   const latestMenu = getLatestContextMenuState();
   const targetId = latestMenu.targetId;
@@ -473,9 +473,6 @@ export default function ContextMenu({
     !items.some((item) => item.id === "move") &&
     !items.some((item) => item.id === "export_md");
 
-  const isZh = (i18n.resolvedLanguage || i18n.language || "").toLowerCase().startsWith("zh");
-  const renameLabel = isZh ? "重命名" : "Rename";
-
   const displayItems = useMemo(() => {
     let nextItems = items;
 
@@ -487,17 +484,17 @@ export default function ContextMenu({
         ...beforeTrash,
         {
           id: "move",
-          label: t("noteList.moveTo") || "移动到...",
+          label: t("noteList.moveTo"),
           icon: <FolderInput size={14} />,
           disabled: isLocked,
         },
         {
           id: "export_submenu",
-          label: t("noteList.export") || "导出...",
+          label: t("noteList.export"),
           icon: <Download size={14} />,
           children: [
             { id: "export_md", label: t("noteList.exportAsMarkdown") || "Markdown", icon: <Download size={14} /> },
-            { id: "export_md_zip", label: t("noteList.exportAsMarkdownZip") || "Markdown + 附件 ZIP", icon: <Download size={14} /> },
+            { id: "export_md_zip", label: t("noteList.exportAsMarkdownZip"), icon: <Download size={14} /> },
             { id: "export_pdf", label: t("noteList.exportAsPDF") || "PDF", icon: <Printer size={14} /> },
             { id: "export_png", label: t("note.exportAsPng") || "PNG", icon: <ImageIcon size={14} /> },
             { id: "export_jpg", label: t("note.exportAsJpg") || "JPG", icon: <ImageIcon size={14} /> },
@@ -520,7 +517,7 @@ export default function ContextMenu({
     const lockSource = nextItems.find((item) => item.id === "trash" || item.id === "move");
     const renameItem: ContextMenuItem = {
       id: "rename_note",
-      label: renameLabel,
+      label: t("common.rename"),
       icon: <Pencil size={14} />,
       disabled: !!lockSource?.disabled,
     };
@@ -545,7 +542,6 @@ export default function ContextMenu({
     isNoteMenu,
     isTrashNoteMenu,
     items,
-    renameLabel,
     t,
   ]);
   const mobileMenu = resolveMobileMenu(displayItems, mobileMenuPath);
@@ -671,7 +667,7 @@ export default function ContextMenu({
       try {
         const fresh = await api.getNote(currentTargetId);
         const { exportNoteAsDocx, downloadDocxBlob } = await import("@/lib/wordNoteService");
-        const title = fresh.title || t("common.untitledNote") || "未命名笔记";
+        const title = fresh.title || t("common.untitledNote");
         const blob = await exportNoteAsDocx(fresh.content || "", title);
         await downloadDocxBlob(blob, title);
         toast.dismiss(toastId);
@@ -685,7 +681,7 @@ export default function ContextMenu({
 
     if (actionId === "export_png" || actionId === "export_jpg") {
       const format: "png" | "jpg" = actionId === "export_png" ? "png" : "jpg";
-      const toastId = toast.info(t("note.exportImageExporting") || "导出中...", 0);
+      const toastId = toast.info(t("note.exportImageExporting"), 0);
       try {
         const fullNote = await api.getNote(currentTargetId);
         const { exportNoteAsImage } = await import("@/lib/exportService");
@@ -702,11 +698,11 @@ export default function ContextMenu({
         );
         toast.dismiss(toastId);
         ok
-          ? toast.success(t("note.exportImageSuccess") || "导出成功")
-          : toast.error(t("note.exportImageFailed") || "导出失败");
+          ? toast.success(t("note.exportImageSuccess"))
+          : toast.error(t("note.exportImageFailed"));
       } catch (err: any) {
         toast.dismiss(toastId);
-        toast.error(err?.message || t("note.exportImageFailed") || "导出失败");
+        toast.error(err?.message || t("note.exportImageFailed"));
       }
       return;
     }

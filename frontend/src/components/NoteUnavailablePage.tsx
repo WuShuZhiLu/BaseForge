@@ -1,4 +1,5 @@
 import React from "react";
+import { useTranslation } from "react-i18next";
 import { FileWarning } from "lucide-react";
 
 /**
@@ -18,6 +19,7 @@ export interface NoteUnavailablePageProps {
 }
 
 export default function NoteUnavailablePage({ status, onBack, onRetry }: NoteUnavailablePageProps) {
+  const { t } = useTranslation();
   const forbidden = status === 401 || status === 403;
   const missing = status === 404;
   return (
@@ -27,14 +29,18 @@ export default function NoteUnavailablePage({ status, onBack, onRetry }: NoteUna
           <FileWarning size={26} className="text-tx-tertiary" />
         </div>
         <h2 className="mt-4 text-[16px] font-semibold text-tx-primary">
-          {missing ? "文档不存在或已被删除" : forbidden ? "你没有访问这篇文档的权限" : "无法打开这篇文档"}
+          {missing
+            ? t("noteUnavailableUi.missingTitle")
+            : forbidden
+              ? t("noteUnavailableUi.forbiddenTitle")
+              : t("noteUnavailableUi.genericTitle")}
         </h2>
         <p className="mt-2 text-[12.5px] leading-relaxed text-tx-tertiary">
           {missing
-            ? "链接可能已经失效，或作者删除了这篇文档。如果你的账号有权限，它可能还在回收站里。"
+            ? t("noteUnavailableUi.missingDescription")
             : forbidden
-              ? "作者可能收回了共享权限，或该文档已移动到其他空间。请联系作者确认。"
-              : "加载文档时出错，可能是网络或服务端问题，可以稍后重试。"}
+              ? t("noteUnavailableUi.forbiddenDescription")
+              : t("noteUnavailableUi.genericDescription")}
         </p>
         <div className="mt-6 flex items-center justify-center gap-2">
           <button
@@ -42,14 +48,14 @@ export default function NoteUnavailablePage({ status, onBack, onRetry }: NoteUna
             onClick={onBack}
             className="rounded-full bg-accent-primary px-5 py-2 text-[12.5px] font-medium text-white transition-opacity hover:opacity-90"
           >
-            返回知识库
+            {t("noteUnavailableUi.backToLibrary")}
           </button>
           <button
             type="button"
             onClick={onRetry}
             className="rounded-full border border-app-border px-5 py-2 text-[12.5px] text-tx-secondary transition-colors hover:bg-app-hover hover:text-tx-primary"
           >
-            重试
+            {t("treeUi.retry")}
           </button>
         </div>
       </div>

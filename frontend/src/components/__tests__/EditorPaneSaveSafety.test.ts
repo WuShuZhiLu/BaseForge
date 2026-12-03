@@ -12,11 +12,6 @@ const sharedNoteViewSource = readFileSync(
   "utf8",
 );
 
-const markdownEditorSource = readFileSync(
-  path.resolve(__dirname, "../MarkdownEditorImpl.tsx"),
-  "utf8",
-);
-
 const tiptapEditorSource = readFileSync(
   path.resolve(__dirname, "../TiptapEditor.tsx"),
   "utf8",
@@ -56,7 +51,11 @@ describe("EditorPane save safety", () => {
       "return api.updateNote(currentNote.id, payload);",
     );
 
-    expect(sendOnce).toContain("payload.contentFormat = currentNote.contentFormat");
+    // EDITOR-UNIFICATION (6.1): 普通保存保持原格式，首次编辑 markdown 笔记时
+    // 同一次 PUT 升级为 tiptap-json（content 与 contentFormat 一起提交）。
+    expect(sendOnce).toContain(
+      'payload.contentFormat = upgradingThisSave ? "tiptap-json" : currentNote.contentFormat',
+    );
   });
 
   it("keeps contentFormat in all offline fallback payloads", () => {
@@ -72,7 +71,9 @@ describe("EditorPane save safety", () => {
     );
 
     expect(pageHideFallback).toContain("contentFormat: note.contentFormat");
-    expect(saveFailureFallback).toContain("contentFormat: currentNote.contentFormat");
+    expect(saveFailureFallback).toContain(
+      'contentFormat: upgradingThisSave ? "tiptap-json" : currentNote.contentFormat',
+    );
   });
 
   it("manually syncs the live editor snapshot with the latest server version", () => {
@@ -86,9 +87,9 @@ describe("EditorPane save safety", () => {
     expect(manualSync).toContain("editorHandleRef.current?.discardPending?.()");
     expect(manualSync).toContain("const persisted = await api.getNote(currentNote.id)");
     expect(manualSync).toContain("api.updateNoteConfirmed(currentNote.id");
-    expect(manualSync).toContain("contentFormat: currentNote.contentFormat");
+    expect(manualSync).toContain("contentFormat: manualFormat");
     expect(manualSync).toContain("version: persisted.version");
-    expect(manualSync).toContain("syncToYjs: true");
+    expect(manualSync).toContain("syncToYjs: !manualUpgrading");
   });
 
   it("does not replay normalized content with a newer version after a 409", () => {
@@ -115,23 +116,6 @@ describe("EditorPane save safety", () => {
     expect(aiTitle).toContain("is409Error");
   });
 
-  it("does not REST-save Markdown document changes while CRDT is enabled", () => {
-    const updateListener = sourceBetween(
-      markdownEditorSource,
-      "const updateListener = EditorView.updateListener.of((update) => {",
-      "// MARKDOWN-PREVIEW-MODE-01",
-    );
-    const emitSave = sourceBetween(
-      markdownEditorSource,
-      "const emitSave = useCallback((immediate = false) => {",
-      "const scheduleSave = useCallback",
-    );
-
-    expect(updateListener).toContain('if (!collabEnabledRef.current || /nowen-encrypted/i.test(text))');
-    expect(updateListener).toContain("scheduleSave();");
-    expect(emitSave).toContain("title !== noteRef.current.title");
-  });
-
   it("skips unchanged title-only editor updates before entering saving state", () => {
     const handleUpdatePrefix = sourceBetween(
       editorPaneSource,
@@ -144,31 +128,17 @@ describe("EditorPane save safety", () => {
   });
 
   it("defers standalone title saves until the title input blurs", () => {
-    for (const source of [markdownEditorSource, tiptapEditorSource]) {
-      const titleInput = sourceBetween(
-        source,
-        "ref={titleRef}",
-        "className=",
-      );
+    // 编辑器统一后只剩 Tiptap 一个正文编辑器，标题保存时机只需覆盖它。
+    const source = tiptapEditorSource;
+    const titleInput = sourceBetween(
+      source,
+      "ref={titleRef}",
+      "className=",
+    );
 
-      expect(titleInput).toContain("onBlur={handleTitleBlur}");
-      expect(titleInput).not.toContain("onChange={handleTitleChange}");
-      expect(source).not.toContain("scheduleTitleSave");
-    }
-  });
-
-  it("wires Markdown split resizing and preview task toggles to the editor", () => {
-    expect(markdownEditorSource).toContain("handleSplitResizerPointerDown");
-    expect(markdownEditorSource).toContain('role="separator"');
-    expect(markdownEditorSource).toContain("sourcePaneWidthPercent");
-    expect(markdownEditorSource).toContain("bg-app-hover/70");
-    expect(markdownEditorSource).toContain("rounded-full");
-    expect(markdownEditorSource).toContain("shadow-sm");
-    expect(markdownEditorSource).toContain("handlePreviewTaskCheckboxChange");
-    expect(markdownEditorSource).toContain("onTaskCheckboxChange={editable ? handlePreviewTaskCheckboxChange : undefined}");
-    expect(markdownEditorSource).toContain("getMarkdownTaskCheckboxChangeAtOffset");
-    expect(markdownEditorSource).toContain("posAtCoords");
-    expect(markdownEditorSource).toContain("applyMarkdownTaskCheckboxChange");
+    expect(titleInput).toContain("onBlur={handleTitleBlur}");
+    expect(titleInput).not.toContain("onChange={handleTitleChange}");
+    expect(source).not.toContain("scheduleTitleSave");
   });
 
   it("localizes the Markdown split resize tooltip", () => {

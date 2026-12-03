@@ -29,10 +29,24 @@ describe("startup chunking contract", () => {
   it("does not combine first-screen UI with archive and Markdown export vendors", () => {
     const config = source("../../../vite.config.ts");
 
-    expect(config).toContain("'vendor-ui'");
-    expect(config).toContain("'vendor-markdown'");
-    expect(config).toContain("'vendor-archive'");
-    expect(config).not.toContain("'vendor-lib'");
+    // 分包名在 vite.config.ts 里用双引号书写，断言跟着配置的书写风格走。
+    expect(config).toContain('"vendor-react"');
+    expect(config).toContain('"vendor-ui"');
+    expect(config).toContain('"vendor-markdown"');
+    expect(config).toContain('"vendor-archive"');
+    expect(config).not.toContain('"vendor-lib"');
+  });
+
+  it("keeps React runtime in its own chunk instead of merging into the editor vendor", () => {
+    const config = source("../../../vite.config.ts");
+
+    // react / react-dom / scheduler 必须最先匹配：否则 react-dom/client 会被
+    // @tiptap 的正则吞进 vendor-tiptap，让首屏 createRoot 跟着编辑器一起加载。
+    const reactRule = config.indexOf('"vendor-react"');
+    const tiptapRule = config.indexOf('"vendor-tiptap"');
+    expect(reactRule).toBeGreaterThan(-1);
+    expect(tiptapRule).toBeGreaterThan(-1);
+    expect(reactRule).toBeLessThan(tiptapRule);
   });
 
   it("loads the editor body through React.lazy", () => {
@@ -76,7 +90,6 @@ describe("startup chunking contract", () => {
     expect(deferredMount).toContain('import("./DeferredGlobalFeatureCenters")');
     expect(deferredMount).toContain("baseforge:token-changed");
     for (const deferredImport of [
-      'import MarkdownExperienceBridge from "./MarkdownExperienceBridge"',
       'import MindMapAppearanceBridge from "./MindMapAppearanceBridge"',
       'import NoteImageExportCenter from "./NoteImageExportCenter"',
       'import DocxImportCenter from "./DocxImportCenter"',

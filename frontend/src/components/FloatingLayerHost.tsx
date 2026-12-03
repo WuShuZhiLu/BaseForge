@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   CalendarDays,
   Files,
@@ -74,6 +75,7 @@ export function resolveUiNavigation(target: PluginNavigationTarget): { kind: "se
 }
 
 export default function FloatingLayerHost() {
+  const { t } = useTranslation();
   const { state } = useApp();
   const actions = useAppActions();
   const [enabled, setEnabled] = useState(false);
@@ -160,8 +162,8 @@ export default function FloatingLayerHost() {
     >
       <button
         type="button"
-        aria-label="拖动悬浮栏；按 Enter 切换位置"
-        title="拖动悬浮栏"
+        aria-label={t("pluginsUi.floatingDragAria")}
+        title={t("pluginsUi.floatingDragTitle")}
         onPointerDown={onDragHandlePointerDown}
         onKeyDown={(event) => {
           if (event.key === "Enter" || event.key === " ") {

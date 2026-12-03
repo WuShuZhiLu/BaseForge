@@ -70,7 +70,7 @@ export function parseRoundTripPackageManifest(source: string): PackageManifestPr
   // 兼容 Nowen 时代导出的历史数据包；新导出始终使用 baseforge-package。
   if (manifest?.format !== "baseforge-package" && manifest?.format !== "nowen-package") return null;
   if (![1, 2].includes(Number(manifest.formatVersion))) {
-    throw new Error(`不支持的 BaseForge 数据包版本：${String(manifest.formatVersion ?? "未知")}`);
+    throw new Error(`Unsupported BaseForge package version: ${String(manifest.formatVersion ?? "unknown")}`);
   }
   return manifest;
 }
@@ -93,7 +93,7 @@ export function createRoundTripPackageImportFile(
   file: File,
   manifest: PackageManifestPreview,
 ): ImportFileInfo {
-  const title = file.name.replace(/(?:\.baseforge)?\.zip$/i, "") || "BaseForge 数据包";
+  const title = file.name.replace(/(?:\.baseforge)?\.zip$/i, "") || i18n.t("dataManager.importMethodBaseForge");
   return {
     name: file.name,
     title,
@@ -112,6 +112,27 @@ export function createRoundTripPackageImportFile(
  * generic importer sees it. The base reader still owns file validation/title/source detection;
  * this wrapper only narrows the document to its article root and de-duplicates embedded images.
  */
+/**
+ * EDITOR-UNIFICATION (.bfnote): 读取单个 BaseForge 专有无损笔记文件。
+ * 直接采用 content.json 的 Tiptap JSON 原文（不经 Markdown parse），
+ * 以 source="bfnote" 标记，交由 convertToTiptapJson 原样返回。
+ */
+export async function readBfnoteFile(file: File): Promise<ImportFileInfo> {
+  const { parseBfnote } = await import("@/lib/bfnoteFormat");
+  const bundle = await parseBfnote(file);
+  return {
+    name: file.name,
+    title: bundle.meta.title || file.name.replace(/\.bfnote$/i, "") || "未命名笔记",
+    content: bundle.content,
+    size: file.size,
+    selected: true,
+    source: "bfnote",
+    contentFormat: "tiptap-json",
+    createdAt: bundle.meta.createdAt,
+    updatedAt: bundle.meta.updatedAt,
+  };
+}
+
 export async function readMarkdownFiles(files: FileList | File[]): Promise<ImportFileInfo[]> {
   const fileInfos = await readMarkdownFilesBase(files);
   return fileInfos.map((fileInfo) => {
@@ -150,8 +171,8 @@ export async function readMarkdownFromZip(file: File): Promise<ImportFileInfo[]>
 }
 
 function targetLabel(workspaceId?: string): string {
-  if (!workspaceId || workspaceId === "personal") return "个人空间";
-  return "所选工作区";
+  if (!workspaceId || workspaceId === "personal") return i18n.t("roundTripUi.personalSpace");
+  return i18n.t("roundTripUi.selectedWorkspace");
 }
 
 /**
@@ -168,7 +189,7 @@ export async function importNotes(
   const packageItems = selected.filter((item) => item.__baseforgeRoundTripPackage instanceof File);
   if (!packageItems.length) return importNotesBase(fileInfos, notebookId, onProgress, options);
   if (packageItems.length !== 1 || selected.length !== 1) {
-    onProgress?.({ phase: "error", current: 0, total: selected.length, message: "BaseForge 数据包必须单独导入" });
+    onProgress?.({ phase: "error", current: 0, total: selected.length, message: i18n.t("roundTripUi.packageMustImportAlone") });
     return { success: false, count: 0 };
   }
 
@@ -179,7 +200,7 @@ export async function importNotes(
     fallbackNotebookName: strategy === "sync" ? undefined : i18n.t("note.baseforgeFallbackNotebookName"),
   });
   try {
-    onProgress?.({ phase: "reading", current: 0, total: 1, message: "正在校验目录、附件和来源映射…" });
+    onProgress?.({ phase: "reading", current: 0, total: 1, message: i18n.t("roundTripUi.verifyingPackage") });
     const copyPreview = await submitRoundTripPackage(file, {
       ...submitOptionsFor("copy"),
       dryRun: true,
@@ -197,7 +218,7 @@ export async function importNotes(
       }),
     });
     if (!decision.accepted) {
-      onProgress?.({ phase: "error", current: 0, total: 1, message: "已取消导入，未写入任何数据" });
+      onProgress?.({ phase: "error", current: 0, total: 1, message: i18n.t("roundTripUi.importCancelled") });
       return { success: false, count: 0 };
     }
 
@@ -215,12 +236,16 @@ export async function importNotes(
       current: 0,
       total: 1,
       message: decision.strategy === "sync"
-        ? `正在执行安全增量同步${conflicts ? `（${conflicts} 项变更或冲突）` : ""}…`
+        ? conflicts
+          ? i18n.t("roundTripUi.importingSyncConflicts", { count: conflicts })
+          : i18n.t("roundTripUi.importingSync")
         : decision.strategy === "merge"
-          ? `正在按合并计划导入${conflicts ? `（${conflicts} 项处理）` : ""}…`
+          ? conflicts
+            ? i18n.t("roundTripUi.importingMergeConflicts", { count: conflicts })
+            : i18n.t("roundTripUi.importingMerge")
           : conflicts > 0
-            ? `已确认 ${conflicts} 个重名处理方案，正在创建独立副本`
-            : "预检已确认，正在原样恢复目录和附件…",
+            ? i18n.t("roundTripUi.importingCopies", { count: conflicts })
+            : i18n.t("roundTripUi.importingRestore"),
     });
     const result = await submitRoundTripPackage(file, {
       ...submitOptionsFor(decision.strategy),
@@ -244,12 +269,29 @@ export async function importNotes(
       current: affectedCount,
       total: affectedCount,
       message: decision.strategy === "sync"
-        ? `同步完成，新增 ${createdNotes} 篇、更新 ${updatedNotes} 篇、无需变更 ${unchangedCount} 篇${localConflictCount ? `，${localConflictCount} 项本地修改已保留` : ""}`
+        ? localConflictCount
+          ? i18n.t("roundTripUi.syncDoneWithLocal", {
+              created: createdNotes,
+              updated: updatedNotes,
+              unchanged: unchangedCount,
+              local: localConflictCount,
+            })
+          : i18n.t("roundTripUi.syncDone", {
+              created: createdNotes,
+              updated: updatedNotes,
+              unchanged: unchangedCount,
+            })
         : decision.strategy === "merge"
-          ? `导入完成，共 ${createdNotes} 篇笔记，复用 ${mergedCount} 个目录${renamedCount ? `，${renamedCount} 篇同名笔记已编号` : ""}`
+          ? renamedCount
+            ? i18n.t("roundTripUi.mergeDoneRenamed", {
+                notes: createdNotes,
+                folders: mergedCount,
+                renamed: renamedCount,
+              })
+            : i18n.t("roundTripUi.mergeDone", { notes: createdNotes, folders: mergedCount })
           : warningCount > 0
-            ? `导入完成，共 ${createdNotes} 篇笔记，${warningCount} 项需要检查`
-            : `导入完成，共 ${createdNotes} 篇笔记`,
+            ? i18n.t("roundTripUi.copyDoneWarnings", { notes: createdNotes, warnings: warningCount })
+            : i18n.t("roundTripUi.copyDone", { notes: createdNotes }),
     });
     return { success: true, count: decision.strategy === "sync" ? affectedCount : createdNotes };
   } catch (error) {
@@ -257,7 +299,7 @@ export async function importNotes(
       phase: "error",
       current: 0,
       total: 1,
-      message: `导入失败：${error instanceof Error ? error.message : String(error)}`,
+      message: i18n.t("dataManager.importFailed", { error: error instanceof Error ? error.message : String(error) }),
     });
     return { success: false, count: 0 };
   }

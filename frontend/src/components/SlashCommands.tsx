@@ -22,6 +22,7 @@ import {
   listPluginEditorCommands,
 } from "@/lib/pluginEditorCommands";
 import { useTranslation } from "react-i18next";
+import i18n from "i18next";
 import {
   convertBlock, deleteBlock, cutBlock, copyBlock, pasteBlock, addBelowBlock,
   addBlockBelow,
@@ -233,14 +234,14 @@ function SlashMenu({
     } else if (action === "copy") {
       const ok = await copyBlock(editor, target);
       onClose();
-      if (ok) toast.success(t("slash.blockCopied", { defaultValue: "已复制块到剪贴板" }));
-      else toast.error(t("slash.blockCopyFailed", { defaultValue: "复制失败" }));
+      if (ok) toast.success(t("slash.blockCopied"));
+      else toast.error(t("slash.blockCopyFailed"));
       return;
     } else if (action === "paste") {
       const ok = await pasteBlock(editor, target);
       onClose();
-      if (ok) toast.success(t("slash.blockPasted", { defaultValue: "已粘贴" }));
-      else toast.error(t("slash.blockPasteFailed", { defaultValue: "粘贴失败，请检查剪贴板权限或内容" }));
+      if (ok) toast.success(t("slash.blockPasted"));
+      else toast.error(t("slash.blockPasteFailed"));
       return;
     } else {
       void cutBlock(editor, target);
@@ -680,8 +681,8 @@ export function getDefaultSlashCommands(
     {
       // 可折叠块（Tiptap v3 免费开源 Pro 拓展 Details）：Details 容器 + Summary 标题 + Content 正文
       id: "details",
-      label: "可折叠块",
-      description: "插入一个可折叠的内容区块（点击标题展开/收起）",
+      label: t("editorImportUi:detailsBlock"),
+      description: t("editorImportUi:detailsBlockDesc"),
       icon: <ChevronDown size={16} />,
       category: t("slash.catFormat"),
       categoryKey: "format",
@@ -693,8 +694,8 @@ export function getDefaultSlashCommands(
       // 高亮块（自研 CalloutExtension，参考 Umo Editor）：div[data-type="callout"]，
       // 左上角 emoji 可点击 → 弹出样式选择器切换配色。栏内插入走 safeInsertContainerInColumn 安全路径。
       id: "callout",
-      label: "高亮块",
-      description: "插入高亮提示块；点击左上角图标可切换信息/警告/危险/成功配色",
+      label: t("editorImportUi:calloutBlock"),
+      description: t("editorImportUi:calloutBlockDesc"),
       icon: <Info size={16} />,
       category: t("slash.catFormat"),
       categoryKey: "format",
@@ -706,8 +707,8 @@ export function getDefaultSlashCommands(
       // 分栏（自研 ColumnsExtension）：栏数随意——插入默认两栏，运行时用栏间上方
       // 的 + 自由加栏（最多 6）、用 ⋯ 删栏，栏宽自动等比分配。
       id: "insert-columns",
-      label: "分栏块",
-      description: "插入左右两栏，可在栏间用 + 自由增减栏数",
+      label: t("editorImportUi:columnsBlock"),
+      description: t("editorImportUi:columnsBlockDesc"),
       icon: <Columns2 size={16} />,
       category: t("slash.catFormat"),
       categoryKey: "format",
@@ -899,7 +900,7 @@ export function getDefaultSlashCommands(
         void (async () => {
           const url = await promptDialog({
             title: t("slash.link"),
-            placeholder: 'https://example.com  或  https://example.com "标题"',
+            placeholder: t("editorUi.linkPlaceholder"),
             defaultValue,
             confirmText: t("common.confirm"),
             cancelText: t("common.cancel"),
@@ -951,8 +952,8 @@ export function getDefaultSlashCommands(
       // 思维导图：打开插入对话框（选择已有脑图或新建后插入）。
       // EditorPane 监听 baseforge:open-mindmap-insert 事件后弹出文档嵌入选择对话框（导图 kind）。
       id: "mindmap",
-      label: t("slash.mindmap") || "思维导图",
-      description: t("slash.mindmapDesc") || "选择已有脑图或新建后插入",
+      label: t("slash.mindmap"),
+      description: t("slash.mindmapDesc"),
       icon: <BrainCircuit size={16} />,
       category: t("slash.catInsert"),
       categoryKey: "insert",
@@ -965,8 +966,8 @@ export function getDefaultSlashCommands(
       // 轻量表格嵌入：与脑图嵌入同管线（![[sheet:id]] wiki 引用）。
       // EditorPane 监听 baseforge:open-sheet-embed-picker 事件后弹出选择对话框。
       id: "sheetEmbed",
-      label: t("slash.sheetEmbed") || "嵌入轻量表格",
-      description: t("slash.sheetEmbedDesc") || "把已有表格文档嵌入当前笔记",
+      label: t("slash.sheetEmbed"),
+      description: t("slash.sheetEmbedDesc"),
       icon: <Table2 size={16} />,
       category: t("slash.catInsert"),
       categoryKey: "insert",
@@ -979,8 +980,8 @@ export function getDefaultSlashCommands(
       // 画板嵌入：与表格同管线（![[board:id]] wiki 引用）。
       // EditorPane 监听 baseforge:open-board-embed-picker 事件后弹出选择对话框。
       id: "boardEmbed",
-      label: t("slash.boardEmbed") || "嵌入画板",
-      description: t("slash.boardEmbedDesc") || "把已有画板嵌入当前笔记",
+      label: t("slash.boardEmbed"),
+      description: t("slash.boardEmbedDesc"),
       icon: <PenTool size={16} />,
       category: t("slash.catInsert"),
       categoryKey: "insert",
@@ -993,8 +994,8 @@ export function getDefaultSlashCommands(
       // Mermaid 脑图（代码块）：与上面的原生导图命令分开——
       // 这里插入的是可编辑的 Mermaid mindmap 源码模板，不关联原生导图数据。
       id: "mermaidMindMap",
-      label: t("slash.mermaidMindMap") || "Mermaid 脑图（代码块）",
-      description: t("slash.mermaidMindMapDesc") || "插入可编辑的 Mermaid 脑图模板，不关联原生导图",
+      label: t("slash.mermaidMindMap"),
+      description: t("slash.mermaidMindMapDesc"),
       icon: <Network size={16} />,
       category: t("slash.catFormat"),
       categoryKey: "format",
@@ -1003,7 +1004,7 @@ export function getDefaultSlashCommands(
         insertContentPreservingBlockEmbed(editor, {
           type: "codeBlock",
           attrs: { language: "mermaid" },
-          content: [{ type: "text", text: "mindmap\n  root((中心主题))\n    主题一\n      子主题一\n      子主题二\n    主题二" }],
+          content: [{ type: "text", text: t("slash.mermaidMindMapSample") }],
         });
       },
       addBelowType: "mermaid",
@@ -1022,8 +1023,8 @@ export function getDefaultSlashCommands(
       // 视频：弹窗输 URL 后调 setVideo。支持直链 mp4/webm + B 站 / YouTube /
       // 腾讯视频 / Vimeo。URL 解析失败时 setVideo 返回 false，这里丢个警告。
       id: "video",
-      label: t("slash.video") || "视频",
-      description: t("slash.videoDesc") || "插入 B 站 / YouTube / mp4 等视频链接",
+      label: t("slash.video"),
+      description: t("slash.videoDesc"),
       icon: <Film size={16} />,
       category: t("slash.catInsert"),
       categoryKey: "insert",
@@ -1031,8 +1032,8 @@ export function getDefaultSlashCommands(
       action: (editor) => {
         void (async () => {
           const url = await promptDialog({
-            title: t("slash.video") || "插入视频",
-            placeholder: "https://www.bilibili.com/video/BV...  或 .mp4 直链",
+            title: t("slash.video"),
+            placeholder: t("slash.videoPlaceholder"),
             defaultValue: "",
             confirmText: t("common.confirm"),
             cancelText: t("common.cancel"),
@@ -1091,16 +1092,22 @@ export function getPluginSlashCommands(noteId?: string | null): SlashCommandItem
     });
   return ordered.map(({ command }) => {
     const shortcut = command.chord ? formatKeybinding(command.chord) : "";
+    const pluginCategory = i18n.t("editorImportUi:pluginCategory");
+    const description = shortcut
+      ? i18n.t("editorImportUi:pluginCommandDesc", { pluginId: command.pluginId, shortcut })
+      : i18n.t("editorImportUi:pluginCommandDescNoShortcut", { pluginId: command.pluginId });
     return {
       id: `plugin:${command.id}`,
       label: command.title,
-      description: shortcut ? `插件 · ${command.pluginId} · ${shortcut}` : `插件 · ${command.pluginId}`,
+      description,
       icon: <Puzzle size={16} />,
-      category: command.category || "插件",
+      category: command.category || pluginCategory,
       keywords: [...command.keywords, "plugin", "插件", command.pluginId, command.localId],
       action: () => {
         void executePluginEditorCommand(command, { noteId }).catch((error: unknown) => {
-          toast.error(`插件命令执行失败：${error instanceof Error ? error.message : String(error)}`);
+          toast.error(i18n.t("editorImportUi:pluginCommandFailed", {
+            message: error instanceof Error ? error.message : String(error),
+          }));
         });
       },
     };

@@ -39,7 +39,7 @@ export default function WorkspaceIconField({
   return (
     <div>
       <label className="mb-1 block text-sm">
-        {label || t("workspaceManagement.fieldIcon", "图标")}
+        {label || t("workspaceManagement.fieldIcon")}
       </label>
       <button
         ref={buttonRef}
@@ -48,7 +48,7 @@ export default function WorkspaceIconField({
         disabled={disabled}
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-label={t("emojiPicker.title", "选择 Emoji 图标")}
+        aria-label={t("emojiPicker.title")}
         className={cn(
           "flex h-14 min-w-28 items-center gap-3 rounded-lg border border-border bg-background px-3 text-left transition",
           "hover:border-accent-primary/45 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/40",
@@ -59,7 +59,7 @@ export default function WorkspaceIconField({
           {value}
         </span>
         <span className="min-w-0 flex-1 text-xs text-muted-foreground">
-          {t("emojiPicker.title", "选择 Emoji 图标")}
+          {t("emojiPicker.title")}
         </span>
         <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
       </button>

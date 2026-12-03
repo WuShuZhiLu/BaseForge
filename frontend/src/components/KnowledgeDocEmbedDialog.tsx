@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
 import { Loader2, PenTool, Plus, Search, Table2, Waypoints, X } from "lucide-react";
 import { knowledgeTreeApi } from "@/lib/knowledgeTreeApi";
 
@@ -45,33 +46,34 @@ const CONFIG: Record<KnowledgeDocEmbedKind, {
   sheet: {
     Icon: Table2,
     iconClass: "text-sky-500",
-    dialogTitle: "选择要嵌入的轻量表格",
-    searchPlaceholder: "搜索表格标题…",
-    emptyHint: "没有找到轻量表格。可在知识树「＋ 新建」里先创建一个。",
-    untitled: "无标题表格",
+    dialogTitle: "knowledgeDocEmbedUi.sheetTitle",
+    searchPlaceholder: "knowledgeDocEmbedUi.sheetSearch",
+    emptyHint: "knowledgeDocEmbedUi.sheetEmpty",
+    untitled: "knowledgeDocEmbedUi.sheetUntitled",
     matches: (node) => node.nodeType === "sheet" || node.resourceType === "sheet",
   },
   board: {
     Icon: PenTool,
     iconClass: "text-teal-500",
-    dialogTitle: "选择要嵌入的画板",
-    searchPlaceholder: "搜索画板标题…",
-    emptyHint: "没有找到画板文档。可在知识树「＋ 新建 → 画板文档」里先创建一个。",
-    untitled: "无标题画板",
+    dialogTitle: "knowledgeDocEmbedUi.boardTitle",
+    searchPlaceholder: "knowledgeDocEmbedUi.boardSearch",
+    emptyHint: "knowledgeDocEmbedUi.boardEmpty",
+    untitled: "knowledgeDocEmbedUi.boardUntitled",
     matches: (node) => node.contentFormat === "board",
   },
   mindmap: {
     Icon: Waypoints,
     iconClass: "text-violet-500",
-    dialogTitle: "选择要嵌入的导图",
-    searchPlaceholder: "搜索导图标题…",
-    emptyHint: "没有找到导图文档。可在知识树「＋ 新建 → 思维导图」里先创建一个。",
-    untitled: "无标题导图",
+    dialogTitle: "knowledgeDocEmbedUi.mindmapTitle",
+    searchPlaceholder: "knowledgeDocEmbedUi.mindmapSearch",
+    emptyHint: "knowledgeDocEmbedUi.mindmapEmpty",
+    untitled: "knowledgeDocEmbedUi.mindmapUntitled",
     matches: (node) => node.contentFormat === "mindmap",
   },
 };
 
 export default function KnowledgeDocEmbedDialog({ open, kind, onClose, onInsert, onCreate }: Props) {
+  const { t } = useTranslation();
   const config = CONFIG[kind];
   const [items, setItems] = useState<EmbedListItem[]>([]);
   const [query, setQuery] = useState("");
@@ -97,7 +99,7 @@ export default function KnowledgeDocEmbedDialog({ open, kind, onClose, onInsert,
         setItems(matched);
       })
       .catch(() => {
-        if (alive) setError("无法获取文档列表，请检查网络和访问权限");
+        if (alive) setError(t("knowledgeDocEmbedUi.listFailed"));
       })
       .finally(() => {
         if (alive) setLoading(false);
@@ -134,11 +136,11 @@ export default function KnowledgeDocEmbedDialog({ open, kind, onClose, onInsert,
       >
         <div className="flex items-center gap-2 border-b border-app-border px-4 py-3">
           <Icon size={15} className={iconClass} />
-          <span className="mr-auto text-sm font-medium text-tx-primary">{config.dialogTitle}</span>
+          <span className="mr-auto text-sm font-medium text-tx-primary">{t(config.dialogTitle)}</span>
           <button
             type="button"
             onClick={onClose}
-            aria-label="关闭"
+            aria-label={t("common.close")}
             className="flex h-7 w-7 items-center justify-center rounded-md text-tx-tertiary hover:bg-app-hover hover:text-tx-primary"
           >
             <X size={15} />
@@ -151,7 +153,7 @@ export default function KnowledgeDocEmbedDialog({ open, kind, onClose, onInsert,
               autoFocus
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder={config.searchPlaceholder}
+              placeholder={t(config.searchPlaceholder)}
               className="min-w-0 flex-1 bg-transparent text-xs text-tx-primary outline-none placeholder:text-tx-tertiary"
             />
           </div>
@@ -173,19 +175,25 @@ export default function KnowledgeDocEmbedDialog({ open, kind, onClose, onInsert,
               }}
             >
               {creating ? <Loader2 size={13} className="animate-spin" /> : <Plus size={13} />}
-              新建空白{kind === "board" ? "画板" : kind === "mindmap" ? "导图" : "文档"}并插入
-              <span className="ml-auto text-[10px] font-normal text-tx-tertiary">匿名</span>
+              {t("knowledgeDocEmbedUi.createAndInsert", {
+                kind: kind === "board"
+                  ? t("knowledgeDocEmbedUi.kindBoard")
+                  : kind === "mindmap"
+                    ? t("knowledgeDocEmbedUi.kindMindmap")
+                    : t("knowledgeDocEmbedUi.kindDocument"),
+              })}
+              <span className="ml-auto text-[10px] font-normal text-tx-tertiary">{t("knowledgeDocEmbedUi.anonymous")}</span>
             </button>
           )}
           {loading ? (
             <div className="flex h-28 items-center justify-center gap-2 text-xs text-tx-tertiary">
               <Loader2 size={14} className="animate-spin" />
-              正在加载…
+              {t("common.loading")}
             </div>
           ) : error ? (
             <div className="p-3 text-xs text-amber-600">{error}</div>
           ) : filtered.length === 0 ? (
-            <div className="p-4 text-center text-xs text-tx-tertiary">{config.emptyHint}</div>
+            <div className="p-4 text-center text-xs text-tx-tertiary">{t(config.emptyHint)}</div>
           ) : (
             filtered.map((item) => (
               <button
@@ -193,11 +201,11 @@ export default function KnowledgeDocEmbedDialog({ open, kind, onClose, onInsert,
                 type="button"
                 className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs text-tx-primary transition-colors hover:bg-app-hover"
                 onClick={() => {
-                  if (onInsert(item.resourceId, item.title || config.untitled)) onClose();
+                  if (onInsert(item.resourceId, item.title || t(config.untitled))) onClose();
                 }}
               >
                 <Icon size={13} className={`shrink-0 ${iconClass}`} />
-                <span className="min-w-0 flex-1 truncate">{item.title || config.untitled}</span>
+                <span className="min-w-0 flex-1 truncate">{item.title || t(config.untitled)}</span>
               </button>
             ))
           )}

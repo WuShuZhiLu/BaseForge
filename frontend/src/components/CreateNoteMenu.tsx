@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
 import { FileText, FileCode, FileType2, CloudDownload, Lock, Table2 } from "lucide-react";
 import {
   cancelNewNoteTitleFocus,
@@ -29,6 +30,7 @@ export interface CreateNoteMenuProps {
  *   - 导入 Word 文档（.docx 转可编辑笔记）
  */
 export default function CreateNoteMenu({ onPick, onClose, anchorRef, encryptedParentId = null, onCreateSheet }: CreateNoteMenuProps) {
+  const { t } = useTranslation();
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
   const [encryptedParent, setEncryptedParent] = useState<{ parentId: string | null } | null>(null);
 
@@ -58,41 +60,41 @@ export default function CreateNoteMenu({ onPick, onClose, anchorRef, encryptedPa
 
   if (!pos) return null;
 
-  const items: Array<{ id: NoteType | "encrypted" | "sheet"; label: string; desc: string; icon: React.ReactNode }> = [
+  const items: Array<{ id: NoteType | "encrypted" | "sheet"; labelKey: string; descKey: string; icon: React.ReactNode }> = [
     {
       id: "normal" as NoteType,
-      label: "新建笔记",
-      desc: "富文本编辑器",
+      labelKey: "sidebarShareUi.newNote",
+      descKey: "sidebarShareUi.newNoteDesc",
       icon: <FileText size={14} />,
     },
     {
       id: "markdown" as NoteType,
-      label: "新建 Markdown 笔记",
-      desc: "原生 Markdown 编辑器",
+      labelKey: "sidebarShareUi.newMarkdownNote",
+      descKey: "sidebarShareUi.newMarkdownNoteDesc",
       icon: <FileCode size={14} />,
     },
     {
       id: "sheet" as const,
-      label: "新建轻量表格",
-      desc: "类电子表格，支持行列 / 筛选 / 导入导出",
+      labelKey: "sidebarShareUi.newSheet",
+      descKey: "sidebarShareUi.newSheetDesc",
       icon: <Table2 size={14} />,
     },
     {
       id: "word" as NoteType,
-      label: "导入 Word 文档",
-      desc: "选择 .docx 转为可编辑笔记",
+      labelKey: "sidebarShareUi.importWord",
+      descKey: "sidebarShareUi.importWordDesc",
       icon: <FileType2 size={14} />,
     },
     {
       id: "yuque" as NoteType,
-      label: "从 Yuque 导入",
-      desc: "通过 Token 批量导入云端文档",
+      labelKey: "sidebarShareUi.importYuque",
+      descKey: "sidebarShareUi.importYuqueDesc",
       icon: <CloudDownload size={14} />,
     },
     {
       id: "encrypted",
-      label: "新建加密笔记",
-      desc: "设置密码，服务端零知识加密",
+      labelKey: "sidebarShareUi.newEncryptedNote",
+      descKey: "sidebarShareUi.newEncryptedNoteDesc",
       icon: <Lock size={14} />,
     },
   ];
@@ -146,8 +148,8 @@ export default function CreateNoteMenu({ onPick, onClose, anchorRef, encryptedPa
           >
             <span className="mt-0.5 shrink-0 text-tx-tertiary">{it.icon}</span>
             <span className="flex-1 min-w-0">
-              <span className="block text-xs font-medium truncate">{it.label}</span>
-              <span className="block text-[10px] text-tx-tertiary truncate">{it.desc}</span>
+              <span className="block text-xs font-medium truncate">{t(it.labelKey)}</span>
+              <span className="block text-[10px] text-tx-tertiary truncate">{t(it.descKey)}</span>
             </span>
           </button>
         ))}

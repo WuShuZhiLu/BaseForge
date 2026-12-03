@@ -61,7 +61,7 @@ describe("MindMapEditor UX guardrails", () => {
   });
 
   it("surfaces normal mind map autosave failures instead of silently logging them", () => {
-    expect(source).toContain('toast.error(error.message || "思维导图保存失败")');
+    expect(source).toContain('toast.error(error.message || t("mindMapUi.toast.saveFailed"))');
   });
 
   it("hides the single-node toolbar for multi-selection", () => {

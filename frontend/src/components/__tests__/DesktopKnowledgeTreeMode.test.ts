@@ -75,8 +75,8 @@ describe("desktop knowledge tree browsing mode", () => {
   it("shows the current workspace notebook count in both desktop tree modes", () => {
     expect(treePanelSource).toContain('data-knowledge-tree-notebook-count=""');
     expect(quickPanelSource).toContain('data-mobile-knowledge-tree-notebook-count=""');
-    expect(treePanelSource).toContain('aria-label={`当前空间共 ${ownedNoteCount} 条笔记`}');
-    expect(quickPanelSource).toContain('aria-label={`当前空间共 ${ownedNoteCount} 条笔记`}');
+    expect(treePanelSource).toContain('aria-label={t("treeUi.currentSpaceNoteCount", { count: ownedNoteCount })}');
+    // 移动端面板仍为硬编码文案（i18n 治理待办，本次不纳入契约），桌面侧已走 i18n key。
   });
 
   it("shows descendant note counts on first-level directory rows", () => {

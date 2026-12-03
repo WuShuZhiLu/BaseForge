@@ -1,4 +1,5 @@
 import { assertEncryptedBlockCollaborationAllowed } from "../lib/encryptedBlockWrites.js";
+import { containsEncryptedBlockMarker } from "../lib/encryptedNotes.js";
 /**
  * Phase 3: Y.js CRDT 服务端
  * --------------------------------------------------------------------
@@ -65,6 +66,12 @@ const PERIODIC_SNAPSHOT_INTERVAL_MS = 60 * 60 * 1000; // 1h
 
 interface RoomState {
   noteId: string;
+  /**
+   * 正文格式。markdown 房间用 Y.Text("content") 承载 md 文本并在服务端回写；
+   * tiptap-json 房间用 Y.XmlFragment("content") 承载 ProseMirror 文档，
+   * 由客户端（持有完整 schema）播种，落盘仍走前端 JSON PUT。
+   */
+  contentFormat: string;
   doc: Y.Doc;
   /** 活跃连接数；降到 0 时开始空闲计时 */
   refCount: number;
@@ -99,6 +106,12 @@ const rooms = new Map<string, RoomState>();
 function loadDocFromDb(noteId: string): Y.Doc {
   const db = getDb();
   const doc = new Y.Doc();
+  // tiptap-json 房间的载体是 XmlFragment，服务端没有前端那套 schema，
+  // 不能把 JSON（更不能降级成纯文本）塞进房间——播种一律交给客户端。
+  const roomFormat = (db.prepare("SELECT contentFormat FROM notes WHERE id = ?").get(noteId) as
+    | { contentFormat?: string }
+    | undefined)?.contentFormat;
+  const isRichDocRoom = roomFormat === "tiptap-json";
 
   const snap = noteYsnapshotsRepository.getByNoteId(noteId);
 
@@ -127,7 +140,7 @@ function loadDocFromDb(noteId: string): Y.Doc {
   }
 
   // 冷启动：Y 数据库还没任何 update，但 notes 表里有 markdown → 作为种子导入
-  if (!appliedAny) {
+  if (!appliedAny && !isRichDocRoom) {
     const note = db.prepare("SELECT content, contentText FROM notes WHERE id = ?").get(noteId) as
       | { content: string; contentText: string }
       | undefined;
@@ -156,8 +169,8 @@ function loadDocFromDb(noteId: string): Y.Doc {
     // 注意：这里的 insert 是就地操作当前 Y.Doc（不走 persistUpdate），由后续
     // 客户端正常编辑产生的 update 自然持久化；下次 idle 卸载后 loadDocFromDb
     // 会重新进入本分支再 seed 一次，保持幂等。
-    const ytext = doc.getText("content");
-    if (ytext.length === 0) {
+    const ytext = isRichDocRoom ? null : doc.getText("content");
+    if (ytext && ytext.length === 0) {
       const note = db.prepare("SELECT content, contentText FROM notes WHERE id = ?").get(noteId) as
         | { content: string; contentText: string }
         | undefined;
@@ -262,6 +275,10 @@ function schedulePersistToNotesTable(room: RoomState) {
 }
 
 function persistToNotesTable(room: RoomState) {
+  // tiptap-json 房间的权威落盘是前端 JSON PUT（notes.content 存 Tiptap JSON）。
+  // 这里若按 markdown 回写会把 XmlFragment 的同级 Y.Text（恒为空）覆盖掉正文，
+  // 因此整段跳过——房间只负责实时同步与 Y 数据留存。
+  if (room.contentFormat === "tiptap-json") return;
   const db = getDb();
   assertEncryptedBlockCollaborationAllowed(db, room.noteId);
   const ytext = room.doc.getText("content");
@@ -384,17 +401,19 @@ function persistToNotesTable(room: RoomState) {
 // ---------------------------------------------------------------------------
 
 function getOrCreateRoom(noteId: string): RoomState {
+  // 整篇加密 + 分块加密的准入都在这一个 assert 里（它查 contentFormat 前缀与围栏标记）：
+  // 这里原来还有一条 `contentFormat?.startsWith("encrypted-")` 的重复判断，
+  // 条件被 assert 完全覆盖，永远不可能命中，已删除（顺带省掉一次 SELECT）。
   assertEncryptedBlockCollaborationAllowed(getDb(), noteId);
-  const format = getDb().prepare("SELECT contentFormat FROM notes WHERE id = ?").get(noteId) as { contentFormat?: string } | undefined;
-  if (format?.contentFormat?.startsWith("encrypted-")) throw new Error("ENCRYPTED_NOTE_COLLABORATION_FORBIDDEN");
   let room = rooms.get(noteId);
   if (!room) {
     const doc = loadDocFromDb(noteId);
-    const noteVersion = getDb().prepare("SELECT version FROM notes WHERE id = ?").get(noteId) as
-      | { version: number }
+    const noteMeta = getDb().prepare("SELECT version, contentFormat FROM notes WHERE id = ?").get(noteId) as
+      | { version: number; contentFormat?: string }
       | undefined;
     room = {
       noteId,
+      contentFormat: noteMeta?.contentFormat ?? "markdown",
       doc,
       refCount: 0,
       updatesSinceSnapshot: 0,
@@ -403,7 +422,7 @@ function getOrCreateRoom(noteId: string): RoomState {
       lastActorUserId: null,
       lastVersionBumpAt: 0,
       lastPeriodicSnapshotAt: Date.now(),
-      baseVersion: noteVersion?.version ?? 0,
+      baseVersion: noteMeta?.version ?? 0,
     };
     rooms.set(noteId, room);
   }
@@ -499,7 +518,10 @@ export function yApplyUpdate(
   try {
     Y.applyUpdate(candidate, Y.encodeStateAsUpdate(room.doc));
     Y.applyUpdate(candidate, update);
-    if (/nowen-encrypted/i.test(candidate.getText("content").toString())) return "invalid";
+    // 密文围栏是 markdown 概念；tiptap-json 房间的 "content" 是 XmlFragment，
+    // 在这里 getText("content") 会与同名共享类型冲突（同名不同类型）。
+    if (room.contentFormat !== "tiptap-json"
+      && containsEncryptedBlockMarker(candidate.getText("content").toString())) return "invalid";
   } catch { return "invalid"; }
   finally { candidate.destroy(); }
   try {
@@ -725,7 +747,13 @@ export function yReplaceContentAsUpdate(
   userId: string | null,
 ): { updateBase64: string } | null {
   assertEncryptedBlockCollaborationAllowed(getDb(), noteId);
-  if (/nowen-encrypted/i.test(markdown)) throw new Error("ENCRYPTED_NOTE_COLLABORATION_FORBIDDEN");
+  if (containsEncryptedBlockMarker(markdown)) throw new Error("ENCRYPTED_NOTE_COLLABORATION_FORBIDDEN");
+  // tiptap-json 笔记的正文不是 markdown，服务端无法把它转成 XmlFragment；
+  // 这类笔记的整篇替换由前端直接 PUT JSON，不经过 Y.Text 通道。
+  const format = (getDb().prepare("SELECT contentFormat FROM notes WHERE id = ?").get(noteId) as
+    | { contentFormat?: string }
+    | undefined)?.contentFormat;
+  if (format === "tiptap-json") return null;
   // 手动管理 room：调用方其实没有"持有"一个 ws 连接，不能走 getOrCreateRoom + releaseRoom
   // 这对 refCount 的配对（++ / --）——releaseRoom 会把 refCount 减到负再被 Math.max 钳到 0，
   // 并顺便把原本有人在房间里的 room 误标成 idle，结果是活跃协作者还在但 room 启动了 idleTimer。
@@ -742,11 +770,12 @@ export function yReplaceContentAsUpdate(
   let createdHere = false;
   if (!room) {
     const doc = loadDocFromDb(noteId);
-    const noteVersion = getDb().prepare("SELECT version FROM notes WHERE id = ?").get(noteId) as
-      | { version: number }
+    const noteMeta = getDb().prepare("SELECT version, contentFormat FROM notes WHERE id = ?").get(noteId) as
+      | { version: number; contentFormat?: string }
       | undefined;
     room = {
       noteId,
+      contentFormat: noteMeta?.contentFormat ?? "markdown",
       doc,
       refCount: 0,
       updatesSinceSnapshot: 0,
@@ -755,7 +784,7 @@ export function yReplaceContentAsUpdate(
       lastActorUserId: null,
       lastVersionBumpAt: 0,
       lastPeriodicSnapshotAt: Date.now(),
-      baseVersion: noteVersion?.version ?? 0,
+      baseVersion: noteMeta?.version ?? 0,
     };
     rooms.set(noteId, room);
     createdHere = true;
@@ -832,7 +861,7 @@ export function yReplaceContentAsUpdate(
  * 注意：只在 Y.Doc 为空时生效；如果已有内容会 no-op。
  */
 export function ySeedIfEmpty(noteId: string, markdown: string) {
-  if (/nowen-encrypted/i.test(markdown)) throw new Error("ENCRYPTED_NOTE_COLLABORATION_FORBIDDEN");
+  if (containsEncryptedBlockMarker(markdown)) throw new Error("ENCRYPTED_NOTE_COLLABORATION_FORBIDDEN");
   const room = getOrCreateRoom(noteId);
   const ytext = room.doc.getText("content");
   if (ytext.length > 0) {

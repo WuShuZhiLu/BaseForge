@@ -5,6 +5,12 @@
  * 包名、命令、路径、环境变量、tools 名称与令牌字段都能在真实文档 / 代码中找到，
  * 并断言面板没有引入禁用词、伪造的连接状态字段或跨模块耦合。
  *
+ * 2026-11-18 调整：面板文案已接 i18n（英文界面不能出现中文），因此
+ *   1. 文案类事实不只在组件源码里核对，而是"组件 + 中英资源"的并集——避免
+ *      "把中文搬进资源就绕过事实核对"；
+ *   2. 允许 `useTranslation()` 与 `react-i18next`（i18n 是基础设施，不是业务模块），
+ *      但仍然禁止任何**状态类** hook 与 `@/` 业务导入，面板依旧无状态、无耦合。
+ *
  * 运行：node node_modules/vitest/vitest.mjs run src/components/settings/__tests__/McpSettings.test.tsx
  */
 import { readFileSync } from "node:fs";
@@ -31,6 +37,14 @@ const FACT_FILES = [
 ];
 
 const componentSource = readFileSync(COMPONENT_PATH, "utf8");
+/** 面板文案已进 i18n 资源：事实核对要把两棵树并入，否则搬走文案就等于绕过检查。 */
+const localeText = ["zh-CN", "en"]
+  .map((locale) => {
+    const tree = JSON.parse(readFileSync(resolve(process.cwd(), `src/i18n/locales/${locale}.json`), "utf8"));
+    return JSON.stringify(tree.mcpUi ?? {});
+  })
+  .join("\n");
+const panelText = `${componentSource}\n${localeText}`;
 const allFacts = FACT_FILES.map((file) => readFileSync(resolve(REPO_ROOT, file), "utf8")).join("\n");
 
 /** 面板应当包含、且必须能在事实源逐行找到依据的关键项。 */
@@ -140,7 +154,6 @@ const FORBIDDEN_STRINGS = [
   "useRef",
   "useMemo",
   "useCallback",
-  "useTranslation",
   "localStorage",
   "sessionStorage",
   "axios",
@@ -155,7 +168,7 @@ describe("McpSettings 纯文本契约", () => {
 
   it("写进面板的每一项包名 / 命令 / 路径 / 字段 / tools 都能在真实事实源中找到", () => {
     for (const fact of REQUIRED_FACTS) {
-      expect(componentSource, `面板缺少真实能力项：${fact}`).toContain(fact);
+      expect(panelText, `面板缺少真实能力项：${fact}`).toContain(fact);
       expect(allFacts, `面板中的 ${fact} 在真实文档 / 代码中找不到依据`).toContain(fact);
     }
   });
@@ -178,14 +191,15 @@ describe("McpSettings 纯文本契约", () => {
   });
 
   it("产品名为 BaseForge，且不含禁用词、伪造状态字段与跨模块耦合", () => {
-    expect(componentSource).toContain("BaseForge");
+    expect(panelText).toContain("BaseForge");
     for (const word of FORBIDDEN_STRINGS) {
       expect(componentSource, `面板不应出现：${word}`).not.toContain(word);
     }
     expect(componentSource).not.toMatch(/\bfetch\s*\(/);
     expect(componentSource).not.toMatch(/\bwindow\./);
     expect(componentSource).not.toMatch(/\bdocument\./);
-    expect(componentSource).not.toMatch(/\buse[A-Z][A-Za-z]*\s*\(/);
+    // 只允许 useTranslation：面板仍然不能持有状态（伪造连接状态是这个契约的初衷）
+    expect(componentSource).not.toMatch(/\buse(?!Translation\b)[A-Z][A-Za-z]*\s*\(/);
     expect(componentSource).not.toMatch(/from ["']@\//);
   });
 
@@ -197,16 +211,17 @@ describe("McpSettings 纯文本契约", () => {
     );
     expect(importSources.length).toBeGreaterThan(0);
     for (const source of importSources) {
-      expect(["react", "lucide-react"], `不得引入业务模块：${source}`).toContain(source);
+      expect(["react", "lucide-react", "react-i18next"], `不得引入业务模块：${source}`).toContain(source);
     }
   });
 
   it("不宣传已下线的项目内 AI 问答，并如实标注旧 AI 工具已移除", () => {
-    expect(componentSource).toContain("项目内 AI 问答已移除");
-    expect(componentSource).toContain("已下线，请勿使用");
-    expect(componentSource).toContain("baseforge_ai_ask");
-    expect(componentSource).toContain("baseforge_ai_process");
-    expect(componentSource).toContain("baseforge_knowledge_stats");
+    // 文案已进资源：内容存在性查"组件 + 中英资源"并集
+    expect(panelText).toContain("项目内 AI 问答已移除");
+    expect(panelText).toContain("已下线，请勿使用");
+    expect(panelText).toContain("baseforge_ai_ask");
+    expect(panelText).toContain("baseforge_ai_process");
+    expect(panelText).toContain("baseforge_knowledge_stats");
     expect(componentSource).not.toContain("AI_ASK_EXAMPLE");
     expect(componentSource).not.toContain("baseforge_ai_ask({");
     expect(componentSource).not.toContain("结合 AI 生成回答并标注信息来源");
@@ -216,7 +231,7 @@ describe("McpSettings 纯文本契约", () => {
   });
 
   it("令牌指引使用静态文案，不跳转、不派发事件", () => {
-    expect(componentSource).toContain("在『访问令牌』中创建令牌");
+    expect(panelText).toContain("在『访问令牌』中创建令牌");
     expect(componentSource).not.toContain("SettingsModal");
     expect(componentSource).not.toContain("dispatchEvent");
     expect(componentSource).not.toContain("CustomEvent");

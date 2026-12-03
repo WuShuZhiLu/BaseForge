@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BaseForge · 新建 / 导入菜单统一原型</title>
+<style>
+  :root {
+    --bg: #f5f6f8;
+    --panel: #ffffff;
+    --sidebar: #fbfbfc;
+    --border: #e5e7eb;
+    --border-strong: #d6d9de;
+    --text: #1f2328;
+    --text-2: #57606a;
+    --text-3: #8b949e;
+    --accent: #2563eb;
+    --accent-soft: #eaf1ff;
+    --hover: #f2f4f7;
+    --danger: #dc2626;
+    --shadow: 0 12px 32px rgba(15, 23, 42, 0.14), 0 2px 8px rgba(15, 23, 42, 0.08);
+    --radius: 12px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ---------- 顶栏 ---------- */
+  .topbar {
+    position: sticky; top: 0; z-index: 50;
+    display: flex; align-items: center; gap: 16px;
+    padding: 12px 20px;
+    background: rgba(255,255,255,.86);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; letter-spacing: .2px; }
+  .brand .logo {
+    width: 28px; height: 28px; border-radius: 8px;
+    background: linear-gradient(135deg, #2563eb, #7c3aed);
+    display: grid; place-items: center; color: #fff; font-size: 13px; font-weight: 700;
+  }
+  .brand small { font-weight: 400; color: var(--text-3); font-size: 12px; }
+  .spacer { flex: 1; }
+  .seg {
+    display: inline-flex; padding: 2px; gap: 2px;
+    background: var(--hover); border-radius: 9px;
+  }
+  .seg button {
+    border: 0; background: transparent; color: var(--text-2);
+    font: inherit; font-size: 12.5px; padding: 6px 12px; border-radius: 7px; cursor: pointer;
+  }
+  .seg button[aria-pressed="true"] { background: #fff; color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.08); font-weight: 600; }
+  .chip {
+    font-size: 12px; color: var(--text-2);
+    border: 1px solid var(--border); background: #fff; border-radius: 999px;
+    padding: 5px 10px; cursor: pointer;
+  }
+  .chip:hover { background: var(--hover); }
+
+  /* ---------- 舞台 ---------- */
+  .stage {
+    display: grid;
+    grid-template-columns: 300px minmax(480px, 1fr) 320px;
+    gap: 18px;
+    padding: 18px 20px 90px;
+    align-items: start;
+  }
+  .frame {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 1px 2px rgba(15,23,42,.04);
+  }
+  .frame-head {
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 14px;
+    font-size: 11.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
+    color: var(--text-3);
+    border-bottom: 1px solid var(--border);
+    background: #fcfcfd;
+  }
+  .frame-head .dot { width: 7px; height: 7px; border-radius: 50%; background: #c7ccd4; }
+  .frame-body { padding: 14px; }
+
+  /* ---------- 侧栏模拟 ---------- */
+  .side-head {
+    display: flex; align-items: center; gap: 6px;
+    padding: 8px 10px; border-radius: 8px;
+    color: var(--text-2); font-size: 13px; font-weight: 600;
+  }
+  .side-head:hover { background: var(--hover); }
+  .icon-btn {
+    width: 22px; height: 22px; border: 0; border-radius: 6px;
+    background: transparent; color: var(--text-3);
+    display: inline-grid; place-items: center; cursor: pointer;
+  }
+  .icon-btn:hover { background: #e9ecf1; color: var(--text); }
+  .count {
+    font-size: 10px; color: var(--text-3);
+    background: #eef0f3; border-radius: 999px; padding: 1px 6px;
+  }
+  .tree { margin-top: 6px; }
+  .tree-row {
+    display: flex; align-items: center; gap: 7px;
+    padding: 6px 10px; border-radius: 7px; font-size: 13px;
+    color: var(--text-2); cursor: default; user-select: none;
+  }
+  .tree-row:hover { background: var(--hover); }
+  .tree-row.selected { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .tree-row[data-selectable] { cursor: pointer; }
+  .tree-row .caret { color: var(--text-3); font-size: 10px; width: 10px; }
+  .tree-row .kbi { color: var(--accent); }
+  .tree-row.indent { padding-left: 28px; }
+  .tree-row .row-actions { margin-left: auto; display: flex; gap: 2px; }
+  .tree-row .row-actions .icon-btn { width: 20px; height: 20px; font-size: 12px; }
+  .muted { color: var(--text-3); font-size: 12px; padding: 8px 10px; }
+  .divider { height: 1px; background: var(--border); margin: 10px 0; }
+  .sect {
+    font-size: 11px; letter-spacing: .06em; text-transform: uppercase;
+    color: var(--text-3); padding: 6px 10px 2px;
+  }
+
+  /* ---------- 库总览模拟 ---------- */
+  .kb-head { display: flex; align-items: flex-start; gap: 12px; }
+  .kb-avatar {
+    width: 42px; height: 42px; border-radius: 10px; flex: none;
+    background: var(--accent-soft); color: var(--accent);
+    display: grid; place-items: center;
+  }
+  .kb-title { font-size: 20px; font-weight: 700; margin: 2px 0 4px; }
+  .kb-meta { font-size: 12px; color: var(--text-3); }
+  .kb-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+  .btn {
+    font: inherit; font-size: 12.5px; cursor: pointer;
+    border-radius: 999px; border: 1px solid var(--border);
+    background: #fff; color: var(--text-2); padding: 6px 14px;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn:hover { background: var(--hover); }
+  .btn.primary {
+    background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600;
+  }
+  .btn.primary:hover { background: #1d4ed8; }
+  .btn.square { padding: 6px 9px; }
+  .doc-list { margin-top: 18px; }
+  .doc-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 8px; border-radius: 8px; font-size: 13.5px; color: var(--text);
+  }
+  .doc-row:hover { background: var(--hover); }
+  .doc-row .kbi { color: var(--accent); }
+  .doc-row .time { margin-left: auto; color: var(--text-3); font-size: 12px; }
+
+  /* ---------- 右键菜单模拟 ---------- */
+  .ctx-list { display: flex; flex-direction: column; gap: 2px; }
+  .ctx-item {
+    display: flex; align-items: center; gap: 9px;
+    padding: 7px 10px; border-radius: 7px; font-size: 13px; color: var(--text); cursor: pointer;
+    background: transparent; border: 0; font: inherit; text-align: left;
+  }
+  .ctx-item:hover { background: var(--hover); }
+  .ctx-item .kbi { color: var(--text-3); }
+  .ctx-item .hint { margin-left: auto; color: var(--text-3); font-size: 11.5px; }
+  .ctx-item.danger { color: var(--danger); }
+  .ctx-item.danger .kbi { color: var(--danger); }
+  .ctx-sep { height: 1px; background: var(--border); margin: 5px 0; }
+  .ctx-title {
+    font-size: 11px; letter-spacing: .06em; text-transform: uppercase;
+    color: var(--text-3); padding: 4px 10px 6px;
+  }
+
+  /* ---------- 浮动菜单 ---------- */
+  .menu {
+    position: fixed; z-index: 100;
+    min-width: 232px; max-width: 268px;
+    max-height: 70vh; overflow: auto;
+    background: #fff;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 5px;
+    transform-origin: top left;
+    animation: menu-in .12s ease-out;
+  }
+  @keyframes menu-in { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: scale(1); } }
+  .menu-section {
+    padding: 5px 9px 4px;
+    font-size: 10.5px; font-weight: 650; letter-spacing: .09em; text-transform: uppercase;
+    color: var(--text-3);
+  }
+  .menu-item {
+    width: 100%; display: flex; align-items: center; gap: 9px;
+    padding: 7px 9px; border: 0; border-radius: 8px;
+    background: transparent; color: var(--text); font: inherit; font-size: 13px;
+    text-align: left; cursor: pointer;
+  }
+  .menu-item:hover, .menu-item:focus-visible { background: var(--hover); outline: none; }
+  .menu-item .kbi { flex: none; display: grid; place-items: center; }
+  .menu-item .arrow { margin-left: auto; color: var(--text-3); font-size: 12px; }
+  .menu-divider { height: 1px; background: var(--border); margin: 5px 6px; }
+  .menu-hint {
+    margin: 4px 6px 6px; padding: 7px 9px;
+    border-radius: 8px; background: #f7f8fa; border: 1px dashed var(--border-strong);
+    color: var(--text-3); font-size: 11.5px; line-height: 1.45;
+  }
+  .menu-hint b { color: var(--text-2); font-weight: 600; }
+
+  /* ---------- 旧版对照（嵌套 flyout） ---------- */
+  .legacy-note {
+    font-size: 12px; color: var(--text-3);
+    margin: 0 0 10px; line-height: 1.6;
+  }
+
+  /* ---------- 目标选择弹层（根路径） ---------- */
+  .modal-backdrop {
+    position: fixed; inset: 0; z-index: 150;
+    background: rgba(15, 23, 42, .38);
+    display: grid; place-items: center;
+  }
+  .modal {
+    width: 380px; max-width: calc(100vw - 32px);
+    background: #fff; border-radius: 14px;
+    border: 1px solid var(--border-strong);
+    box-shadow: 0 24px 64px rgba(15, 23, 42, .24);
+    overflow: hidden;
+    animation: menu-in .14s ease-out;
+  }
+  .modal-head {
+    display: flex; align-items: center; gap: 8px;
+    padding: 14px 16px 12px; font-size: 14px; font-weight: 650;
+    border-bottom: 1px solid var(--border);
+  }
+  .modal-head .sub { font-weight: 400; color: var(--text-3); font-size: 12px; }
+  .modal-head .icon-btn { margin-left: auto; }
+  .modal-search {
+    margin: 10px 14px 6px; width: calc(100% - 28px);
+    padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px;
+    font: inherit; font-size: 13px; color: var(--text);
+  }
+  .modal-search:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+  .picker-list { max-height: 300px; overflow: auto; padding: 6px 8px 10px; }
+  .picker-row {
+    display: flex; align-items: center; gap: 9px;
+    padding: 9px 10px; border-radius: 8px; font-size: 13px;
+    color: var(--text); cursor: pointer; border: 0; background: transparent; width: 100%;
+    font-family: inherit; text-align: left;
+  }
+  .picker-row:hover { background: var(--hover); }
+  .picker-row .sub { margin-left: auto; font-size: 11.5px; color: var(--text-3); }
+  .picker-row.primary { color: var(--accent); font-weight: 600; }
+  .picker-sep { height: 1px; background: var(--border); margin: 6px 4px; }
+
+  /* ---------- Toast ---------- */
+  .toast {
+    position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%) translateY(10px);
+    background: #111827; color: #fff; font-size: 13px;
+    padding: 9px 16px; border-radius: 10px; opacity: 0;
+    pointer-events: none; transition: all .18s ease; z-index: 200;
+    box-shadow: 0 8px 24px rgba(0,0,0,.18);
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ---------- 底部说明 ---------- */
+  .legend {
+    position: fixed; right: 20px; bottom: 18px; z-index: 40;
+    max-width: 380px;
+    background: rgba(255,255,255,.94);
+    border: 1px solid var(--border); border-radius: 12px;
+    padding: 12px 14px; font-size: 12px; color: var(--text-2); line-height: 1.7;
+    box-shadow: 0 4px 16px rgba(15,23,42,.08);
+  }
+  .legend b { color: var(--text); }
+  .legend kbd {
+    font-family: inherit; font-size: 11px; padding: 1px 5px;
+    border: 1px solid var(--border-strong); border-radius: 5px; background: #fff;
+  }
+  .kbi svg { display: block; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <span class="logo">B</span>
+    <span>BaseForge <small>· 新建 / 导入菜单统一原型</small></span>
+  </div>
+  <div class="spacer"></div>
+  <div class="seg" role="group" aria-label="方案切换">
+    <button id="planA" aria-pressed="false">方案 A：单按钮长菜单</button>
+    <button id="planB" aria-pressed="true">方案 B：平级两个入口（推荐）</button>
+  </div>
+  <div class="seg" role="group" aria-label="语言切换">
+    <button id="langZh" aria-pressed="true">中文</button>
+    <button id="langEn" aria-pressed="false">English</button>
+  </div>
+  <button class="chip" id="futureToggle">模拟新增 6 种导入格式</button>
+  <button class="chip" id="legacyToggle">旧版嵌套导入对照：关</button>
+</div>
+
+<div class="stage">
+  <!-- ① 侧栏 -->
+  <section class="frame">
+    <div class="frame-head"><span class="dot"></span> ① 侧栏 · 区段头「＋」</div>
+    <div class="frame-body">
+      <div class="side-head" id="sectionHead">
+        <span>▾</span>
+        <span data-i18n="kbSection">知识库</span>
+        <span class="count">2</span>
+        <span class="spacer"></span>
+        <button class="icon-btn" id="sidebarCreateBtn" title="新建" aria-label="新建">＋</button>
+        <button class="icon-btn" id="sidebarImportBtn" title="导入" aria-label="导入">
+          <span data-icon="download" data-size="13" data-color="currentColor"></span>
+        </button>
+        <button class="icon-btn" title="更多" aria-label="更多">⋯</button>
+      </div>
+      <div class="tree">
+        <div class="tree-row selected" id="rootRow">
+          <span class="caret">▾</span>
+          <span class="kbi" data-icon="folder" data-color="#8b949e"></span>
+          <span data-i18n="rootRow">当前空间（未选中节点）</span>
+        </div>
+        <div class="tree-row" id="kbRow1">
+          <span class="caret">▾</span>
+          <span class="kbi" data-icon="book" data-color="#2563eb"></span>
+          <span>新建知识库</span>
+          <span class="row-actions">
+            <button class="icon-btn ctx-trigger" data-node="新建知识库" title="右键菜单">⋮</button>
+          </span>
+        </div>
+        <div class="tree-row indent"><span class="kbi" data-icon="file-text" data-color="#2563eb"></span>111</div>
+        <div class="tree-row indent"><span class="kbi" data-icon="file-text" data-color="#2563eb"></span>New document</div>
+        <div class="tree-row" id="kbRow2">
+          <span class="caret">▸</span>
+          <span class="kbi" data-icon="book" data-color="#8b5cf6"></span>
+          <span>New knowledge base</span>
+          <span class="row-actions">
+            <button class="icon-btn ctx-trigger" data-node="New knowledge base" title="右键菜单">⋮</button>
+          </span>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="sect" data-i18n="openEditors">打开的编辑器</div>
+      <div class="muted" data-i18n="noEditors">没有打开的编辑器</div>
+    </div>
+  </section>
+
+  <!-- ② 库总览 -->
+  <section class="frame">
+    <div class="frame-head"><span class="dot"></span> ② 知识库总览页 · 头部</div>
+    <div class="frame-body">
+      <div class="kb-head">
+        <div class="kb-avatar"><span data-icon="book" data-size="20" data-color="currentColor"></span></div>
+        <div>
+          <div class="kb-title">新建知识库</div>
+          <div class="kb-meta"><span data-i18n="docCount">2 文档</span> · 84 字 · 更新于 2026-11-18 14:48</div>
+        </div>
+        <div class="kb-actions" id="kbActions">
+          <button class="btn"><span data-icon="star" data-color="currentColor"></span><span data-i18n="fav">收藏</span></button>
+          <button class="btn"><span data-icon="share" data-color="currentColor"></span><span data-i18n="share">分享</span></button>
+          <button class="btn primary" id="overviewCreateBtn"><span data-icon="plus" data-color="currentColor"></span><span data-i18n="create">新建</span></button>
+          <button class="btn square" title="更多"><span data-icon="more" data-color="currentColor"></span></button>
+        </div>
+      </div>
+
+      <div class="doc-list">
+        <div class="doc-row"><span class="kbi" data-icon="file-text" data-color="#2563eb"></span>111<span class="time">15:27</span></div>
+        <div class="doc-row"><span class="kbi" data-icon="file-text" data-color="#2563eb"></span>New document<span class="time">14:48</span></div>
+      </div>
+
+      <div class="menu-hint" style="margin-top:22px">
+        <span data-i18n="hintText">菜单内容与侧栏共用同一份清单：新建段 + 导入段，平铺、无二级 flyout。</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ③ 右键菜单 -->
+  <section class="frame">
+    <div class="frame-head"><span class="dot"></span> ③ 知识库行右键菜单</div>
+    <div class="frame-body">
+      <p class="legacy-note" data-i18n="ctxNote">New… 与 Import 打开的是同一个共享菜单的「新建段」/「导入段」。</p>
+      <div class="ctx-list" id="ctxList">
+        <button class="ctx-item" data-menu="create"><span class="kbi" data-icon="file-plus" data-color="#2563eb"></span><span data-i18n="ctxNew">新建</span></button>
+        <button class="ctx-item" data-menu="import"><span class="kbi" data-icon="download" data-color="#2563eb"></span><span data-i18n="ctxImport">导入</span></button>
+        <div class="ctx-sep"></div>
+        <button class="ctx-item"><span class="kbi" data-icon="copy" data-color="#8b949e"></span><span data-i18n="ctxDup">复制</span></button>
+        <button class="ctx-item"><span class="kbi" data-icon="move" data-color="#8b949e"></span><span data-i18n="ctxMove">移动到…</span></button>
+        <button class="ctx-item"><span class="kbi" data-icon="download" data-color="#8b949e"></span><span data-i18n="ctxExport">导出</span><span class="hint">›</span></button>
+        <button class="ctx-item"><span class="kbi" data-icon="share" data-color="#8b949e"></span><span data-i18n="ctxShare">分享与发布</span></button>
+        <div class="ctx-sep"></div>
+        <button class="ctx-item"><span class="kbi" data-icon="pencil" data-color="#8b949e"></span><span data-i18n="ctxRename">重命名</span><span class="hint">F2</span></button>
+        <button class="ctx-item danger"><span class="kbi" data-icon="trash" data-color="currentColor"></span><span data-i18n="ctxDelete">删除</span><span class="hint">Del</span></button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="legend">
+  <b data-i18n="legendTitle">统一规则</b><br>
+  <span data-i18n="legend1">· 菜单内容只有两段：新建段 + 导入段，平铺（无二级 flyout）</span><br>
+  <span data-i18n="legend2">· 三个入口共用同一份清单与同一套文案</span><br>
+  <span data-i18n="legend3">· 项集统一：富文本 / Markdown / 纯文本 / 思维导图 / 画板 / 表格 / 文件夹 / 模板</span><br>
+  <span data-i18n="legend4">· 按 <kbd>Esc</kbd> 或点击空白处关闭菜单</span><br>
+  <span data-i18n="legend5">· 点顶部可切换方案 A/B、中英文，对比一致性</span>
+</div>
+
+<div class="modal-backdrop hidden" id="pickerBackdrop">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="pickerTitle">
+    <div class="modal-head">
+      <span id="pickerTitle">选择知识库</span>
+      <span class="sub" id="pickerSub"></span>
+      <button class="icon-btn" id="pickerClose" aria-label="关闭">×</button>
+    </div>
+    <input class="modal-search" id="pickerSearch" placeholder="搜索知识库" />
+    <div class="picker-list" id="pickerList"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============ 图标（inline lucide 风格） ============ */
+const ICONS = {
+  "book": '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
+  "file-text": '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/>',
+  "file-code": '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="m10 13-2 2 2 2"/><path d="m14 17 2-2-2-2"/>',
+  "file": '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>',
+  "brain": '<path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/>',
+  "pen": '<path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="M2 2l7.586 7.586"/><circle cx="11" cy="11" r="2"/>',
+  "table": '<path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18 9V3h-6"/><path d="M3 9h18"/><path d="M9 3v18"/>',
+  "folder": '<path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/>',
+  "template": '<rect width="18" height="7" x="3" y="3" rx="1"/><rect width="9" height="7" x="3" y="14" rx="1"/><rect width="5" height="7" x="16" y="14" rx="1"/>',
+  "download": '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>',
+  "archive": '<rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>',
+  "file-type": '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 15v-4"/><path d="M12 11h-6"/><path d="M15 15v-4"/><path d="M15 13h2"/>',
+  "sheet": '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h8"/>',
+  "pdf": '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 15h1.5a2 2 0 0 0 0-4H9v6"/><path d="M16 15h-2v-6h2"/>',
+  "link": '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+  "cloud": '<path d="M12 13v8"/><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="m8 17 4-4 4 4"/>',
+  "star": '<path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/>',
+  "share": '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98"/><path d="m15.41 6.51-6.82 3.98"/>',
+  "plus": '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  "more": '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
+  "file-plus": '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M12 18v-6"/><path d="M9 15h6"/>',
+  "copy": '<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+  "move": '<path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="m3 16 5-5-5-5"/><path d="M8 11h6"/>',
+  "pencil": '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/>',
+  "trash": '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
+  "chevron-down": '<path d="m6 9 6 6 6-6"/>'
+};
+
+function iconSvg(name, size = 15, color = "currentColor") {
+  const path = ICONS[name] || ICONS.file;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
+}
+
+/* 把 data-icon 占位符渲染成 SVG */
+function paintIcons(root = document) {
+  root.querySelectorAll("[data-icon]").forEach((el) => {
+    const size = Number(el.dataset.size || 15);
+    const color = el.dataset.color || "currentColor";
+    el.innerHTML = iconSvg(el.dataset.icon, size, color);
+  });
+}
+
+/* ============ 统一清单（唯一真相） ============ */
+const CREATE_ITEMS = [
+  { id: "note",      zh: "富文本文档",      en: "Rich text",        icon: "file-text", color: "#2563eb" },
+  { id: "markdown",  zh: "Markdown 文档",   en: "Markdown document", icon: "file-code", color: "#0ea5e9" },
+  { id: "plain",     zh: "纯文本文档",      en: "Plain text",       icon: "file",      color: "#64748b" },
+  { id: "mindmap",   zh: "思维导图",        en: "Mind map",         icon: "brain",     color: "#8b5cf6" },
+  { id: "board",     zh: "画板文档",        en: "Board",            icon: "pen",       color: "#f97316" },
+  { id: "sheet",     zh: "轻量表格",        en: "Sheet",            icon: "table",     color: "#10b981" },
+  { id: "folder",    zh: "文件夹",          en: "Folder",           icon: "folder",    color: "#eab308" },
+  { id: "template",  zh: "从模板新建",      en: "From template",    icon: "template",  color: "#6366f1" }
+];
+
+const IMPORT_ITEMS = [
+  { id: "md",            zh: "导入 Markdown 文件",        en: "Import Markdown file",          icon: "file-code", color: "#2563eb" },
+  { id: "md-zip",        zh: "导入 Markdown + 附件 ZIP",  en: "Import Markdown + assets ZIP",  icon: "archive",   color: "#f59e0b" },
+  { id: "word",          zh: "导入 Word 转 Markdown",     en: "Import Word → Markdown",        icon: "file-type", color: "#8b5cf6" },
+  { id: "word-original", zh: "导入 Word 原件预览",        en: "Import Word (original preview)", icon: "file-type", color: "#6366f1" },
+  { id: "excel",         zh: "导入 Excel 表格",           en: "Import Excel sheet",            icon: "sheet",     color: "#10b981" },
+  { id: "pdf",           zh: "导入 PDF 文档",             en: "Import PDF document",           icon: "pdf",       color: "#ef4444" },
+  { id: "wechat",        zh: "导入公众号文章",            en: "Import WeChat article",         icon: "link",      color: "#0ea5e9" },
+  { id: "yuque",         zh: "从 Yuque 导入",             en: "Import from Yuque",             icon: "cloud",     color: "#22c55e" }
+];
+
+/* 未来增长模拟：证明格式变多时是「菜单内滚动/筛选」，而不是变成二级或无限拉长 */
+const FUTURE_IMPORT_ITEMS = [
+  { id: "notion",   zh: "导入 Notion 导出包",   en: "Import Notion export",   icon: "archive", color: "#78716c" },
+  { id: "obsidian", zh: "导入 Obsidian 库",     en: "Import Obsidian vault",  icon: "folder",  color: "#8b5cf6" },
+  { id: "html",     zh: "导入 HTML 文件",       en: "Import HTML file",       icon: "file-code", color: "#f59e0b" },
+  { id: "epub",     zh: "导入 EPUB 电子书",     en: "Import EPUB ebook",      icon: "book",    color: "#10b981" },
+  { id: "csv",      zh: "导入 CSV 数据",        en: "Import CSV data",        icon: "table",   color: "#0ea5e9" },
+  { id: "xmind",    zh: "导入 XMind 思维导图",  en: "Import XMind mind map",  icon: "brain",   color: "#f97316" }
+];
+
+const TEXT = {
+  zh: {
+    kbSection: "知识库", openEditors: "打开的编辑器", noEditors: "没有打开的编辑器",
+    docCount: "2 文档", fav: "收藏", share: "分享", create: "新建",
+    ctxNew: "新建", ctxImport: "导入", ctxDup: "复制", ctxMove: "移动到…",
+    ctxExport: "导出", ctxShare: "分享与发布", ctxRename: "重命名", ctxDelete: "删除",
+    sectionCreate: "在当前节点下新建", sectionImport: "导入",
+    sectionCreateRoot: "在当前空间新建", rootRow: "当前空间（未选中节点）",
+    rootCreateHint: "根路径没有选中节点：这里只能新建知识库",
+    rootImportBlocked: "根路径没有选中节点：先选择知识库或文件夹再导入",
+    createMenuRootTitle: "新建", pickerCreateTitleTpl: "将「{fmt}」新建到哪个知识库？",
+    pickerImportTitleTpl: "将「{fmt}」导入到哪个知识库？",
+    pickerCreatedKb: "已新建知识库并创建「{fmt}」", pickerImportNewKb: "将在新知识库中导入「{fmt}」",
+    pickerCreatedTo: "已新建「{fmt}」到「{kb}」", pickerImportedTo: "已开始导入「{fmt}」到「{kb}」",
+    pickerSub: "根路径 · 未选中节点", pickerSearch: "搜索知识库",
+    pickerNewKb: "新建知识库", pickerNewSub: "先建库，再继续",
+
+    hint: "也可把 .md / .zip 直接拖到目录导入",
+    hintText: "菜单内容与侧栏共用同一份清单：新建段 + 导入段，平铺、无二级 flyout。",
+    ctxNote: "New… 与 Import 打开的是同一个共享菜单的「新建段」/「导入段」。",
+    legendTitle: "统一规则",
+    legend1: "· 每个弹出层只装一类：新建 / 导入（无二级 flyout）",
+    legend2: "· 选中节点直接出菜单；根路径先选类型，再选「建到/导入到哪个知识库（或新建）」",
+    legend3: "· 格式变多时：菜单内滚动（必要时加搜索），不拉长列表、不加二级",
+    legend4: "· 按 Esc 或点击空白处关闭菜单",
+    legend5: "· 顶部可切方案 A/B、中英文，并模拟格式增加",
+    toast: "已选择"
+  },
+  en: {
+    kbSection: "Knowledge Base", openEditors: "Open Editors", noEditors: "No open editors",
+    docCount: "2 documents", fav: "Favorite", share: "Share", create: "New",
+    ctxNew: "New", ctxImport: "Import", ctxDup: "Duplicate", ctxMove: "Move to…",
+    ctxExport: "Export", ctxShare: "Share and publish", ctxRename: "Rename", ctxDelete: "Delete",
+    sectionCreate: "Create under current node", sectionImport: "Import",
+    sectionCreateRoot: "Create in this space", rootRow: "Current space (nothing selected)",
+    rootCreateHint: "Nothing selected: only a knowledge base can be created here",
+    rootImportBlocked: "Nothing selected: pick a knowledge base or folder to import into",
+    createMenuRootTitle: "New", pickerCreateTitleTpl: "Create \"{fmt}\" in which knowledge base?",
+    pickerImportTitleTpl: "Import \"{fmt}\" into which knowledge base?",
+    pickerCreatedKb: "Created a knowledge base and \"{fmt}\"", pickerImportNewKb: "Importing \"{fmt}\" into a new knowledge base",
+    pickerCreatedTo: "Created \"{fmt}\" in \"{kb}\"", pickerImportedTo: "Importing \"{fmt}\" into \"{kb}\"",
+    pickerSub: "Root · nothing selected", pickerSearch: "Search knowledge bases",
+    pickerNewKb: "New knowledge base", pickerNewSub: "Create, then continue",
+
+    hint: "You can also drag .md / .zip into a folder to import",
+    hintText: "The same shared list feeds the sidebar: Create + Import, flat, no nested flyout.",
+    ctxNote: "New… and Import open the shared menu's Create / Import sections.",
+    legendTitle: "Unified rules",
+    legend1: "· Each popover holds one category only: Create / Import, no nested flyout",
+    legend2: "· With a node selected the menu opens directly; at root pick the type first, then the target knowledge base (or create one)",
+    legend3: "· As formats grow: scroll inside the menu (add search if needed) — no longer list, no submenu",
+    legend4: "· Press Esc or click outside to close",
+    legend5: "· Toggle Plan A/B, language, and simulate more formats at the top",
+    toast: "Selected"
+  }
+};
+
+/* ============ 状态 ============ */
+const state = { plan: "B", lang: "zh", legacy: false, future: false, context: "root" };
+const visibleImportItems = () => (state.future ? [...IMPORT_ITEMS, ...FUTURE_IMPORT_ITEMS] : IMPORT_ITEMS);
+
+/* 根路径（未选中节点）：入口保留，点击后先选目标知识库（或新建一个） */
+const ROOT_CREATE_ITEM = { id: "notebook", zh: "新建知识库", en: "New knowledge base", icon: "book", color: "#2563eb" };
+const visibleCreateItems = (ctx) => (ctx === "root" ? [ROOT_CREATE_ITEM] : CREATE_ITEMS);
+
+const KNOWLEDGE_BASES = [
+  { id: "kb1", zh: "新建知识库", en: "新建知识库", subZh: "2 文档 · 84 字", subEn: "2 documents" },
+  { id: "kb2", zh: "New knowledge base", en: "New knowledge base", subZh: "0 文档", subEn: "0 documents" }
+];
+let pickerState = null; // { action: "create" | "import", anchor }
+let menuEl = null;
+let legacyEl = null;
+
+const t = (key) => (TEXT[state.lang] || TEXT.zh)[key] || key;
+const itemLabel = (item) => (state.lang === "en" ? item.en : item.zh);
+
+/* ============ 渲染静态文案 ============ */
+function paintText() {
+  document.querySelectorAll("[data-i18n]").forEach((el) => {
+    el.textContent = t(el.dataset.i18n);
+  });
+  document.documentElement.lang = state.lang === "en" ? "en" : "zh-CN";
+}
+
+/* ============ 菜单渲染 ============ */
+function buildMenu(mode, options = {}) {
+  const { parentLabel = null, ctx: ctxOption = null, atRoot = false, onPick = null } = options;
+  const ctx = ctxOption || state.context;
+  const wrap = document.createElement("div");
+  wrap.className = "menu";
+  wrap.setAttribute("role", "menu");
+
+  const createSection = () => {
+    const head = document.createElement("div");
+    head.className = "menu-section";
+    head.textContent = atRoot
+      ? t("createMenuRootTitle")
+      : parentLabel ? `${t("sectionCreate")}：${parentLabel}` : t("sectionCreate");
+    wrap.appendChild(head);
+    visibleCreateItems(ctx).forEach((item) => wrap.appendChild(menuItem(item, "create", false, onPick)));
+    if (ctx === "root") {
+      const note = document.createElement("div");
+      note.className = "menu-hint";
+      note.textContent = t("rootCreateHint");
+      wrap.appendChild(note);
+    }
+  };
+  const importSection = (withDivider) => {
+    if (withDivider) {
+      const divider = document.createElement("div");
+      divider.className = "menu-divider";
+      wrap.appendChild(divider);
+    }
+    const head = document.createElement("div");
+    head.className = "menu-section";
+    head.textContent = t("sectionImport");
+    wrap.appendChild(head);
+    const blocked = ctx === "root";
+    if (blocked) {
+      const note = document.createElement("div");
+      note.className = "menu-hint";
+      note.textContent = t("rootImportBlocked");
+      wrap.appendChild(note);
+    }
+    visibleImportItems().forEach((item) => wrap.appendChild(menuItem(item, "import", blocked, onPick)));
+    if (state.future) {
+      const more = document.createElement("div");
+      more.className = "menu-section";
+      more.style.textTransform = "none";
+      more.style.letterSpacing = "0";
+      more.textContent = state.lang === "en"
+        ? `${visibleImportItems().length} formats · scroll inside the menu`
+        : `共 ${visibleImportItems().length} 种格式 · 菜单内滚动`;
+      wrap.appendChild(more);
+    }
+    const hint = document.createElement("div");
+    hint.className = "menu-hint";
+    hint.textContent = t("hint");
+    wrap.appendChild(hint);
+  };
+
+  if (mode === "create") createSection();
+  if (mode === "import") importSection(false);
+  if (mode === "both") {
+    createSection();
+    if (ctx === "root") {
+      // 根路径没有导入目标：整段不渲染
+      return wrap;
+    }
+    if (state.legacy) {
+      // 旧版对照：把导入折成一条二级项，点击再弹一层 flyout
+      const divider = document.createElement("div");
+      divider.className = "menu-divider";
+      wrap.appendChild(divider);
+      const legacyParent = document.createElement("button");
+      legacyParent.className = "menu-item";
+      legacyParent.dataset.kind = "legacy-import";
+      legacyParent.innerHTML = `${iconSvg("download", 15, "#2563eb")}<span>${t("sectionImport")}</span><span class="arrow">▸</span>`;
+      legacyParent.addEventListener("click", (event) => {
+        event.stopPropagation();
+        openLegacyFlyout(legacyParent);
+      });
+      wrap.appendChild(legacyParent);
+    } else {
+      importSection(true);
+    }
+  }
+  return wrap;
+}
+
+function menuItem(item, kind, disabled = false, onPick = null) {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "menu-item";
+  btn.dataset.kind = kind;
+  btn.dataset.id = item.id;
+  btn.setAttribute("role", "menuitem");
+  if (disabled) {
+    btn.setAttribute("aria-disabled", "true");
+    btn.style.opacity = "0.45";
+    btn.style.pointerEvents = "none";
+  }
+  const icon = document.createElement("span");
+  icon.className = "kbi";
+  icon.innerHTML = iconSvg(item.icon, 15, item.color);
+  const label = document.createElement("span");
+  label.textContent = itemLabel(item);
+  btn.appendChild(icon);
+  btn.appendChild(label);
+  btn.addEventListener("click", () => {
+    closeMenus();
+    if (onPick) { onPick(item, kind); return; }
+    showToast(`${t("toast")}：${itemLabel(item)}`);
+  });
+  return btn;
+}
+
+/* ============ 定位与开关 ============ */
+function placeMenu(el, anchor, preferred = "bottom-start") {
+  document.body.appendChild(el);
+  const rect = anchor.getBoundingClientRect();
+  const pad = 8;
+  const width = el.offsetWidth || 232;
+  const height = el.offsetHeight || 300;
+  let left = rect.left;
+  let top = rect.bottom + 6;
+  if (preferred === "top-end") {
+    left = rect.right - width;
+    top = rect.top - height - 6;
+  }
+  if (left + width > window.innerWidth - pad) left = window.innerWidth - width - pad;
+  if (left < pad) left = pad;
+  if (top + height > window.innerHeight - pad) top = Math.max(pad, window.innerHeight - height - pad);
+  el.style.left = `${left}px`;
+  el.style.top = `${top}px`;
+}
+
+function closeMenus() {
+  if (menuEl) { menuEl.remove(); menuEl = null; }
+  if (legacyEl) { legacyEl.remove(); legacyEl = null; }
+}
+
+function openMenu(mode, anchor, options) {
+  closeMenus();
+  menuEl = buildMenu(mode, options);
+  placeMenu(menuEl, anchor);
+}
+
+/* ============ 旧版二级 flyout（对照用） ============ */
+function openLegacyFlyout(parentEl) {
+  if (legacyEl) { legacyEl.remove(); legacyEl = null; }
+  const fly = document.createElement("div");
+  fly.className = "menu";
+  fly.style.minWidth = "236px";
+  const head = document.createElement("div");
+  head.className = "menu-section";
+  head.textContent = t("sectionImport");
+  fly.appendChild(head);
+  IMPORT_ITEMS.forEach((item) => fly.appendChild(menuItem(item, "import")));
+  document.body.appendChild(fly);
+  const rect = parentEl.getBoundingClientRect();
+  const width = fly.offsetWidth || 236;
+  let left = rect.right + 6;
+  if (left + width > window.innerWidth - 8) left = rect.left - width - 6;
+  fly.style.left = `${Math.max(8, left)}px`;
+  fly.style.top = `${Math.max(8, rect.top - 4)}px`;
+  legacyEl = fly;
+}
+
+/* ============ Toast ============ */
+let toastTimer = null;
+function showToast(message) {
+  const el = document.getElementById("toast");
+  el.textContent = message;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 1600);
+}
+
+/* ============ 方案 B：总览页并排按钮 ============ */
+function applyPlan() {
+  const actions = document.getElementById("kbActions");
+  const primary = document.getElementById("overviewCreateBtn");
+  const sidebarImportBtn = document.getElementById("sidebarImportBtn");
+  const sidebarCreateBtn = document.getElementById("sidebarCreateBtn");
+  document.getElementById("planA").setAttribute("aria-pressed", String(state.plan === "A"));
+  document.getElementById("planB").setAttribute("aria-pressed", String(state.plan === "B"));
+
+  // 侧栏：方案 A 一个「＋」装两段（长菜单）；方案 B 平级两个图标，各开一类。
+  // 根路径（未选中节点）两个入口都在：点击先弹「选目标知识库（或新建）」。
+  const atRoot = state.context === "root";
+  sidebarImportBtn.classList.toggle("hidden", state.plan === "A");
+  sidebarCreateBtn.title = t("create");
+  sidebarCreateBtn.onclick = (e) => {
+    e.stopPropagation();
+    if (atRoot) {
+      // 根路径：先选「新建什么」，再选「建到哪个知识库」
+      openMenu("create", sidebarCreateBtn, {
+        ctx: "kb",
+        atRoot: true,
+        onPick: (item) => openTargetPicker("create", sidebarCreateBtn, item),
+      });
+      return;
+    }
+    openMenu(state.plan === "A" ? "both" : "create", sidebarCreateBtn, {
+      parentLabel: t("kbSection"),
+      ctx: state.context,
+    });
+  };
+  sidebarImportBtn.onclick = (e) => {
+    e.stopPropagation();
+    if (atRoot) {
+      // 根路径：先选「导入什么格式」，再选「导入到哪个知识库」
+      openMenu("import", sidebarImportBtn, {
+        ctx: "kb",
+        onPick: (item) => openTargetPicker("import", sidebarImportBtn, item),
+      });
+      return;
+    }
+    openMenu("import", sidebarImportBtn, { parentLabel: t("kbSection"), ctx: state.context });
+  };
+
+  let importBtn = document.getElementById("overviewImportBtn");
+  if (state.plan === "B") {
+    primary.querySelector("span:last-child").textContent = t("create");
+    primary.dataset.mode = "create";
+    if (!importBtn) {
+      importBtn = document.createElement("button");
+      importBtn.className = "btn";
+      importBtn.id = "overviewImportBtn";
+      importBtn.innerHTML = `${iconSvg("download", 14, "currentColor")}<span>${t("sectionImport")}</span>`;
+      primary.after(importBtn);
+      importBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        openMenu("import", importBtn, { ctx: "kb" });
+      });
+    } else {
+      importBtn.querySelector("span").textContent = t("sectionImport");
+    }
+  } else if (importBtn) {
+    importBtn.remove();
+  }
+  // 方案 A：单按钮打开两段菜单
+  primary.onclick = (e) => {
+    e.stopPropagation();
+    openMenu(state.plan === "A" ? "both" : "create", primary, { ctx: "kb" });
+  };
+}
+
+/* ============ 目标选择（根路径点 ＋/⬇） ============ */
+function openTargetPicker(action, anchor, item) {
+  pickerState = { action, anchor, item };
+  const name = item ? itemLabel(item) : "";
+  const tpl = action === "create" ? t("pickerCreateTitleTpl") : t("pickerImportTitleTpl");
+  document.getElementById("pickerTitle").textContent = tpl.replace("{fmt}", name);
+  document.getElementById("pickerSub").textContent = t("pickerSub");
+  const search = document.getElementById("pickerSearch");
+  search.value = "";
+  search.placeholder = t("pickerSearch");
+  renderPickerList("");
+  document.getElementById("pickerBackdrop").classList.remove("hidden");
+  setTimeout(() => search.focus(), 0);
+}
+
+function closePicker() {
+  document.getElementById("pickerBackdrop").classList.add("hidden");
+}
+
+function renderPickerList(query) {
+  const list = document.getElementById("pickerList");
+  list.innerHTML = "";
+  const q = query.trim().toLowerCase();
+
+  const newRow = document.createElement("button");
+  newRow.type = "button";
+  newRow.className = "picker-row primary";
+  newRow.innerHTML = `${iconSvg("plus", 15, "#2563eb")}<span>${t("pickerNewKb")}</span><span class="sub">${t("pickerNewSub")}</span>`;
+  newRow.addEventListener("click", (event) => {
+    event.stopPropagation();
+    const action = pickerState ? pickerState.action : "create";
+    const item = pickerState ? pickerState.item : null;
+    const name = item ? itemLabel(item) : "";
+    closePicker();
+    showToast(
+      (action === "create" ? t("pickerCreatedKb") : t("pickerImportNewKb")).replace("{fmt}", name)
+    );
+  });
+  list.appendChild(newRow);
+
+  const sep = document.createElement("div");
+  sep.className = "picker-sep";
+  list.appendChild(sep);
+
+  KNOWLEDGE_BASES
+    .filter((kb) => !q || kb.zh.toLowerCase().includes(q))
+    .forEach((kb) => {
+      const row = document.createElement("button");
+      row.type = "button";
+      row.className = "picker-row";
+      row.innerHTML = `${iconSvg("book", 15, "#2563eb")}<span>${kb.zh}</span><span class="sub">${state.lang === "en" ? kb.subEn : kb.subZh}</span>`;
+      row.addEventListener("click", (event) => {
+        event.stopPropagation();
+        const action = pickerState ? pickerState.action : "create";
+        const item = pickerState ? pickerState.item : null;
+        const name = item ? itemLabel(item) : "";
+        closePicker();
+        showToast(
+          (action === "create" ? t("pickerCreatedTo") : t("pickerImportedTo"))
+            .replace("{fmt}", name)
+            .replace("{kb}", kb.zh)
+        );
+      });
+      list.appendChild(row);
+    });
+}
+
+/* ============ 事件绑定 ============ */
+function bind() {
+  // 侧栏按钮的点击行为由 applyPlan() 按方案绑定
+
+  document.querySelectorAll(".ctx-trigger").forEach((trigger) => {
+    trigger.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const rect = trigger.getBoundingClientRect();
+      const fake = { getBoundingClientRect: () => new DOMRect(rect.left - 6, rect.bottom + 2, 1, 1) };
+      // 点 ⋮ 先给一个和行右键一致的入口菜单
+      closeMenus();
+      menuEl = buildRowMenu(trigger.dataset.node || "");
+      placeMenu(menuEl, fake);
+    });
+  });
+
+  // 选中上下文：根（只能建库） / 知识库（文档 + 文件夹 + 导入）
+  const selectableRows = { rootRow: "root", kbRow1: "kb", kbRow2: "kb" };
+  Object.entries(selectableRows).forEach(([id, ctx]) => {
+    const el = document.getElementById(id);
+    el.dataset.selectable = "";
+    el.addEventListener("click", (e) => {
+      e.stopPropagation();
+      state.context = ctx;
+      Object.keys(selectableRows).forEach((rid) => {
+        document.getElementById(rid).classList.toggle("selected", rid === id);
+      });
+      applyPlan(); // 导入入口的显隐跟着上下文走
+      closeMenus();
+    });
+  });
+
+  document.querySelectorAll("#ctxList .ctx-item[data-menu]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      openMenu(btn.dataset.menu, btn, { parentLabel: null });
+    });
+  });
+
+  document.getElementById("planA").addEventListener("click", () => { state.plan = "A"; applyPlan(); });
+  document.getElementById("planB").addEventListener("click", () => { state.plan = "B"; applyPlan(); });
+
+  document.getElementById("langZh").addEventListener("click", () => setLang("zh"));
+  document.getElementById("langEn").addEventListener("click", () => setLang("en"));
+
+  document.getElementById("pickerClose").addEventListener("click", closePicker);
+  document.getElementById("pickerBackdrop").addEventListener("click", (e) => {
+    if (e.target === document.getElementById("pickerBackdrop")) closePicker();
+  });
+  document.getElementById("pickerSearch").addEventListener("input", (e) => {
+    renderPickerList(e.target.value);
+  });
+
+  const future = document.getElementById("futureToggle");
+  future.addEventListener("click", () => {
+    state.future = !state.future;
+    future.textContent = state.future ? "取消模拟新增格式" : "模拟新增 6 种导入格式";
+    closeMenus();
+  });
+
+  const legacy = document.getElementById("legacyToggle");
+  legacy.addEventListener("click", () => {
+    state.legacy = !state.legacy;
+    legacy.textContent = state.legacy ? "旧版嵌套导入对照：开" : "旧版嵌套导入对照：关";
+    if (state.legacy) {
+      // 旧版只有「单菜单 + 二级 flyout」这一种形态，开对照时自动切到方案 A
+      state.plan = "A";
+      applyPlan();
+    }
+    closeMenus();
+  });
+
+  window.addEventListener("click", (e) => {
+    const target = e.target;
+    if (target instanceof Element && target.closest(".menu")) return;
+    closeMenus();
+  });
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") { closePicker(); closeMenus(); }
+  });
+  window.addEventListener("resize", closeMenus);
+  window.addEventListener("scroll", closeMenus, true);
+}
+
+/* 行的 ⋮ 菜单：New… / Import + 其余项 */
+function buildRowMenu(nodeLabel) {
+  const wrap = document.createElement("div");
+  wrap.className = "menu";
+  wrap.style.minWidth = "218px";
+  const entries = [
+    { key: "ctxNew", mode: "create", icon: "file-plus", color: "#2563eb" },
+    { key: "ctxImport", mode: "import", icon: "download", color: "#2563eb" }
+  ];
+  entries.forEach((entry) => {
+    const btn = document.createElement("button");
+    btn.className = "menu-item";
+    btn.type = "button";
+    btn.innerHTML = `${iconSvg(entry.icon, 15, entry.color)}<span>${t(entry.key)}</span>`;
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      openMenu(entry.mode, btn, { parentLabel: nodeLabel, ctx: "kb" });
+    });
+    wrap.appendChild(btn);
+  });
+  const divider = document.createElement("div");
+  divider.className = "menu-divider";
+  wrap.appendChild(divider);
+  ["ctxDup", "ctxMove", "ctxExport", "ctxShare"].forEach((key) => {
+    const btn = document.createElement("button");
+    btn.className = "menu-item";
+    btn.type = "button";
+    btn.innerHTML = `${iconSvg(key === "ctxShare" ? "share" : key === "ctxMove" ? "move" : key === "ctxExport" ? "download" : "copy", 15, "#8b949e")}<span>${t(key)}</span>`;
+    wrap.appendChild(btn);
+  });
+  const divider2 = document.createElement("div");
+  divider2.className = "menu-divider";
+  wrap.appendChild(divider2);
+  ["ctxRename", "ctxDelete"].forEach((key, index) => {
+    const btn = document.createElement("button");
+    btn.className = "menu-item";
+    btn.type = "button";
+    if (key === "ctxDelete") btn.style.color = "#dc2626";
+    btn.innerHTML = `${iconSvg(key === "ctxRename" ? "pencil" : "trash", 15, key === "ctxDelete" ? "#dc2626" : "#8b949e")}<span>${t(key)}</span>`;
+    wrap.appendChild(btn);
+  });
+  return wrap;
+}
+
+function setLang(lang) {
+  state.lang = lang;
+  document.getElementById("langZh").setAttribute("aria-pressed", String(lang === "zh"));
+  document.getElementById("langEn").setAttribute("aria-pressed", String(lang === "en"));
+  paintText();
+  applyPlan();
+  closeMenus();
+}
+
+/* ============ 启动 ============ */
+paintIcons();
+paintText();
+applyPlan();
+bind();
+</script>
+</body>
+</html>

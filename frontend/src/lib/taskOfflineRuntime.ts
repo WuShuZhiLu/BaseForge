@@ -352,8 +352,8 @@ export function installTaskOfflineApi(api: any, options: Options) {
     const isTestEnv = typeof import.meta !== "undefined" && import.meta.env?.MODE === "test";
     if (!isTestEnv) {
       throw new Error(
-        `[task-offline] installTaskOfflineApi: api 缺少方法 ${missing.join(", ")}，`
-        + "无法安装离线任务队列。这是生产环境的 API 契约错误，请检查 api.impl 的导出。",
+        `[task-offline] installTaskOfflineApi: api is missing methods ${missing.join(", ")}; `
+        + "cannot install the offline task queue. This is an API contract error in production; check the exports of api.impl.",
       );
     }
     if (typeof console !== "undefined") {
@@ -401,14 +401,14 @@ export function installTaskOfflineApi(api: any, options: Options) {
     const next = { ...state, version: 2 as const, updatedAt: Date.now() };
     const store = storage();
     if (!store) {
-      if (strict) throw new Error("当前环境无法保存离线任务，请恢复网络后重试");
+      if (strict) throw new Error("Offline tasks cannot be saved in this environment. Restore the network connection and try again.");
       return next;
     }
     try {
       store.setItem(key(), JSON.stringify(next));
       store.removeItem(legacyKey());
     } catch (error) {
-      if (strict) throw new Error("离线存储空间不足，任务未保存，请清理空间后重试");
+      if (strict) throw new Error("Not enough offline storage space; the task was not saved. Free up space and try again.");
       console.warn("[task-offline] cache write failed", error);
       return next;
     }
@@ -570,7 +570,7 @@ export function installTaskOfflineApi(api: any, options: Options) {
       } catch (error) { if (!retryable(error)) throw error; }
     }
     state = read(); const current = state.tasks.find((task) => task.id === inputId || task.id === resolve(state, inputId));
-    if (!current) throw new Error("离线缓存中找不到该任务");
+    if (!current) throw new Error("The task was not found in the offline cache");
     const done = !completed(current);
     const data: Partial<Task> = { isCompleted: done ? 1 : 0, status: done ? "done" : "todo", completedAt: done ? new Date().toISOString() : null };
     const task = { ...current, ...data, updatedAt: new Date().toISOString() };
@@ -648,7 +648,7 @@ export function installTaskOfflineApi(api: any, options: Options) {
       catch (error) { if (!retryable(error)) throw error; }
     }
     state = read(); const current = state.habits.find((habit) => habit.id === inputId || habit.id === resolve(state, inputId));
-    if (!current) throw new Error("离线缓存中找不到该习惯");
+    if (!current) throw new Error("The habit was not found in the offline cache");
     const habit = { ...current, ...data, updatedAt: new Date().toISOString() };
     enqueue({ ...state, habits: upsert(state.habits, habit) }, {
       id: newId("habit-op"), kind: "habit.update", entityId: habit.id, data, queuedAt: Date.now(), retryCount: 0,
@@ -662,7 +662,7 @@ export function installTaskOfflineApi(api: any, options: Options) {
       catch (error) { if (!retryable(error)) throw error; }
     }
     state = read(); const current = state.habits.find((habit) => habit.id === inputId || habit.id === resolve(state, inputId));
-    if (!current) throw new Error("离线缓存中找不到该习惯");
+    if (!current) throw new Error("The habit was not found in the offline cache");
     const habit = { ...current, archivedAt: archived ? new Date().toISOString() : null, updatedAt: new Date().toISOString() };
     enqueue({ ...state, habits: upsert(state.habits, habit) }, {
       id: newId("habit-op"), kind: "habit.archive", entityId: habit.id, archived, queuedAt: Date.now(), retryCount: 0,
@@ -693,7 +693,7 @@ export function installTaskOfflineApi(api: any, options: Options) {
       catch (error) { if (!retryable(error)) throw error; }
     }
     state = read(); const habit = state.habits.find((value) => value.id === inputId || value.id === resolve(state, inputId));
-    if (!habit) throw new Error("离线缓存中找不到该习惯");
+    if (!habit) throw new Error("The habit was not found in the offline cache");
     const checkin = optimisticCheckin(habit, data);
     enqueue(applyCheckin(state, habit.id, checkin), {
       id: newId("habit-op"), kind: "habit.checkin", entityId: habit.id, data, queuedAt: Date.now(), retryCount: 0,

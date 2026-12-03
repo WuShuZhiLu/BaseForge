@@ -7,6 +7,7 @@ import { api, getCurrentWorkspace, setCurrentWorkspace } from "@/lib/api";
 import { confirm } from "@/components/ui/confirm";
 import { openWorkspaceIssue, NOTIFICATIONS_CHANGED_EVENT } from "@/lib/workspaceIssueNavigation";
 import { pushAppPathState } from "@/lib/appPathNavigation";
+import { toSpaceSegment } from "@/lib/spaceKey";
 import { useVisibleViewport } from "@/hooks/useVisibleViewport";
 import { useAppActions } from "@/store/AppContext";
 import { isMobileLocalMode } from "@/lib/mobileLocalMode";
@@ -183,7 +184,7 @@ export default function WorkspaceIssues({ issueId }: { issueId: string | null })
               {detail.relatedNote && <button className={buttonClass} disabled={busy} onClick={() => void run(async (isCurrent) => {
                 const note = await api.getNote(detail.relatedNote!.id);
                 if (!isCurrent() || getCurrentWorkspace() !== detail.workspaceId) return;
-                pushAppPathState(`/kb/${encodeURIComponent(getCurrentWorkspace())}`);
+                pushAppPathState(`/kb/${encodeURIComponent(toSpaceSegment(getCurrentWorkspace()))}`);
                 actions.setActiveNote(note);
                 actions.setViewMode("all");
                 actions.setMobileView("editor");

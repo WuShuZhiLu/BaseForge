@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   BookOpen,
   BrainCircuit,
@@ -60,13 +61,15 @@ function ResourceIcon({ type }: { type: PublicKnowledgeResourceSummary["resource
   return <FileText size={13} className="shrink-0" />;
 }
 
-function resourceLabel(type: PublicKnowledgeResourceSummary["resourceType"]): string {
-  if (type === "mindmap") return "思维导图";
-  if (type === "sheet") return "轻量表格";
-  return "文档";
+/** 资源类型只存 i18n key，渲染处再 t()，避免模块顶层把中文固化下来。 */
+function resourceLabelKey(type: PublicKnowledgeResourceSummary["resourceType"]): string {
+  if (type === "mindmap") return "sharePublic.resourceMindmap";
+  if (type === "sheet") return "sharePublic.resourceSheet";
+  return "sharePublic.resourceDoc";
 }
 
 function PublicNotebookIndex() {
+  const { t } = useTranslation();
   const [items, setItems] = useState<PublicNotebookIndexItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -74,9 +77,9 @@ function PublicNotebookIndex() {
   useEffect(() => {
     notebookPublicationApi.getPublicIndex()
       .then(setItems)
-      .catch((err: any) => setError(err?.message || "公共空间加载失败"))
+      .catch((err: any) => setError(err?.message || t("sharePublic.publicSpaceLoadFailed")))
       .finally(() => setLoading(false));
-  }, []);
+  }, [t]);
 
   return (
     <div className="min-h-screen overflow-y-auto bg-app-bg text-tx-primary">
@@ -87,12 +90,12 @@ function PublicNotebookIndex() {
               <Globe2 size={20} />
             </div>
             <div>
-              <h1 className="text-base font-semibold">公共空间</h1>
-              <p className="text-xs text-tx-tertiary">无需登录即可浏览明确发布的知识库</p>
+              <h1 className="text-base font-semibold">{t("sharePublic.publicSpace")}</h1>
+              <p className="text-xs text-tx-tertiary">{t("sharePublic.publicSpaceSubtitle")}</p>
             </div>
           </div>
           {hasLoginToken() && (
-            <Button variant="outline" onClick={() => navigateToAppPath("/kb")}>返回工作台</Button>
+            <Button variant="outline" onClick={() => navigateToAppPath("/kb")}>{t("sharePublic.backToWorkspace")}</Button>
           )}
         </div>
       </header>
@@ -100,15 +103,15 @@ function PublicNotebookIndex() {
       <main className="mx-auto max-w-6xl px-5 py-8">
         {loading ? (
           <div className="flex min-h-[40vh] items-center justify-center gap-2 text-sm text-tx-secondary">
-            <Loader2 size={17} className="animate-spin" /> 正在加载公共空间
+            <Loader2 size={17} className="animate-spin" /> {t("sharePublic.loadingPublicSpace")}
           </div>
         ) : error ? (
           <div className="rounded-2xl border border-red-300/50 bg-red-500/5 p-6 text-sm text-red-600 dark:text-red-300">{error}</div>
         ) : items.length === 0 ? (
           <div className="flex min-h-[45vh] flex-col items-center justify-center rounded-2xl border border-dashed border-app-border bg-app-surface/40 text-center">
             <Globe2 size={34} className="mb-3 text-tx-tertiary" />
-            <h2 className="font-medium">暂时没有公开知识库</h2>
-            <p className="mt-1 text-sm text-tx-tertiary">只有管理员明确发布的目录才会显示在这里。</p>
+            <h2 className="font-medium">{t("sharePublic.noPublicNotebooks")}</h2>
+            <p className="mt-1 text-sm text-tx-tertiary">{t("sharePublic.noPublicNotebooksHint")}</p>
           </div>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -121,14 +124,14 @@ function PublicNotebookIndex() {
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-app-hover text-xl">{item.icon || "📚"}</div>
-                  <span className="rounded-full bg-emerald-500/10 px-2 py-1 text-[10px] font-medium text-emerald-600 dark:text-emerald-300">公开发布</span>
+                  <span className="rounded-full bg-emerald-500/10 px-2 py-1 text-[10px] font-medium text-emerald-600 dark:text-emerald-300">{t("sharePublic.publicBadge")}</span>
                 </div>
                 <h2 className="mt-4 truncate text-base font-semibold group-hover:text-accent-primary">{item.name}</h2>
                 <p className="mt-1 text-xs text-tx-tertiary">
-                  由 {item.ownerDisplayName || item.ownerUsername} 发布 · 多类型知识内容
+                  {t("sharePublic.notebookBy", { name: item.ownerDisplayName || item.ownerUsername })}
                 </p>
                 <div className="mt-4 flex items-center justify-between text-xs text-tx-secondary">
-                  <span>{item.permission === "write" ? "登录后可编辑" : item.permission === "comment" ? "可评论" : "只读"}</span>
+                  <span>{item.permission === "write" ? t("sharePublic.permEditAfterLogin") : item.permission === "comment" ? t("sharePublic.permComment") : t("sharePublic.permReadOnly")}</span>
                   <ChevronRight size={14} className="transition-transform group-hover:translate-x-1" />
                 </div>
               </button>
@@ -145,6 +148,9 @@ export default function PublicNotebookView({ token }: PublicNotebookViewProps) {
 }
 
 function PublicNotebookReader({ token }: { token: string }) {
+  const { t, i18n } = useTranslation();
+  /** 日期格式化跟随界面语言，不再硬编码 zh-CN */
+  const locale = i18n.resolvedLanguage || i18n.language;
   const [info, setInfo] = useState<PublicNotebookInfo | null>(null);
   const [notebooks, setNotebooks] = useState<PublicNotebookNode[]>([]);
   const [resources, setResources] = useState<PublicKnowledgeResourceSummary[]>([]);
@@ -213,13 +219,13 @@ function PublicNotebookReader({ token }: { token: string }) {
         await loadTree(nextInfo, accessToken);
       })
       .catch((err: any) => {
-        if (!cancelled) setError(err?.message || "公共知识库不可用");
+        if (!cancelled) setError(err?.message || t("sharePublic.publicNotebookUnavailable"));
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
       });
     return () => { cancelled = true; };
-  }, [token, accessToken, loadTree]);
+  }, [token, accessToken, loadTree, t]);
 
   useEffect(() => {
     if (!activeNodeId || needsSecret) {
@@ -245,14 +251,14 @@ function PublicNotebookReader({ token }: { token: string }) {
         if (!cancelled) {
           setActiveResource(null);
           setComments([]);
-          toast.error(err?.message || "内容加载失败");
+          toast.error(err?.message || t("sharePublic.contentLoadFailed"));
         }
       })
       .finally(() => {
         if (!cancelled) setResourceLoading(false);
       });
     return () => { cancelled = true; };
-  }, [token, activeNodeId, accessToken, needsSecret, info]);
+  }, [token, activeNodeId, accessToken, needsSecret, info, t]);
 
   useEffect(() => {
     const host = contentRef.current;
@@ -265,11 +271,11 @@ function PublicNotebookReader({ token }: { token: string }) {
       setOutline(headings.map((heading, index) => {
         const id = heading.id || `public-heading-${index}`;
         heading.id = id;
-        return { id, level: Number(heading.tagName.slice(1)) || 1, text: heading.textContent?.trim() || "未命名标题" };
+        return { id, level: Number(heading.tagName.slice(1)) || 1, text: heading.textContent?.trim() || t("sharePublic.untitledHeading") };
       }));
     }, 80);
     return () => window.clearTimeout(timer);
-  }, [activeResource]);
+  }, [activeResource, t]);
 
   const filteredResources = useMemo(() => {
     const keyword = query.trim().toLowerCase();
@@ -299,7 +305,7 @@ function PublicNotebookReader({ token }: { token: string }) {
       setSecret("");
       await loadTree(info, result.accessToken);
     } catch (err: any) {
-      toast.error(err?.message || "验证失败");
+      toast.error(err?.message || t("sharePublic.verifyFailed"));
     }
   };
 
@@ -317,7 +323,7 @@ function PublicNotebookReader({ token }: { token: string }) {
       setCommentText("");
       try { localStorage.setItem("baseforge-public-nickname", nickname.trim()); } catch { /* ignore */ }
     } catch (err: any) {
-      toast.error(err?.message || "评论失败");
+      toast.error(err?.message || t("sharePublic.commentFailed"));
     } finally {
       setCommenting(false);
     }
@@ -331,17 +337,21 @@ function PublicNotebookReader({ token }: { token: string }) {
     setJoining(true);
     try {
       await notebookPublicationApi.joinPublication(token, accessToken || undefined);
-      toast.success(info?.permission === "write" && info.allowEdit ? "已加入，可在工作台编辑" : "已加入到共享笔记本");
+      toast.success(
+        info?.permission === "write" && info.allowEdit
+          ? t("sharePublic.joinedEditable")
+          : t("sharePublic.joined"),
+      );
       navigateToAppPath("/kb");
     } catch (err: any) {
-      toast.error(err?.message || "加入失败");
+      toast.error(err?.message || t("sharePublic.joinFailed"));
     } finally {
       setJoining(false);
     }
   };
 
   if (loading) {
-    return <div className="flex min-h-screen items-center justify-center gap-2 bg-app-bg text-sm text-tx-secondary"><Loader2 size={17} className="animate-spin" />正在加载知识库</div>;
+    return <div className="flex min-h-screen items-center justify-center gap-2 bg-app-bg text-sm text-tx-secondary"><Loader2 size={17} className="animate-spin" />{t("sharePublic.loadingNotebook")}</div>;
   }
 
   if (error || !info) {
@@ -349,9 +359,9 @@ function PublicNotebookReader({ token }: { token: string }) {
       <div className="flex min-h-screen items-center justify-center bg-app-bg px-5 text-tx-primary">
         <div className="max-w-md rounded-2xl border border-app-border bg-app-surface p-6 text-center">
           <LockKeyhole size={30} className="mx-auto mb-3 text-tx-tertiary" />
-          <h1 className="font-semibold">无法访问公共知识库</h1>
-          <p className="mt-2 text-sm text-tx-secondary">{error || "发布不存在或已被撤销"}</p>
-          <Button variant="outline" className="mt-5" onClick={() => navigateToAppPath("/public")}>返回公共空间</Button>
+          <h1 className="font-semibold">{t("sharePublic.cannotAccessNotebook")}</h1>
+          <p className="mt-2 text-sm text-tx-secondary">{error || t("sharePublic.publicationGone")}</p>
+          <Button variant="outline" className="mt-5" onClick={() => navigateToAppPath("/public")}>{t("sharePublic.backToPublicSpace")}</Button>
         </div>
       </div>
     );
@@ -365,18 +375,18 @@ function PublicNotebookReader({ token }: { token: string }) {
             {info.accessMode === "code" ? <KeyRound size={22} /> : <LockKeyhole size={22} />}
           </div>
           <h1 className="mt-4 text-center text-lg font-semibold">{info.icon || "📚"} {info.name}</h1>
-          <p className="mt-1 text-center text-sm text-tx-tertiary">请输入{info.secretLabel || "访问凭证"}后浏览目录和正文</p>
+          <p className="mt-1 text-center text-sm text-tx-tertiary">{t("sharePublic.enterSecretHint", { label: info.secretLabel || t("sharePublic.accessCredential") })}</p>
           <Input
             type={info.accessMode === "password" ? "password" : "text"}
             value={secret}
             onChange={(event) => setSecret(event.target.value)}
             onKeyDown={(event) => { if (event.key === "Enter") void verifySecret(); }}
-            placeholder={info.accessMode === "code" ? "输入访问码" : "输入访问密码"}
+            placeholder={info.accessMode === "code" ? t("sharePublic.enterAccessCode") : t("sharePublic.enterAccessPassword")}
             className="mt-5"
             autoFocus
           />
-          <Button className="mt-3 w-full" onClick={verifySecret} disabled={!secret.trim()}>验证并进入</Button>
-          <button className="mt-4 w-full text-center text-xs text-tx-tertiary hover:text-accent-primary" onClick={() => navigateToAppPath("/public")}>返回公共空间</button>
+          <Button className="mt-3 w-full" onClick={verifySecret} disabled={!secret.trim()}>{t("sharePublic.verifyAndEnter")}</Button>
+          <button className="mt-4 w-full text-center text-xs text-tx-tertiary hover:text-accent-primary" onClick={() => navigateToAppPath("/public")}>{t("sharePublic.backToPublicSpace")}</button>
         </div>
       </div>
     );
@@ -388,11 +398,11 @@ function PublicNotebookReader({ token }: { token: string }) {
         <div className="border-b border-app-border p-4">
           <button className="flex min-w-0 items-center gap-3 text-left" onClick={() => navigateToAppPath("/public")}>
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-app-hover text-xl">{info.icon || "📚"}</div>
-            <div className="min-w-0"><div className="truncate text-sm font-semibold">{info.name}</div><div className="truncate text-[11px] text-tx-tertiary">{info.ownerDisplayName || info.ownerUsername} 的公共知识库</div></div>
+            <div className="min-w-0"><div className="truncate text-sm font-semibold">{info.name}</div><div className="truncate text-[11px] text-tx-tertiary">{t("sharePublic.ownerPublicNotebook", { name: info.ownerDisplayName || info.ownerUsername })}</div></div>
           </button>
           <div className="relative mt-4">
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-tx-tertiary" />
-            <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索笔记、脑图和表格" className="h-9 pl-9 text-xs" />
+            <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("sharePublic.searchPlaceholder")} className="h-9 pl-9 text-xs" />
           </div>
         </div>
         <div className="flex-1 overflow-y-auto p-2">
@@ -409,10 +419,10 @@ function PublicNotebookReader({ token }: { token: string }) {
                     onClick={() => setActiveNodeId(resource.nodeId)}
                     className={cn("mb-0.5 flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-xs transition", activeNodeId === resource.nodeId ? "bg-accent-primary/10 text-accent-primary" : "text-tx-secondary hover:bg-app-hover hover:text-tx-primary")}
                     style={{ paddingLeft: `${22 + notebook.depth * 14}px` }}
-                    title={resourceLabel(resource.resourceType)}
+                    title={t(resourceLabelKey(resource.resourceType))}
                   >
                     <ResourceIcon type={resource.resourceType} />
-                    <span className="truncate">{resource.title || "无标题内容"}</span>
+                    <span className="truncate">{resource.title || t("sharePublic.untitledContent")}</span>
                   </button>
                 ))}
               </div>
@@ -422,7 +432,7 @@ function PublicNotebookReader({ token }: { token: string }) {
         <div className="border-t border-app-border p-3">
           <Button variant="outline" className="w-full" onClick={join} disabled={joining}>
             {joining ? <Loader2 size={14} className="mr-1 animate-spin" /> : <UserPlus size={14} className="mr-1" />}
-            {info.permission === "write" && info.allowEdit ? "登录并加入编辑" : "加入共享笔记本"}
+            {info.permission === "write" && info.allowEdit ? t("sharePublic.joinAndEdit") : t("sharePublic.joinSharedNotebook")}
           </Button>
         </div>
       </aside>
@@ -431,29 +441,29 @@ function PublicNotebookReader({ token }: { token: string }) {
         <header className="sticky top-0 z-10 border-b border-app-border bg-app-surface/90 px-4 py-3 backdrop-blur-xl md:hidden">
           <div className="flex items-center justify-between gap-3">
             <button className="flex min-w-0 items-center gap-2" onClick={() => navigateToAppPath("/public")}><BookOpen size={17} className="text-accent-primary" /><span className="truncate text-sm font-semibold">{info.name}</span></button>
-            <Button size="sm" variant="outline" onClick={join}><UserPlus size={13} className="mr-1" />加入</Button>
+            <Button size="sm" variant="outline" onClick={join}><UserPlus size={13} className="mr-1" />{t("sharePublic.join")}</Button>
           </div>
           <select className="mt-3 h-9 w-full rounded-lg border border-app-border bg-app-bg px-3 text-xs" value={activeNodeId} onChange={(event) => setActiveNodeId(event.target.value)}>
-            {filteredResources.map((resource) => <option key={resource.nodeId} value={resource.nodeId}>[{resourceLabel(resource.resourceType)}] {resource.title || "无标题内容"}</option>)}
+            {filteredResources.map((resource) => <option key={resource.nodeId} value={resource.nodeId}>[{t(resourceLabelKey(resource.resourceType))}] {resource.title || t("sharePublic.untitledContent")}</option>)}
           </select>
         </header>
 
         <div className="mx-auto grid max-w-[1180px] grid-cols-1 gap-8 px-5 py-8 lg:grid-cols-[minmax(0,1fr)_220px]">
           <article className="min-w-0">
             {resourceLoading ? (
-              <div className="flex min-h-[50vh] items-center justify-center gap-2 text-sm text-tx-secondary"><Loader2 size={16} className="animate-spin" />正在加载内容</div>
+              <div className="flex min-h-[50vh] items-center justify-center gap-2 text-sm text-tx-secondary"><Loader2 size={16} className="animate-spin" />{t("sharePublic.loadingResource")}</div>
             ) : !activeResource ? (
-              <div className="flex min-h-[50vh] flex-col items-center justify-center text-center text-tx-tertiary"><FileText size={32} className="mb-3" /><p className="text-sm">这个目录暂时没有可公开浏览的内容</p></div>
+              <div className="flex min-h-[50vh] flex-col items-center justify-center text-center text-tx-tertiary"><FileText size={32} className="mb-3" /><p className="text-sm">{t("sharePublic.noPublicContent")}</p></div>
             ) : (
               <>
                 <div className="mb-7 border-b border-app-border pb-5">
                   <div className="mb-2 flex flex-wrap items-center gap-2 text-[11px] text-tx-tertiary">
-                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-1 text-emerald-600 dark:text-emerald-300"><ShieldCheck size={11} />已发布</span>
-                    <span>{resourceLabel(activeResource.resourceType)}</span>
-                    <span>更新于 {new Date(activeResource.updatedAt).toLocaleString("zh-CN")}</span>
-                    {!activeResource.allowDownload && activeResource.resourceType === "note" && <span>· 未开放附件下载</span>}
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-1 text-emerald-600 dark:text-emerald-300"><ShieldCheck size={11} />{t("sharePublic.published")}</span>
+                    <span>{t(resourceLabelKey(activeResource.resourceType))}</span>
+                    <span>{t("sharePublic.updatedAt", { date: new Date(activeResource.updatedAt).toLocaleString(locale) })}</span>
+                    {!activeResource.allowDownload && activeResource.resourceType === "note" && <span>· {t("sharePublic.attachmentDownloadDisabled")}</span>}
                   </div>
-                  <h1 className="text-3xl font-bold leading-tight">{activeResource.title || "无标题内容"}</h1>
+                  <h1 className="text-3xl font-bold leading-tight">{activeResource.title || t("sharePublic.untitledContent")}</h1>
                 </div>
                 <div ref={contentRef} className="public-notebook-content min-h-[240px]">
                   <PublicKnowledgeResourceRenderer resource={activeResource} />
@@ -461,17 +471,17 @@ function PublicNotebookReader({ token }: { token: string }) {
 
                 {activeResource.resourceType !== "mindmap" && (activeResource.allowComment || info.permission !== "read") && (
                   <section className="mt-12 border-t border-app-border pt-7">
-                    <h2 className="flex items-center gap-2 text-sm font-semibold"><MessageCircle size={16} className="text-accent-primary" />评论 {comments.length > 0 ? `(${comments.length})` : ""}</h2>
+                    <h2 className="flex items-center gap-2 text-sm font-semibold"><MessageCircle size={16} className="text-accent-primary" />{t("sharePublic.comments")} {comments.length > 0 ? `(${comments.length})` : ""}</h2>
                     <div className="mt-4 space-y-3">
                       {comments.map((comment) => (
                         <div key={comment.id} className="rounded-xl border border-app-border bg-app-surface p-3">
-                          <div className="flex items-center justify-between gap-3 text-xs"><span className="font-medium">{comment.nickname}</span><span className="text-tx-tertiary">{new Date(comment.createdAt).toLocaleString("zh-CN")}</span></div>
+                          <div className="flex items-center justify-between gap-3 text-xs"><span className="font-medium">{comment.nickname}</span><span className="text-tx-tertiary">{new Date(comment.createdAt).toLocaleString(locale)}</span></div>
                           <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-tx-secondary">{comment.content}</p>
                         </div>
                       ))}
                     </div>
                     <div className="mt-4 grid gap-2 sm:grid-cols-[160px_1fr_auto]">
-                      <Input value={nickname} onChange={(event) => setNickname(event.target.value)} placeholder="你的昵称" maxLength={32} />
+                      <Input value={nickname} onChange={(event) => setNickname(event.target.value)} placeholder={t("sharePublic.yourNickname")} maxLength={32} />
                       <input
                         type="text"
                         value={commentWebsite}
@@ -482,7 +492,7 @@ function PublicNotebookReader({ token }: { token: string }) {
                         className="absolute -left-[10000px] h-px w-px opacity-0"
                         name="website"
                       />
-                      <Input value={commentText} onChange={(event) => setCommentText(event.target.value)} placeholder="写下评论…" maxLength={1000} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void submitComment(); } }} />
+                      <Input value={commentText} onChange={(event) => setCommentText(event.target.value)} placeholder={t("sharePublic.writeComment")} maxLength={1000} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void submitComment(); } }} />
                       <Button onClick={submitComment} disabled={commenting || !nickname.trim() || !commentText.trim()}>{commenting ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}</Button>
                     </div>
                   </section>
@@ -493,8 +503,8 @@ function PublicNotebookReader({ token }: { token: string }) {
 
           <aside className="hidden lg:block">
             <div className="sticky top-8 rounded-xl border border-app-border bg-app-surface p-3">
-              <div className="mb-2 flex items-center gap-2 px-1 text-xs font-semibold text-tx-secondary"><ListTree size={14} />本页大纲</div>
-              {outline.length === 0 ? <p className="px-1 py-2 text-xs text-tx-tertiary">{activeResource?.resourceType === "note" ? "当前文档没有标题层级" : "当前资源使用专属只读视图"}</p> : (
+              <div className="mb-2 flex items-center gap-2 px-1 text-xs font-semibold text-tx-secondary"><ListTree size={14} />{t("sharePublic.pageOutline")}</div>
+              {outline.length === 0 ? <p className="px-1 py-2 text-xs text-tx-tertiary">{activeResource?.resourceType === "note" ? t("sharePublic.noHeadings") : t("sharePublic.dedicatedReadOnlyView")}</p> : (
                 <div className="space-y-0.5">
                   {outline.map((item) => <button key={item.id} type="button" onClick={() => document.getElementById(item.id)?.scrollIntoView({ behavior: "smooth", block: "start" })} className="block w-full truncate rounded-md px-2 py-1.5 text-left text-xs text-tx-secondary hover:bg-app-hover hover:text-tx-primary" style={{ paddingLeft: `${8 + (item.level - 1) * 10}px` }}>{item.text}</button>)}
                 </div>

@@ -29,7 +29,7 @@ import { deleteNote as deleteLocalNote, getNote as getLocalNote, putNote as putL
 import { confirm, prompt } from "@/components/ui/confirm";
 import { highlightTextNode, sanitizeSearchHtml, stripSearchMarks } from "@/lib/searchHighlight";
 import { noteListPreview } from "@/lib/noteListPresentation";
-import { getNoteListDragHint, reorderNotesWithinNotebook, shouldUseHtmlNoteDragging } from "@/lib/noteManualSort";
+import { reorderNotesWithinNotebook, shouldUseHtmlNoteDragging } from "@/lib/noteManualSort";
 import { resolveExternalDropNotebookId } from "@/lib/notebookExternalDropTarget";
 import {
   loadNoteWorkspaceLayoutMode,
@@ -1154,8 +1154,8 @@ const NoteCard = React.memo(function NoteCard({
                 {t('note.format.markdownShort')}
               </span>
             ) : note.contentFormat === "board" ? (
-              <span className="text-[10px] px-1 py-0.5 rounded border border-teal-500/30 bg-teal-500/10 text-teal-600 dark:text-teal-400 leading-none" title="画板文档">
-                画板
+              <span className="text-[10px] px-1 py-0.5 rounded border border-teal-500/30 bg-teal-500/10 text-teal-600 dark:text-teal-400 leading-none" title={t("noteListUi.boardTitle")}>
+                {t("noteListUi.boardBadge")}
               </span>
             ) : (
               <span className="text-[10px] px-1 py-0.5 rounded border border-app-border bg-app-hover text-tx-tertiary leading-none" title={t('note.format.richText')}>
@@ -1163,7 +1163,7 @@ const NoteCard = React.memo(function NoteCard({
               </span>
             )}
             {isRemoteLinked && (
-              <span className="flex items-center text-sky-500" title="来自远程文件，保存会写回远程" aria-label="来自远程文件">
+              <span className="flex items-center text-sky-500" title={t("noteListUi.remoteFileTitle")} aria-label={t("noteListUi.remoteFileAria")}>
                 <Cloud size={11} />
               </span>
             )}
@@ -1855,7 +1855,7 @@ export default function NoteList() {
       labels.set(
         note.notebookId,
         getNotebookPathLabel(state.notebooks, note.notebookId)
-          || t("noteList.unknownNotebook", { defaultValue: "未知笔记本" }),
+          || t("noteTransferUi.unknownNotebook"),
       );
     }
     return labels;
@@ -2077,7 +2077,7 @@ export default function NoteList() {
       }
       if (!res.vacuumed && (res.freedBytesEstimate || 0) >= 10 * 1024 * 1024) {
         toast.info(
-          "占用较大但数据库未自动压缩。可在「数据管理」里点击「压缩数据库」进一步回收磁盘空间。",
+          t("noteListUi.storageCompactTip"),
         );
       }
       try {
@@ -2136,7 +2136,7 @@ export default function NoteList() {
       return;
     }
     try {
-      const entered = await prompt({ title: "新建轻量表格", defaultValue: "无标题表格", confirmText: "创建" });
+      const entered = await prompt({ title: t("noteListUi.newSheetTitle"), defaultValue: t("noteListUi.newSheetDefaultTitle"), confirmText: t("noteListUi.createAction") });
       if (!entered?.trim()) return;
       const node = await knowledgeTreeApi.create({
         parentId: selectedKnowledgeTreeParentId ?? null,
@@ -2149,7 +2149,7 @@ export default function NoteList() {
       pushSheetAppPath(node.resourceId);
     } catch (err: any) {
       console.error("Failed to create sheet:", err);
-      toast.error(err?.message || "创建表格失败，请重试");
+      toast.error(err?.message || t("noteListUi.createSheetFailed"));
     }
   };
 
@@ -2170,15 +2170,15 @@ export default function NoteList() {
         const { pickDocxFile, importDocxAsNote } = await import("@/lib/wordNoteService");
         const file = await pickDocxFile();
         if (!file) return; // 用户取消
-        toast.info("正在导入 Word 文档…");
+        toast.info(t("noteListUi.importingWord"));
         const result = await importDocxAsNote({ notebookId, file });
         note = result.note;
-        toast.success("导入成功");
+        toast.success(t("noteListUi.importSuccess"));
       } else if (noteType === "markdown") {
         // 新建原生 Markdown 笔记
         note = await api.createNote({
           notebookId,
-          title: "无标题 Markdown",
+          title: t("noteListUi.untitledMarkdown"),
           contentFormat: "markdown",
           content: "# 无标题 Markdown\n\n",
           contentText: "无标题 Markdown",
@@ -2280,11 +2280,11 @@ export default function NoteList() {
       return n && !n.isLocked && n.contentText;
     });
     if (ids.length === 0) {
-      toast.warning(t('noteList.bulkAiNoEligible') || "没有可处理的笔记（空白或已锁定的不参与）");
+      toast.warning(t("noteList.bulkAiNoEligible"));
       return;
     }
     if (ids.length > BULK_AI_HARD_LIMIT) {
-      toast.warning(t('noteList.bulkAiTooMany', { limit: BULK_AI_HARD_LIMIT }) || `单次最多处理 ${BULK_AI_HARD_LIMIT} 条，请分批操作`);
+      toast.warning(t("noteList.bulkAiTooMany", { limit: BULK_AI_HARD_LIMIT }));
       return;
     }
 
@@ -2327,9 +2327,9 @@ export default function NoteList() {
     api.getTags().then(actions.setTags).catch(() => { /* ignore */ });
     actions.refreshNotes();
     if (failCount === 0) {
-      toast.success(t('noteList.bulkAiTagsDone', { count: okCount }) || `已为 ${okCount} 条笔记生成标签`);
+      toast.success(t("noteList.bulkAiTagsDone", { count: okCount }));
     } else {
-      toast.warning(t('noteList.bulkAiTagsPartial', { ok: okCount, fail: failCount }) || `完成 ${okCount} 条，失败 ${failCount} 条`);
+      toast.warning(t("noteList.bulkAiTagsPartial", { ok: okCount, fail: failCount }));
     }
   }, [bulkAiRunning, selectedIds, state.notes, state.tags, actions, t]);
 
@@ -2363,11 +2363,11 @@ export default function NoteList() {
       return n && !n.isLocked;
     });
     if (ids.length === 0) {
-      toast.warning(t('noteList.bulkAiNoEligible') || "没有可处理的笔记（已锁定的不参与）");
+      toast.warning(t("noteList.bulkAiNoEligible"));
       return;
     }
     if (ids.length > BULK_AI_HARD_LIMIT) {
-      toast.warning(t('noteList.bulkAiTooMany', { limit: BULK_AI_HARD_LIMIT }) || `单次最多处理 ${BULK_AI_HARD_LIMIT} 条，请分批操作`);
+      toast.warning(t("noteList.bulkAiTooMany", { limit: BULK_AI_HARD_LIMIT }));
       return;
     }
     // 跨工作区的笔记不允许批量归类——候选集是单 scope 的，
@@ -2379,7 +2379,7 @@ export default function NoteList() {
       }),
     );
     if (wsSet.size > 1) {
-      toast.warning(t('noteList.bulkAiCrossWs') || "所选笔记跨多个工作区，请分别操作");
+      toast.warning(t("noteList.bulkAiCrossWs"));
       return;
     }
 
@@ -2423,8 +2423,7 @@ export default function NoteList() {
     if (plan.length === 0) {
       // 全部没建议 / 相同 / 失败——不弹窗，直接汇总
       toast.info(
-        t('noteList.bulkAiClassifyNoPlan', { skipped: skippedCount, failed: failCount })
-          || `AI 未给出可移动的建议（跳过 ${skippedCount} 条，失败 ${failCount} 条）`,
+        t("noteList.bulkAiClassifyNoPlan", { skipped: skippedCount, failed: failCount }),
       );
       return;
     }
@@ -2434,8 +2433,7 @@ export default function NoteList() {
     if (skippedCount > 0 || failCount > 0) {
       // 侧附提示：有部分条目跳过/失败，避免用户疑惑
       toast.info(
-        t('noteList.bulkAiClassifyPartial', { matched: plan.length, skipped: skippedCount, failed: failCount })
-          || `AI 给出 ${plan.length} 条建议，另有 ${skippedCount} 条跳过、${failCount} 条失败`,
+        t("noteList.bulkAiClassifyPartial", { matched: plan.length, skipped: skippedCount, failed: failCount }),
       );
     }
   }, [bulkAiRunning, classifyScanning, selectedIds, state.notes, state.notebooks, t]);
@@ -2469,8 +2467,7 @@ export default function NoteList() {
     actions.refreshNotebooks();
     actions.refreshNotes();
     toast.success(
-      t('noteList.bulkAiClassifyDone2', { moved: movedCount, failed: failCount })
-        || `批量归类完成：已移动 ${movedCount} 条，失败 ${failCount} 条`,
+      t("noteList.bulkAiClassifyDone2", { moved: movedCount, failed: failCount }),
     );
   }, [pendingClassify, bulkAiRunning, actions, t]);
 
@@ -2521,21 +2518,21 @@ export default function NoteList() {
     }
 
     return buildNoteContextMenuLayout({
-      open: { id: "open", label: "打开", icon: <FileText size={14} /> },
+      open: { id: "open", label: t("common.open"), icon: <FileText size={14} /> },
       split: [
-        { id: "split_right", label: "在右侧分屏打开", icon: <SplitSquareHorizontal size={14} /> },
-        { id: "split_down", label: "在下方分屏打开", icon: <SplitSquareVertical size={14} /> },
+        { id: "split_right", label: t("note.contextMenu.splitRight"), icon: <SplitSquareHorizontal size={14} /> },
+        { id: "split_down", label: t("note.contextMenu.splitDown"), icon: <SplitSquareVertical size={14} /> },
       ],
       duplicate: {
         id: "duplicate",
-        label: "创建副本",
+        label: t("note.contextMenu.duplicate"),
         icon: <Copy size={14} />,
         disabled: targetNote.isLocked === 1,
       },
       create: [
-        { id: "new_note", label: "文档", icon: <FileText size={14} /> },
-        { id: "new_markdown", label: "Markdown 文档", icon: <FileCode size={14} /> },
-        { id: "new_folder", label: "文件夹", icon: <Folder size={14} /> },
+        { id: "new_note", label: t("note.contextMenu.document"), icon: <FileText size={14} /> },
+        { id: "new_markdown", label: t("note.contextMenu.markdownDocument"), icon: <FileCode size={14} /> },
+        { id: "new_folder", label: t("note.contextMenu.folder"), icon: <Folder size={14} /> },
       ],
     flags: [
       {
@@ -2557,9 +2554,9 @@ export default function NoteList() {
       },
     ],
       management: [
-        { id: "rename_note", label: "重命名", icon: <Pencil size={14} />, disabled: targetNote.isLocked === 1 },
+        { id: "rename_note", label: t("common.rename"), icon: <Pencil size={14} />, disabled: targetNote.isLocked === 1 },
         { id: "move", label: t('noteList.moveTo'), icon: <FolderInput size={14} />, disabled: targetNote.isLocked === 1 },
-        { id: "share_note", label: "分享", icon: <Share2 size={14} /> },
+        { id: "share_note", label: t("note.contextMenu.share"), icon: <Share2 size={14} /> },
       ],
       more: [
         {
@@ -2569,7 +2566,9 @@ export default function NoteList() {
         },
         {
           id: "convert_format",
-          label: targetNote.contentFormat === "markdown" ? "转换为富文本" : "转换为 Markdown",
+          label: targetNote.contentFormat === "markdown"
+            ? t("note.contextMenu.convertToRichText")
+            : t("note.contextMenu.convertToMarkdown"),
           icon: <ArrowLeftRight size={14} />,
           disabled: targetNote.isLocked === 1,
         },
@@ -2580,7 +2579,7 @@ export default function NoteList() {
           disabled: targetNote.isLocked === 1
             || (targetNote.contentFormat !== "markdown" && targetNote.contentFormat !== "tiptap-json"),
         },
-        { id: "permissions", label: "成员与权限", icon: <ShieldCheck size={14} /> },
+        { id: "permissions", label: t("note.contextMenu.permissions"), icon: <ShieldCheck size={14} /> },
         {
           id: "export_submenu",
           label: t("noteList.export") || "导出",
@@ -2653,18 +2652,18 @@ export default function NoteList() {
     if (created.resourceType === "note") {
       await handleSelectNote(created.resourceId);
     } else {
-      toast.success("文件夹已创建");
+      toast.success(t("noteListUi.folderCreated"));
     }
   };
 
   const convertContextNote = async (noteId: string) => {
     const current = await api.getNote(noteId);
     const targetFormat = getNoteFormatConversionTarget(current.contentFormat);
-    const targetLabel = targetFormat === "markdown" ? "Markdown" : "富文本";
+    const toMarkdown = targetFormat === "markdown";
     const accepted = await confirm({
-      title: `转换为${targetLabel}？`,
-      description: "笔记会在原位置切换编辑器。复杂排版在两种格式之间转换时可能略有差异。",
-      confirmText: "转换",
+      title: toMarkdown ? t("noteListUi.convertToMarkdownTitle") : t("noteListUi.convertToRichTextTitle"),
+      description: t("noteListUi.convertDesc"),
+      confirmText: t("noteListUi.convertAction"),
     });
     if (!accepted) return;
 
@@ -2696,7 +2695,7 @@ export default function NoteList() {
     });
     actions.refreshNotes();
     emitKnowledgeTreeRefresh("note-format-converted-from-note-list");
-    toast.success(`已转换为${targetLabel}`);
+    toast.success(toMarkdown ? t("noteListUi.convertedToMarkdown") : t("noteListUi.convertedToRichText"));
   };
 
   const handleMenuAction = async (actionId: string) => {
@@ -2747,7 +2746,7 @@ export default function NoteList() {
             actionId === "new_markdown" ? "markdown" : actionId === "new_folder" ? "folder" : "note",
           );
         } catch (error: any) {
-          toast.error(error?.message || "新建失败");
+          toast.error(error?.message || t("noteListUi.createFailed"));
         }
         break;
       }
@@ -2761,7 +2760,7 @@ export default function NoteList() {
         try {
           setContextPermissionsNode(await loadContextTreeNode(targetId));
         } catch (error: any) {
-          toast.error(error?.message || "读取成员与权限失败");
+          toast.error(error?.message || t("noteListUi.loadPermissionsFailed"));
         }
         break;
       }
@@ -2770,7 +2769,7 @@ export default function NoteList() {
         try {
           await convertContextNote(targetId);
         } catch (error: any) {
-          toast.error(error?.message || "转换格式失败");
+          toast.error(error?.message || t("noteListUi.convertFailed"));
         }
         break;
       }
@@ -2817,31 +2816,31 @@ export default function NoteList() {
           emitKnowledgeTreeRefresh("note-duplicated-from-note-list");
           actions.refreshNotes();
           actions.refreshNotebooks();
-          toast.success("副本已创建");
+          toast.success(t("noteListUi.duplicateCreated"));
         } catch (error: any) {
-          toast.error(error?.message || "创建副本失败");
+          toast.error(error?.message || t("noteListUi.duplicateFailed"));
         }
         break;
       }
       case "save_as_template": {
         haptic.light();
         const name = await prompt({
-          title: "保存为模板",
-          description: "模板会保存当前笔记内容和本地附件的独立快照。",
+          title: t("noteListUi.saveTemplateTitle"),
+          description: t("noteListUi.saveTemplateDesc"),
           defaultValue: targetNote.title,
-          confirmText: "保存",
+          confirmText: t("noteListUi.saveAction"),
           validate: (value) => {
             const length = value.trim().length;
-            if (length === 0) return "模板名称不能为空";
-            return length > 200 ? "模板名称不能超过 200 个字符" : null;
+            if (length === 0) return t("noteListUi.templateNameRequired");
+            return length > 200 ? t("noteListUi.templateNameTooLong") : null;
           },
         });
         if (name == null) break;
         try {
           await noteTemplatesApi.createFromNote(targetId, name.trim());
-          toast.success("已保存为模板");
+          toast.success(t("noteListUi.templateSaved"));
         } catch (error: any) {
-          toast.error(error?.message || "保存模板失败");
+          toast.error(error?.message || t("noteListUi.templateSaveFailed"));
         }
         break;
       }
@@ -2911,7 +2910,7 @@ export default function NoteList() {
         // 单笔记导出 PNG / JPG：复用编辑器/侧边栏已有的 html2canvas 链路。
         haptic.light();
         const format = actionId === "export_png" ? "png" : "jpg";
-        const toastId = toast.info(t('note.exportImageExporting') || '导出中...', 0);
+        const toastId = toast.info(t("note.exportImageExporting"), 0);
         try {
           const fresh = await api.getNote(targetId);
           const ok = await exportNoteAsImage(
@@ -2927,11 +2926,11 @@ export default function NoteList() {
           );
           toast.dismiss(toastId);
           ok
-            ? toast.success(t('note.exportImageSuccess') || '导出成功')
-            : toast.error(t('note.exportImageFailed') || '导出失败');
+            ? toast.success(t("note.exportImageSuccess"))
+            : toast.error(t("note.exportImageFailed"));
         } catch (err: any) {
           toast.dismiss(toastId);
-          toast.error(err?.message || t('note.exportImageFailed') || '导出失败');
+          toast.error(err?.message || t("note.exportImageFailed"));
         }
         break;
       }
@@ -2946,8 +2945,8 @@ export default function NoteList() {
           // 右键菜单只持有 noteId，需要先拉一次完整笔记拿到 content
           const fresh = await api.getNote(targetId);
           const { exportNoteAsDocx, downloadDocxBlob } = await import("@/lib/wordNoteService");
-          const blob = await exportNoteAsDocx(fresh.content || "", fresh.title || "未命名笔记");
-          await downloadDocxBlob(blob, fresh.title || "未命名笔记");
+          const blob = await exportNoteAsDocx(fresh.content || "", fresh.title || t("noteListUi.untitledNoteForFile"));
+          await downloadDocxBlob(blob, fresh.title || t("noteListUi.untitledNoteForFile"));
           toast.dismiss(toastId);
           toast.success(t('export.exportComplete'));
         } catch (err: any) {
@@ -3046,7 +3045,7 @@ export default function NoteList() {
             }),
           );
           if (wsSet.size > 1) {
-            toast.warning("所选笔记跨多个工作区，请分别移动");
+            toast.warning(t("noteListUi.crossWorkspaceMove"));
             break;
           }
           const [sourceWs] = Array.from(wsSet);
@@ -3081,9 +3080,7 @@ export default function NoteList() {
             // 带 notebookId 重试。
             if (err?.code === "NOTEBOOK_TRASHED") {
               toast.warning(
-                err?.message ||
-                  t("noteList.restoreNotebookTrashed") ||
-                  "原笔记本已删除，请先在「所有笔记」选择一个新的笔记本作为还原位置",
+                err?.message || t("noteList.restoreNotebookTrashed"),
               );
               actions.refreshNotes();
               return;
@@ -3165,7 +3162,7 @@ export default function NoteList() {
     if (ids.length === 1) {
       if (failed) {
         if (crossWsRejected > 0) {
-          toast.error("不能跨工作区移动，目标笔记本与源笔记不在同一空间");
+          toast.error(t("noteListUi.crossWorkspaceMoveRejected"));
         } else {
           toast.error(t('noteList.bulkMoveFailed', { error: '' }));
         }
@@ -3174,7 +3171,7 @@ export default function NoteList() {
       toast.success(t('noteList.bulkMoveSuccess', { count: success }));
     } else if (success === 0) {
       if (crossWsRejected === failed) {
-        toast.error("不能跨工作区移动，目标笔记本与源笔记不在同一空间");
+        toast.error(t("noteListUi.crossWorkspaceMoveRejected"));
       } else {
         toast.error(t('noteList.bulkMoveFailed', { error: '' }));
       }
@@ -3189,7 +3186,9 @@ export default function NoteList() {
     state.viewMode === "notebook" || state.viewMode === "all" || state.viewMode === "favorites" || state.viewMode === "tag"
   );
   const useHtmlNoteDragging = shouldUseHtmlNoteDragging(canDragSort, isCoarsePointer());
-  const noteDragHint = getNoteListDragHint(canDragSort);
+  const noteDragHint = canDragSort
+    ? t("noteListUi.dragHintEnabled")
+    : t("noteListUi.dragHintDisabled");
 
   // 判别 DataTransfer 是否带"操作系统外部文件"——
   // 这是区分"内部笔记排序拖拽 vs 用户从桌面/资源管理器拖入文件"的唯一可靠依据。
@@ -3213,7 +3212,7 @@ export default function NoteList() {
     // 未选中笔记本时，导入到当前空间有序列表中的第一个笔记本。
     const notebookId = resolveExternalDropNotebookId(state.selectedNotebookId, state.notebooks);
     if (!notebookId) {
-      toast.warning("当前空间没有可用笔记本，无法导入文件");
+      toast.warning(t("noteListUi.noNotebookForImport"));
       return;
     }
 
@@ -3235,7 +3234,7 @@ export default function NoteList() {
 
     if (unsupported.length > 0) {
       toast.warning(
-        `已忽略 ${unsupported.length} 个不支持的文件（仅支持 .md / .markdown / .txt / .docx）`,
+        t("noteListUi.unsupportedFilesIgnored", { count: unsupported.length }),
       );
     }
     if (supported.length === 0) return;
@@ -3249,9 +3248,9 @@ export default function NoteList() {
     let failCount = 0;
 
     if (supported.length > 1) {
-      toast.info(`正在导入 ${supported.length} 个文件…`);
+      toast.info(t("noteListUi.importingFiles", { count: supported.length }));
     } else {
-      toast.info("正在导入文件…");
+      toast.info(t("noteListUi.importingFile"));
     }
 
     for (const f of supported) {
@@ -3300,13 +3299,13 @@ export default function NoteList() {
     actions.refreshNotebooks();
 
     if (okCount > 0 && failCount === 0) {
-      toast.success(`导入成功 ${okCount} 个文件`);
+      toast.success(t("noteListUi.importFilesSuccess", { count: okCount }));
     } else if (okCount > 0 && failCount > 0) {
-      toast.warning(`导入完成：成功 ${okCount} 个，失败 ${failCount} 个`);
+      toast.warning(t("noteListUi.importFilesPartial", { success: okCount, failed: failCount }));
     } else {
-      toast.error("导入失败");
+      toast.error(t("noteListUi.importFilesFailed"));
     }
-  }, [state.selectedNotebookId, state.notebooks, actions, selectedKnowledgeTreeParentId]);
+  }, [state.selectedNotebookId, state.notebooks, actions, selectedKnowledgeTreeParentId, t]);
 
   // 拖拽排序处理（桌面端 HTML5 Drag API）
   const handleDragStart = useCallback((e: React.DragEvent, noteId: string) => {
@@ -3375,7 +3374,7 @@ export default function NoteList() {
       const source = sortedNotes.find((n) => n.id === sourceId);
       const target = sortedNotes.find((n) => n.id === targetNoteId);
       if (source && target && source.notebookId !== target.notebookId) {
-        toast.warning("不同笔记本内的笔记不能直接排序");
+        toast.warning(t("noteListUi.reorderDifferentNotebook"));
       }
       return;
     }
@@ -3384,13 +3383,13 @@ export default function NoteList() {
     actions.setNotes(result.notes);
     try {
       await api.reorderNotes(result.items);
-      toast.success("排序已保存");
+      toast.success(t("noteListUi.reorderSaved"));
     } catch (err) {
       console.error("Failed to reorder notes:", err);
-      toast.error("排序保存失败");
+      toast.error(t("noteListUi.reorderSaveFailed"));
       await fetchNotes(); // 回滚
     }
-  }, [dragNoteId, sortedNotes, actions, fetchNotes]);
+  }, [dragNoteId, sortedNotes, actions, fetchNotes, t]);
 
   // 移动端触摸拖拽处理
   const handleTouchStart = useCallback((noteId: string, e: React.TouchEvent) => {
@@ -3460,13 +3459,13 @@ export default function NoteList() {
 
     try {
       await api.reorderNotes(result.items);
-      toast.success("排序已保存");
+      toast.success(t("noteListUi.reorderSaved"));
     } catch (err) {
       console.error("Failed to reorder notes:", err);
-      toast.error("排序保存失败");
+      toast.error(t("noteListUi.reorderSaveFailed"));
       await fetchNotes();
     }
-  }, [dragOverNoteId, sortedNotes, actions, fetchNotes]);
+  }, [dragOverNoteId, sortedNotes, actions, fetchNotes, t]);
 
   const viewTitles: Record<string, string> = {
     all: t('noteList.allNotes'),
@@ -3752,18 +3751,16 @@ export default function NoteList() {
                   direct: displayedDirectNoteCount,
                   total: displayedTotalNoteCount,
                   folders: visibleChildFolders.length,
-                  defaultValue: "本层 {{direct}} 篇 · 共 {{total}} 篇 · {{folders}} 个子文件夹",
                 })
               : t("noteList.recursiveFolderCount", {
                   total: displayedTotalNoteCount,
                   folders: visibleChildFolders.length,
-                  defaultValue: "共 {{total}} 篇 · {{folders}} 个直属子文件夹",
                 })}
           </span>
           <div
             className="flex shrink-0 items-center rounded-md bg-app-hover p-0.5"
             role="group"
-            aria-label={t("noteList.folderScope", { defaultValue: "文件夹展示范围" })}
+            aria-label={t("noteList.folderScope")}
           >
             {(["current", "recursive"] as const).map((mode) => {
               const active = folderScopeMode === mode;
@@ -3785,8 +3782,8 @@ export default function NoteList() {
                   )}
                 >
                   {mode === "current"
-                    ? t("noteList.currentLevel", { defaultValue: "当前层级" })
-                    : t("noteList.includeSubfolders", { defaultValue: "包含子文件夹" })}
+                    ? t("noteList.currentLevel")
+                    : t("folderSync.includeSubfolders")}
                 </button>
               );
             })}
@@ -3802,11 +3799,11 @@ export default function NoteList() {
         <section
           data-three-column-child-folders
           className="border-b border-app-border/50 px-2 py-2"
-          aria-label={t("noteList.childFolders", { defaultValue: "子文件夹" })}
+          aria-label={t("noteList.childFolders")}
         >
           <div className="mb-1.5 flex items-center justify-between px-1">
             <span className="text-[10px] font-medium uppercase tracking-wide text-tx-tertiary">
-              {t("noteList.childFolders", { defaultValue: "子文件夹" })}
+              {t("noteList.childFolders")}
             </span>
             <span className="text-[10px] text-tx-tertiary">{visibleChildFolders.length}</span>
           </div>
@@ -3830,10 +3827,7 @@ export default function NoteList() {
                     {!!folder.node.isPasswordProtected && <Lock size={11} className="shrink-0 text-tx-tertiary" />}
                   </span>
                   <span className="mt-0.5 block text-[10px] text-tx-tertiary">
-                    {t("noteList.folderNoteCount", {
-                      count: folder.totalNoteCount,
-                      defaultValue: "{{count}} 篇笔记",
-                    })}
+                    {t("noteList.folderNoteCount", { count: folder.totalNoteCount })}
                   </span>
                 </span>
                 <ChevronRight size={14} className="shrink-0 text-tx-tertiary transition-transform group-hover:translate-x-0.5" />
@@ -3872,7 +3866,7 @@ export default function NoteList() {
                       }),
                     );
                     if (wsSet.size > 1) {
-                      toast.warning("所选笔记跨多个工作区，请分别移动");
+                      toast.warning(t("noteListUi.crossWorkspaceMove"));
                       return;
                     }
                     const [sourceWs] = Array.from(wsSet);
@@ -3895,7 +3889,7 @@ export default function NoteList() {
                   className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-md text-violet-600 dark:text-violet-400 hover:bg-violet-500/10 disabled:opacity-50 disabled:cursor-wait transition-colors"
                   onClick={bulkAiGenerateTags}
                   disabled={!!bulkAiRunning}
-                  title={t('noteList.bulkAiTagsTip') || "为所选笔记批量生成标签"}
+                  title={t("noteList.bulkAiTagsTip")}
                 >
                   {bulkAiRunning?.kind === "tags" ? (
                     <Loader2 size={12} className="animate-spin" />
@@ -3912,7 +3906,7 @@ export default function NoteList() {
                   className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-md text-violet-600 dark:text-violet-400 hover:bg-violet-500/10 disabled:opacity-50 disabled:cursor-wait transition-colors"
                   onClick={bulkAiClassify}
                   disabled={!!bulkAiRunning || !!classifyScanning}
-                  title={t('noteList.bulkAiClassifyTip') || "AI 自动归类（先扫描，再人工确认是否移动）"}
+                  title={t("noteList.bulkAiClassifyTip")}
                 >
                   {(bulkAiRunning?.kind === "classify" || classifyScanning) ? (
                     <Loader2 size={12} className="animate-spin" />
@@ -4030,13 +4024,12 @@ export default function NoteList() {
                 <FileUp size={20} className="text-accent-primary" />
               </div>
               <p className="text-sm font-medium text-tx-primary">
-                {t('noteList.dropToImportTitle', { defaultValue: '释放以导入' })}
+                {t("noteList.dropToImportTitle")}
               </p>
               <p className="text-xs text-tx-tertiary leading-relaxed">
-                {t('noteList.dropToImportHint', {
-                  defaultValue: '导入到《{{name}}》・支持 .md / .docx / .txt',
+                {t("noteList.dropToImportHint", {
                   name: state.notebooks.find((n) => n.id === state.selectedNotebookId)?.name
-                    || t('noteList.notebook', { defaultValue: '当前笔记本' }),
+                    || t("noteList.notebook"),
                 })}
               </p>
             </div>
@@ -4141,8 +4134,8 @@ export default function NoteList() {
               <Folder size={22} className="mb-2 text-amber-500/60" />
               <p className="text-xs font-medium text-tx-secondary">
                 {currentFolderOnly
-                  ? t("noteList.noDirectNotes", { defaultValue: "当前层级暂无文档，可进入上方子文件夹" })
-                  : t("noteList.noRecursiveNotes", { defaultValue: "当前目录及子文件夹暂无文档" })}
+                  ? t("noteList.noDirectNotes")
+                  : t("noteList.noRecursiveNotes")}
               </p>
             </div>
           )}

@@ -30,7 +30,6 @@
 | [backup-email-smtp.md](./backup-email-smtp.md) | 邮件备份（SMTP） |
 | [server-profiles-and-nas-migration.md](./server-profiles-and-nas-migration.md) | NAS 迁移与服务器配置 |
 | [icp-beian-env.md](./icp-beian-env.md) | 备案环境变量 |
-| [CODE_SIGNING.md](./CODE_SIGNING.md) | 代码签名（Windows / macOS） |
 | [mac-install.md](./mac-install.md) | macOS 安装说明 |
 | [PRIVACY.md](./PRIVACY.md) | 隐私说明 |
 | [known-issues.md](./known-issues.md) | 已知问题 |
@@ -52,7 +51,6 @@
 | [plugin-pm-analysis.md](./plugin-pm-analysis.md) | 插件：项目管理（分析） |
 | [plugin-pm-m3-design.md](./plugin-pm-m3-design.md) | 插件：项目管理（M3 设计） |
 | [remote-files.md](./remote-files.md) | 远程文件（内核能力：WebDAV / SMB / 百度网盘） |
-| [handover/HANDOVER-pm-and-remote-files.md](./HANDOVER-pm-and-remote-files.md) | 交接：PM 与远程文件 |
 
 ## 4. 子目录
 
@@ -62,6 +60,13 @@
 | [product/](./product/) | 产品设计与决策记录 |
 | [tutorials/](./tutorials/) | 用户教程（含 MCP 安装等） |
 | [screenshots/](./screenshots/) | 文档截图资源 |
+
+### 产品现行文档
+
+- [MAINTENANCE-SCOPE.md](./product/MAINTENANCE-SCOPE.md) — **功能冻结、进入维护期**的现行边界：优化 / 修 bug / 清 nowen 残留；应用内 AI 对话与问答已移除。产品边界以本文为唯一现行来源。
+- [DESIGN-AUDIT.md](./product/DESIGN-AUDIT.md) — 设计审查清单（alpha 重构窗口）：前后端 23 条带代码证据的问题，按"立刻修 / alpha 窗口重构 / 暂不动"分三批。
+- [I18N-GOVERNANCE.md](./product/I18N-GOVERNANCE.md) — 国际化硬编码治理专项：切英文仍显中文的问题，按"改什么/不改什么/护栏/分批"的自包含执行依据。
+- [TASK-MODULE-REMOVAL.md](./product/TASK-MODULE-REMOVAL.md) — 待办 / PM 模块彻底移除规格：连代码带数据删除的前后端清单、删除顺序、误伤红线与验收判据。此前"默认关闭"因 0.2.1 localStorage 改名复活，改为硬删除。
 
 ## 约定
 

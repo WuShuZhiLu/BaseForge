@@ -100,7 +100,7 @@ async function request<T>(path: string, payload: EmbeddingProbePayload): Promise
   });
   const body = await response.json().catch(() => ({}));
   if (!response.ok) {
-    const error = new Error(body?.error || `请求失败: ${response.status}`) as EmbeddingRequestError;
+    const error = new Error(body?.error || `Request failed: ${response.status}`) as EmbeddingRequestError;
     error.code = body?.code;
     error.upstreamStatus = body?.upstreamStatus ?? null;
     error.status = response.status;

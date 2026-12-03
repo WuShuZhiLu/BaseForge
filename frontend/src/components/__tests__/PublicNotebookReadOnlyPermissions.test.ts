@@ -25,9 +25,11 @@ describe("shared note read-only permissions", () => {
     const gates = editorPaneSource.match(
       /editable=\{canEditActiveNote && !effectiveLocked && !modeSwitching\}/g,
     ) || [];
-    // 3 → 7 → 8：嵌入块 / PDF 受控查看器 / 导图 / Word 原件预览等编辑模式加入后，
-    // 每个模式实例都必须被同一权限门控覆盖（存量契约没跟上功能演进，2026-11 实测对齐）。
-    expect(gates).toHaveLength(8);
+    // 3 → 7 → 8 → 6：嵌入块 / PDF 受控查看器 / 导图 / Word 原件预览等编辑模式加入后，
+    // 每个模式实例都必须被同一权限门控覆盖。EDITOR-UNIFICATION 后 markdown 专用
+    // MarkdownEditor 分支与 editorMode==="md" 分支合并为单一 Tiptap，门控实例由 8 降为 6，
+    // 剩余每个实例仍必须过同一权限门（存量契约随功能演进对齐，2026-11）。
+    expect(gates).toHaveLength(6);
   });
 
   it("keeps the split editor read-only and ignores stale update callbacks", () => {

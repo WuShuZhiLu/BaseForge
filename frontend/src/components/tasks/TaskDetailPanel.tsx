@@ -905,7 +905,7 @@ export const TaskDetailPanel = React.forwardRef<HTMLDivElement, {
             <option value="weekly">{t("tasks.repeat.weekly")}</option>
             <option value="monthly">{t("tasks.repeat.monthly")}</option>
             <option value="yearly">{t("tasks.repeat.yearly")}</option>
-            <option value="custom">{t("tasks.repeat.custom", { defaultValue: "自定义" })}</option>
+            <option value="custom">{t("tasks.repeat.custom")}</option>
           </select>
           {!hasDeadline && repeatRule === "none" && (
             <p className="text-[10px] text-tx-tertiary">{t("tasks.repeat.needDueDate")}</p>
@@ -939,7 +939,7 @@ export const TaskDetailPanel = React.forwardRef<HTMLDivElement, {
             <div className="space-y-2 p-2 rounded-lg bg-app-bg/50 border border-app-border/50">
               {/* 日历类型切换 */}
               <div className="flex items-center gap-2">
-                <span className="text-xs text-tx-secondary">{t("tasks.repeat.calendar", { defaultValue: "日历" })}</span>
+                <span className="text-xs text-tx-secondary">{t("tasks.repeat.calendar")}</span>
                 <select value={customCalendar}
                   onChange={(e) => {
                     const calendar = e.target.value as CustomRepeatCalendar;
@@ -957,13 +957,13 @@ export const TaskDetailPanel = React.forwardRef<HTMLDivElement, {
                     pushRepeatJson(overrides);
                   }}
                   className="px-2 py-1 rounded-md bg-app-surface border border-app-border text-sm text-tx-primary focus:outline-none focus:border-accent-primary">
-                  <option value="gregorian">{t("tasks.repeat.gregorian", { defaultValue: "公历" })}</option>
-                  <option value="lunar">{t("tasks.repeat.lunar", { defaultValue: "农历" })}</option>
+                  <option value="gregorian">{t("tasks.repeat.gregorian")}</option>
+                  <option value="lunar">{t("tasks.repeat.lunar")}</option>
                 </select>
               </div>
               {/* 间隔 */}
               <div className="flex items-center gap-2">
-                <span className="text-xs text-tx-secondary">{t("tasks.repeat.every", { defaultValue: "每" })}</span>
+                <span className="text-xs text-tx-secondary">{t("tasks.repeat.every")}</span>
                 <input type="number" min={1} value={customInterval}
                   onChange={(e) => {
                     const interval = Math.max(1, parseInt(e.target.value) || 1);
@@ -972,7 +972,7 @@ export const TaskDetailPanel = React.forwardRef<HTMLDivElement, {
                   }}
                   className="w-16 px-2 py-1 rounded-md bg-app-surface border border-app-border text-sm text-tx-primary text-center focus:outline-none focus:border-accent-primary" />
                 {customCalendar === "lunar" ? (
-                  <span className="text-xs text-tx-secondary">{t("tasks.repeat.lunarYears", { defaultValue: "个农历年" })}</span>
+                  <span className="text-xs text-tx-secondary">{t("tasks.repeat.lunarYears")}</span>
                 ) : (
                   <select value={customFrequency}
                     onChange={(e) => {
@@ -981,18 +981,18 @@ export const TaskDetailPanel = React.forwardRef<HTMLDivElement, {
                       pushRepeatJson({ frequency });
                     }}
                     className="px-2 py-1 rounded-md bg-app-surface border border-app-border text-sm text-tx-primary focus:outline-none focus:border-accent-primary">
-                    <option value="day">{t("tasks.repeat.days", { defaultValue: "天" })}</option>
-                    <option value="week">{t("tasks.repeat.weeks", { defaultValue: "周" })}</option>
-                    <option value="month">{t("tasks.repeat.months", { defaultValue: "月" })}</option>
-                    <option value="year">{t("tasks.repeat.years", { defaultValue: "年" })}</option>
+                    <option value="day">{t("tasks.repeat.days")}</option>
+                    <option value="week">{t("tasks.repeat.weeks")}</option>
+                    <option value="month">{t("tasks.repeat.months")}</option>
+                    <option value="year">{t("tasks.repeat.years")}</option>
                   </select>
                 )}
               </div>
               {/* === 公历子选项 === */}
               {customCalendar === "gregorian" && customFrequency === "week" && (
                 <div className="flex items-center gap-1 flex-wrap">
-                  <span className="text-[11px] text-tx-tertiary mr-1">{t("tasks.repeat.onDays", { defaultValue: "重复于" })}:</span>
-                  {["日", "一", "二", "三", "四", "五", "六"].map((label, i) => (
+                  <span className="text-[11px] text-tx-tertiary mr-1">{t("tasks.repeat.onDays")}:</span>
+                  {["weekdaySun", "weekdayMon", "weekdayTue", "weekdayWed", "weekdayThu", "weekdayFri", "weekdaySat"].map((wd, i) => (
                     <button key={i} type="button"
                       onClick={() => {
                         const weekdays = customWeekdays.includes(i)
@@ -1004,14 +1004,14 @@ export const TaskDetailPanel = React.forwardRef<HTMLDivElement, {
                       }}
                       className={cn("w-7 h-7 rounded-full text-[11px] font-medium transition-colors",
                         customWeekdays.includes(i) ? "bg-accent-primary text-white" : "bg-app-surface border border-app-border text-tx-secondary hover:bg-app-hover")}>
-                      {label}
+                      {t(`taskMiscUi.${wd}`)}
                     </button>
                   ))}
                 </div>
               )}
               {customCalendar === "gregorian" && customFrequency === "month" && (
                 <div className="flex items-center gap-2">
-                  <span className="text-xs text-tx-secondary">{t("tasks.repeat.monthlyDay", { defaultValue: "每月第" })}</span>
+                  <span className="text-xs text-tx-secondary">{t("tasks.repeat.monthlyDay")}</span>
                   <input type="number" min={1} max={31} value={customMonthDay}
                     onChange={(e) => {
                       const monthDay = Math.max(1, Math.min(31, parseInt(e.target.value) || 1));
@@ -1019,12 +1019,12 @@ export const TaskDetailPanel = React.forwardRef<HTMLDivElement, {
                       pushRepeatJson({ monthDay });
                     }}
                     className="w-16 px-2 py-1 rounded-md bg-app-surface border border-app-border text-sm text-tx-primary text-center focus:outline-none focus:border-accent-primary" />
-                  <span className="text-xs text-tx-secondary">{t("tasks.repeat.day", { defaultValue: "日" })}</span>
+                  <span className="text-xs text-tx-secondary">{t("tasks.repeat.day")}</span>
                 </div>
               )}
               {customCalendar === "gregorian" && customFrequency === "year" && (
                 <div className="flex items-center gap-2">
-                  <span className="text-xs text-tx-secondary">{t("tasks.repeat.yearlyDate", { defaultValue: "每年" })}</span>
+                  <span className="text-xs text-tx-secondary">{t("tasks.repeat.yearlyDate")}</span>
                   <input type="number" min={1} max={12} value={customYearMonth}
                     onChange={(e) => {
                       const yearMonth = Math.max(1, Math.min(12, parseInt(e.target.value) || 1));
@@ -1032,7 +1032,7 @@ export const TaskDetailPanel = React.forwardRef<HTMLDivElement, {
                       pushRepeatJson({ yearMonth });
                     }}
                     className="w-14 px-2 py-1 rounded-md bg-app-surface border border-app-border text-sm text-tx-primary text-center focus:outline-none focus:border-accent-primary" />
-                  <span className="text-xs text-tx-secondary">{t("tasks.repeat.month", { defaultValue: "月" })}</span>
+                  <span className="text-xs text-tx-secondary">{t("tasks.repeat.month")}</span>
                   <input type="number" min={1} max={31} value={customYearDay}
                     onChange={(e) => {
                       const yearDay = Math.max(1, Math.min(31, parseInt(e.target.value) || 1));
@@ -1040,13 +1040,13 @@ export const TaskDetailPanel = React.forwardRef<HTMLDivElement, {
                       pushRepeatJson({ yearDay });
                     }}
                     className="w-14 px-2 py-1 rounded-md bg-app-surface border border-app-border text-sm text-tx-primary text-center focus:outline-none focus:border-accent-primary" />
-                  <span className="text-xs text-tx-secondary">{t("tasks.repeat.day", { defaultValue: "日" })}</span>
+                  <span className="text-xs text-tx-secondary">{t("tasks.repeat.day")}</span>
                 </div>
               )}
               {/* === 农历子选项 === */}
               {customCalendar === "lunar" && (
                 <div className="flex items-center gap-2">
-                  <span className="text-xs text-tx-secondary">{t("tasks.repeat.lunarDate", { defaultValue: "农历" })}</span>
+                  <span className="text-xs text-tx-secondary">{t("tasks.repeat.lunarDate")}</span>
                   <select value={customLunarMonth}
                     onChange={(e) => {
                       const lunarMonth = parseInt(e.target.value);

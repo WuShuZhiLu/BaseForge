@@ -71,7 +71,7 @@ export function useTabNoteOpener() {
     if (result.status === "error" && (result.error as { status?: number } | undefined)?.status === 404) {
       actions.removeNoteTab(noteId);
       cancelNoteLoad();
-      toast.error(t("editorTabs.tabNoteMissing", { defaultValue: "笔记不存在或已被删除，已从「打开的」移除" }));
+      toast.error(t("editorTabs.tabNoteMissing"));
     }
   }, [actions, cancelNoteLoad, loadNote, state.activeNote?.id, state.noteLoadingState?.pendingNoteId, state.openNoteTabs, t]);
 

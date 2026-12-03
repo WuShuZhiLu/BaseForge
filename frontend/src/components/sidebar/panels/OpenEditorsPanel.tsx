@@ -79,7 +79,7 @@ export default function OpenEditorsPanel() {
   const idleRowClass = "text-tx-secondary hover:bg-app-hover hover:text-tx-primary";
 
   if (openTabs.length === 0 && toolTabs.length === 0) {
-    return <p className="px-3 py-3 text-[12px] text-tx-tertiary">{t("sidebar.noOpenEditors", { defaultValue: "没有打开的内容" })}</p>;
+    return <p className="px-3 py-3 text-[12px] text-tx-tertiary">{t("sidebar.noOpenEditors")}</p>;
   }
 
   return (
@@ -144,7 +144,7 @@ export default function OpenEditorsPanel() {
                 actions.closeToolTab(key);
               }}
               aria-label={`${t("editorTabs.close")}：${label}`}
-              title={t("tabs.closeTool", { defaultValue: "关闭" })}
+              title={t("tabs.closeTool")}
               className="flex h-5 w-5 shrink-0 items-center justify-center rounded text-tx-tertiary opacity-60 transition-colors hover:bg-app-active hover:text-tx-primary group-hover/oe:opacity-100"
             >
               <X size={11} />

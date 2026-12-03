@@ -126,6 +126,29 @@ test("手动版本：kind/label/description/contentHash 与版本附件引用同
   assert.equal(row.contentHash, computeContentHash({ title: "V2 Note", content: row.content, contentText: "V2 Note", contentFormat: "tiptap-json" }));
 });
 
+test("版本记录序号：新建文档首次保存记录 version=1，与 notes.version（乐观锁）解耦", async () => {
+  resetData();
+  // notes.version 是乐观锁计数，可能已经 +1 多次；版本记录自身的 version 应从 1 开始
+  db().prepare(`
+    INSERT INTO notes (id, userId, notebookId, title, content, contentText, contentFormat, version)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+  `).run(NOTE_ID, USER_ID, NOTEBOOK_ID, "V2 Note", "内容A", "内容A", "tiptap-json", 3);
+
+  const first = seedAutoVersion();
+  assert.equal(first.version, 1);
+  const row1 = db().prepare('SELECT version FROM note_versions WHERE id = ?').get(first.id) as any;
+  assert.equal(row1.version, 1);
+
+  // 连续落记录：序号递增，不受 notes.version 影响也不同步回 notes
+  db().prepare("UPDATE notes SET content = ?, contentText = ?, version = version + 1 WHERE id = ?").run("内容B", "内容B", NOTE_ID);
+  const second = seedAutoVersion();
+  assert.equal(second.version, 2);
+  const row2 = db().prepare('SELECT version FROM note_versions WHERE id = ?').get(second.id) as any;
+  assert.equal(row2.version, 2);
+  const noteVersion = (db().prepare("SELECT version FROM notes WHERE id = ?").get(NOTE_ID) as any).version;
+  assert.equal(noteVersion, 4);
+});
+
 test("版本列表：kind 筛选与占用字节统计", async () => {
   resetData();
   seedNote("{}");

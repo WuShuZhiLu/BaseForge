@@ -1,4 +1,5 @@
 import React, { forwardRef, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 /**
  * 轻量 emoji 候选浮层（不依赖 tippy）。
@@ -20,6 +21,7 @@ export const EmojiSuggestionList = forwardRef<
   { onKeyDown: (props: { event: KeyboardEvent }) => boolean },
   EmojiListProps
 >((props, ref) => {
+  const { t } = useTranslation()
   const [selectedIndex, setSelectedIndex] = useState(0)
 
   useEffect(() => setSelectedIndex(0), [props.items])
@@ -57,7 +59,7 @@ export const EmojiSuggestionList = forwardRef<
   }))
 
   if (props.items.length === 0) {
-    return <div className="emoji-suggestion emoji-suggestion--empty">无匹配表情</div>
+    return <div className="emoji-suggestion emoji-suggestion--empty">{t('richText.noEmoji')}</div>
   }
 
   return (

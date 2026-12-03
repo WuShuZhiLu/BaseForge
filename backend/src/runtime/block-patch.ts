@@ -173,7 +173,10 @@ function recordVersionSnapshot(note: NoteRecord, userId: string): void {
     content: note.content,
     contentText: note.contentText,
     contentFormat: note.contentFormat,
-    version: note.version,
+    // 记录 version 是版本记录自身序号，不是 notes.version（乐观锁计数）。
+    // 此处 legacy create 不在显式事务内：SELECT（nextVersionNumber）与 INSERT（create）
+    // 之间不得插入 await，同步单连接下才不会与其他写入交错
+    version: noteVersionsRepository.nextVersionNumber(note.id),
     changeType: "edit",
     changeSummary: "Block Patch save",
   });

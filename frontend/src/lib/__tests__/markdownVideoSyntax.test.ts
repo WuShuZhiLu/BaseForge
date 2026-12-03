@@ -66,7 +66,6 @@ describe("markdownVideoSyntax", () => {
 describe("markdown video source guards", () => {
   const componentsDir = path.resolve(__dirname, "../../components");
   const previewSource = readFileSync(path.join(componentsDir, "MarkdownPreview.tsx"), "utf8");
-  const editorSource = readFileSync(path.join(componentsDir, "MarkdownEditorImpl.tsx"), "utf8");
 
   it("sanitizes the limited raw HTML surface in MarkdownPreview", () => {
     expect(previewSource).toContain("rehypeRaw");
@@ -81,12 +80,5 @@ describe("markdown video source guards", () => {
     expect(source).toContain("src={playbackUrl || undefined}");
     expect(previewSource).toContain("<PreviewRawVideo");
     expect(renderHook).toContain("requiresVerifiedAttachmentAccess(resolvedSrc)");
-  });
-
-  it("adds a video picker without inserting raw video HTML", () => {
-    expect(editorSource).toContain('input.accept = "video/*"');
-    expect(editorSource).toContain("@[video](");
-    expect(editorSource).not.toContain("<video");
-    expect(editorSource).not.toContain("dangerouslySetInnerHTML");
   });
 });

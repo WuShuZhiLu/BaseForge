@@ -373,6 +373,21 @@ const shareViewSessionClientMetaMigration: Migration = {
   },
 };
 
+/**
+ * 迁移链。数组顺序就是应用顺序。
+ *
+ * ## 新增迁移的规则（由 tests/schema-freeze.test.ts 强制）
+ *
+ * 1. **版本号取 `max(MIGRATIONS.version) + 1`，且不得与任何现有序号重复。**
+ *    重复的后果很难看：先注册的那条会写入 `schema_migrations` ledger，后注册的
+ *    被当成"已应用"而永久跳过 —— 它的建表/改列在新库上永远不生效。历史上
+ *    v71 就被任务子系统和 Yjs 回执同时占用过，最后靠把其中一条升到 v74/75 来
+ *    修（见下方 yjsOperationReceiptsRepairMigration）。
+ * 2. **迁移名唯一。** 排障时要从 ledger 反查是哪个模块加的。
+ * 3. **不要手写 CURRENT_SCHEMA_VERSION**，它由本数组的 max(version) 推导。
+ * 4. **新表只在这里建，不要往 `initSchema` 基线里加；新列只用 ALTER 写在这里。**
+ *    基线里那两份历史债务清单是冻结的，加上去测试会失败。
+ */
 export const MIGRATIONS: Migration[] = [
   ...BASE_MIGRATIONS.filter((migration) => migration.version !== 44),
   patchedV44,

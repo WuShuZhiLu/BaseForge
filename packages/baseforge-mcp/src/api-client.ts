@@ -373,7 +373,7 @@ export class BaseForgeApiClient {
     return this.request(`/api/files/${id}`);
   }
 
-  /** 把已上传附件以 Markdown 链接插入笔记。 */
+  /** 把已上传附件作为引用插入笔记（markdown 或 tiptap-json 两种格式都支持）。 */
   async attachToNote(params: {
     noteId: string;
     attachmentId: string;
@@ -384,13 +384,32 @@ export class BaseForgeApiClient {
     const file = await this.getAttachmentFile(params.attachmentId);
     const note = await this.getNote(params.noteId);
     const contentFormat = note.contentFormat || "markdown";
+    const mode = params.mode || "append";
+
+    if (contentFormat === "tiptap-json") {
+      // 编辑器统一后，markdown 笔记首次编辑保存即升级为 tiptap-json。
+      // 附件插入必须支持这种格式，否则升级后的笔记再插附件会直接失败。
+      if (mode === "replace_marker") {
+        throw new Error("tiptap-json 笔记不支持 replace_marker（marker 是 Markdown 概念），请改用 append 或 prepend");
+      }
+      const doc = this.parseTiptapDocument(note.content);
+      const node = this.buildAttachmentNode(file, params.alt);
+      if (mode === "prepend") doc.content.unshift(node);
+      else doc.content.push(node);
+      // contentText 由服务端从正文派生（notes.ts），这里不提交，避免把 JSON 写进搜索索引。
+      return this.updateNote(params.noteId, {
+        content: JSON.stringify(doc),
+        contentFormat: "tiptap-json",
+        version: note.version || 1,
+      });
+    }
+
     if (contentFormat !== "markdown") {
-      throw new Error(`当前笔记内容格式为 ${contentFormat}，请先转为 markdown 后再插入附件`);
+      throw new Error(`当前笔记内容格式为 ${contentFormat}，暂不支持插入附件`);
     }
 
     const markdown = this.buildAttachmentMarkdown(file, params.alt);
     const current = typeof note.content === "string" ? note.content : "";
-    const mode = params.mode || "append";
     let nextContent: string;
     if (mode === "prepend") {
       nextContent = current ? `${markdown}\n\n${current}` : markdown;
@@ -409,6 +428,48 @@ export class BaseForgeApiClient {
       contentFormat: "markdown",
       version: note.version || 1,
     });
+  }
+
+  /** 解析 tiptap-json 正文；非法或空内容按空文档处理，避免整篇被丢弃。 */
+  private parseTiptapDocument(raw: unknown): { type: "doc"; content: any[] } {
+    try {
+      const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
+      if (parsed && parsed.type === "doc" && Array.isArray(parsed.content)) {
+        return { type: "doc", content: parsed.content };
+      }
+    } catch {
+      /* fall through */
+    }
+    return { type: "doc", content: [{ type: "paragraph" }] };
+  }
+
+  /** 构造与前端 image / link 节点属性兼容的附件节点。 */
+  private buildAttachmentNode(file: any, alt?: string): any {
+    const id = file.id;
+    const filename = file.filename || id;
+    const mimeType = String(file.mimeType || "").toLowerCase();
+    const isImage = file.category === "image" || mimeType.startsWith("image/");
+    const label = alt || filename || id;
+    if (isImage) {
+      return {
+        type: "image",
+        attrs: {
+          src: `/api/attachments/${id}`,
+          alt: label,
+          title: null,
+          width: null,
+          height: null,
+        },
+      };
+    }
+    return {
+      type: "paragraph",
+      content: [{
+        type: "text",
+        text: label,
+        marks: [{ type: "link", attrs: { href: `/api/attachments/${id}?download=1`, target: "_blank" } }],
+      }],
+    };
   }
 
   // ==================== 远程文件（内核能力） ====================

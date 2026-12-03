@@ -466,7 +466,7 @@ export async function clearAll(): Promise<void> {
 /** Offline snapshot writes are strict: quota or transaction failures must stop cursor advancement. */
 export async function putCompleteOfflineNote(note: CachedNote): Promise<void> {
   const connection = getDb();
-  if (!connection) throw new Error("离线数据库尚未初始化");
+  if (!connection) throw new Error("Offline database is not initialized");
   const detailCached = note.__detailCached === true
     || (note.__detailCached !== false && typeof note.content === "string");
   await (await connection).put("notes", { ...note, __detailCached: detailCached });
@@ -474,7 +474,7 @@ export async function putCompleteOfflineNote(note: CachedNote): Promise<void> {
 
 export async function putCompleteOfflineNotebooks(notebooks: Notebook[]): Promise<void> {
   const connection = getDb();
-  if (!connection) throw new Error("离线数据库尚未初始化");
+  if (!connection) throw new Error("Offline database is not initialized");
   const db = await connection;
   const transaction = db.transaction("notebooks", "readwrite");
   for (const notebook of notebooks) await transaction.store.put(notebook);
@@ -483,7 +483,7 @@ export async function putCompleteOfflineNotebooks(notebooks: Notebook[]): Promis
 
 export async function putCompleteOfflineTags(tags: Tag[]): Promise<void> {
   const connection = getDb();
-  if (!connection) throw new Error("离线数据库尚未初始化");
+  if (!connection) throw new Error("Offline database is not initialized");
   const db = await connection;
   const transaction = db.transaction("tags", "readwrite");
   for (const tag of tags) await transaction.store.put(tag);
@@ -499,14 +499,14 @@ function dispatchOfflineAttachmentRemoval(ids: readonly string[]): void {
 
 export async function putOfflineAttachment(record: OfflineAttachmentRecord): Promise<void> {
   const connection = getDb();
-  if (!connection) throw new Error("离线数据库尚未初始化");
+  if (!connection) throw new Error("Offline database is not initialized");
   await (await connection).put("offlineAttachments", record);
 }
 
 
 export async function putOfflineAttachmentJob(job: OfflineAttachmentJob): Promise<void> {
   const connection = getDb();
-  if (!connection) throw new Error("离线数据库尚未初始化");
+  if (!connection) throw new Error("Offline database is not initialized");
   await (await connection).put("offlineAttachmentJobs", job);
 }
 

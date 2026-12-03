@@ -65,15 +65,15 @@ import {
  * 顺序决定 UI 上按钮顺序；后续要添/删直接改这里。
  */
 type MirrorSource =
-  | { id: string; label: string; kind: "proxy"; prefix: string }
-  | { id: string; label: string; kind: "gitee"; owner: string; repo: string };
+  | { id: string; labelKey: string; kind: "proxy"; prefix: string }
+  | { id: string; labelKey: string; kind: "gitee"; owner: string; repo: string };
 
 const MIRROR_SOURCES: MirrorSource[] = [
   // Gitee 镜像放第一位：国内用户最稳的兜底（自有仓库，速度可控）
-  { id: "gitee", label: "Gitee 镜像", kind: "gitee", ...PROJECT_GITEE_REPO },
-  { id: "ghproxy", label: "ghproxy.net", kind: "proxy", prefix: "https://ghproxy.net/" },
-  { id: "llkk", label: "gh.llkk.cc", kind: "proxy", prefix: "https://gh.llkk.cc/" },
-  { id: "mirror", label: "mirror.ghproxy.com", kind: "proxy", prefix: "https://mirror.ghproxy.com/" },
+  { id: "gitee", labelKey: "downloadUi.mirror.gitee", kind: "gitee", ...PROJECT_GITEE_REPO },
+  { id: "ghproxy", labelKey: "downloadUi.mirror.ghproxy", kind: "proxy", prefix: "https://ghproxy.net/" },
+  { id: "llkk", labelKey: "downloadUi.mirror.llkk", kind: "proxy", prefix: "https://gh.llkk.cc/" },
+  { id: "mirror", labelKey: "downloadUi.mirror.mirror", kind: "proxy", prefix: "https://mirror.ghproxy.com/" },
 ];
 
 /**
@@ -238,8 +238,36 @@ const PLATFORM_ORDER: Array<{
   { category: "other", icon: HardDrive },
 ];
 
-const GITHUB_RELEASE_URL = PROJECT_LATEST_RELEASE_URL;
+/** 平台分组的展示文案 key */
+const PLATFORM_LABEL_KEYS: Record<PlatformCategory, string> = {
+  windows: "downloadUi.platform.windows",
+  android: "downloadUi.platform.android",
+  macos: "downloadUi.platform.macos",
+  ios: "downloadUi.platform.ios",
+  linux: "downloadUi.platform.linux",
+  other: "downloadUi.platform.other",
+};
 
+/** 资产分类的展示文案 key */
+const ASSET_LABEL_KEYS: Record<AssetCategory, string> = {
+  "win-setup": "downloadUi.asset.winSetup",
+  "win-portable": "downloadUi.asset.winPortable",
+  android: "downloadUi.asset.android",
+  "mac-arm64": "downloadUi.asset.macArm64",
+  "mac-x64": "downloadUi.asset.macX64",
+  mac: "downloadUi.asset.mac",
+  ios: "downloadUi.asset.ios",
+  "linux-app": "downloadUi.asset.linuxApp",
+  "linux-deb": "downloadUi.asset.linuxDeb",
+  "linux-rpm": "downloadUi.asset.linuxRpm",
+  "linux-tar": "downloadUi.asset.linuxTar",
+  fpk: "downloadUi.asset.fpk",
+  upk: "downloadUi.asset.upk",
+  clipper: "downloadUi.asset.clipper",
+  other: "downloadUi.asset.other",
+};
+
+const GITHUB_RELEASE_URL = PROJECT_LATEST_RELEASE_URL;
 const DOCKER_RUN_COMMAND = PROJECT_DOCKER_RUN_COMMAND;
 
 async function copyText(value: string): Promise<boolean> {
@@ -276,23 +304,24 @@ async function copyText(value: string): Promise<boolean> {
 const CLIENT_DOWNLOADS_ENABLED = import.meta.env.VITE_CLIENT_DOWNLOADS_ENABLED === "true";
 
 function ClientDownloadsPlaceholder() {
+  const { t } = useTranslation();
   return (
     <div className="space-y-4">
       <div>
         <h3 className="text-lg font-bold text-zinc-900 dark:text-zinc-100 mb-1 flex items-center gap-2">
           <Download size={18} className="text-accent-primary" />
-          下载客户端
+          {t("downloadUi.placeholder.title")}
         </h3>
         <p className="text-sm text-zinc-500 dark:text-zinc-400">
-          桌面、移动与 NAS 安装包尚未发布。
+          {t("downloadUi.placeholder.subtitle")}
         </p>
       </div>
       <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-800/30 p-4 space-y-2">
         <p className="text-sm text-zinc-700 dark:text-zinc-300">
-          当前版本仅提供 Docker 镜像部署：运行镜像后，在浏览器中访问服务即可使用。
+          {t("downloadUi.placeholder.dockerHint")}
         </p>
         <p className="text-xs text-zinc-500 dark:text-zinc-400">
-          打包版本就绪后，这里会按平台列出安装包并提供加速下载源。
+          {t("downloadUi.placeholder.readyHint")}
         </p>
       </div>
     </div>
@@ -406,12 +435,10 @@ function DownloadPanelContent() {
       <div>
         <h3 className="text-lg font-bold text-zinc-900 dark:text-zinc-100 mb-1 flex items-center gap-2">
           <Download size={18} className="text-accent-primary" />
-          {t("download.title", { defaultValue: "下载客户端" })}
+          {t("downloadUi.title")}
         </h3>
         <p className="text-sm text-zinc-500 dark:text-zinc-400">
-          {t("download.subtitle", {
-            defaultValue: "在桌面、手机、NAS 多端使用弄文笔记。国内用户建议切换「加速下载」。",
-          })}
+          {t("downloadUi.subtitle")}
         </p>
       </div>
 
@@ -419,7 +446,7 @@ function DownloadPanelContent() {
       <div className="flex items-center justify-between p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-800/30">
         <div className="space-y-1">
           <div className="text-xs text-zinc-500 dark:text-zinc-400">
-            {t("download.latestVersion", { defaultValue: "最新版本" })}
+            {t("downloadUi.latestVersion")}
           </div>
           <div className="font-mono text-sm text-zinc-900 dark:text-zinc-100">
             {loading ? "…" : version ? `v${version}` : "—"}
@@ -431,7 +458,7 @@ function DownloadPanelContent() {
             target="_blank"
             rel="noopener noreferrer"
             className="flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200/60 dark:hover:bg-zinc-700/40 transition-colors"
-            title={t("download.viewOnGithub", { defaultValue: "在 GitHub 查看完整 release" })}
+            title={t("downloadUi.viewOnGithub")}
           >
             <ExternalLink size={12} />
             GitHub
@@ -441,10 +468,10 @@ function DownloadPanelContent() {
             onClick={() => setReloadTick((v) => v + 1)}
             disabled={loading}
             className="flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200/60 dark:hover:bg-zinc-700/40 transition-colors disabled:opacity-50"
-            title={t("download.refresh", { defaultValue: "刷新" })}
+            title={t("downloadUi.refresh")}
           >
             <RefreshCw size={12} className={loading ? "animate-spin" : ""} />
-            {t("download.refresh", { defaultValue: "刷新" })}
+            {t("downloadUi.refresh")}
           </button>
         </div>
       </div>
@@ -454,10 +481,7 @@ function DownloadPanelContent() {
         <div className="flex items-start gap-2">
           <Info size={14} className="text-accent-primary mt-0.5 shrink-0" />
           <div className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
-            {t("download.proxyTip", {
-              defaultValue:
-                "国内网络无法直接下载时，可切换上方加速源；若加速源不可用，可打开或复制每个文件的 GitHub 原始链接。",
-            })}
+            {t("downloadUi.proxyTip")}
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
@@ -490,10 +514,10 @@ function DownloadPanelContent() {
               title={
                 m.kind === "proxy"
                   ? m.prefix
-                  : `https://gitee.com/${m.owner}/${m.repo}/releases（仅小文件 ≤95MB）`
+                  : t("downloadUi.giteeMirrorTitle", { owner: m.owner, repo: m.repo })
               }
             >
-              {m.label}
+              {t(m.labelKey)}
               {m.kind === "gitee" && (
                 <span className="ml-1 text-[10px] opacity-80">⭐</span>
               )}
@@ -506,7 +530,7 @@ function DownloadPanelContent() {
       {errMsg && !loading && (
         <div className="p-4 rounded-xl border border-amber-300/60 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-900/20 space-y-2">
           <div className="text-sm text-amber-700 dark:text-amber-300">
-            {t("download.unavailable", { defaultValue: "无法获取最新版本信息" })}
+            {t("downloadUi.unavailable")}
           </div>
           <div className="text-xs text-amber-700/80 dark:text-amber-400/80 break-all">{errMsg}</div>
           <div className="text-xs text-amber-800/80 dark:text-amber-200/80 break-all select-all">
@@ -520,7 +544,7 @@ function DownloadPanelContent() {
               className="inline-flex items-center gap-1 text-xs text-amber-800 dark:text-amber-200 hover:underline"
             >
               <ExternalLink size={12} />
-              {t("download.openGithubManually", { defaultValue: "前往 GitHub Releases 手动选择" })}
+              {t("downloadUi.openGithubManually")}
             </a>
             <button
               type="button"
@@ -529,8 +553,8 @@ function DownloadPanelContent() {
             >
               {copiedLink === releaseUrl ? <Check size={12} /> : <Copy size={12} />}
               {copiedLink === releaseUrl
-                ? t("download.copied", { defaultValue: "已复制" })
-                : t("download.copyLink", { defaultValue: "复制链接" })}
+                ? t("downloadUi.copied")
+                : t("downloadUi.copyLink")}
             </button>
           </div>
         </div>
@@ -551,9 +575,7 @@ function DownloadPanelContent() {
                 <div className="flex items-center gap-2 px-4 py-2.5 border-b border-zinc-200/60 dark:border-zinc-800/60">
                   <Icon size={14} className="text-zinc-500 dark:text-zinc-400" />
                   <span className="text-sm font-medium text-zinc-700 dark:text-zinc-200">
-                    {t(`download.platform.${g.category}`, {
-                      defaultValue: defaultPlatformLabel(g.category),
-                    })}
+                    {t(PLATFORM_LABEL_KEYS[g.category])}
                   </span>
                 </div>
                 <div className="divide-y divide-zinc-200/60 dark:divide-zinc-800/60">
@@ -574,9 +596,7 @@ function DownloadPanelContent() {
                       >
                         <div className="flex-1 min-w-0">
                           <div className="text-sm font-medium text-zinc-800 dark:text-zinc-200">
-                            {t(`download.asset.${category}`, {
-                              defaultValue: defaultAssetLabel(category),
-                            })}
+                            {t(ASSET_LABEL_KEYS[category])}
                           </div>
                           <div className="text-xs text-zinc-500 dark:text-zinc-400 font-mono truncate mt-0.5" title={displayAssetName(a.name)}>
                             {displayAssetName(a.name)}
@@ -590,11 +610,9 @@ function DownloadPanelContent() {
                             {giteeFallback && (
                               <span
                                 className="text-[11px] text-amber-600 dark:text-amber-400"
-                                title="Gitee 单文件 100MB 限制，此文件未同步，已自动回落到 GitHub"
+                                title={t("downloadUi.giteeFallbackTitle")}
                               >
-                                {t("download.giteeFallbackTip", {
-                                  defaultValue: "Gitee 不支持，已回落 GitHub",
-                                })}
+                                {t("downloadUi.giteeFallbackTip")}
                               </span>
                             )}
                           </div>
@@ -609,8 +627,8 @@ function DownloadPanelContent() {
                           >
                             <Download size={12} />
                             {effectiveMirror
-                              ? t("download.btnAccelerated", { defaultValue: "加速下载" })
-                              : t("download.btnDownload", { defaultValue: "下载" })}
+                              ? t("downloadUi.btnAccelerated")
+                              : t("downloadUi.btnDownload")}
                           </a>
                           <a
                             href={a.browserDownloadUrl}
@@ -620,7 +638,7 @@ function DownloadPanelContent() {
                             title={a.browserDownloadUrl}
                           >
                             <ExternalLink size={12} />
-                            {t("download.originalLink", { defaultValue: "原始链接" })}
+                            {t("downloadUi.originalLink")}
                           </a>
                           <button
                             type="button"
@@ -630,8 +648,8 @@ function DownloadPanelContent() {
                           >
                             {copiedLink === a.browserDownloadUrl ? <Check size={12} /> : <Copy size={12} />}
                             {copiedLink === a.browserDownloadUrl
-                              ? t("download.copied", { defaultValue: "已复制" })
-                              : t("download.copyLink", { defaultValue: "复制链接" })}
+                              ? t("downloadUi.copied")
+                              : t("downloadUi.copyLink")}
                           </button>
                         </div>
                       </div>
@@ -646,7 +664,7 @@ function DownloadPanelContent() {
 
       {!loading && assets.length === 0 && !errMsg && (
         <div className="p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-500 dark:text-zinc-400 space-y-2">
-          <div>{t("download.noAssets", { defaultValue: "本次发布没有可用的下载资产，请在 GitHub Releases 查看。" })}</div>
+          <div>{t("downloadUi.noAssets")}</div>
           <a
             href={releaseUrl}
             target="_blank"
@@ -654,7 +672,7 @@ function DownloadPanelContent() {
             className="inline-flex items-center gap-1 hover:underline"
           >
             <ExternalLink size={12} />
-            {t("download.openGithubManually", { defaultValue: "前往 GitHub Releases 手动选择" })}
+            {t("downloadUi.openGithubManually")}
           </a>
         </div>
       )}
@@ -664,15 +682,12 @@ function DownloadPanelContent() {
         <div className="flex items-center gap-2 px-4 py-2.5 border-b border-zinc-200/60 dark:border-zinc-800/60">
           <Container size={14} className="text-zinc-500 dark:text-zinc-400" />
           <span className="text-sm font-medium text-zinc-700 dark:text-zinc-200">
-            {t("download.dockerTitle", { defaultValue: "Docker 一键部署" })}
+            {t("downloadUi.dockerTitle")}
           </span>
         </div>
         <div className="p-4 space-y-2.5">
           <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">
-            {t("download.dockerDesc", {
-              defaultValue:
-                "在自己的服务器或 NAS 上跑一个最简洁的实例。启动后访问 http://<host>:3001 完成首次配置。",
-            })}
+            {t("downloadUi.dockerDesc")}
           </p>
           <div className="flex items-stretch gap-2">
             <code className="flex-1 px-3 py-2 rounded-md bg-zinc-900 text-zinc-100 text-xs font-mono break-all">
@@ -682,77 +697,19 @@ function DownloadPanelContent() {
               type="button"
               onClick={handleCopyDocker}
               className="flex items-center gap-1 px-3 rounded-md bg-zinc-200 dark:bg-zinc-700 text-zinc-700 dark:text-zinc-100 text-xs font-medium hover:opacity-90 shrink-0"
-              title={t("download.copy", { defaultValue: "复制" })}
+              title={t("downloadUi.copy")}
             >
               {copied ? <Check size={12} /> : <Copy size={12} />}
               {copied
-                ? t("download.copied", { defaultValue: "已复制" })
-                : t("download.copy", { defaultValue: "复制" })}
+                ? t("downloadUi.copied")
+                : t("downloadUi.copy")}
             </button>
           </div>
           <p className="text-[11px] text-zinc-400 dark:text-zinc-500">
-            {t("download.dockerCnTip", {
-              defaultValue:
-                "提示：国内拉取 Docker Hub 慢可改用阿里云容器镜像代理（自行替换 image 前缀）。",
-            })}
+            {t("downloadUi.dockerCnTip")}
           </p>
         </div>
       </div>
     </div>
   );
-}
-
-/** 没有 i18n 命中时的回退文案（中文优先，符合主要受众） */
-function defaultPlatformLabel(c: PlatformCategory): string {
-  switch (c) {
-    case "windows":
-      return "Windows";
-    case "android":
-      return "Android";
-    case "macos":
-      return "macOS";
-    case "ios":
-      return "iOS";
-    case "linux":
-      return "Linux";
-    case "other":
-      return "其他";
-  }
-}
-
-function defaultAssetLabel(c: AssetCategory): string {
-  switch (c) {
-    case "win-setup":
-      return "Windows 安装版";
-    case "win-portable":
-      return "Windows 便携版（免安装）";
-    case "android":
-      return "Android APK";
-    case "mac-arm64":
-      return "Apple Silicon (arm64)";
-    case "mac-x64":
-      return "Intel (x64)";
-    case "mac":
-      return "macOS 安装包";
-    case "ios":
-      return "iOS 安装包";
-    case "linux-app":
-      return "AppImage";
-    case "linux-deb":
-      return "Debian / Ubuntu (.deb)";
-    case "linux-rpm":
-      return "RHEL / Fedora (.rpm)";
-    case "linux-tar":
-      return "Linux 压缩包 (tar.gz)";
-    case "fpk":
-      return "飞牛 NAS (.fpk)";
-    case "upk":
-      return "绿联 NAS (.upk)";
-    case "clipper":
-      return "浏览器扩展（剪藏）";
-    case "other":
-      return "其他文件";
-    default:
-      return "";
-  }
 }

@@ -24,6 +24,9 @@
 
 import { generateHTML, generateJSON, Extension } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
+// markdownToTiptapJSON / markdownToHtml 会用 generateJSON 建 schema，
+// 必须确保图片变换属性已在 schema 创建前打好补丁，否则带旋转的图片会丢属性。
+import "./editorSchemaPatches";
 import Image from "@tiptap/extension-image";
 import CodeBlockLowlight from "@tiptap/extension-code-block-lowlight";
 import Underline from "@tiptap/extension-underline";

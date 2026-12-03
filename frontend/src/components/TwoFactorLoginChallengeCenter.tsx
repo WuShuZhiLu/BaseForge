@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { AlertCircle, KeyRound, Loader2, ShieldCheck } from "lucide-react";
 import { getDeviceId } from "@/lib/deviceId";
 import { storeAuthTokens } from "@/lib/authSession";
@@ -23,6 +24,7 @@ function finishLoginNavigation(): void {
 }
 
 export default function TwoFactorLoginChallengeCenter() {
+  const { t } = useTranslation();
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [challenge, setChallenge] = useState<TwoFactorLoginChallenge | null>(() =>
     readTwoFactorLoginChallenge(),
@@ -30,39 +32,6 @@ export default function TwoFactorLoginChallengeCenter() {
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-
-  const isZh = useMemo(() => {
-    if (typeof navigator === "undefined") return true;
-    return navigator.language.toLowerCase().startsWith("zh");
-  }, []);
-
-  const copy = isZh ? {
-    title: "完成二步验证",
-    prompt: "请输入身份验证器中的 6 位验证码，或使用一次性恢复码。",
-    account: "正在登录",
-    codeLabel: "验证码或恢复码",
-    codePlaceholder: "123456 / xxxxx-xxxxx",
-    verify: "验证并登录",
-    back: "返回账号密码登录",
-    required: "请输入验证码或恢复码",
-    invalid: "验证码或恢复码不正确，请重试",
-    expired: "登录验证已过期，请重新输入账号密码",
-    failed: "验证失败，请稍后重试",
-    secure: "验证码不会被保存",
-  } : {
-    title: "Complete two-factor authentication",
-    prompt: "Enter the 6-digit code from your authenticator, or use a recovery code.",
-    account: "Signing in as",
-    codeLabel: "Code or recovery code",
-    codePlaceholder: "123456 / xxxxx-xxxxx",
-    verify: "Verify and sign in",
-    back: "Back to password sign-in",
-    required: "Enter a verification or recovery code",
-    invalid: "That code is invalid. Try again.",
-    expired: "This sign-in challenge expired. Enter your password again.",
-    failed: "Verification failed. Please try again.",
-    secure: "Your verification code is never stored",
-  };
 
   const refreshChallenge = useCallback(() => {
     setChallenge(readTwoFactorLoginChallenge());
@@ -118,14 +87,14 @@ export default function TwoFactorLoginChallengeCenter() {
     const current = readTwoFactorLoginChallenge();
     if (!current || !challenge || current.ticket !== challenge.ticket) {
       clearTwoFactorLoginChallenge();
-      setError(copy.expired);
+      setError(t("signIn.errors.expired"));
       window.location.reload();
       return;
     }
 
     const normalizedCode = code.trim();
     if (!normalizedCode) {
-      setError(copy.required);
+      setError(t("signIn.errors.required"));
       inputRef.current?.focus();
       return;
     }
@@ -148,30 +117,30 @@ export default function TwoFactorLoginChallengeCenter() {
       if (!response.ok) {
         if (data?.code === "TFA_TICKET_EXPIRED" || data?.code === "TFA_NOT_ENABLED") {
           clearTwoFactorLoginChallenge();
-          setError(copy.expired);
+          setError(t("signIn.errors.expired"));
           window.setTimeout(() => window.location.reload(), 300);
           return;
         }
         if (data?.code === "TFA_INVALID_CODE") {
-          setError(copy.invalid);
+          setError(t("signIn.errors.invalid"));
           setCode("");
           window.setTimeout(() => inputRef.current?.focus(), 0);
           return;
         }
-        setError(data?.error || copy.failed);
+        setError(data?.error || t("signIn.errors.failed"));
         return;
       }
 
       if (!data?.token || !data?.user) {
-        setError(copy.failed);
+        setError(t("signIn.errors.failed"));
         return;
       }
 
       storeAuthTokens({ token: data.token, refreshToken: data.refreshToken ?? null });
       clearTwoFactorLoginChallenge();
       finishLoginNavigation();
-    } catch (requestError: any) {
-      setError(requestError?.message || copy.failed);
+    } catch (requestError) {
+      setError((requestError as Error)?.message || t("signIn.errors.failed"));
     } finally {
       setLoading(false);
     }
@@ -197,14 +166,14 @@ export default function TwoFactorLoginChallengeCenter() {
             <ShieldCheck size={25} />
           </div>
           <h1 id="two-factor-login-title" className="mt-4 text-xl font-bold text-zinc-900 dark:text-zinc-100">
-            {copy.title}
+            {t("signIn.title")}
           </h1>
           <p className="mt-2 text-sm leading-6 text-zinc-500 dark:text-zinc-400">
-            {copy.prompt}
+            {t("signIn.prompt")}
           </p>
           {challenge.username && (
             <p className="mt-2 truncate text-xs text-zinc-400 dark:text-zinc-500">
-              {copy.account} <span className="font-medium text-zinc-600 dark:text-zinc-300">{challenge.username}</span>
+              {t("signIn.accountLabel")} <span className="font-medium text-zinc-600 dark:text-zinc-300">{challenge.username}</span>
             </p>
           )}
         </div>
@@ -212,7 +181,7 @@ export default function TwoFactorLoginChallengeCenter() {
         <form className="mt-6 space-y-4" onSubmit={handleSubmit}>
           <div className="space-y-1.5">
             <label htmlFor="two-factor-login-code" className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
-              {copy.codeLabel}
+              {t("signIn.codeLabel")}
             </label>
             <div className="relative">
               <KeyRound className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
@@ -222,7 +191,7 @@ export default function TwoFactorLoginChallengeCenter() {
                 type="text"
                 value={code}
                 onChange={(event) => setCode(event.target.value)}
-                placeholder={copy.codePlaceholder}
+                placeholder={t("signIn.codePlaceholder")}
                 autoComplete="one-time-code"
                 inputMode="text"
                 spellCheck={false}
@@ -230,7 +199,7 @@ export default function TwoFactorLoginChallengeCenter() {
                 className="block w-full rounded-xl border border-zinc-200 bg-zinc-50/70 py-2.5 pl-10 pr-3 text-sm text-zinc-900 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 dark:border-zinc-700 dark:bg-zinc-800/60 dark:text-zinc-100"
               />
             </div>
-            <p className="text-xs text-zinc-400 dark:text-zinc-500">{copy.secure}</p>
+            <p className="text-xs text-zinc-400 dark:text-zinc-500">{t("signIn.secureHint")}</p>
           </div>
 
           {error && (
@@ -245,7 +214,7 @@ export default function TwoFactorLoginChallengeCenter() {
             disabled={loading}
             className="flex w-full items-center justify-center rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:hover:bg-indigo-500 dark:focus:ring-offset-zinc-900"
           >
-            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : copy.verify}
+            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : t("signIn.verify")}
           </button>
 
           <button
@@ -254,7 +223,7 @@ export default function TwoFactorLoginChallengeCenter() {
             onClick={returnToPassword}
             className="w-full py-1 text-xs text-zinc-500 transition hover:text-indigo-600 disabled:opacity-50 dark:text-zinc-400 dark:hover:text-indigo-400"
           >
-            {copy.back}
+            {t("signIn.back")}
           </button>
         </form>
       </div>

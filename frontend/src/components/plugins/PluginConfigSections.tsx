@@ -8,6 +8,7 @@
  * 权限列表与版本历史不在这里：工作区的详情页已经有独立分区。
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { KeyRound, Play } from "lucide-react";
 import {
   pluginApi,
@@ -38,6 +39,7 @@ function ActionTester({ plugin, action }: { plugin: InstalledPlugin; action: Plu
   const [input, setInput] = useState(JSON.stringify(initial, null, 2));
   const [result, setResult] = useState("");
   const [running, setRunning] = useState(false);
+  const { t } = useTranslation();
   const run = async () => {
     setRunning(true);
     setResult("");
@@ -59,7 +61,7 @@ function ActionTester({ plugin, action }: { plugin: InstalledPlugin; action: Plu
         value={input}
         onChange={(event) => setInput(event.target.value)}
         className="min-h-24 w-full rounded-md border border-app-border bg-transparent p-2 font-mono text-xs text-tx-primary"
-        aria-label={`${action.name} 参数`}
+        aria-label={t("securitySettingsUi.pluginActionInputAria", { name: action.name })}
       />
       <button
         type="button"
@@ -67,7 +69,7 @@ function ActionTester({ plugin, action }: { plugin: InstalledPlugin; action: Plu
         disabled={running || plugin.status !== "enabled"}
         className="inline-flex items-center gap-1.5 rounded-md bg-accent-primary px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50"
       >
-        <Play size={13} />{running ? "执行中" : "执行"}
+        <Play size={13} />{running ? t("securitySettingsUi.pluginActionRunning") : t("securitySettingsUi.pluginActionRun")}
       </button>
       {result && <pre className="max-h-56 overflow-auto whitespace-pre-wrap rounded-md bg-app-hover p-2 text-xs text-tx-secondary">{result}</pre>}
     </div>
@@ -80,6 +82,7 @@ export function PluginConfigSections({ plugin, onChanged }: {
   onChanged?: () => Promise<void> | void;
 }) {
   const presentation = getPluginRuntimePresentation(plugin);
+  const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
   const [executions, setExecutions] = useState<PluginExecution[]>([]);
   const [connections, setConnections] = useState<PluginConnection[]>([]);
@@ -113,7 +116,7 @@ export function PluginConfigSections({ plugin, onChanged }: {
       await onChanged?.();
       await load();
     } catch (error) {
-      void alert({ title: "操作失败", description: error instanceof Error ? error.message : String(error) });
+      void alert({ title: t("securitySettingsUi.pluginActionFailed"), description: error instanceof Error ? error.message : String(error) });
     } finally {
       setBusy(false);
     }
@@ -133,25 +136,25 @@ export function PluginConfigSections({ plugin, onChanged }: {
         </div>
       ) : (
         <div className="rounded-lg bg-app-hover p-3 text-xs text-tx-tertiary">
-          执行能力：无。声明式扩展不能执行 Action，也不会创建代码 Runner。
+          {t("securitySettingsUi.pluginNoExecCapability")}
         </div>
       ))}
 
       {!isWechat && connections.length > 0 && (
         <div className="space-y-2">
-          <h4 className="flex items-center gap-1.5 text-xs font-semibold text-tx-primary"><KeyRound size={13} />连接</h4>
+          <h4 className="flex items-center gap-1.5 text-xs font-semibold text-tx-primary"><KeyRound size={13} />{t("securitySettingsUi.pluginConnections")}</h4>
           {connections.map((connection) => (
             <div key={connection.id} className="rounded-lg border border-app-border p-2">
               <div className="flex items-center justify-between text-xs">
                 <span className="text-tx-primary">{connection.name} · {connection.type}</span>
-                <span className={connection.configured ? "text-emerald-600" : "text-tx-tertiary"}>{connection.configured ? "已配置" : "未配置"}</span>
+                <span className={connection.configured ? "text-emerald-600" : "text-tx-tertiary"}>{connection.configured ? t("securitySettingsUi.pluginConnConfigured") : t("securitySettingsUi.pluginConnNotConfigured")}</span>
               </div>
               <div className="mt-2 flex gap-2">
                 <input
                   type="password"
                   value={connectionValues[connection.id] || ""}
                   onChange={(event) => setConnectionValues((current) => ({ ...current, [connection.id]: event.target.value }))}
-                  placeholder="密钥仅由 Host 加密保存并注入"
+                  placeholder={t("securitySettingsUi.pluginConnSecretPlaceholder")}
                   className={FIELD}
                 />
                 <button
@@ -163,7 +166,7 @@ export function PluginConfigSections({ plugin, onChanged }: {
                   })}
                   className={BUTTON}
                 >
-                  保存
+                  {t("common.save")}
                 </button>
                 {connection.configured && (
                   <button
@@ -172,7 +175,7 @@ export function PluginConfigSections({ plugin, onChanged }: {
                     onClick={() => void act(() => pluginApi.removeConnection(plugin.id, connection.id))}
                     className="rounded-md border border-red-200 px-2.5 py-1.5 text-xs text-red-600 transition-colors hover:bg-red-500/10 disabled:opacity-50"
                   >
-                    清除
+                    {t("securitySettingsUi.pluginConnClear")}
                   </button>
                 )}
               </div>
@@ -183,7 +186,7 @@ export function PluginConfigSections({ plugin, onChanged }: {
 
       {!isWechat && !!plugin.contributes?.settings?.length && (
         <div className="space-y-2">
-          <h4 className="text-xs font-semibold text-tx-primary">插件设置</h4>
+          <h4 className="text-xs font-semibold text-tx-primary">{t("securitySettingsUi.pluginSettings")}</h4>
           {plugin.contributes.settings.map((setting) => (
             <label key={setting.key} className="block rounded-lg border border-app-border p-2 text-xs text-tx-secondary">
               <span className="font-medium text-tx-primary">{setting.title}</span>
@@ -208,7 +211,7 @@ export function PluginConfigSections({ plugin, onChanged }: {
                   type={setting.secret ? "password" : setting.type === "number" ? "number" : "text"}
                   className={`mt-2 block ${FIELD}`}
                   value={String(settingDraft[setting.key] ?? (setting.secret ? "" : settingValues[setting.key] ?? setting.default ?? ""))}
-                  placeholder={setting.secret && settingValues[setting.key] ? "已安全保存；输入新值以替换" : ""}
+                  placeholder={setting.secret && settingValues[setting.key] ? t("securitySettingsUi.pluginSettingSavedPlaceholder") : ""}
                   onChange={(event) => setSettingDraft((current) => ({
                     ...current,
                     [setting.key]: setting.type === "number" ? Number(event.target.value) : event.target.value,
@@ -226,19 +229,19 @@ export function PluginConfigSections({ plugin, onChanged }: {
             })}
             className="rounded-md bg-accent-primary px-2.5 py-1.5 text-xs text-white disabled:opacity-40"
           >
-            保存设置
+            {t("securitySettingsUi.pluginSaveSettings")}
           </button>
         </div>
       )}
 
       {!!plugin.contributes?.automationTemplates?.length && (
         <div className="space-y-2">
-          <h4 className="text-xs font-semibold text-tx-primary">Automation 模板</h4>
+          <h4 className="text-xs font-semibold text-tx-primary">{t("securitySettingsUi.pluginAutomationTemplates")}</h4>
           {plugin.contributes.automationTemplates.map((template) => (
             <div key={template.id} className="flex items-center justify-between rounded-lg border border-app-border p-2 text-xs">
               <div>
                 <div className="font-medium text-tx-primary">{template.title}</div>
-                <div className="text-tx-tertiary">{template.description || "安装后保持禁用，需在自动化中心确认"}</div>
+                <div className="text-tx-tertiary">{template.description || t("securitySettingsUi.pluginTemplateDisabledHint")}</div>
               </div>
               <button
                 type="button"
@@ -246,7 +249,7 @@ export function PluginConfigSections({ plugin, onChanged }: {
                 onClick={() => void act(() => pluginApi.installAutomationTemplate(plugin.id, template.id))}
                 className={BUTTON}
               >
-                安装模板
+                {t("securitySettingsUi.pluginInstallTemplate")}
               </button>
             </div>
           ))}
@@ -254,9 +257,9 @@ export function PluginConfigSections({ plugin, onChanged }: {
       )}
 
       <div>
-        <h4 className="mb-2 text-xs font-semibold text-tx-primary">最近执行</h4>
+        <h4 className="mb-2 text-xs font-semibold text-tx-primary">{t("securitySettingsUi.pluginRecentExecutions")}</h4>
         {presentation.declarative ? (
-          <p className="text-xs text-tx-tertiary">声明式扩展没有执行进程或执行记录。</p>
+          <p className="text-xs text-tx-tertiary">{t("securitySettingsUi.pluginDeclarativeNoExecutions")}</p>
         ) : executions.length ? (
           <div className="max-h-48 space-y-1 overflow-auto">
             {executions.map((item) => {
@@ -280,7 +283,7 @@ export function PluginConfigSections({ plugin, onChanged }: {
             })}
           </div>
         ) : (
-          <p className="text-xs text-tx-tertiary">暂无执行记录</p>
+          <p className="text-xs text-tx-tertiary">{t("securitySettingsUi.pluginNoExecutions")}</p>
         )}
       </div>
     </div>

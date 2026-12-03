@@ -11,7 +11,7 @@ import { installMobileLocalModuleBridge } from "../mobileLocalModuleBridge";
 import { api } from "../api";
 
 let DatabaseSync: typeof import("node:sqlite").DatabaseSync | undefined;
-try { ({ DatabaseSync } = createRequire(import.meta.url)("node:sqlite")); } catch { /* Run on Node >=22.13. */ }
+try { ({ DatabaseSync } = createRequire(import.meta.url)("node:sqlite")); } catch { /* node:sqlite is required by the supported Node 22 runtime. */ }
 const mocks = vi.hoisted(() => ({
   databases: new Map<string, any>(),
   createDatabase: null as null | (() => any),
@@ -118,7 +118,7 @@ afterEach(() => {
   mocks.databases.clear();
 });
 
-describe.skipIf(!DatabaseSync)("Android sync switch with real SQLite, repository and engine", () => {
+describe("Android sync switch with real SQLite, repository and engine", () => {
   it("keeps edits queued without network traffic across reinitialization, then uploads them on enable", async () => {
     await disableSync();
     const repo = getLocalRepository()!;

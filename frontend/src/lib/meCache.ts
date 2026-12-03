@@ -21,6 +21,7 @@ export interface MeInfo {
   displayName?: string;
   username?: string;
   email?: string;
+  avatarUrl?: string | null;
 }
 
 let cached: MeInfo | null = null;

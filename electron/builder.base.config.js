@@ -320,10 +320,6 @@ module.exports = {
         target: "dmg",
         arch: [process.env.BASEFORGE_MAC_ARCH === "arm64" ? "arm64" : "x64"],
       },
-      {
-        target: "zip",
-        arch: [process.env.BASEFORGE_MAC_ARCH === "arm64" ? "arm64" : "x64"],
-      },
     ],
     // 两个 mac 架构分两次构建，文件名必须带 ${arch}，否则后一次会覆盖前一次，
     // Release 资产看似有 Intel/Apple Silicon，实际可能指向同一份错架构包。

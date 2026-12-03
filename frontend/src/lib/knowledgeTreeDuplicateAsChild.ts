@@ -50,7 +50,7 @@ export async function duplicateKnowledgeTreeNoteAsChild(
 ): Promise<DuplicatedKnowledgeTreeNote> {
   const source = await resolveDuplicableKnowledgeTreeNote(sourceNodeId, dependencies);
   if (!source) {
-    throw new Error("当前节点不是可创建子内容的文档");
+    throw new Error("This node is not a document that can contain child content");
   }
 
   return dependencies.duplicateNote(source.resourceId, { placement: "child" });

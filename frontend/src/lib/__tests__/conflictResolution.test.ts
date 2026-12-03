@@ -195,7 +195,7 @@ describe("resolveNoteConflict", () => {
   it("does not clear a keep-local conflict until the server increments the revision", async () => {
     apiMock.updateNoteConfirmed.mockResolvedValue(remoteNote({ version: 8 }));
 
-    await expect(resolveNoteConflict(conflictItem(), "keep-local")).rejects.toThrow("服务器尚未确认");
+    await expect(resolveNoteConflict(conflictItem(), "keep-local")).rejects.toThrow("The server has not confirmed");
     expect(discardResolvedQueueItems).not.toHaveBeenCalled();
   });
 
@@ -382,7 +382,7 @@ describe("resolveNoteConflict", () => {
       }));
     discardResolvedQueueItems.mockReturnValue({ discarded: false, remainingForNote: true });
 
-    await expect(resolveNoteConflict(item, "use-server")).rejects.toThrow("本地内容已更新");
+    await expect(resolveNoteConflict(item, "use-server")).rejects.toThrow("Local content changed while resolving");
     expect(clearDraft).not.toHaveBeenCalled();
     expect(clearNoteSyncConflict).not.toHaveBeenCalled();
   });
@@ -399,7 +399,7 @@ describe("resolveNoteConflict", () => {
     discardResolvedQueueItems.mockReturnValue({ discarded: false, remainingForNote: true });
     confirmCopy(remoteNote({ id: getConflictCopyId(item.id), version: 1 }));
 
-    await expect(resolving).rejects.toThrow("本地内容已更新");
+    await expect(resolving).rejects.toThrow("Local content changed while resolving");
     expect(clearDraft).not.toHaveBeenCalled();
     expect(clearNoteSyncConflict).not.toHaveBeenCalled();
   });
@@ -407,7 +407,7 @@ describe("resolveNoteConflict", () => {
   it("does not accept the server version while a later local edit is still queued", async () => {
     discardResolvedQueueItems.mockReturnValue({ discarded: true, remainingForNote: true });
 
-    await expect(resolveNoteConflict(conflictItem(), "use-server")).rejects.toThrow("本地内容已更新");
+    await expect(resolveNoteConflict(conflictItem(), "use-server")).rejects.toThrow("Local content changed while resolving");
     expect(clearDraft).not.toHaveBeenCalled();
     expect(clearNoteSyncConflict).not.toHaveBeenCalled();
   });

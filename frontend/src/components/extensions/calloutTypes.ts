@@ -20,7 +20,8 @@ export type CalloutType =
   | "purple";
 
 export interface CalloutTypeMeta {
-  label: string;
+  /** i18n key（taskMiscUi.calloutXxx），展示时由调用方 t(labelKey) */
+  labelKey: string;
   emoji: string;
   /** 浅色模式块底色 */
   swatch: string;
@@ -31,55 +32,55 @@ export interface CalloutTypeMeta {
 /** 10 色高亮块色板（顺序 = 选色器展示顺序） */
 export const CALLOUT_TYPE_META: Record<CalloutType, CalloutTypeMeta> = {
   gray: {
-    label: "默认",
+    labelKey: "taskMiscUi.calloutGray",
     emoji: "📋",
     swatch: "#f7f8fa",
     swatchDark: "rgba(150, 150, 150, 0.16)",
   },
   blue: {
-    label: "信息",
+    labelKey: "taskMiscUi.calloutBlue",
     emoji: "ℹ️",
     swatch: "#eef3fb",
     swatchDark: "rgba(59, 130, 246, 0.16)",
   },
   cyan: {
-    label: "提示",
+    labelKey: "taskMiscUi.calloutCyan",
     emoji: "💧",
     swatch: "#e6f7fa",
     swatchDark: "rgba(6, 182, 212, 0.16)",
   },
   green: {
-    label: "成功",
+    labelKey: "taskMiscUi.calloutGreen",
     emoji: "✅",
     swatch: "#e8f6ee",
     swatchDark: "rgba(34, 197, 94, 0.16)",
   },
   yellow: {
-    label: "注意",
+    labelKey: "taskMiscUi.calloutYellow",
     emoji: "⚠️",
     swatch: "#fdf6e3",
     swatchDark: "rgba(245, 158, 11, 0.16)",
   },
   orange: {
-    label: "重要",
+    labelKey: "taskMiscUi.calloutOrange",
     emoji: "🔶",
     swatch: "#fef3e6",
     swatchDark: "rgba(249, 115, 22, 0.16)",
   },
   red: {
-    label: "危险",
+    labelKey: "taskMiscUi.calloutRed",
     emoji: "🚫",
     swatch: "#fdeeee",
     swatchDark: "rgba(239, 68, 68, 0.16)",
   },
   pink: {
-    label: "错误",
+    labelKey: "taskMiscUi.calloutPink",
     emoji: "❌",
     swatch: "#fef0f3",
     swatchDark: "rgba(236, 72, 153, 0.16)",
   },
   purple: {
-    label: "引用",
+    labelKey: "taskMiscUi.calloutPurple",
     emoji: "💡",
     swatch: "#f3f0fc",
     swatchDark: "rgba(139, 92, 246, 0.16)",

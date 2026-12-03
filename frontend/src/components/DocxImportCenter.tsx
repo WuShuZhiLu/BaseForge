@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -18,23 +19,26 @@ import {
 } from "@/lib/docxImportProgress";
 import { formatImportBytes } from "@/lib/docxImportSafety";
 
-function stageLabel(state: DocxImportUiState): string {
-  const labels: Record<DocxImportUiState["stage"], string> = {
-    read: "读取文件",
-    preflight: "安全预检",
-    parse: "后台解析",
-    images: "抽取图片",
-    convert: "转换富文本",
-    create: "创建事务",
-    upload: "上传附件",
-    save: "确认保存",
-    verify: "刷新校验",
-    complete: "导入完成",
-  };
-  return labels[state.stage];
+// 存 editorImportUi ns 下的 key，渲染处用 t() 取译文。
+const STAGE_LABEL_KEYS: Record<DocxImportUiState["stage"], string> = {
+  read: "docxStageRead",
+  preflight: "docxStagePreflight",
+  parse: "docxStageParse",
+  images: "docxStageImages",
+  convert: "docxStageConvert",
+  create: "docxStageCreate",
+  upload: "docxStageUpload",
+  save: "docxStageSave",
+  verify: "docxStageVerify",
+  complete: "docxStageComplete",
+};
+
+function stageLabelKey(state: DocxImportUiState): string {
+  return STAGE_LABEL_KEYS[state.stage];
 }
 
 export default function DocxImportCenter() {
+  const { t } = useTranslation();
   const [state, setState] = useState<DocxImportUiState | null>(null);
 
   useEffect(() => subscribeDocxImportProgress(setState), []);
@@ -51,7 +55,7 @@ export default function DocxImportCenter() {
       <section
         role="dialog"
         aria-modal="true"
-        aria-label="Word 文档导入进度"
+        aria-label={t("editorImportUi:docxDialogLabel")}
         className="w-full max-w-xl overflow-hidden rounded-t-2xl border border-app-border bg-app-elevated shadow-2xl sm:rounded-2xl"
         style={{ paddingBottom: "var(--safe-area-bottom)" }}
       >
@@ -68,7 +72,7 @@ export default function DocxImportCenter() {
             </div>
             <div className="min-w-0">
               <h2 className="text-base font-semibold text-tx-primary">
-                {failed ? "Word 文档导入失败" : success ? "Word 文档导入完成" : "正在导入 Word 文档"}
+                {failed ? t("editorImportUi:docxImportFailedTitle") : success ? t("editorImportUi:docxImportDoneTitle") : t("editorImportUi:docxImportingTitle")}
               </h2>
               <p className="mt-1 truncate text-xs text-tx-tertiary" title={state.fileName}>
                 {state.fileName} · {formatImportBytes(state.fileSize)}
@@ -80,7 +84,7 @@ export default function DocxImportCenter() {
               type="button"
               onClick={dismissActiveDocxImport}
               className="rounded-md p-1.5 text-tx-tertiary transition-colors hover:bg-app-hover hover:text-tx-primary"
-              aria-label="关闭"
+              aria-label={t("editorImportUi:docxClose")}
             >
               <X size={17} />
             </button>
@@ -90,7 +94,7 @@ export default function DocxImportCenter() {
         <div className="space-y-4 px-5 py-5">
           <div>
             <div className="mb-2 flex items-center justify-between text-xs">
-              <span className="font-medium text-tx-secondary">{stageLabel(state)}</span>
+              <span className="font-medium text-tx-secondary">{t(`editorImportUi:${stageLabelKey(state)}`)}</span>
               <span className="tabular-nums text-tx-tertiary">{Math.round(state.percent)}%</span>
             </div>
             <div className="h-2 overflow-hidden rounded-full bg-app-hover">
@@ -110,21 +114,21 @@ export default function DocxImportCenter() {
 
           <div className="grid grid-cols-2 gap-2 rounded-xl border border-app-border bg-app-surface/60 p-3 text-xs sm:grid-cols-4">
             <div>
-              <div className="text-tx-tertiary">内部文件</div>
+              <div className="text-tx-tertiary">{t("editorImportUi:docxStatInternalFiles")}</div>
               <div className="mt-1 font-medium text-tx-secondary">{archive?.entryCount ?? "—"}</div>
             </div>
             <div>
-              <div className="text-tx-tertiary">解压体积</div>
+              <div className="text-tx-tertiary">{t("editorImportUi:docxStatUncompressed")}</div>
               <div className="mt-1 font-medium text-tx-secondary">{archive ? formatImportBytes(archive.uncompressedBytes) : "—"}</div>
             </div>
             <div>
-              <div className="text-tx-tertiary">图片</div>
+              <div className="text-tx-tertiary">{t("editorImportUi:docxStatImages")}</div>
               <div className="mt-1 font-medium text-tx-secondary">
                 {state.metrics.uploadedImages ?? 0}/{state.metrics.imageCount ?? archive?.imageCount ?? 0}
               </div>
             </div>
             <div>
-              <div className="text-tx-tertiary">正文字符</div>
+              <div className="text-tx-tertiary">{t("editorImportUi:docxStatContentChars")}</div>
               <div className="mt-1 font-medium text-tx-secondary">
                 {state.metrics.contentChars?.toLocaleString() ?? "—"}
               </div>
@@ -133,25 +137,25 @@ export default function DocxImportCenter() {
 
           <div className="flex items-start gap-2 rounded-lg bg-app-hover/60 px-3 py-2 text-xs leading-5 text-tx-tertiary">
             <FileType2 size={14} className="mt-0.5 shrink-0" />
-            <span>解析在独立 Worker 中执行；图片不会以 Base64 写入正文。失败或取消时会清理已创建的笔记和附件。</span>
+            <span>{t("editorImportUi:docxWorkerHint")}</span>
           </div>
         </div>
 
         <footer className="flex items-center justify-end gap-2 border-t border-app-border px-5 py-3">
           {running ? (
             <Button variant="outline" onClick={cancelActiveDocxImport}>
-              取消并回滚
+              {t("editorImportUi:docxCancelAndRollback")}
             </Button>
           ) : failed ? (
             <>
-              <Button variant="ghost" onClick={dismissActiveDocxImport}>关闭</Button>
+              <Button variant="ghost" onClick={dismissActiveDocxImport}>{t("editorImportUi:docxClose")}</Button>
               <Button onClick={retryActiveDocxImport} disabled={!state.canRetry}>
                 <RotateCcw size={15} className="mr-1.5" />
-                使用原文件重试
+                {t("editorImportUi:docxRetryWithOriginal")}
               </Button>
             </>
           ) : (
-            <Button onClick={dismissActiveDocxImport}>完成</Button>
+            <Button onClick={dismissActiveDocxImport}>{t("editorImportUi:docxDone")}</Button>
           )}
         </footer>
       </section>

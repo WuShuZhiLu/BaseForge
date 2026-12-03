@@ -85,11 +85,10 @@ function main() {
   requireExact(`BaseForge-${version}-lite-portable.exe`, "Windows 免安装版（Lite）");
 
   // ---------- macOS ----------
+  // 只发 dmg（浏览器手动下载），不发 zip 压缩包。
   for (const arch of ["x64", "arm64"]) {
-    for (const ext of ["dmg", "zip"]) {
-      requireExact(`BaseForge-${version}-${arch}.${ext}`, `macOS ${arch} ${ext}（full）`);
-      requireExact(`BaseForge-${version}-lite-${arch}.${ext}`, `macOS ${arch} ${ext}（Lite）`);
-    }
+    requireExact(`BaseForge-${version}-${arch}.dmg`, `macOS ${arch} dmg（full）`);
+    requireExact(`BaseForge-${version}-lite-${arch}.dmg`, `macOS ${arch} dmg（Lite）`);
   }
 
   // ---------- Linux ----------

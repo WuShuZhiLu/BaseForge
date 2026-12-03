@@ -26,7 +26,12 @@ const apiMocks = vi.hoisted(() => {
 });
 
 vi.mock("@/lib/api", () => ({ api: apiMocks }));
-vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string, opts?: unknown) => (typeof opts === "string" ? opts : (opts as { defaultValue?: string } | undefined)?.defaultValue ?? key) }) }));
+// t 必须跨渲染稳定：PmWorkspace 里 loadItems 是 useCallback([t])，若 mock 每次
+// 渲染都返回新的 t，effect 会自我触发 setState，act() 下同步自旋直接把进程卡死
+// （表相是"测试挂起"，实为 Maximum update depth exceeded）。
+const stableT = (key: string, opts?: unknown) => (typeof opts === "string" ? opts : (opts as { defaultValue?: string } | undefined)?.defaultValue ?? key);
+const stableI18n = { t: stableT, language: "zh", changeLanguage: async () => {} };
+vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: stableT, i18n: stableI18n }) }));
 vi.mock("@/components/MarkdownPreview", () => ({ MarkdownPreview: () => null }));
 
 import PmWorkspace from "../PmWorkspace";

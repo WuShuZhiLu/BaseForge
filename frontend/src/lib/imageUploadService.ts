@@ -1,3 +1,5 @@
+import i18n from "i18next";
+
 import { api, getServerUrl } from "./api";
 import { toast } from "./toast";
 import {
@@ -81,7 +83,7 @@ export async function uploadImage(options: ImageUploadOptions): Promise<ImageUpl
   if (shouldRejectRemoteOffline(online, fullLocalRuntime)) {
     return {
       success: false,
-      error: "当前处于离线状态，图片尚未上传；请恢复网络后重试",
+      error: i18n.t("mediaUi.imageUploadOffline"),
       errorCode: "OFFLINE",
       retryable: true,
     };
@@ -90,7 +92,7 @@ export async function uploadImage(options: ImageUploadOptions): Promise<ImageUpl
   if (!noteId) {
     return {
       success: false,
-      error: "附件上传需要 noteId",
+      error: i18n.t("mediaUi.imageUploadNoteIdRequired"),
       errorCode: "HTTP_ERROR",
       retryable: false,
     };
@@ -106,7 +108,7 @@ export async function uploadImage(options: ImageUploadOptions): Promise<ImageUpl
       attachmentId: result.id,
     };
   } catch (error) {
-    return failedResult("附件上传失败", error);
+    return failedResult(i18n.t("mediaUi.imageUploadAttachmentFailed"), error);
   }
 }
 
@@ -114,12 +116,12 @@ export async function uploadImage(options: ImageUploadOptions): Promise<ImageUpl
 export async function uploadPhotoSelection(noteId: string, files: File[]): Promise<Array<{ url: string; filename: string }>> {
   const photos = files.filter((file) => file.type.startsWith("image/") || /\.(?:jpe?g|png|webp|gif|bmp|hei[cf])$/i.test(file.name));
   const companions = files.filter((file) => /\.mov$/i.test(file.name));
-  if (!photos.length || photos.length + companions.length !== files.length) throw new Error("请选择照片，可同时选择 Live Photo 的 MOV 原件");
+  if (!photos.length || photos.length + companions.length !== files.length) throw new Error("Select photos; Live Photo MOV originals may be included");
   for (const file of companions) await api.attachments.upload(noteId, file);
   const result: Array<{ url: string; filename: string }> = [];
   for (const file of photos) {
     const uploaded = await api.attachments.upload(noteId, file);
-    if (uploaded.category !== "image") throw new Error("该文件无法识别为照片，原件已保留在附件中");
+    if (uploaded.category !== "image") throw new Error("This file is not recognized as a photo; the original was kept as an attachment");
     result.push({ url: uploaded.url, filename: uploaded.filename || file.name });
   }
   return result;
@@ -161,7 +163,7 @@ export async function uploadAndInsertImage(
       return;
     }
 
-    const message = result.error || "图片上传失败";
+    const message = result.error || i18n.t("mediaUi.imageUploadFailed");
     emitMediaUploadLifecycle({
       phase: "error",
       file: lifecycleFile,
@@ -172,7 +174,7 @@ export async function uploadAndInsertImage(
     });
     toast.error(message);
   } catch (error: any) {
-    const message = error?.message || "图片上传失败";
+    const message = error?.message || i18n.t("mediaUi.imageUploadFailed");
     emitMediaUploadLifecycle({
       phase: "error",
       file: lifecycleFile,

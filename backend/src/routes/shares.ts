@@ -10,6 +10,7 @@ import { broadcastNoteUpdated, broadcastToUser } from "../services/realtime";
 import { yDestroyDoc } from "../services/yjs";
 import { syncReferences as syncAttachmentReferences } from "../lib/attachmentRefs";
 import { logAudit } from "../services/audit";
+import { isEncryptedNoteFormat } from "../lib/encryptedNotes";
 import { noteVersionsRepository, shareCommentsRepository, noteYsnapshotsRepository, noteYupdatesRepository } from "../repositories";
 import { resolveEffectiveNoteCapabilities } from "../services/share-capabilities";
 import { recordNoteSave, markVersionAsRelease, unmarkVersionRelease } from "../services/version-save";
@@ -916,7 +917,10 @@ sharesRouter.post("/note/:noteId/versions/:versionId/duplicate", (c) => {
   if (!note) return c.json({ error: "笔记不存在或无权操作" }, 404);
   const version = noteVersionsRepository.getByIdAndNoteId(versionId, noteId);
   if (!version) return c.json({ error: "版本不存在" }, 404);
-  if (/^encrypted-note/.test(version.contentFormat || "")) {
+  // 原来写的是 /^encrypted-note/，只挡住了 v1；encrypted-history-v2 之类的版本格式
+  // 会被放过去，而复制一个信封到新笔记必然得到打不开的死笔记（objectId 对不上）。
+  // 判定统一收到 isEncryptedNoteFormat 后，所有 encrypted-* 一律拒绝。
+  if (isEncryptedNoteFormat(version.contentFormat)) {
     return c.json({ error: "加密笔记暂不支持从版本创建副本", code: "ENCRYPTED_DUPLICATE_UNSUPPORTED" }, 400);
   }
 

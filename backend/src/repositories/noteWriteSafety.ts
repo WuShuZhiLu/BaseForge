@@ -12,7 +12,7 @@ let installedFor: object | null = null;
  * - a non-empty body becomes empty; or
  * - a reasonably sized body loses more than 80% of its content in one write.
  *
- * If the route already recorded the exact OLD revision, the NOT EXISTS guard avoids a
+ * If a record with the exact OLD body already exists, the NOT EXISTS guard avoids a
  * duplicate. Deliberate large deletions still receive a recoverable pre-image.
  */
 export function ensureNoteWriteSafetyTrigger(): void {
@@ -51,7 +51,8 @@ export function ensureNoteWriteSafetyTrigger(): void {
         OLD.content,
         OLD.contentText,
         COALESCE(OLD.contentFormat, 'tiptap-json'),
-        OLD.version,
+        -- 记录 version 是版本记录自身序号（MAX+1），不是 notes.version（乐观锁计数）
+        (SELECT COALESCE(MAX(version), 0) + 1 FROM note_versions WHERE "noteId" = OLD.id),
         'edit',
         'Automatic safety snapshot before destructive overwrite',
         datetime('now')
@@ -59,7 +60,6 @@ export function ensureNoteWriteSafetyTrigger(): void {
         SELECT 1
         FROM note_versions existing
         WHERE existing.noteId = OLD.id
-          AND existing.version = OLD.version
           AND COALESCE(existing.title, '') = COALESCE(OLD.title, '')
           AND COALESCE(existing.content, '') = COALESCE(OLD.content, '')
           AND COALESCE(existing.contentText, '') = COALESCE(OLD.contentText, '')

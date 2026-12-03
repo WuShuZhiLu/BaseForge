@@ -9,6 +9,8 @@
  * 所以失效态只给一句不泄露状态的话，不区分原因。
  */
 import { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import i18n from "i18next";
 import { AlertTriangle, Download, ExternalLink, FileText, Loader2, Lock, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,16 +32,19 @@ function formatSize(bytes: number): string {
 }
 
 function expiryHint(expiresAt: string | null): string {
-  if (!expiresAt) return "此链接长期有效";
+  if (!expiresAt) return i18n.t("sidebarShareUi.linkNoExpiry");
   const at = Date.parse(expiresAt);
-  if (!Number.isFinite(at)) return "此链接有有效期";
+  if (!Number.isFinite(at)) return i18n.t("sidebarShareUi.linkExpirySet");
   const days = Math.round((at - Date.now()) / 86_400_000);
-  if (at <= Date.now()) return "此链接已过期";
-  if (days <= 0) return "此链接今天到期";
-  return days === 1 ? "此链接明天到期" : `此链接 ${days} 天后到期`;
+  if (at <= Date.now()) return i18n.t("sidebarShareUi.linkExpired");
+  if (days <= 0) return i18n.t("sidebarShareUi.linkExpiresToday");
+  return days === 1
+    ? i18n.t("sidebarShareUi.linkExpiresTomorrow")
+    : i18n.t("sidebarShareUi.linkExpiresInDays", { days });
 }
 
 export default function AttachmentShareView({ shareToken }: { shareToken: string }) {
+  const { t } = useTranslation();
   const [phase, setPhase] = useState<Phase>("loading");
   const [meta, setMeta] = useState<AttachmentShareMeta | null>(null);
   const [accessToken, setAccessToken] = useState<string | null>(null);
@@ -76,7 +81,7 @@ export default function AttachmentShareView({ shareToken }: { shareToken: string
           setPhase("gate");
           return;
         }
-        setGateError(error?.message || "无法打开分享链接");
+        setGateError(error?.message || t("sidebarShareUi.openShareFailed"));
         setPhase("invalid");
       });
     return () => {
@@ -96,11 +101,11 @@ export default function AttachmentShareView({ shareToken }: { shareToken: string
       const blob = await attachmentSharePublicApi.fetchContent(shareToken, accessToken);
       setPreviewUrl(URL.createObjectURL(blob));
     } catch (error: any) {
-      setActionError(error?.message || "预览加载失败");
+      setActionError(error?.message || t("sidebarShareUi.previewLoadFailed"));
     } finally {
       setBusy(false);
     }
-  }, [accessToken, meta, previewUrl, shareToken]);
+  }, [accessToken, meta, previewUrl, shareToken, t]);
 
   useEffect(() => {
     // 图片是访客页最常见的情形，直接加载；PDF 体积可能很大，由访客点「在线预览」再拉。
@@ -114,7 +119,7 @@ export default function AttachmentShareView({ shareToken }: { shareToken: string
   const submitPassword = async () => {
     if (checking) return;
     if (password.trim().length < 4) {
-      setGateError("请输入至少 4 位访问密码");
+      setGateError(t("sidebarShareUi.passwordTooShort"));
       return;
     }
     setChecking(true);
@@ -125,8 +130,8 @@ export default function AttachmentShareView({ shareToken }: { shareToken: string
       setPhase("ready");
     } catch (error: any) {
       setGateError(error?.status === 429
-        ? "验证尝试过于频繁，请稍后再试"
-        : error?.message || "验证失败，请重试");
+        ? t("sidebarShareUi.verifyRateLimited")
+        : error?.message || t("sidebarShareUi.verifyFailed"));
     } finally {
       setChecking(false);
     }
@@ -148,7 +153,7 @@ export default function AttachmentShareView({ shareToken }: { shareToken: string
       // 大文件下载完成后立即释放，避免 blob 常驻内存
       window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
     } catch (error: any) {
-      setActionError(error?.message || "下载失败，请重试");
+      setActionError(error?.message || t("sidebarShareUi.downloadFailed"));
     } finally {
       setBusy(false);
     }
@@ -159,42 +164,42 @@ export default function AttachmentShareView({ shareToken }: { shareToken: string
       <div className="w-full max-w-3xl">
         <div className="mb-4 flex items-center gap-2 text-sm text-tx-tertiary">
           <ShieldCheck size={15} />
-          <span>BaseForge 分享</span>
+          <span>{t("sidebarShareUi.brandShareLabel")}</span>
         </div>
 
         <div className="rounded-xl border border-app-border bg-app-surface p-5 shadow-sm">
           {phase === "loading" ? (
             <div className="flex items-center justify-center py-16 text-sm text-tx-secondary">
-              <Loader2 size={16} className="mr-2 animate-spin" />正在打开分享…
+              <Loader2 size={16} className="mr-2 animate-spin" />{t("sidebarShareUi.openingShare")}
             </div>
           ) : phase === "invalid" ? (
             <div className="py-10 text-center">
               <AlertTriangle size={28} className="mx-auto text-amber-500" />
-              <h1 className="mt-3 text-lg font-semibold">链接不存在或已失效</h1>
+              <h1 className="mt-3 text-lg font-semibold">{t("sidebarShareUi.linkInvalidTitle")}</h1>
               <p className="mt-2 text-sm text-tx-secondary">
-                {gateError || "分享可能已被撤销、过期，或访问次数已用完。请让对方重新生成链接。"}
+                {gateError || t("sidebarShareUi.linkInvalidDesc")}
               </p>
             </div>
           ) : phase === "gate" ? (
             <div className="mx-auto max-w-sm py-6">
               <Lock size={24} className="mx-auto text-accent-primary" />
-              <h1 className="mt-3 text-center text-lg font-semibold">这份分享需要密码</h1>
+              <h1 className="mt-3 text-center text-lg font-semibold">{t("sidebarShareUi.passwordGateTitle")}</h1>
               <p className="mt-1 text-center text-sm text-tx-secondary">
-                {meta ? `《${meta.filename}》由分享者设了访问保护。` : "请输入对方提供的访问密码。"}
+                {meta ? t("sidebarShareUi.passwordGateWithFile", { filename: meta.filename }) : t("sidebarShareUi.passwordGateNoFile")}
               </p>
               <div className="mt-4 space-y-2">
                 <Input
                   type="password"
                   autoFocus
                   value={password}
-                  placeholder="访问密码"
+                  placeholder={t("sidebarShareUi.passwordPlaceholder")}
                   onChange={(event) => setPassword(event.target.value)}
                   onKeyDown={(event) => { if (event.key === "Enter") void submitPassword(); }}
                 />
                 {gateError && <p className="text-xs text-rose-600 dark:text-rose-300">{gateError}</p>}
                 <Button className="w-full" disabled={checking} onClick={() => void submitPassword()}>
                   {checking ? <Loader2 size={15} className="mr-1.5 animate-spin" /> : null}
-                  验证并查看
+                  {t("sidebarShareUi.verifyAndView")}
                 </Button>
               </div>
             </div>
@@ -227,32 +232,32 @@ export default function AttachmentShareView({ shareToken }: { shareToken: string
                 </div>
               ) : isImage ? (
                 <div className="mt-4 flex items-center justify-center rounded-lg border border-app-border py-16 text-sm text-tx-secondary">
-                  <Loader2 size={16} className="mr-2 animate-spin" />正在加载预览…
+                  <Loader2 size={16} className="mr-2 animate-spin" />{t("sidebarShareUi.loadingPreview")}
                   {actionError && (
-                    <Button size="sm" variant="outline" className="ml-3" onClick={() => void loadPreview()}>重试</Button>
+                    <Button size="sm" variant="outline" className="ml-3" onClick={() => void loadPreview()}>{t("sidebarShareUi.retry")}</Button>
                   )}
                 </div>
               ) : isPdf ? (
-                <p className="mt-4 text-sm text-tx-secondary">预览需要先把完整文件拉到本地，确认后再加载。</p>
+                <p className="mt-4 text-sm text-tx-secondary">{t("sidebarShareUi.pdfPreviewHint")}</p>
               ) : (
-                <p className="mt-4 text-sm text-tx-secondary">该文件类型不支持在线预览，可直接下载。</p>
+                <p className="mt-4 text-sm text-tx-secondary">{t("sidebarShareUi.unsupportedPreviewHint")}</p>
               )}
 
               <div className="mt-4 flex flex-wrap gap-2">
                 <Button onClick={() => void download()} disabled={busy}>
                   {busy ? <Loader2 size={15} className="mr-1.5 animate-spin" /> : <Download size={15} className="mr-1.5" />}
-                  下载文件
+                  {t("sidebarShareUi.downloadFile")}
                 </Button>
                 {isPdf && !previewUrl && (
                   <Button variant="outline" onClick={() => void loadPreview()} disabled={busy}>
                     <ExternalLink size={15} className="mr-1.5" />
-                    在线预览
+                    {t("sidebarShareUi.onlinePreview")}
                   </Button>
                 )}
                 {previewUrl && (
                   <Button variant="outline" onClick={() => window.open(previewUrl, "_blank", "noopener,noreferrer")}>
                     <ExternalLink size={15} className="mr-1.5" />
-                    在新标签打开
+                    {t("sidebarShareUi.openInNewTab")}
                   </Button>
                 )}
               </div>
@@ -261,7 +266,7 @@ export default function AttachmentShareView({ shareToken }: { shareToken: string
         </div>
 
         <p className="mt-3 text-center text-xs text-tx-tertiary">
-          文件由分享者上传，BaseForge 不参与内容审核。若内容侵权，请联系分享者撤销该链接。
+          {t("sidebarShareUi.visitorDisclaimer")}
         </p>
       </div>
     </div>

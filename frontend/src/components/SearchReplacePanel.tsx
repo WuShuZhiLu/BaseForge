@@ -387,7 +387,7 @@ export function SearchReplacePanel({
     });
     chain.run();
     const replaced = sorted.length;
-    toast.success(t("searchReplace.replacedCount", { count: replaced }) || `已替换 ${replaced} 处`);
+    toast.success(t("searchReplace.replacedCount", { count: replaced }));
     requestAnimationFrame(() => {
       dispatchQuery({ query, caseSensitive, wholeWord, useRegex });
     });

@@ -30,6 +30,7 @@ import {
   type ReactNodeViewProps,
 } from "@tiptap/react";
 import React, { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { resolveAttachmentUrl } from "@/lib/api";
 
 // ---------------------------------------------------------------------------
@@ -234,6 +235,7 @@ export function shouldStopVideoNodeEvent({ event }: { event: Event }): boolean {
 }
 
 const VideoNodeView: React.FC<ReactNodeViewProps> = ({ node, selected, deleteNode }) => {
+  const { t } = useTranslation();
   const src: string = node.attrs.src || "";
   const platform: VideoPlatform = node.attrs.platform || "unknown";
   const kind: VideoKind = node.attrs.kind || "iframe";
@@ -241,7 +243,7 @@ const VideoNodeView: React.FC<ReactNodeViewProps> = ({ node, selected, deleteNod
   const [hovered, setHovered] = useState(false);
   const displayStyle = getVideoDisplayStyle(ratio);
   const displaySrc = kind === "file" ? resolveAttachmentUrl(src) : src;
-  const filename: string = node.attrs.filename || "视频";
+  const filename: string = node.attrs.filename || t("taskMiscUi.videoLabel");
   const originalUrl: string = node.attrs.originalUrl || src;
   const openUrl = resolveAttachmentUrl(originalUrl || src);
   const downloadUrl = `${openUrl}${openUrl.includes("?") ? "&" : "?"}download=1`;
@@ -287,7 +289,7 @@ const VideoNodeView: React.FC<ReactNodeViewProps> = ({ node, selected, deleteNod
             }}
             style={displayStyle.video}
           >
-            您的浏览器不支持 video 标签。
+            {t("taskMiscUi.videoTagUnsupported")}
           </video>
           {(hovered || selected) && (
             <div
@@ -298,10 +300,10 @@ const VideoNodeView: React.FC<ReactNodeViewProps> = ({ node, selected, deleteNod
               <span style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                 {filename}
               </span>
-              <button type="button" onClick={copyLink} style={videoToolbarButtonStyle}>复制</button>
-              <button type="button" onClick={() => window.open(openUrl, "_blank", "noopener,noreferrer")} style={videoToolbarButtonStyle}>打开</button>
-              <a href={downloadUrl} download={filename} style={videoToolbarButtonStyle}>下载</a>
-              <button type="button" onClick={deleteNode} style={videoToolbarDangerButtonStyle}>删除</button>
+              <button type="button" onClick={copyLink} style={videoToolbarButtonStyle}>{t("taskMiscUi.copyAction")}</button>
+              <button type="button" onClick={() => window.open(openUrl, "_blank", "noopener,noreferrer")} style={videoToolbarButtonStyle}>{t("common.open")}</button>
+              <a href={downloadUrl} download={filename} style={videoToolbarButtonStyle}>{t("taskMiscUi.downloadAction")}</a>
+              <button type="button" onClick={deleteNode} style={videoToolbarDangerButtonStyle}>{t("common.delete")}</button>
             </div>
           )}
         </>
@@ -325,7 +327,7 @@ const VideoNodeView: React.FC<ReactNodeViewProps> = ({ node, selected, deleteNod
                 cursor: "pointer",
                 background: "transparent",
               }}
-              title="单击选中，再次单击播放"
+              title={t("taskMiscUi.videoClickToPlayHint")}
             />
           )}
         </div>

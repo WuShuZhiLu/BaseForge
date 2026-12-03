@@ -8,8 +8,6 @@ function requiredMacReleaseAssets(version) {
   return [
     `BaseForge-${normalized}-x64.dmg`,
     `BaseForge-${normalized}-arm64.dmg`,
-    `BaseForge-${normalized}-x64.zip`,
-    `BaseForge-${normalized}-arm64.zip`,
     "latest-mac.yml",
   ];
 }
@@ -27,13 +25,8 @@ function assertCompleteMacReleaseAssets(assetNames, version, source = "macOS rel
   return requiredMacReleaseAssets(version);
 }
 
-function isMacManualDownloadZip(name) {
-  return /^BaseForge-\d+\.\d+\.\d+(?:-[A-Za-z0-9._-]+)?-(?:x64|arm64)\.zip$/i.test(String(name || ""));
-}
-
 module.exports = {
   assertCompleteMacReleaseAssets,
   findMissingMacReleaseAssets,
-  isMacManualDownloadZip,
   requiredMacReleaseAssets,
 };

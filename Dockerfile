@@ -1,11 +1,13 @@
 # =============================================================================
 # BaseForge 多架构 Dockerfile（Alpine 精简版）
 # =============================================================================
+ARG DOCKER_IMAGE_MIRROR=""
+# Docker Hub 直连不通时（国内 runner），设为镜像前缀（如 docker.1ms.run/），留空直连。
 ARG TARGETARCH=amd64
 
 # ---------- Stage 1: 前端构建 ----------
 # Node 必须 >= 22.5：后端运行时依赖内置 node:sqlite（见 package.json engines）。
-FROM --platform=$BUILDPLATFORM node:22-alpine AS frontend-build
+FROM --platform=$BUILDPLATFORM ${DOCKER_IMAGE_MIRROR}node:22-alpine AS frontend-build
 ARG TARGETARCH
 # 依赖源：默认官方 registry；Gitea CI 传 --build-arg NPM_REGISTRY 切国内镜像。
 # REPLACE_REGISTRY_HOST=always 让 lockfile 里遗留的镜像 resolved 地址跟随当前 registry。
@@ -37,7 +39,7 @@ COPY scripts/verify-sync-notification-ui.cjs /app/scripts/verify-sync-notificati
 RUN npm run build:web
 
 # ---------- Stage 2: 后端构建（包含 updater 专用入口） ----------
-FROM node:22-alpine AS backend-build
+FROM ${DOCKER_IMAGE_MIRROR}node:22-alpine AS backend-build
 ARG NPM_REGISTRY=https://registry.npmjs.org/
 ENV NPM_CONFIG_REGISTRY=$NPM_REGISTRY \
     NPM_CONFIG_REPLACE_REGISTRY_HOST=always
@@ -55,7 +57,7 @@ RUN npx tsc \
 RUN apk del .build-deps
 
 # ---------- Stage 3: 运行时镜像 ----------
-FROM node:22-alpine
+FROM ${DOCKER_IMAGE_MIRROR}node:22-alpine
 ARG NPM_REGISTRY=https://registry.npmjs.org/
 ENV NPM_CONFIG_REGISTRY=$NPM_REGISTRY \
     NPM_CONFIG_REPLACE_REGISTRY_HOST=always

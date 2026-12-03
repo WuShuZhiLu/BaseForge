@@ -176,6 +176,6 @@ describe("NoteLoadCoordinator", () => {
     const result = await resultPromise;
 
     expect(result.status).toBe("error");
-    expect(events.some((event) => event.includes("加载超时"))).toBe(true);
+    expect(events.some((event) => event.includes("timed out"))).toBe(true);
   });
 });

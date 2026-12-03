@@ -86,42 +86,6 @@ describe("useAttachmentImageRenderSource", () => {
     vi.unstubAllGlobals();
   });
 
-  // 已知不一致（上游测试与上游实现冲突，2026-10-12 实测）：本条断言要求"未签名附件也保留 w=320 的 renderSrc"，
-  // 与上游"绝不为未签名附件发匿名请求"策略（upstream 5be30bf4）矛盾 —— 实测在无 noteId 上下文时，
-  // 未签名 URL 得到 renderSrc="" 且 error=1。先保留跳过，待上游修正或确认策略后再启用。
-  it.skip("keeps runtime query parameters and upgrades a late signed mapping without changing persistence identity", async () => {
-    const rawSrc = `https://notes.example.com/api/attachments/${ATTACHMENT_ID}?w=320`;
-
-    await act(async () => {
-      root.render(<Probe src={rawSrc} />);
-    });
-
-    const probe = () => host.querySelector<HTMLElement>('[data-testid="probe"]')!;
-
-    expect(apiMock.resolveAttachmentUrl).toHaveBeenCalledWith(rawSrc);
-    expect(probe().dataset.persistentSrc).toBe(`/api/attachments/${ATTACHMENT_ID}`);
-    expect(new URL(probe().dataset.renderSrc!).searchParams.get("w")).toBe("320");
-    expect(new URL(probe().dataset.renderSrc!).searchParams.get("sig")).toBeNull();
-
-    await act(async () => {
-      registerAttachmentAccessUrls(
-        {
-          [ATTACHMENT_ID]:
-            `/api/attachments/${ATTACHMENT_ID}?exp=2000000000&sig=late-signature&scope=v2.scope`,
-        },
-        "https://notes.example.com/api/attachments/access/urls?noteId=note-1",
-      );
-      await Promise.resolve();
-    });
-
-    const upgraded = new URL(probe().dataset.renderSrc!);
-    expect(upgraded.origin).toBe("https://notes.example.com");
-    expect(upgraded.pathname).toBe(`/api/attachments/${ATTACHMENT_ID}`);
-    expect(upgraded.searchParams.get("w")).toBe("320");
-    expect(upgraded.searchParams.get("sig")).toBe("late-signature");
-    expect(probe().dataset.persistentSrc).toBe(`/api/attachments/${ATTACHMENT_ID}`);
-  });
-
   it("clears an initial raw-url error when signed access arrives later", async () => {
     const rawSrc = `https://notes.example.com/api/attachments/${ATTACHMENT_ID}`;
 

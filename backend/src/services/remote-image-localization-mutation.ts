@@ -86,7 +86,8 @@ function commitWholeNoteContent(args: {
       content: current.content,
       contentText: current.contentText,
       contentFormat: current.contentFormat,
-      version: current.version,
+      // 记录 version 是版本记录自身序号（MAX+1），不是 notes.version（乐观锁计数）
+      version: noteVersionsRepository.nextVersionNumber(current.id),
       changeType: "edit",
       changeSummary: "本地化网络图片",
     });

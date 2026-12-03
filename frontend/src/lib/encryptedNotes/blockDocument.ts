@@ -1,5 +1,6 @@
 import { EncryptedContentError, validateEnvelope, type EncryptedContentEnvelope } from "./envelope";
 import type { JSONContent } from "@tiptap/core";
+import { containsEncryptedBlockMarker, isEncryptedNoteFormat } from "./noteDocument";
 
 export const ENCRYPTED_BLOCK_LANGUAGE = "nowen-encrypted-v1";
 /** 旧版（nowen-note 时期）围栏写 nowen-encrypted-*，v0.2.0 改名窗口可能写 baseforge-encrypted-*，识别需同时接受；写入仍用 nowen-encrypted-v1 保证读兼容。 */
@@ -74,9 +75,9 @@ export function withEncryptedBlocksSupport<T extends { content?: unknown }>(payl
 }
 
 export function isProtectedNotePayload(payload: { content?: unknown; contentFormat?: unknown } | null | undefined): boolean {
-  if (typeof payload?.contentFormat === "string" && payload.contentFormat.startsWith("encrypted-")) return true;
+  if (isEncryptedNoteFormat(payload?.contentFormat)) return true;
   if (typeof payload?.content !== "string") return false;
   const format = typeof payload.contentFormat === "string" ? payload.contentFormat : payload.content.trim().startsWith("{") ? "tiptap-json" : "markdown";
   try { return encryptedBlocksInContent(payload.content, format).length > 0; }
-  catch { return /nowen-encrypted|baseforge-encrypted/i.test(payload.content); }
+  catch { return containsEncryptedBlockMarker(payload.content); }
 }

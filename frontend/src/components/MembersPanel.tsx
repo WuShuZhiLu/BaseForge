@@ -6,6 +6,8 @@ import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Copy, Trash2, Plus, ChevronDown, Search, Crown, RefreshCw, Loader2 } from "lucide-react";
 import AvatarCropDialog from "@/components/AvatarCropDialog";
+import { AvatarImage } from "@/components/ui/avatar-image";
+import { userAvatarSrc } from "@/lib/avatarUrl";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -128,11 +130,11 @@ export default function MembersPanel({ workspaceId, onClose }: Props) {
   const handleAvatarFile = (file: File | undefined) => {
     if (!file) return;
     if (!["image/png", "image/jpeg", "image/webp", "image/gif"].includes(file.type)) {
-      toast.error("仅支持 PNG/JPEG/WebP/GIF 图片");
+      toast.error(t("sidebarShareUi.avatarTypeUnsupported"));
       return;
     }
     if (file.size > 20 * 1024 * 1024) {
-      toast.error("图片文件不能超过 20MB");
+      toast.error(t("sidebarShareUi.avatarTooLarge"));
       return;
     }
     const reader = new FileReader();
@@ -147,9 +149,9 @@ export default function MembersPanel({ workspaceId, onClose }: Props) {
     try {
       const res = await api.uploadWorkspaceAvatar(workspaceId, file);
       setWorkspace((prev) => (prev ? { ...prev, avatarUrl: res.avatarUrl, updatedAt: new Date().toISOString() } : prev));
-      toast.success("空间头像已更新");
+      toast.success(t("sidebarShareUi.avatarUpdated"));
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "空间头像上传失败");
+      toast.error(e instanceof Error ? e.message : t("sidebarShareUi.avatarUploadFailed"));
     } finally {
       setAvatarUploading(false);
     }
@@ -160,9 +162,9 @@ export default function MembersPanel({ workspaceId, onClose }: Props) {
     try {
       await api.removeWorkspaceAvatar(workspaceId);
       setWorkspace((prev) => (prev ? { ...prev, avatarUrl: null, updatedAt: new Date().toISOString() } : prev));
-      toast.success("空间头像已移除");
+      toast.success(t("sidebarShareUi.avatarRemoved"));
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "空间头像移除失败");
+      toast.error(e instanceof Error ? e.message : t("sidebarShareUi.avatarRemoveFailed"));
     } finally {
       setAvatarUploading(false);
     }
@@ -319,8 +321,8 @@ export default function MembersPanel({ workspaceId, onClose }: Props) {
                     className="rounded-md border border-app-border px-3 py-1.5 text-xs text-tx-secondary transition-colors hover:bg-app-hover disabled:opacity-50"
                   >
                     {workspace.avatarUrl
-                      ? t("workspaceMembers.changeAvatar", { defaultValue: "更换头像" })
-                      : t("workspaceMembers.uploadAvatar", { defaultValue: "上传头像" })}
+                      ? t("workspaceMembers.changeAvatar")
+                      : t("workspaceMembers.uploadAvatar")}
                   </button>
                   {workspace.avatarUrl && (
                     <button
@@ -329,7 +331,7 @@ export default function MembersPanel({ workspaceId, onClose }: Props) {
                       onClick={() => void handleAvatarRemove()}
                       className="rounded-md px-2 py-1.5 text-xs text-accent-danger transition-colors hover:bg-app-hover disabled:opacity-50"
                     >
-                      {t("workspaceMembers.removeAvatar", { defaultValue: "移除" })}
+                      {t("workspaceMembers.removeAvatar")}
                     </button>
                   )}
                   {avatarUploading && <Loader2 className="h-4 w-4 animate-spin text-tx-tertiary" />}
@@ -394,11 +396,12 @@ export default function MembersPanel({ workspaceId, onClose }: Props) {
                         addableResults.map((u) => (
                           <div key={u.id} className="flex items-center gap-2 p-2">
                             <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center text-xs font-semibold shrink-0 overflow-hidden">
-                              {u.avatarUrl ? (
-                                <img src={u.avatarUrl} alt="" className="w-full h-full object-cover" />
-                              ) : (
-                                u.username.charAt(0).toUpperCase()
-                              )}
+                              <AvatarImage
+                                src={userAvatarSrc(u.id, u.avatarUrl)}
+                                fallback={u.username.charAt(0).toUpperCase()}
+                                className="w-full h-full object-cover"
+                                fallbackClassName="flex w-full h-full items-center justify-center"
+                              />
                             </div>
                             <div className="flex-1 min-w-0 text-sm truncate">
                               {u.username}
@@ -426,11 +429,12 @@ export default function MembersPanel({ workspaceId, onClose }: Props) {
                     className="flex items-center gap-3 p-2 rounded hover:bg-accent/50"
                   >
                     <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center text-sm font-semibold shrink-0 overflow-hidden">
-                      {m.avatarUrl ? (
-                        <img src={m.avatarUrl} alt="" className="w-full h-full object-cover" />
-                      ) : (
-                        m.username.charAt(0).toUpperCase()
-                      )}
+                      <AvatarImage
+                        src={userAvatarSrc(m.userId, m.avatarUrl)}
+                        fallback={m.username.charAt(0).toUpperCase()}
+                        className="w-full h-full object-cover"
+                        fallbackClassName="flex w-full h-full items-center justify-center"
+                      />
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="text-sm font-medium truncate">{m.username}</div>
@@ -725,7 +729,7 @@ function InviteItem({
       </code>
       <div className="flex-1 min-w-0 text-xs text-muted-foreground">
         <div>
-          {t("workspaceMembers.role")}：<span className="font-medium text-foreground">{t(`workspaceMembers.roles.${invite.role}`)}</span>
+          {t("workspaceMembers.role")}<span className="font-medium text-foreground">{t("sidebarShareUi.roleColon")}{t(`workspaceMembers.roles.${invite.role}`)}</span>
           {" · "}
           {t("workspaceMembers.uses", { used: invite.useCount, max: invite.maxUses || "∞" })}
         </div>

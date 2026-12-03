@@ -52,7 +52,7 @@ interface FailedNoteLoad {
 }
 
 function toError(error: unknown): Error {
-  return error instanceof Error ? error : new Error(String(error || "笔记加载失败"));
+  return error instanceof Error ? error : new Error(String(error || "Note failed to load"));
 }
 
 function wait(ms: number): Promise<void> {
@@ -133,7 +133,7 @@ export class NoteLoadCoordinator {
       rejectTimeout = reject;
     });
     const timeoutTimer = setTimeout(() => {
-      rejectTimeout?.(new Error("笔记加载超时，请检查网络后重试"));
+      rejectTimeout?.(new Error("Note loading timed out. Check your network and try again."));
     }, NOTE_LOADING_TIMEOUT_MS);
 
     const active: ActiveNoteLoad = {

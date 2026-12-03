@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
 import {
   Columns2,
   FileCode,
@@ -40,8 +41,11 @@ export interface CommandPaletteProps {
 
 interface WorkspaceCommand {
   id: string;
-  label: string;
-  description: string;
+  /** 静态命令用 i18n 键；插件命令的标题/分类来自插件清单，用 labelText 直接给出译文 */
+  labelKey?: string;
+  labelText?: string;
+  descriptionKey?: string;
+  descriptionText?: string;
   keywords: string[];
   shortcut?: string;
   icon: React.ReactNode;
@@ -56,6 +60,7 @@ interface WorkspaceCommand {
  * intentionally absent.
  */
 export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
+  const { t } = useTranslation();
   const { state } = useApp();
   const actions = useAppActions();
   const shortcutPlatform = detectShortcutPlatform();
@@ -77,10 +82,12 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
     if (state.activeNote) {
       commands.push({
         id: "toggle-editor-fullscreen",
-        label: state.editorFullscreen ? "退出编辑器全屏" : "进入编辑器全屏",
-        description: state.editorFullscreen
-          ? "恢复统一内容树和工作台导航"
-          : "临时隐藏全部外侧导航，专注当前文档",
+        labelKey: state.editorFullscreen
+          ? "commandPaletteUi.editorFullscreenExit"
+          : "commandPaletteUi.editorFullscreenEnter",
+        descriptionKey: state.editorFullscreen
+          ? "commandPaletteUi.editorFullscreenExitDesc"
+          : "commandPaletteUi.editorFullscreenEnterDesc",
         keywords: ["全屏", "专注", "编辑器", "fullscreen"],
         icon: state.editorFullscreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />,
         run: actions.toggleEditorFullscreen,
@@ -89,16 +96,16 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
       commands.push(
         {
           id: "split-right",
-          label: "在右侧分屏参考当前文档",
-          description: "创建左右双编辑区；同一文档会自动以只读镜像打开",
+          labelKey: "commandPaletteUi.splitRight",
+          descriptionKey: "commandPaletteUi.splitRightDesc",
           keywords: ["分屏", "右侧", "左右", "split"],
           icon: <Columns2 size={16} />,
           run: () => actions.splitEditor({ noteId: state.activeNote!.id, direction: "right" }),
         },
         {
           id: "split-down",
-          label: "在下方分屏参考当前文档",
-          description: "创建上下双编辑区；同一文档会自动以只读镜像打开",
+          labelKey: "commandPaletteUi.splitDown",
+          descriptionKey: "commandPaletteUi.splitDownDesc",
           keywords: ["分屏", "下方", "上下", "split"],
           icon: <Columns2 size={16} className="rotate-90" />,
           run: () => actions.splitEditor({ noteId: state.activeNote!.id, direction: "down" }),
@@ -109,8 +116,8 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
     if (state.editorSplit) {
       commands.push({
         id: "close-split",
-        label: "关闭分屏",
-        description: "副屏文档仍保留在已打开标签页中",
+        labelKey: "commandPaletteUi.closeSplit",
+        descriptionKey: "commandPaletteUi.closeSplitDesc",
         keywords: ["分屏", "关闭", "split"],
         icon: <X size={16} />,
         run: actions.closeEditorSplit,
@@ -121,58 +128,58 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
     const targetNotebookId = state.selectedNotebookId || state.notebooks[0]?.id || null;
     if (targetNotebookId) {
       const createDoc = async (
-        label: string,
+        labelKey: string,
         payload: { title: string; content: string; contentFormat: string },
       ) => {
         try {
           const note = await api.createNote({ notebookId: targetNotebookId, ...payload });
           actions.refreshNotes();
           openInternalNoteLink(`note:${note.id}`);
-          toast.success(`已创建${label}`);
+          toast.success(t("commandPaletteUi.created", { name: t(labelKey) }));
         } catch (error) {
-          toast.error(error instanceof Error ? error.message : "创建文档失败");
+          toast.error(error instanceof Error ? error.message : t("commandPaletteUi.createFailed"));
         }
       };
       commands.push(
         {
           id: "create-note-rich",
-          label: "新建富文本文档",
-          description: "在当前选中的笔记本里创建",
+          labelKey: "commandPaletteUi.createNote",
+          descriptionKey: "commandPaletteUi.createInNotebook",
           keywords: ["新建", "文档", "富文本", "create"],
           icon: <FilePlus2 size={16} />,
-          run: () => { void createDoc("富文本文档", { title: "无标题笔记", content: "{}", contentFormat: "tiptap-json" }); },
+          run: () => { void createDoc("commandPaletteUi.docLabelRich", { title: t("commandPaletteUi.untitledNoteTitle"), content: "{}", contentFormat: "tiptap-json" }); },
         },
         {
           id: "create-note-markdown",
-          label: "新建 Markdown 文档",
-          description: "在当前选中的笔记本里创建",
+          labelKey: "commandPaletteUi.createMarkdown",
+          descriptionKey: "commandPaletteUi.createInNotebook",
           keywords: ["新建", "markdown", "create"],
           icon: <FileCode size={16} />,
-          run: () => { void createDoc("Markdown 文档", { title: "无标题笔记", content: "# 无标题\n\n", contentFormat: "markdown" }); },
+          run: () => { void createDoc("commandPaletteUi.docLabelMarkdown", { title: t("commandPaletteUi.untitledNoteTitle"), content: t("commandPaletteUi.untitledMarkdownContent"), contentFormat: "markdown" }); },
         },
         {
           id: "create-note-plain",
-          label: "新建纯文本文档",
-          description: "等宽纯文本，无任何格式增强",
+          labelKey: "commandPaletteUi.createPlain",
+          descriptionKey: "commandPaletteUi.createPlainDesc",
           keywords: ["新建", "纯文本", "txt", "plain", "create"],
           icon: <FileDigit size={16} />,
-          run: () => { void createDoc("纯文本文档", { title: "无标题纯文本", content: "", contentFormat: "plain" }); },
+          run: () => { void createDoc("commandPaletteUi.docLabelPlain", { title: t("commandPaletteUi.untitledPlainTitle"), content: "", contentFormat: "plain" }); },
         },
         {
           id: "create-note-board",
-          label: "新建画板文档",
-          description: "Excalidraw 白板，正文存场景 JSON",
+          labelKey: "commandPaletteUi.createBoard",
+          descriptionKey: "commandPaletteUi.createBoardDesc",
           keywords: ["新建", "画板", "白板", "board", "create"],
           icon: <PenTool size={16} />,
-          run: () => { void createDoc("画板文档", { title: "无标题画板", content: '{"type":"excalidraw","version":2,"elements":[],"appState":{},"files":{}}', contentFormat: "board" }); },
+          run: () => { void createDoc("commandPaletteUi.docLabelBoard", { title: t("commandPaletteUi.untitledBoardTitle"), content: '{"type":"excalidraw","version":2,"elements":[],"appState":{},"files":{}}', contentFormat: "board" }); },
         },
         {
           id: "create-note-mindmap",
-          label: "新建导图文档",
-          description: "知识库导图文档，正文存 MindMapData JSON",
+          labelKey: "commandPaletteUi.createMindmap",
+          descriptionKey: "commandPaletteUi.createMindmapDesc",
           keywords: ["新建", "导图", "思维导图", "mindmap", "create"],
           icon: <Waypoints size={16} />,
-          run: () => { void createDoc("导图文档", { title: "无标题导图", content: JSON.stringify({ root: { id: "root", text: "无标题导图", children: [] } }), contentFormat: "mindmap" }); },
+          run: () => { void createDoc("commandPaletteUi.docLabelMindmap", { title: t("commandPaletteUi.untitledMindmapTitle"), content: JSON.stringify({ root: { id: "root", text: t("commandPaletteUi.untitledMindmapTitle"), children: [] } }), contentFormat: "mindmap" }); },
         },
       );
     }
@@ -180,9 +187,13 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
     const declared = pluginContributions.flatMap((contribution) => {
       const paletteIds = new Set((contribution.menus || []).filter((menu) => menu.location === "commandPalette").map((menu) => menu.command));
       return (contribution.commands || []).filter((command) => paletteIds.has(command.id)).map((command): WorkspaceCommand => ({
-        id: command.id, label: command.title, description: command.category ? `插件 · ${command.category}` : `插件 · ${contribution.pluginId}`,
+        id: command.id,
+        labelText: command.title,
+        descriptionText: command.category
+          ? t("commandPaletteUi.pluginWithCategory", { category: command.category })
+          : t("commandPaletteUi.pluginById", { pluginId: contribution.pluginId }),
         keywords: ["插件", contribution.pluginId, command.category || ""], icon: <Puzzle size={16} />,
-        run: () => { void pluginApi.execute(contribution.pluginId, command.action, state.activeNote ? { noteId: state.activeNote.id } : {}).catch((error) => { void alert({ title: "插件命令执行失败", description: error instanceof Error ? error.message : String(error) }); }); },
+        run: () => { void pluginApi.execute(contribution.pluginId, command.action, state.activeNote ? { noteId: state.activeNote.id } : {}).catch((error) => { void alert({ title: t("commandPaletteUi.pluginCommandFailed"), description: error instanceof Error ? error.message : String(error) }); }); },
       }));
     });
     return [...commands, ...declared].map((command) => {
@@ -199,6 +210,7 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
     pluginContributions,
     shortcutPlatform,
     shortcutSurface,
+    t,
   ]);
 
   const normalizedQuery = query.trim();
@@ -210,10 +222,12 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
   const visibleCommands = useMemo(() => {
     if (!commandQuery) return workspaceCommands;
     return workspaceCommands.filter((command) => {
-      const haystack = [command.label, command.description, ...command.keywords].join(" ").toLowerCase();
+      const label = command.labelKey ? t(command.labelKey) : command.labelText ?? "";
+      const description = command.descriptionKey ? t(command.descriptionKey) : command.descriptionText ?? "";
+      const haystack = [label, description, ...command.keywords].join(" ").toLowerCase();
       return haystack.includes(commandQuery);
     });
-  }, [commandQuery, workspaceCommands]);
+  }, [commandQuery, workspaceCommands, t]);
 
   useEffect(() => {
     if (!open) return;
@@ -344,7 +358,7 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
           className="relative w-full max-w-[640px] overflow-hidden rounded-xl border border-app-border bg-app-elevated shadow-2xl"
           role="dialog"
           aria-modal="true"
-          aria-label="全局搜索与工作台命令"
+          aria-label={t("commandPaletteUi.dialogLabel")}
           onClick={(event) => event.stopPropagation()}
         >
           <div className="flex items-center gap-2 border-b border-app-border px-4 py-3">
@@ -355,7 +369,7 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               onKeyDown={onInputKeyDown}
-              placeholder="搜索笔记，或输入 > 执行命令…"
+              placeholder={t("commandPaletteUi.placeholder")}
               className="flex-1 bg-transparent text-sm text-tx-primary outline-none placeholder:text-tx-tertiary"
               autoComplete="off"
               spellCheck={false}
@@ -368,9 +382,9 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
 
           <div ref={listRef} className="max-h-[56vh] overflow-y-auto py-1">
             {visibleCommands.length > 0 && (
-              <section aria-label="工作台命令">
+              <section aria-label={t("commandPaletteUi.commandsSection")}>
                 <div className="px-4 pb-1 pt-2 text-[10px] font-medium uppercase tracking-wide text-tx-tertiary">
-                  工作台命令
+                  {t("commandPaletteUi.commandsSection")}
                 </div>
                 {visibleCommands.map((command) => (
                   <button
@@ -383,8 +397,12 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
                       {command.icon}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm text-tx-primary">{command.label}</span>
-                      <span className="block truncate text-xs text-tx-tertiary">{command.description}</span>
+                      <span className="block truncate text-sm text-tx-primary">
+                        {command.labelKey ? t(command.labelKey) : command.labelText}
+                      </span>
+                      <span className="block truncate text-xs text-tx-tertiary">
+                        {command.descriptionKey ? t(command.descriptionKey) : command.descriptionText}
+                      </span>
                     </span>
                     {command.shortcut && (
                       <kbd className="hidden shrink-0 rounded border border-app-border px-1.5 py-0.5 text-[10px] text-tx-tertiary sm:inline-flex">
@@ -398,19 +416,19 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
 
             {!commandOnly && results.length > 0 && (
               <div className="mt-1 border-t border-app-border px-4 pb-1 pt-2 text-[10px] font-medium uppercase tracking-wide text-tx-tertiary">
-                笔记搜索结果
+                {t("commandPaletteUi.searchResults")}
               </div>
             )}
 
             {showEmptySearch && visibleCommands.length === 0 && (
               <div className="px-4 py-6 text-center text-sm text-tx-tertiary">
-                未找到与 &ldquo;{query}&rdquo; 匹配的笔记或命令
+                {t("commandPaletteUi.noResults", { query })}
               </div>
             )}
 
             {!normalizedQuery && (
               <div className="border-t border-app-border px-4 py-3 text-center text-xs text-tx-tertiary">
-                输入关键词搜索笔记；输入 &gt; 只筛选命令
+                {t("commandPaletteUi.searchHint")}
               </div>
             )}
 
@@ -435,7 +453,7 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
                       {result.titleHtml ? (
                         <span dangerouslySetInnerHTML={{ __html: sanitizeSearchHtml(result.titleHtml) }} />
                       ) : (
-                        highlightTextNode(result.title || "(无标题)", query)
+                        highlightTextNode(result.title || t("commandPaletteUi.untitled"), query)
                       )}
                     </div>
                     {snippetHtml && (
@@ -464,6 +482,7 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
     query,
     results,
     runCommand,
+    t,
     visibleCommands,
   ]);
 
