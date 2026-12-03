@@ -7,6 +7,9 @@ import {
   updateItem,
 } from "@/lib/offlineQueue";
 
+// getCurrentWorkspace 只接受 UUID；非 UUID 会被当成脏数据回落个人空间。
+const TEAM_WORKSPACE_ID = "11111111-1111-4111-8111-111111111111";
+
 function seedConflict(noteId: string): void {
   enqueue({
     type: "updateNote",
@@ -109,7 +112,7 @@ describe("API deletion queue reconciliation", () => {
   it("uses one workspace-scoped request and removes only conflicts returned by empty trash", async () => {
     seedConflict("deleted-a");
     seedConflict("kept-b");
-    localStorage.setItem("baseforge-current-workspace", "team-workspace");
+    localStorage.setItem("baseforge-current-workspace", TEAM_WORKSPACE_ID);
     const fetchMock = vi.fn().mockResolvedValue(jsonResponse({
       success: true,
       count: 1,
@@ -122,7 +125,7 @@ describe("API deletion queue reconciliation", () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock.mock.calls[0]?.[0]).toBe(
-      "http://sync-test.local/api/notes/trash/empty?workspaceId=team-workspace",
+      `http://sync-test.local/api/notes/trash/empty?workspaceId=${TEAM_WORKSPACE_ID}`,
     );
     expect(getQueue().map((item) => item.noteId)).toEqual(["kept-b"]);
   });

@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "@/lib/api";
 
+// getCurrentWorkspace 会把非 UUID 的值当作脏数据回落个人空间，测试必须用合法 UUID。
+const WORKSPACE_ID = "11111111-1111-4111-8111-111111111111";
+
 describe("API 工作区参数", () => {
   beforeEach(() => {
     Object.assign(window, { baseforgeDesktop: { isDesktop: true } });
@@ -33,7 +36,7 @@ describe("API 工作区参数", () => {
 
   it("协作工作区继续传 workspaceId", async () => {
     localStorage.setItem("baseforge-server-url", "https://note.example.com");
-    localStorage.setItem("baseforge-current-workspace", "workspace-1");
+    localStorage.setItem("baseforge-current-workspace", WORKSPACE_ID);
     const fetchMock = vi.fn(async (_url: RequestInfo | URL) => new Response("[]", {
       status: 200,
       headers: { "Content-Type": "application/json" },
@@ -43,7 +46,7 @@ describe("API 工作区参数", () => {
     await Promise.all([api.getNotes(), api.getNotebooks(), api.getTags(), api.getNotesWithTag("tag-1")]);
 
     const urls = fetchMock.mock.calls.map(([url]) => String(url));
-    expect(urls.every((url) => url.includes("workspaceId=workspace-1"))).toBe(true);
+    expect(urls.every((url) => url.includes(`workspaceId=${WORKSPACE_ID}`))).toBe(true);
   });
 
   it("脑图选择与创建以笔记空间为准，而非当前导航空间", async () => {

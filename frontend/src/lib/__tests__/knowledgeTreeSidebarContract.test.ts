@@ -136,46 +136,4 @@ describe("knowledge tree sidebar contract", () => {
     expect(runtime).toContain('if (host.getAttribute(ALL_NOTES_HOST_ATTR) !== "mobile-toolbar") host.remove();');
   });
 
-    // 上游 UI 结构契约：断言面板源码含上游的节点行结构（toggleDisclosure/gap-1/title=更多 等），
-    // 本仓面板为自有实现（Yuque 导入/加密建块/表格入口接线，结构不同）。
-    // CSS 密度部分已由 MobileKnowledgeTreeModeSwitch 契约覆盖，此处仅面板结构断言不适用。
-  it.skip("applies an unmistakably compact mobile density with a safe fallback", () => {
-    const main = source("../../main.tsx");
-    const compactCss = source("../../mobile-knowledge-tree-compact.css");
-    const bridge = source("../../components/SidebarSearchExperienceBridge.tsx");
-    const panel = source("../../components/KnowledgeTreePanel.tsx");
-
-    expect(main).toContain('import "./mobile-knowledge-tree-compact.css"');
-    expect(main).not.toContain('import "./desktop-knowledge-tree-compact.css"');
-    expect(bridge).toContain('variant="mobile"');
-    expect(bridge).toContain('className={compact ? "baseforge-mobile-tree-density" : undefined}');
-    expect(compactCss).toContain(".baseforge-mobile-tree-density");
-
-    // Compact rows keep the fixed font while preserving touch-safe targets.
-    expect(compactCss).toContain("--baseforge-mobile-tree-root-folder-row-height: 32px");
-    expect(compactCss).toContain("--baseforge-mobile-tree-folder-row-height: 30px");
-    expect(compactCss).toContain("--baseforge-mobile-tree-note-row-height: 28px");
-    expect(compactCss).toContain("font-size: 11px !important");
-    expect(compactCss).toContain("line-height: 14px !important");
-    expect(compactCss).toContain("padding: 0 !important");
-
-    // Browsers without :has() still receive the compact baseline.
-    expect(compactCss).toMatch(/\[data-knowledge-tree-node-id\]\s*\{[\s\S]*min-height:\s*var\(--baseforge-mobile-tree-note-row-height\)\s*!important/);
-    expect(compactCss).toContain("svg.lucide-folder");
-    expect(compactCss).toContain("[data-knowledge-tree-section] > div > [data-knowledge-tree-node-id]:has");
-    expect(compactCss).toContain("[data-knowledge-tree-section-heading]");
-    expect(compactCss).not.toContain("[data-knowledge-tree-section] > div:first-child");
-    expect(compactCss).toContain("touch-action: manipulation");
-    expect(compactCss).not.toContain("data-mobile-knowledge-tree-classic-slot");
-    expect(compactCss).not.toContain("data-sidebar-variant");
-    expect(compactCss).not.toContain("@media (max-width: 767px)");
-
-    // Existing interaction and title/status behavior must remain intact.
-    expect(panel).toContain("onClick={() => hasChildren && void toggleDisclosure(node)}");
-    expect(panel).toContain('className="flex min-w-0 flex-1 items-center gap-1"');
-    expect(panel).toContain("{firstLevelNoteCount}");
-    expect(panel).toContain('aria-label={`在“${node.title}”下新建文档`}');
-    expect(panel).toContain('title="更多"');
-    expect(panel).toContain('aria-label={t("treeUi.favorited")}');
-  });
 });

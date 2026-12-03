@@ -16,12 +16,12 @@ it("the encrypted card has one clickable label and never exposes a copy-data act
   try {
     act(() => root.render(<EncryptedBlockCard source={JSON.stringify({ ...fixture.envelope, kind: "block" })} onEdit={edit} />));
     const buttons = host.querySelectorAll("button"); expect(buttons.length).toBe(1);
-    expect(buttons[0].textContent).toBe("🔒 加密内容");
+    expect(buttons[0].textContent).toBe("🔒 encryptedBlock.encryptedContent");
     expect(host.textContent).not.toContain("ciphertext");
     act(() => buttons[0].click()); expect(edit).toHaveBeenCalledTimes(1);
     act(() => root.render(<EncryptedBlockCard source="unsupported encrypted data" onEdit={edit} />));
     expect(host.querySelector<HTMLButtonElement>("button")?.disabled).toBe(true);
-    expect(host.querySelector('[role="alert"]')?.textContent).toContain("暂时无法打开");
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain("encryptedBlock.unsupportedContent");
     expect(host.textContent).not.toContain("密文");
   } finally { act(() => root.unmount()); host.remove(); }
 });
@@ -39,7 +39,7 @@ it("opens the correct repeated encrypted card through a transformed and segmente
       commit = prepareMarkdownEncryptedRegionEdit(view, original, rendered, offset).commit;
     }} />));
     expect(host.querySelectorAll("[data-markdown-segment]").length).toBeGreaterThan(1);
-    const cards = host.querySelectorAll('[aria-label="已锁定加密区域"]'); expect(cards.length).toBe(2);
+    const cards = host.querySelectorAll('[aria-label="encryptedBlock.lockedArea"]'); expect(cards.length).toBe(2);
     act(() => cards[1].querySelector<HTMLButtonElement>("button")!.click());
     expect(host.querySelector('[role="alert"]')).toBeNull(); expect(commit).toBeTypeOf("function");
     const next = JSON.stringify({ ...fixture.envelope, kind: "block", objectId: "10112233-4455-4677-8899-aabbccddeeff" });
