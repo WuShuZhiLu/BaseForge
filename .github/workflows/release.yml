@@ -299,10 +299,14 @@ jobs:
         shell: bash
 
       # ========= 普通构建产物 =========
+      # tag 构建的 Windows 已由上面的 baseforge-win（windows-release/*）统一上传；
+      # 这里跳过 Windows，避免 upload-artifact@v4 同名 artifact 409。
+      # 手动触发时仍上传 Windows Full，用 -unsigned 与 tag artifact 区分。
       - name: Upload platform artifacts
+        if: matrix.os != 'windows-latest' || github.event_name != 'push'
         uses: actions/upload-artifact@v4
         with:
-          name: baseforge-${{ matrix.name }}
+          name: baseforge-${{ matrix.name }}${{ matrix.os == 'windows-latest' && '-unsigned' || '' }}
           path: |
             dist-electron/*.exe
             dist-electron/*.dmg
