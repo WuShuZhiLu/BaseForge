@@ -13,6 +13,8 @@
 
 ## Unreleased
 
+## v0.3.0 - 2026-12-03
+
 ### 新增
 
 **编辑器统一（Tiptap 全面替代 CodeMirror）**

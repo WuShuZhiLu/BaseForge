@@ -13,6 +13,8 @@ Format:
 
 ## Unreleased
 
+## v0.3.0 - 2026-12-03
+
 ### Added
 
 **Editor unification (Tiptap replaces CodeMirror)**
