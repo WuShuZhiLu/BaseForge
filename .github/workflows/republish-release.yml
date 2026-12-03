@@ -1,0 +1,113 @@
+# 发版补救 workflow：复用一次 Build & Release run 的 artifacts，重新组装并发布。
+#
+# 使用场景：
+#   - tag 已经推送，release.yml 在 build 阶段失败，但大部分平台 artifacts 已经上传；
+#   - main 受保护，不方便移动 tag 或直接 push main。
+#
+# 它不重新构建，只做：
+#   download artifacts -> 校验矩阵/更新元数据 -> 生成 SHA256SUMS -> 生成正文 -> 发布 -> 触发 Gitea 同步。
+
+name: Republish Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: '已存在的 tag，例如 v0.3.0'
+        required: true
+        default: 'v0.3.0'
+      run_id:
+        description: '要复用 artifacts 的 Build & Release run ID'
+        required: true
+        default: ''
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    name: 复用 artifacts 发布 Release
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag }}
+
+      - name: Download artifacts from source run
+        uses: actions/download-artifact@v4
+        with:
+          pattern: baseforge-*
+          path: release-assets
+          merge-multiple: true
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+
+      - name: Assert full + Lite asset matrix
+        run: |
+          set -euo pipefail
+          VERSION="${{ inputs.tag }}"
+          VERSION="${VERSION#v}"
+          node scripts/assert-release-matrix.mjs --dir release-assets --version "$VERSION"
+
+      - name: Verify updater assets before publishing
+        run: |
+          set -euo pipefail
+          VERSION="${{ inputs.tag }}"
+          VERSION="${VERSION#v}"
+          node scripts/verify-release-update-assets.mjs local --dir release-assets --version "$VERSION"
+
+      - name: Generate SHA256SUMS
+        run: |
+          set -euo pipefail
+          cd release-assets
+          find . -maxdepth 1 -type f ! -name SHA256SUMS.txt -printf '%f\n' \
+            | LC_ALL=C sort \
+            | xargs -r sha256sum > SHA256SUMS.txt
+          echo "校验和条目：$(wc -l < SHA256SUMS.txt)"
+
+      - name: Build release notes
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          node scripts/build-release-notes.mjs \
+            --tag "$TAG" \
+            --repo "${{ github.repository }}" \
+            --out release-notes.md
+
+      - name: Publish/Update GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag }}
+          name: BaseForge ${{ inputs.tag }}
+          body_path: release-notes.md
+          prerelease: ${{ contains(inputs.tag, '-') }}
+          draft: false
+          files: release-assets/*
+          fail_on_unmatched_files: true
+
+  dispatch-gitea:
+    name: 触发 Gitea 发布同步
+    needs: [publish]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Dispatch Gitea sync workflow
+        env:
+          GITEA_URL: ${{ vars.GITEA_URL }}
+          GITEA_REPO: ${{ vars.GITEA_REPO }}
+          GITEA_TOKEN: ${{ secrets.GITEA_DISPATCH_TOKEN }}
+          GITEA_REF: ${{ vars.GITEA_DEFAULT_BRANCH || 'main' }}
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          node scripts/dispatch-gitea-workflow.mjs \
+            --workflow sync-release.yml \
+            --ref "${GITEA_REF}" \
+            --input "tag=${RELEASE_TAG}" \
+            --input "publish=true"
