@@ -1,0 +1,82 @@
+# BaseForge 主干门禁（Gitea Actions 版）
+#
+# 与 .github/workflows/ci-gate.yml 保持同一套检查，确保 Gitea 侧 push/PR
+# 也能拦住类型错误和测试回归。
+#
+# runner 说明：Gitea act_runner 的 job 容器默认镜像可能不含 node，这里显式
+# 指定 node:22-bookworm；runner 的 Docker 镜像源需能解析该镜像。
+
+name: CI Gate
+
+on:
+  pull_request:
+  push:
+    branches: [main, develop, 'release/**']
+  workflow_dispatch:
+
+concurrency:
+  group: ci-gate-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  lockfile:
+    name: lockfile registry addresses
+    runs-on: ubuntu-latest
+    container: node:22-bookworm
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check resolved URLs are official registry
+        run: node scripts/normalize-lockfile-registry.mjs
+
+  backend:
+    name: backend (typecheck + tests)
+    runs-on: ubuntu-latest
+    container: node:22-bookworm
+    steps:
+      - uses: actions/checkout@v4
+      - name: Resolve npm source (cn mirror)
+        # Gitea runner 在国内，默认走 npmmirror；replace-registry-host=always
+        # 让 npm ci 忽略锁文件里的官方 host。
+        run: node scripts/npm-source.mjs env cn >> "$GITHUB_ENV"
+      - name: Install dependencies
+        working-directory: backend
+        run: npm ci --no-audit --no-fund
+      - name: Typecheck
+        working-directory: backend
+        run: npx tsc -p tsconfig.json --noEmit
+      - name: Tests
+        working-directory: backend
+        run: npm test
+
+  # 发布链路自身的契约测试：纯 node:test，不依赖仓库依赖，秒级完成。
+  # 这些断言检查的是 workflow 文本与正文生成器，一旦改坏，问题只会在打 tag 当天暴露。
+  release-scripts:
+    name: release scripts (pipeline contracts)
+    runs-on: ubuntu-latest
+    container: node:22-bookworm
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tests
+        run: npm run test:release-pipeline
+
+  frontend:
+    name: frontend (typecheck + tests)
+    runs-on: ubuntu-latest
+    container: node:22-bookworm
+    steps:
+      - uses: actions/checkout@v4
+      - name: Resolve npm source (cn mirror)
+        run: node scripts/npm-source.mjs env cn >> "$GITHUB_ENV"
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm ci --no-audit --no-fund
+      - name: Typecheck
+        working-directory: frontend
+        run: node node_modules/typescript/bin/tsc -p tsconfig.app.json --noEmit
+      - name: Tests
+        working-directory: frontend
+        run: node node_modules/vitest/vitest.mjs run
