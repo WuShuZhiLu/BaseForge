@@ -50,9 +50,8 @@ function createProps(editor: FakeEditor, indent: unknown, language = "javascript
 }
 
 
-// 自有实现分歧（路线 A）：
-// 本仓 mermaid 内联预览由 MermaidViewRuntime 承载，标记挂载点在运行时组件而非上游的 CodeBlockView 包装层。
-// 断言原样保留，待实现归一到上游机制后去掉 it.skip 恢复。
+// 本仓 mermaid 内联预览由 MermaidViewRuntime 承载；
+// CodeBlockView 只负责预览/源码切换，标记由运行时组件在挂载/卸载时维护。
 describe("CodeBlockView block indent", () => {
   const roots: Array<ReturnType<typeof createRoot>> = [];
   const containers: HTMLDivElement[] = [];
@@ -104,7 +103,7 @@ describe("CodeBlockView block indent", () => {
     expect(container.querySelector(".code-block-wrapper")?.hasAttribute("data-indent")).toBe(false);
   });
 
-  it.skip("marks a Mermaid preview on the code block itself before its lazy diagram renders", async () => {
+  it("renders the Mermaid preview host and switches back to source on double click", async () => {
     const editor = new FakeEditor();
     const container = document.createElement("div");
     document.body.appendChild(container);
@@ -116,18 +115,21 @@ describe("CodeBlockView block indent", () => {
       root.render(<CodeBlockView {...createProps(editor, 0, "mermaid")} />);
     });
     const wrapper = container.querySelector<HTMLElement>(".code-block-wrapper");
-    expect(wrapper?.dataset.baseforgeMermaidInlinePreview).toBe("true");
-    expect(wrapper?.querySelector(".mermaid-preview-host")).not.toBeNull();
+    const previewHost = wrapper?.querySelector(".mermaid-preview-host");
+    expect(previewHost).not.toBeNull();
+    expect(container.querySelector("[data-testid='mermaid']")).not.toBeNull();
 
     await act(async () => {
-      wrapper?.querySelector<HTMLButtonElement>('button[title="切换到源码"]')?.click();
+      previewHost?.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+      await Promise.resolve();
     });
-    expect(wrapper?.hasAttribute("data-baseforge-mermaid-inline-preview")).toBe(false);
+    expect(wrapper?.querySelector(".mermaid-preview-host")).toBeNull();
+    expect(container.querySelector("[data-testid='mermaid']")).toBeNull();
 
     await act(async () => {
       root.render(<CodeBlockView {...createProps(editor, 0)} />);
     });
-    expect(wrapper?.hasAttribute("data-baseforge-mermaid-inline-preview")).toBe(false);
+    expect(wrapper?.querySelector(".mermaid-preview-host")).toBeNull();
   });
 
   it("uses the shared clipboard fallback and reports success after a real copy", async () => {

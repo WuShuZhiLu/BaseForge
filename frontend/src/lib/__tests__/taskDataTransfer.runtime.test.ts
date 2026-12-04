@@ -148,7 +148,7 @@ describe("taskDataTransfer runtime", () => {
       .mockResolvedValueOnce(task({ id: "created-parent", title: "父任务" }))
       .mockRejectedValueOnce(new Error("create child failed"));
 
-    await expect(importTaskBackup(source, { duplicateMode: "append" })).rejects.toThrow("已尽量回滚");
+    await expect(importTaskBackup(source, { duplicateMode: "append" })).rejects.toThrow("rolled back as far as possible");
     expect(apiMock.deleteTask).toHaveBeenCalledTimes(1);
     expect(apiMock.deleteTask).toHaveBeenCalledWith("created-parent");
   });

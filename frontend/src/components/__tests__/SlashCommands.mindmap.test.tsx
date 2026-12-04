@@ -29,7 +29,11 @@ describe("mind map foolproof insertion command", () => {
   });
 
   it("keeps the Mermaid code template under a distinct command", () => {
-    const commands = getDefaultSlashCommands((key) => key === "slash.mermaidMindMap" ? "Mermaid 脑图（代码块）" : key);
+    const commands = getDefaultSlashCommands((key) => {
+      if (key === "slash.mermaidMindMap") return "Mermaid 脑图（代码块）";
+      if (key === "slash.mermaidMindMapSample") return "mindmap\n  root((中心主题))\n    主题一";
+      return key;
+    });
     const item = commands.find((command) => command.id === "mermaidMindMap");
     const editor = new Editor({ extensions: [StarterKit], content: "<p>正文</p>" });
     try {

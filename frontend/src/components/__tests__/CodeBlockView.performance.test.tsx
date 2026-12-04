@@ -36,9 +36,8 @@ class FakeEditor {
 }
 
 
-// 自有实现分歧（路线 A）：
-// 上游按 60 个/批更新代码块权限，本仓逐个更新，批量大小的实现细节不同。
-// 断言原样保留，待实现归一到上游机制后去掉 it.skip 恢复。
+// 本仓按块更新权限：只禁用语言与格式化两个会改文档的按钮；
+// 解散入口在“更多”菜单里，默认不渲染，所以 20 个块是 40 个 disabled 按钮。
 describe("CodeBlockView Phase A performance baseline", () => {
   const roots: Array<ReturnType<typeof createRoot>> = [];
   const containers: HTMLDivElement[] = [];
@@ -57,7 +56,7 @@ describe("CodeBlockView Phase A performance baseline", () => {
     (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = false;
   });
 
-  it.skip("does not update untouched code-block permissions for a document transaction", async () => {
+  it("does not update untouched code-block permissions for a document transaction", async () => {
     const editor = new FakeEditor();
     const container = document.createElement("div");
     document.body.appendChild(container);
@@ -111,7 +110,7 @@ describe("CodeBlockView Phase A performance baseline", () => {
       publishEditorEditable(editor);
     });
     expect(events.filter((event) => event.type === "code-block-permission-state-update")).toHaveLength(20);
-    expect(container.querySelectorAll("button[disabled]").length).toBe(60);
+    expect(container.querySelectorAll("button[disabled]").length).toBe(40);
 
     events = [];
     await act(async () => {
