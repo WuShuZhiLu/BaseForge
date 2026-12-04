@@ -135,7 +135,8 @@ node scripts/sync-release-assets.mjs --tag <TAG> --dry-run            # 指定 t
    正文沿用 GitHub Release 的正文——而 GitHub 的正文由 `build-release-notes.mjs` 从
    `CHANGELOG.md` / `CHANGELOG.en.md` 的对应版本段落合成（见 §3.2），
    所以 GitHub / Gitea / Gitee 三端发布说明天然一致；
-3. 逐个资产上传，按「文件名 + 大小」判定，**已存在跳过**；
+3. Gitea 侧按 tag 先建/复用草稿 Release，然后**逐个资产下载并立即上传**；按「文件名 + 大小」判定，
+   已存在跳过。失败重跑只补缺失资产，不会每次从头下载全部；
 4. 传完且指定 `--publish` 时，先核对资产齐全，再把 Gitea Release `draft=false`；
 5. Gitee 没有草稿语义，放在 `--targets gitea,gitee` 的最后，等 Gitea 门禁通过后再公开；
 6. Gitee 单附件 >100MB 直接报错并列出文件名，不做静默截断；

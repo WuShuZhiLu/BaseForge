@@ -30,9 +30,10 @@
  *   GITEE_REPO            owner/repo
  */
 import fs from "node:fs";
+import http from "node:http";
+import https from "node:https";
 import os from "node:os";
 import path from "node:path";
-import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 
 const GITEE_MAX_ASSET_BYTES = 100 * 1024 * 1024;
@@ -136,13 +137,79 @@ async function fetchGithubRelease(repo, tag, token) {
   };
 }
 
+const DOWNLOAD_ATTEMPTS = 3;
+const DOWNLOAD_STALL_TIMEOUT_MS = 120_000;
+const DOWNLOAD_MAX_REDIRECTS = 5;
+
+/**
+ * 打开 GitHub asset 下载流。
+ *
+ * 不用全局 fetch：undici 默认 bodyTimeout=300s，100MB+ 资产在网络抖动时
+ * 会直接 BodyTimeoutError。这里用 https 流，只在「120s 没收到任何数据」时
+ * 主动断开，交给上层重试；有数据就继续，不限制总时长。
+ */
+function openDownloadStream(url, headers, redirects = 0) {
+  return new Promise((resolve, reject) => {
+    if (redirects > DOWNLOAD_MAX_REDIRECTS) {
+      reject(new Error(`下载重定向过多: ${url}`));
+      return;
+    }
+    const parsed = new URL(url);
+    const mod = parsed.protocol === "http:" ? http : https;
+    const req = mod.get(parsed, { headers }, (res) => {
+      const status = res.statusCode || 0;
+      if (status >= 300 && status < 400 && res.headers.location) {
+        res.resume();
+        const nextUrl = new URL(res.headers.location, parsed).toString();
+        const nextHeaders = { ...headers };
+        // GitHub 的 asset API 会 302 到带签名的对象存储，不要把 token 带过去。
+        if (new URL(nextUrl).host !== parsed.host) delete nextHeaders.Authorization;
+        resolve(openDownloadStream(nextUrl, nextHeaders, redirects + 1));
+        return;
+      }
+      if (status !== 200) {
+        res.resume();
+        reject(new Error(`下载失败 HTTP ${status}: ${url}`));
+        return;
+      }
+      resolve(res);
+    });
+    req.setTimeout(DOWNLOAD_STALL_TIMEOUT_MS, () => {
+      req.destroy(new Error(`下载超时（${DOWNLOAD_STALL_TIMEOUT_MS / 1000}s 无数据）: ${url}`));
+    });
+    req.on("error", reject);
+  });
+}
+
 async function downloadAsset(asset, token, dir) {
   const target = path.join(dir, asset.name);
-  const res = await ghFetch(asset.url, token, { headers: { Accept: "application/octet-stream" } });
-  await pipeline(Readable.fromWeb(res.body), fs.createWriteStream(target));
-  const stat = fs.statSync(target);
-  if (stat.size !== asset.size) throw new Error(`下载不完整: ${asset.name} (${stat.size}/${asset.size})`);
-  return target;
+  let lastError;
+  for (let attempt = 1; attempt <= DOWNLOAD_ATTEMPTS; attempt += 1) {
+    try {
+      await fs.promises.rm(target, { force: true });
+      const res = await openDownloadStream(asset.url, {
+        Authorization: `Bearer ${token}`,
+        Accept: "application/octet-stream",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": "baseforge-release-sync",
+      });
+      await pipeline(res, fs.createWriteStream(target));
+      const stat = fs.statSync(target);
+      if (stat.size !== asset.size) {
+        throw new Error(`下载不完整: ${asset.name} (${stat.size}/${asset.size})`);
+      }
+      if (attempt > 1) console.log(`[sync] ${asset.name} 第 ${attempt} 次下载成功`);
+      return target;
+    } catch (error) {
+      lastError = error;
+      await fs.promises.rm(target, { force: true });
+      console.warn(`[sync] 下载 ${asset.name} 失败（${attempt}/${DOWNLOAD_ATTEMPTS}）：${error instanceof Error ? error.message : error}`);
+      if (attempt < DOWNLOAD_ATTEMPTS) {
+        await new Promise((resolve) => setTimeout(resolve, attempt * 2000));
+      }
+    }
+  }
+  throw lastError;
 }
 
 async function fetchGiteaRelease({ baseUrl, token, repo, tag }) {
@@ -231,15 +298,32 @@ async function uploadGiteaAsset({ baseUrl, token, repo, releaseId, file, existin
     console.log(`[gitea] (dry-run) 将上传 ${name} (${humanSize(size)})`);
     return;
   }
-  const form = new FormData();
-  form.append("attachment", new Blob([fs.readFileSync(file)]), name);
-  const res = await fetch(`${baseUrl}/api/v1/repos/${repo}/releases/${releaseId}/assets?name=${encodeURIComponent(name)}`, {
-    method: "POST",
-    headers: { Authorization: `token ${token}` },
-    body: form,
-  });
-  if (!res.ok) throw new Error(`[gitea] 上传 ${name} 失败: ${res.status} ${await res.text()}`);
-  console.log(`[gitea] 已上传 ${name} (${humanSize(size)})`);
+  let lastError;
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    try {
+      const form = new FormData();
+      form.append("attachment", new Blob([fs.readFileSync(file)]), name);
+      const res = await fetch(`${baseUrl}/api/v1/repos/${repo}/releases/${releaseId}/assets?name=${encodeURIComponent(name)}`, {
+        method: "POST",
+        headers: { Authorization: `token ${token}` },
+        body: form,
+      });
+      if (!res.ok) {
+        const detail = await res.text().catch(() => "");
+        const error = new Error(`[gitea] 上传 ${name} 失败: ${res.status} ${detail}`);
+        if (res.status >= 400 && res.status < 500) error.nonRetryable = true;
+        throw error;
+      }
+      console.log(`[gitea] 已上传 ${name} (${humanSize(size)})`);
+      return;
+    } catch (error) {
+      lastError = error;
+      if (error?.nonRetryable || attempt === 3) throw error;
+      console.warn(`[gitea] 上传 ${name} 失败（${attempt}/3），重试...`);
+      await new Promise((resolve) => setTimeout(resolve, attempt * 2000));
+    }
+  }
+  throw lastError;
 }
 
 async function createGiteeRelease({ baseUrl, token, repo, tag, name, body, dryRun }) {
@@ -316,15 +400,48 @@ async function main() {
   const reuseDir = args.assetDir ? path.resolve(args.assetDir) : "";
   const tmpDir = reuseDir || fs.mkdtempSync(path.join(os.tmpdir(), "baseforge-release-"));
   fs.mkdirSync(tmpDir, { recursive: true });
+
+  // Gitea 先建/复用草稿 release，后面每下载完一个资产就立刻上传：
+  // 这样失败重跑时已上传的资产会被跳过，不会每次从头下载全部 26 个。
+  let giteaState = null;
+  let giteaCreds = null;
+  if (args.targets.includes("gitea")) {
+    const baseUrl = requireEnv("GITEA_URL").replace(/\/+$/, "");
+    const token = requireEnv("GITEA_TOKEN");
+    const repo = requireEnv("GITEA_REPO");
+    giteaCreds = { baseUrl, token, repo };
+    giteaState = await createGiteaRelease({ baseUrl, token, repo, tag: release.tag, name: release.name, body: release.body, dryRun: args.dryRun });
+  }
+
+  const giteaOnly = args.targets.length === 1 && args.targets[0] === "gitea";
   const files = [];
   for (const asset of release.assets) {
-    const cached = path.join(tmpDir, asset.name);
-    if (fs.existsSync(cached) && fs.statSync(cached).size === asset.size) {
-      console.log(`[sync] 复用已下载资产 ${asset.name}`);
-      files.push(cached);
+    if (giteaOnly && giteaState?.assets.some((a) => a.name === asset.name && a.size === asset.size)) {
+      console.log(`[sync] Gitea 已有资产，跳过下载 ${asset.name}`);
       continue;
     }
-    files.push(await downloadAsset(asset, githubToken, tmpDir));
+    const cached = path.join(tmpDir, asset.name);
+    let file;
+    if (fs.existsSync(cached) && fs.statSync(cached).size === asset.size) {
+      console.log(`[sync] 复用已下载资产 ${asset.name}`);
+      file = cached;
+    } else {
+      console.log(`[sync] 下载 ${asset.name} (${humanSize(asset.size)})`);
+      file = await downloadAsset(asset, githubToken, tmpDir);
+      console.log(`[sync] 已下载 ${asset.name}`);
+    }
+    files.push(file);
+
+    if (giteaState && giteaCreds) {
+      await uploadGiteaAsset({
+        ...giteaCreds,
+        releaseId: giteaState.id,
+        file,
+        existing: giteaState.assets,
+        dryRun: args.dryRun,
+      });
+      giteaState.assets.push({ name: asset.name, size: asset.size });
+    }
   }
   console.log(`[sync] 资产目录 ${tmpDir}`);
 
@@ -332,14 +449,10 @@ async function main() {
   for (const target of args.targets) {
     try {
       if (target === "gitea") {
-        const baseUrl = requireEnv("GITEA_URL").replace(/\/+$/, "");
-        const token = requireEnv("GITEA_TOKEN");
-        const repo = requireEnv("GITEA_REPO");
-        const state = await createGiteaRelease({ baseUrl, token, repo, tag: release.tag, name: release.name, body: release.body, dryRun: args.dryRun });
-        for (const file of files) await uploadGiteaAsset({ baseUrl, token, repo, releaseId: state.id, file, existing: state.assets, dryRun: args.dryRun });
+        if (!giteaCreds) throw new Error("[gitea] 缺少同步凭据");
         if (args.publish) {
-          await verifyGiteaAssets({ baseUrl, token, repo, tag: release.tag, expected: release.assets, dryRun: args.dryRun });
-          await publishGiteaRelease({ baseUrl, token, repo, tag: release.tag, dryRun: args.dryRun });
+          await verifyGiteaAssets({ baseUrl: giteaCreds.baseUrl, token: giteaCreds.token, repo: giteaCreds.repo, tag: release.tag, expected: release.assets, dryRun: args.dryRun });
+          await publishGiteaRelease({ baseUrl: giteaCreds.baseUrl, token: giteaCreds.token, repo: giteaCreds.repo, tag: release.tag, dryRun: args.dryRun });
         } else {
           console.log("[gitea] 未指定 --publish，Release 保持草稿（资产可重跑补齐）");
         }

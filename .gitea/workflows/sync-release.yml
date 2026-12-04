@@ -47,7 +47,8 @@ jobs:
     name: sync assets
     runs-on: ubuntu-latest
     container: node:22-bookworm
-    timeout-minutes: 30
+    # 26 个资产约 1.5GB：逐资产下载 + 上传 + 校验，给足重试时间。
+    timeout-minutes: 90
     env:
       GITHUB_TOKEN: ${{ secrets.GH_MIRROR_TOKEN }}
       GITHUB_REPO: ${{ vars.GH_MIRROR_REPO }}
