@@ -46,20 +46,6 @@ node-procs.txt
 vs-list.json
 *.err
 
-# 鸿蒙构建产物
-baseforge-harmony/.hvigor/
-baseforge-harmony/.idea/
-baseforge-harmony/build/
-baseforge-harmony/oh_modules/
-baseforge-harmony/*.har
-baseforge-harmony/*.hap
-baseforge-harmony/local.properties
-baseforge-harmony/.cxx/
-baseforge-harmony/cache/
-baseforge-harmony/outputs/
-baseforge-harmony/report/
-baseforge-harmony/.deveco/
-baseforge-harmony/entry/build/
 dist-electron-lite/win-unpacked/resources
 dist-electron-lite/win-unpacked
 dist-electron-lite/.icon-ico
