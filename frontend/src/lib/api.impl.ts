@@ -1373,6 +1373,31 @@ export interface AttachmentHealthReportData {
   checkedAt: string;
 }
 
+export type RegistrationMode = "open" | "invite" | "closed";
+
+export interface RegisterConfig {
+  /** 旧客户端兼容字段：只有 open 模式为 true。 */
+  allowRegistration: boolean;
+  registrationMode: RegistrationMode;
+  userCount?: number;
+  hasUsers?: boolean;
+}
+
+export interface RegistrationInvite {
+  id: string;
+  codePrefix: string;
+  label: string;
+  createdBy: string | null;
+  maxUses: number;
+  useCount: number;
+  expiresAt: string | null;
+  revokedAt: string | null;
+  createdAt: string;
+  lastUsedAt: string | null;
+  /** 仅创建响应里返回一次。 */
+  code?: string;
+}
+
 export const api = {
   trash: {
     list: (workspaceId: string) => request<{ items: import("@/features/trash/trashTypes").TrashItem[] }>(`/trash?workspaceId=${encodeURIComponent(workspaceId)}`),
@@ -1614,17 +1639,27 @@ export const api = {
     }>(`/users/${id}/data-summary`),
 
   // 注册配置（公开读，管理员写）
-  getRegisterConfig: async (baseUrlOverride?: string): Promise<{ allowRegistration: boolean }> => {
+  getRegisterConfig: async (baseUrlOverride?: string): Promise<RegisterConfig> => {
     const base = baseUrlOverride ? _getResolvedApiBaseUrl(baseUrlOverride) : getBaseUrl();
     const res = await fetch(`${base}/auth/register/config`);
-    if (!res.ok) return { allowRegistration: true };
+    if (!res.ok) return { allowRegistration: true, registrationMode: "open" };
     return res.json();
   },
-  updateRegisterConfig: (allowRegistration: boolean) =>
-    request<{ allowRegistration: boolean }>("/auth/register/config", {
+  updateRegisterConfig: (
+    input: boolean | { registrationMode?: RegistrationMode; allowRegistration?: boolean },
+  ) =>
+    request<{ allowRegistration: boolean; registrationMode: RegistrationMode }>("/auth/register/config", {
       method: "PUT",
-      body: JSON.stringify({ allowRegistration }),
+      body: JSON.stringify(typeof input === "boolean" ? { allowRegistration: input } : input),
     }),
+  listRegistrationInvites: () => request<{ invites: RegistrationInvite[] }>("/users/registration-invites"),
+  createRegistrationInvite: (data: { label?: string; maxUses?: number; expiresAt?: string | null }) =>
+    request<RegistrationInvite & { code: string }>("/users/registration-invites", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  revokeRegistrationInvite: (id: string) =>
+    request<{ success: boolean }>(`/users/registration-invites/${encodeURIComponent(id)}`, { method: "DELETE" }),
 
   // Notebooks
   getNotebooks: (workspaceId?: string) => {
@@ -5125,7 +5160,7 @@ export async function diagnoseConnection(serverUrl: string): Promise<DiagnosisRe
  * 可选 baseUrlOverride 让客户端模式下指向外部服务器。
  */
 export async function registerAccount(
-  data: { username: string; password: string; email?: string; displayName?: string },
+  data: { username: string; password: string; email?: string; displayName?: string; inviteCode?: string },
   baseUrlOverride?: string,
 ): Promise<{ token: string; refreshToken: string; user: User }> {
   const base = baseUrlOverride ? _getResolvedApiBaseUrl(baseUrlOverride) : getBaseUrl();
@@ -5142,10 +5177,10 @@ export async function registerAccount(
 /**
  * 登录页使用：查询注册开关（无需 token）。
  */
-export async function fetchRegisterConfig(baseUrlOverride?: string): Promise<{ allowRegistration: boolean }> {
+export async function fetchRegisterConfig(baseUrlOverride?: string): Promise<RegisterConfig> {
   const base = baseUrlOverride ? _getResolvedApiBaseUrl(baseUrlOverride) : getBaseUrl();
   const res = await fetch(`${base}/auth/register/config`);
   if (res.status >= 500) throw new Error(`HTTP ${res.status}`);
-  if (!res.ok) return { allowRegistration: true };
+  if (!res.ok) return { allowRegistration: true, registrationMode: "open" };
   return await res.json();
 }
