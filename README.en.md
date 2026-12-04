@@ -111,6 +111,19 @@ docker compose logs -f --tail=200 baseforge
 docker compose pull && docker compose up -d   # upgrade the image
 ```
 
+### Image sources and multi-arch builds
+
+- **Runtime image**: set by `BASEFORGE_IMAGE_REPOSITORY` in `.env`; it can point to Docker Hub, a self-hosted Harbor, or an internal registry. No image address is hardcoded in the repository.
+- **Base image**: the `Dockerfile` references `node:22-alpine` directly, so the actual source is determined by the build host Docker daemon's `registry-mirrors`. Project CI uses the Feiniu `https://docker.fnnas.com/` Docker Hub mirror (use your own mirror address elsewhere) and **no longer uses `docker.1ms.run`**.
+- **Multi-arch releases**: CI builds `linux/amd64` and `linux/arm64` separately on the host daemon, then merges them into a single manifest. `docker pull` selects the matching architecture automatically, and `vX.Y.Z` and `latest` point to the same architecture set.
+- **Local builds**: prepare `.env` as described above, then build an image for the current architecture with `docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build`. To change the base image source, configure `registry-mirrors` in the build host Docker daemon (for example `https://docker.fnnas.com/`) and restart Docker:
+
+```json
+{
+  "registry-mirrors": ["https://docker.fnnas.com/"]
+}
+```
+
 ### Data and configuration
 
 Persistent data lives in `/app/data` inside the container, mounted from the `baseforge-data` volume by default:

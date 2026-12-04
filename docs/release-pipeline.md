@@ -31,13 +31,15 @@ Linux 与 Docker 两边都能跑，目前 **Linux 桌面产物走 GitHub、Docke
       ▼
 GitHub（主仓，唯一真相；issue / PR / review 都在这里）
       │  仓库镜像（托管平台侧配置，不在本仓库 workflow 内）
-      ├──────────────► Gitea（镜像仓：构建 Docker、收发布资产、做发布门禁）
+      ├──────────────► Gitea（镜像仓：构建 Docker、收发布资产）
       └──────────────► Gitee（镜像仓：只做分发）
 ```
 
 - 方向**只有 GitHub → Gitea / Gitee**，任何反向合并都不存在；
 - Gitea 的 push mirror 是单向强制覆盖，**绝不可反过来把 Gitea 当主仓**（会覆盖 GitHub 上的提交与分支）；
 - tag 会随镜像同步，Gitea 侧收到 `push tags: v*` 后只跑 Docker 构建；Release 与资产由第 6 节的同步流程创建。
+- Gitea 不再运行 CI Gate；门禁只保留在 GitHub，`.gitea/workflows/` 只放 `docker-image.yml` 与 `sync-release.yml`。
+- Docker 构建走宿主 daemon 的 registry mirror（飞牛 `docker.fnnas.com`），不再使用 `docker.1ms.run`。
 
 ## 3. 构建与发布职责
 
