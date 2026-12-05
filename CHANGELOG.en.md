@@ -13,6 +13,8 @@ Format:
 
 ## Unreleased
 
+## v0.3.1 - 2026-12-05
+
 ### Added
 
 **Registration modes**
@@ -20,6 +22,12 @@ Format:
 - Registration now supports open / invite-code / closed modes. Invite codes can limit uses, set an expiry, and be revoked; only hashes are stored, with the plaintext returned once at creation
 
 ### Fixed
+
+**Security**
+
+- Audit logs are now admin-only, and cleanup additionally requires sudo; regular users and regular API tokens can no longer read or purge them (`9d0cb6b4`)
+- The global editor font setting and font upload/delete are now admin-only, with font ID validation (`9d0cb6b4`)
+- Login rate limiting only trusts forwarding headers written by trusted reverse proxies, preventing `X-Forwarded-For` rotation bypasses (`9d0cb6b4`)
 
 **Release pipeline**
 
