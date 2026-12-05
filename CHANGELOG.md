@@ -19,6 +19,19 @@
 
 - 注册支持公开 / 邀请码 / 关闭三种模式；邀请码可限制次数、设置过期时间并随时撤销，数据库只保存哈希，明文仅在创建时返回一次
 
+### 修复
+
+**发布链路**
+
+- Docker 镜像构建改回宿主 daemon：不再使用 buildx docker-container，amd64 / arm64 分别构建并推送后再合并 manifest，基础镜像走飞牛 `docker.fnnas.com` mirror（`2ee79f1b`）
+- GitHub → Gitea 大资产同步改为逐资产下载并立即上传，支持断点续跑；下载不再受 undici 300 秒 `bodyTimeout` 限制（`7c3ee44f`）
+- Gitea 移除 CI Gate，门禁只保留在 GitHub（`52a53c4b`）
+
+### 其他
+
+- 移除不再维护的鸿蒙客户端 `baseforge-harmony`，并清理前端 ArkWeb 运行时兼容分支（`98b30974`）
+- README 补充镜像源与多架构构建说明，发布管线文档同步宿主 daemon + manifest 流程
+
 ## v0.3.0 - 2026-12-03
 
 ### 新增

@@ -13,7 +13,6 @@
  *   - frontend/public/apple-touch-icon.svg           180  iOS / Android 主屏幕
  *   - frontend/public/icons/brand.svg                24   界面内品牌小图标
  *   - packages/baseforge-clipper/public/icons/icon.svg   128  浏览器扩展工具栏图标
- *   - baseforge-harmony/{AppScope,entry}/.../media/app_icon.svg  108  鸿蒙应用图标
  *
  * 用法：node scripts/build-brand-assets.mjs
  */
@@ -38,7 +37,7 @@ function masterBody(svgText) {
 
 function svgDoc({ width, height, body, comment, style = "", extraRootAttrs = "" }) {
   if (!width) {
-    // 无 width（如鸿蒙）→ 保留 viewBox 自适应
+    // 无 width → 保留 viewBox 自适应
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${VB} ${VB}"${extraRootAttrs}>
   <!-- ${comment} -->
 ${style}${body}
@@ -126,13 +125,6 @@ function main() {
       path.join(root, "frontend/public/favicon-mono.svg"),
       svgDoc({ width: 32, height: 32, body: monoBody, comment: `BaseForge 自适应深浅主题 favicon（32）· ${DERIVED}`, style })
     );
-  }
-
-  for (const rel of [
-    "baseforge-harmony/AppScope/resources/base/media/app_icon.svg",
-    "baseforge-harmony/entry/src/main/resources/base/media/app_icon.svg",
-  ]) {
-    writeSvg(path.join(root, rel), svgDoc({ body, comment: `BaseForge 鸿蒙应用图标（108）· ${DERIVED}` }));
   }
 }
 

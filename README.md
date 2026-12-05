@@ -112,6 +112,19 @@ docker compose logs -f --tail=200 baseforge
 docker compose pull && docker compose up -d   # 升级镜像
 ```
 
+### 镜像源与多架构
+
+- **运行镜像**：由 `.env` 的 `BASEFORGE_IMAGE_REPOSITORY` 指定，可指向 Docker Hub、自建 Harbor 或内网 registry；仓库里不写死镜像地址。
+- **构建基础镜像**：`Dockerfile` 直接使用 `node:22-alpine`，实际拉取源由构建机 Docker daemon 的 `registry-mirrors` 决定。项目 CI 使用飞牛 `https://docker.fnnas.com/` 作为 Docker Hub 镜像（其他环境请换成自己的 mirror 地址），**不再使用 `docker.1ms.run`**。
+- **多架构发布**：CI 用宿主 daemon 分别构建 `linux/amd64` 与 `linux/arm64`，再合并成同一个 manifest；`docker pull` 会按本机架构自动选择，`vX.Y.Z` 与 `latest` 指向同一组架构。
+- **本地构建**：先按上面的步骤准备好 `.env`，再用 `docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build` 构建当前架构镜像。需要换基础镜像源时，在构建机配置 daemon 的 `registry-mirrors`（例如 `https://docker.fnnas.com/`）并重启 Docker：
+
+```json
+{
+  "registry-mirrors": ["https://docker.fnnas.com/"]
+}
+```
+
 ### 数据与配置
 
 持久化目录为容器内 `/app/data`，默认挂载 `baseforge-data` 卷：

@@ -9,7 +9,7 @@ const TOKEN_BOUNDARY_RE = /[\s<>"'`，。！？；：（）【】\[\]{}]/;
 export function isMobileRuntime(): boolean {
   if (typeof document !== "undefined") {
     const native = document.documentElement.getAttribute("data-native");
-    if (native === "android" || native === "ios" || native === "harmony") return true;
+    if (native === "android" || native === "ios") return true;
   }
   if (typeof window !== "undefined" && typeof window.matchMedia === "function") {
     if (window.matchMedia("(pointer: coarse)").matches) return true;

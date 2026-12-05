@@ -8,11 +8,10 @@
 # vars.REGISTRY_USERS / secrets.REGISTRY_TOKENS；明细与内网 registry 前置条件见 docs/release-pipeline.md。
 #
 # ===== 多架构（linux/amd64 + linux/arm64）=====
-# 用 buildx + QEMU 在一个 runner 上交叉构建：Dockerfile 已有 ARG TARGETARCH（rollup
-# 按架构装 musl 包），无需改 Dockerfile。buildx 多架构镜像无法 --load 到本地 docker，
-# 因此构建与推送合并为 `buildx build --platform ... --push`（逐仓库执行，保留凭据隔离
-# 与失败容忍）；push_image=false 时用 OCI archive 导出验证构建，不推送。
-# QEMU 模拟 arm64 较慢，单架构首次构建可能十几分钟，故 timeout 放宽到 180 分钟。
+# 不用 buildx docker-container：它跑独立 BuildKit，继承不到宿主 daemon 的
+# registry mirror（飞牛 docker.fnnas.com）。这里用宿主 daemon 分别 build 两个
+# 架构（走 daemon 的 mirror），push 每架构镜像后用 docker manifest 合并。
+# QEMU 只用于 arm64 构建；push_image=false 时两个架构都构建但不推送。
 
 name: Build Docker Image
 
@@ -34,10 +33,6 @@ on:
         description: 'latest_only 模式下要指向的版本 tag（如 v1.2.3）'
         required: false
         default: ''
-      docker_image_mirror:
-        description: 'Docker Hub 镜像前缀，留空 = 默认 docker.1ms.run/；tag 构建读仓库变量 DOCKER_IMAGE_MIRROR'
-        required: false
-        default: ''
 
 permissions:
   contents: read
@@ -48,9 +43,9 @@ concurrency:
 
 jobs:
   build:
-    name: build docker image (amd64 + arm64)
+    name: build docker image
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 300
     env:
       IMAGE_REPOSITORIES: ${{ vars.IMAGE_REPOSITORIES }}
       REGISTRY_USERS: ${{ vars.REGISTRY_USERS }}
@@ -66,54 +61,12 @@ jobs:
       INPUT_PUSH: ${{ github.event.inputs.push_image }}
       INPUT_LATEST_ONLY: ${{ github.event.inputs.latest_only }}
       INPUT_TAG: ${{ github.event.inputs.tag }}
-      # Docker Hub 镜像前缀：手动触发用 input，tag 构建用仓库变量；都没有时默认走
-      # docker.1ms.run（国内 runner 直连 docker.io 会超时）。
-      DOCKER_IMAGE_MIRROR: ${{ github.event.inputs.docker_image_mirror || vars.DOCKER_IMAGE_MIRROR || 'docker.1ms.run/' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
       - name: Set up QEMU (arm64 emulation)
         uses: docker/setup-qemu-action@v3
-
-      - name: Prepare buildkitd mirror config
-        shell: bash
-        run: |
-          set -eu
-          # 无镜像时也生成空配置：setup-buildx-action 的 buildkitd-config 指向不存在的
-          # 文件会直接失败，空 TOML 等价于默认配置。
-          host="${DOCKER_IMAGE_MIRROR:-}"
-          host="${host#http://}"
-          host="${host#https://}"
-          host="${host%/}"
-          mkdir -p /tmp/buildkitd
-          : > /tmp/buildkitd/buildkitd.toml
-          if [ -n "$host" ]; then
-            # docker-container 驱动看不到宿主机本地镜像，多架构构建必须能解析 registry；
-            # 给 buildkitd 配 docker.io 的镜像（前缀来自 input/仓库变量）。
-            printf '[registry."docker.io"]\n  mirrors = ["%s"]\n' "$host" > /tmp/buildkitd/buildkitd.toml
-          fi
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-        with:
-          buildkitd-config: /tmp/buildkitd/buildkitd.toml
-          # runner 的 Docker 守护进程可能配置了 HTTP(S)_PROXY。BuildKit 跑在独立
-          # 容器里，不会继承守护进程的 NO_PROXY，导致拉 docker.1ms.run 时仍然走
-          # 代理。这里显式把基础镜像源加入 BuildKit 容器的 NO_PROXY。
-          driver-opts: |
-            env.NO_PROXY=docker.1ms.run
-
-      - name: Show BuildKit proxy environment
-        shell: bash
-        run: |
-          set -eu
-          cid="$(docker ps -q --filter name=buildx_buildkit_ | head -n1)"
-          if [ -n "$cid" ]; then
-            echo "BuildKit env: $(docker inspect "$cid" --format '{{json .Config.Env}}')"
-          else
-            echo "未找到 BuildKit 容器"
-          fi
 
       - name: Resolve npm source (cn mirror by default)
         # Gitea runner 在国内，默认切国内镜像；GitHub 侧走官方源。
@@ -130,13 +83,7 @@ jobs:
         shell: bash
         run: |
           set -eu
-
-          # runner 可能给命令注入 HTTP(S)_PROXY；基础镜像源走 docker.1ms.run，
-          # 明确把该主机加入 NO_PROXY，避免 buildx CLI 侧的请求也走代理。
-          case ",${NO_PROXY:-}," in
-            *",docker.1ms.run,"*) ;;
-            *) export NO_PROXY="${NO_PROXY:+$NO_PROXY,}docker.1ms.run" ;;
-          esac
+          ARCHS="amd64 arm64"
 
           # ---- 列表 / 仓库解析辅助函数（bash 要求先定义后使用） ----
           # 取仓库地址里的 registry host；输出为空表示 Docker Hub
@@ -198,6 +145,7 @@ jobs:
               exit 1
             fi
             TAG="v${VER}"
+            BUILD_REF=""
             echo "latest_only：不重新构建，只把 latest 指向 ${TAG}"
           else
             # 版本号以 CHANGELOG.md 的最新已发布版本为准（标题形如 "## v0.1.0 - 2026-11-05"）；
@@ -231,36 +179,22 @@ jobs:
               echo "::warning::CHANGELOG.md 里没有已发布版本段，回退用 v${VER}"
             fi
             TAG="v${VER}"
+
+            # 本地构建用固定 tag，推送时再 retag 到具体仓库，避免依赖仓库地址。
+            # 两个架构都走宿主 daemon（基础镜像由 daemon 的飞牛 mirror 解析）。
+            BUILD_REF="baseforge-build:${TAG}"
+            for arch in $ARCHS; do
+              echo "构建 linux/${arch}（宿主 daemon，走飞牛 mirror）..."
+              docker build --platform "linux/${arch}" -f Dockerfile -t "${BUILD_REF}-${arch}" \
+                --build-arg APP_VERSION="$VER" \
+                --build-arg NPM_REGISTRY="${NPM_REGISTRY:-https://registry.npmjs.org/}" \
+                --build-arg BUILD_DATE="$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+                --build-arg VCS_REF="${GITHUB_SHA:-}" .
+            done
           fi
 
-          # Dockerfile 里镜像前缀要拼在 node:22-alpine 前面：只保留 host/path，统一补结尾
-          # 斜杠，避免误填 https:// 或漏斜杠拼出非法镜像名。
-          MIRROR_PREFIX="${DOCKER_IMAGE_MIRROR:-}"
-          MIRROR_PREFIX="${MIRROR_PREFIX#http://}"
-          MIRROR_PREFIX="${MIRROR_PREFIX#https://}"
-          MIRROR_PREFIX="${MIRROR_PREFIX%/}"
-          [ -z "$MIRROR_PREFIX" ] || MIRROR_PREFIX="${MIRROR_PREFIX}/"
-
-          # buildx 多架构镜像无法 --load 到本地 docker：构建必须与输出（推送或导出）绑定。
-          # 统一构建参数，逐仓库推送时复用；BUILD_DATE 固定一次，避免重试时各架构时间不一致。
-          BUILD_ARGS=(
-            --build-arg "APP_VERSION=${VER}"
-            --build-arg "NPM_REGISTRY=${NPM_REGISTRY:-https://registry.npmjs.org/}"
-            --build-arg "BUILD_DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-            --build-arg "VCS_REF=${GITHUB_SHA:-}"
-            --build-arg "DOCKER_IMAGE_MIRROR=${MIRROR_PREFIX}"
-          )
-          PLATFORMS="linux/amd64,linux/arm64"
-
           if [ "${INPUT_PUSH:-true}" != "true" ]; then
-            # 只验证构建：导出成 OCI archive（不推送），确认 amd64+arm64 都能构建成功。
-            echo "push_image=false，构建多架构镜像并导出 OCI archive 验证（不推送）"
-            OCI_OUT="$(mktemp -u /tmp/baseforge-multiarch.XXXXXX.tar)"
-            docker buildx build --platform "$PLATFORMS" -f Dockerfile \
-              "${BUILD_ARGS[@]}" \
-              --output "type=oci,dest=${OCI_OUT}" .
-            echo "多架构构建成功：${OCI_OUT}（$(du -h "$OCI_OUT" | cut -f1)）"
-            rm -f "$OCI_OUT"
+            echo "push_image=false，amd64/arm64 两个架构已构建，不推送"
             exit 0
           fi
 
@@ -303,31 +237,30 @@ jobs:
           fi
 
           # 大层上传到公网仓库时经常被中途 reset，Docker 自带的 blob 级重试
-          # 只在几十秒内放弃；这里按整次 buildx push 重试，已上传成功的层会由 registry
-          # 判定 "Layer already exists" 直接跳过，且 buildx 本地层缓存让重复构建几乎无成本。
-          # 参数：$1=版本 tag（repo:vX.Y.Z） $2=latest tag（repo:latest）
-          buildx_push_with_retry() {
-            local ref="$1" latest_ref="$2" attempt=1 max_attempts=4 delay=15 rc
+          # 只在几十秒内放弃；这里按整次 push 重试，已上传成功的层会由 registry
+          # 判定 "Layer already exists" 直接跳过，所以重试成本很低。
+          push_with_retry() {
+            local ref="$1" attempt=1 max_attempts=4 delay=15 rc
             while [ "$attempt" -le "$max_attempts" ]; do
-              echo "构建并推送 ${ref} + ${latest_ref}（${PLATFORMS}，第 ${attempt}/${max_attempts} 次）"
+              echo "推送 ${ref}（第 ${attempt}/${max_attempts} 次）"
               rc=0
-              # 单次 buildx 构建+推送最长 60 分钟（QEMU 模拟 arm64 较慢，首次可能十几分钟）
-              timeout 3600 docker buildx build --platform "$PLATFORMS" -f Dockerfile \
-                "${BUILD_ARGS[@]}" \
-                -t "$ref" -t "$latest_ref" --push . 2>&1 | tee "$PUSH_LOG"
+              # 单次 push 最长 20 分钟；同时落一份日志，用来区分“网络抖动”和“权限拒绝”
+              timeout 1200 docker push "$ref" 2>&1 | tee "$PUSH_LOG"
               rc=${PIPESTATUS[0]}
               if [ "$rc" -eq 0 ]; then
                 return 0
               fi
-              # 认证 / 权限 / 名字非法：重试结果一样，直接失败，不白等和重复 60 分钟构建
+              # 认证 / 权限 / 名字非法：重试结果一样，直接失败，不白等 105 秒和 20 分钟超时
               if grep -Eqi 'denied|unauthorized|no basic auth|invalid username|invalid reference|repository does not exist' "$PUSH_LOG"; then
                 echo "::warning::${ref} 被拒绝（认证或权限问题），不重试"
                 return 1
               fi
               if [ "$attempt" -eq "$max_attempts" ]; then
                 echo "::warning::推送 ${ref} 连续失败 ${max_attempts} 次"
-                echo "--- 最后一次推送日志（尾部 20 行）---"
+                echo "--- 最后一次 push 日志（尾部 20 行）---"
                 tail -n 20 "$PUSH_LOG" || true
+                echo "--- 各层体积（定位是哪一层过大导致上传失败）---"
+                docker history --no-trunc --format '{{.Size}}  {{.CreatedBy}}' "$ref" | head -n 20 || true
                 return 1
               fi
               echo "第 ${attempt} 次推送失败，${delay} 秒后重试（已成功的层会自动跳过）"
@@ -337,19 +270,38 @@ jobs:
             done
           }
 
-          # latest_only：多架构镜像不能 docker pull + tag（只拉到本机单架构），
-          # 改用 buildx imagetools 在 registry 侧基于已有版本 manifest 复制出 latest，
-          # 两个架构都保留。失败模式不重试（权限问题重试无意义）。
-          retag_latest_multiarch() {
-            local ref="$1" latest_ref="$2"
-            echo "从 ${ref} 的远端 manifest 复制出 ${latest_ref}（保留全部架构）"
-            if ! timeout 900 docker buildx imagetools create -t "$latest_ref" "$ref" 2>&1 | tee "$PUSH_LOG"; then
-              if grep -Eqi 'denied|unauthorized|not found|no such' "$PUSH_LOG"; then
-                echo "::warning::${ref} 不存在或无权访问，无法移动 latest"
+          # 用两个 arch 的远端 tag 生成并推送 manifest list。
+          # HTTP registry 的 create/push 都要 --insecure，否则 CLI 会按 HTTPS 直连。
+          manifest_create_and_push() {
+            local ref="$1" amd64_ref="$2" arm64_ref="$3" scheme="$4"
+            local insecure="" attempt=1 max_attempts=3 delay=10 rc
+            [ "$scheme" = "http" ] && insecure="--insecure"
+            while [ "$attempt" -le "$max_attempts" ]; do
+              echo "创建并推送 manifest ${ref}（第 ${attempt}/${max_attempts} 次）"
+              docker manifest rm "$ref" >/dev/null 2>&1 || true
+              rc=0
+              timeout 300 docker manifest create $insecure --amend "$ref" "$amd64_ref" "$arm64_ref" 2>&1 | tee "$PUSH_LOG"
+              rc=${PIPESTATUS[0]}
+              if [ "$rc" -eq 0 ]; then
+                timeout 300 docker manifest push $insecure "$ref" 2>&1 | tee -a "$PUSH_LOG"
+                rc=${PIPESTATUS[0]}
               fi
-              return 1
-            fi
-            return 0
+              if [ "$rc" -eq 0 ]; then
+                return 0
+              fi
+              if grep -Eqi 'denied|unauthorized|no basic auth|invalid reference|repository does not exist|not found' "$PUSH_LOG"; then
+                echo "::warning::manifest ${ref} 被拒绝（认证/权限/不存在），不重试"
+                return 1
+              fi
+              if [ "$attempt" -eq "$max_attempts" ]; then
+                echo "::warning::manifest ${ref} 连续失败 ${max_attempts} 次"
+                tail -n 20 "$PUSH_LOG" || true
+                return 1
+              fi
+              sleep "$delay"
+              attempt=$((attempt + 1))
+              delay=$((delay * 2))
+            done
           }
 
           # push 退出码为 0 不等于远端一定能拉到；这里回查一次 manifest。
@@ -409,6 +361,15 @@ jobs:
             latest_ref="${repo}:latest"
             host=$(registry_host "$repo")
 
+            # 内网 HTTP registry 的 manifest create/push 走 docker CLI，不继承 daemon 的
+            # NO_PROXY；显式把 host 加进去，避免被 runner 的 HTTP(S)_PROXY 代理掉。
+            if [ "$scheme" = "http" ] && [ -n "$host" ]; then
+              case ",${NO_PROXY:-}," in
+                *",${host},"*) ;;
+                *) export NO_PROXY="${NO_PROXY:+$NO_PROXY,}${host}" ;;
+              esac
+            fi
+
             user=$(list_item "${REGISTRY_USERS:-}" "$index")
             token=$(list_item "${REGISTRY_TOKENS:-}" "$index")
             # 没配列表时回退到旧的单值凭据
@@ -441,7 +402,6 @@ jobs:
             echo "==> 仓库 ${index}：${repo}（host：${host:-docker.io}，账号：${cred_desc}）"
             if [ "$scheme" = "http" ] && ! registry_is_insecure "$host"; then
               echo "::warning::${host} 不在宿主 daemon 的 insecure-registries 里，HTTP 推送会 404/拒绝；在 daemon.json 加 \"insecure-registries\": [\"${host}\"] 后 systemctl restart docker"
-              echo "::warning::buildx(docker-container driver) 还需 builder 侧允许 HTTP：setup-buildx 时用 --driver-opt 配置，或改用 HTTPS registry"
             fi
             if [ -n "$user" ] && [ -n "$token" ]; then
               if [ -n "$host" ]; then
@@ -465,21 +425,42 @@ jobs:
             fi
 
             if [ "$LATEST_ONLY" = "true" ]; then
-              # 发布门禁：版本镜像已经推送过，这里只把 latest 指向它，不重复构建/推版本 tag
-
-              if retag_latest_multiarch "$ref" "$latest_ref"; then
+              # 发布门禁：版本镜像已经推送过，这里只把 latest 指向它，不重复构建/推版本 tag。
+              # 直接用版本的 amd64/arm64 tag 重新生成 latest manifest list。
+              if manifest_create_and_push "$latest_ref" "${repo}:${TAG}-amd64" "${repo}:${TAG}-arm64" "$scheme"; then
                 verify_pushed "$latest_ref" "$scheme"
                 pushed_list="${pushed_list} ${repo}"
               else
-                echo "::warning::移动 latest 失败，跳过 ${repo}"
                 failed_list="${failed_list} ${repo}"
               fi
             else
+              # 先推两个架构的版本 tag；任一个失败都不动 manifest。
+              arch_ok=1
+              for arch in $ARCHS; do
+                arch_ref="${repo}:${TAG}-${arch}"
+                if ! docker tag "${BUILD_REF}-${arch}" "$arch_ref"; then
+                  echo "::warning::打标失败：${arch_ref}"
+                  arch_ok=0
+                  break
+                fi
+                local_tags="${local_tags} ${arch_ref}"
+                if ! push_with_retry "$arch_ref"; then
+                  arch_ok=0
+                  break
+                fi
+              done
+              if [ "$arch_ok" -ne 1 ]; then
+                failed_list="${failed_list} ${repo}"
+                continue
+              fi
 
-              # 一次 buildx 构建同时打版本 tag 与 latest 并推送（两个架构都进同一个 manifest）。
-              # 构建成功即两个 tag 都已推送，无需再单独 retag/push latest。
-              if buildx_push_with_retry "$ref" "$latest_ref"; then
-                verify_pushed "$ref" "$scheme"
+              # 先合并版本 manifest，成功后再合并 latest。
+              if ! manifest_create_and_push "$ref" "${repo}:${TAG}-amd64" "${repo}:${TAG}-arm64" "$scheme"; then
+                failed_list="${failed_list} ${repo}"
+                continue
+              fi
+              verify_pushed "$ref" "$scheme"
+              if manifest_create_and_push "$latest_ref" "${repo}:${TAG}-amd64" "${repo}:${TAG}-arm64" "$scheme"; then
                 verify_pushed "$latest_ref" "$scheme"
                 pushed_list="${pushed_list} ${repo}"
               else
@@ -497,13 +478,14 @@ jobs:
             docker logout "$host" >/dev/null 2>&1 || true
           done
 
-          # runner 与 NAS 共用 daemon：上面 docker tag 产生的本地标签会留在宿主镜像列表里，
-          # 连同构建中间 tag 一起清掉；用户自己 pull 的镜像不受影响。
+          # 清理宿主 daemon 上的本地临时 tag；远端 per-arch tag 保留给 manifest 引用。
           for t in $local_tags; do
             docker rmi "$t" >/dev/null 2>&1 || true
           done
-          if [ -n "$BUILD_REF" ]; then
-            docker rmi "$BUILD_REF" >/dev/null 2>&1 || true
+          if [ -n "${BUILD_REF:-}" ]; then
+            for arch in $ARCHS; do
+              docker rmi "${BUILD_REF}-${arch}" >/dev/null 2>&1 || true
+            done
           fi
 
           if [ -n "$failed_list" ]; then

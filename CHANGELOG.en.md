@@ -19,6 +19,19 @@ Format:
 
 - Registration now supports open / invite-code / closed modes. Invite codes can limit uses, set an expiry, and be revoked; only hashes are stored, with the plaintext returned once at creation
 
+### Fixed
+
+**Release pipeline**
+
+- Docker image builds return to the host daemon: buildx docker-container is no longer used; amd64 and arm64 are built and pushed separately, then merged into a manifest, with base images pulled through the Feiniu `docker.fnnas.com` mirror (`2ee79f1b`)
+- GitHub → Gitea large-asset sync now downloads and uploads one asset at a time and can resume after failure; downloads are no longer limited by undici's 300-second `bodyTimeout` (`7c3ee44f`)
+- Removed the Gitea CI Gate; release checks now run on GitHub only (`52a53c4b`)
+
+### Other
+
+- Removed the unmaintained HarmonyOS client `baseforge-harmony` and cleaned up the frontend ArkWeb runtime branches (`98b30974`)
+- README now documents image sources and multi-arch builds; release-pipeline docs match the host-daemon + manifest flow
+
 ## v0.3.0 - 2026-12-03
 
 ### Added
