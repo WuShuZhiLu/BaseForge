@@ -32,6 +32,14 @@ import {
   hashRecoveryCode,
 } from "../lib/totp";
 import { logAudit } from "../services/audit";
+import {
+  consumeRegistrationInvite,
+  findUsableRegistrationInvite,
+  getRegistrationMode,
+  setRegistrationMode,
+  RegistrationInviteError,
+  type RegistrationMode,
+} from "../services/registrationInvites";
 import jwt from "jsonwebtoken";
 import { disconnectUser } from "../services/realtime";
 import { getAttachmentStorageInfo } from "../services/attachment-storage";
@@ -122,25 +130,6 @@ function issueLoginTokens(params: {
 
 // ========== 工具 ==========
 
-function getRegistrationOpen(): boolean {
-  const db = getDb();
-  const row = db
-    .prepare("SELECT value FROM system_settings WHERE key = 'auth_allow_registration'")
-    .get() as { value: string } | undefined;
-  // 默认允许注册。管理员可在设置中关闭。
-  if (!row) return true;
-  return row.value === "1" || row.value === "true";
-}
-
-function setRegistrationOpen(open: boolean) {
-  const db = getDb();
-  db.prepare(
-    `INSERT INTO system_settings (key, value, updatedAt)
-     VALUES ('auth_allow_registration', ?, datetime('now'))
-     ON CONFLICT(key) DO UPDATE SET value = excluded.value, updatedAt = datetime('now')`,
-  ).run(open ? "1" : "0");
-}
-
 const USERNAME_REGEX = /^[A-Za-z0-9_\-.]{3,32}$/;
 
 function validateUsername(name: string): string | null {
@@ -211,8 +200,11 @@ auth.get("/register/config", (c) => {
   const db = getDb();
   const row = db.prepare("SELECT COUNT(*) as c FROM users").get() as { c: number };
   const userCount = Number(row?.c || 0);
+  const registrationMode = getRegistrationMode();
   return c.json({
-    allowRegistration: getRegistrationOpen(),
+    // 旧客户端只认识布尔值：invite 模式对它们显示为关闭，避免无码注册失败。
+    allowRegistration: registrationMode === "open",
+    registrationMode,
     userCount,
     hasUsers: userCount > 0,
   });
@@ -225,23 +217,36 @@ auth.put("/register/config", async (c) => {
   const me = db.prepare("SELECT role FROM users WHERE id = ?").get(userId) as { role: string } | undefined;
   if (!me || me.role !== "admin") return c.json({ error: "仅管理员可操作" }, 403);
 
-  const body = (await c.req.json().catch(() => ({}))) as { allowRegistration?: boolean };
-  if (typeof body.allowRegistration !== "boolean") {
-    return c.json({ error: "allowRegistration 必须是布尔值" }, 400);
+  const body = (await c.req.json().catch(() => ({}))) as {
+    allowRegistration?: boolean;
+    registrationMode?: RegistrationMode;
+  };
+  let mode: RegistrationMode;
+  if (body.registrationMode !== undefined) {
+    if (!["open", "invite", "closed"].includes(body.registrationMode)) {
+      return c.json({ error: "registrationMode 必须是 open / invite / closed" }, 400);
+    }
+    mode = body.registrationMode;
+  } else if (typeof body.allowRegistration === "boolean") {
+    mode = body.allowRegistration ? "open" : "closed";
+  } else {
+    return c.json({ error: "需要 registrationMode 或 allowRegistration" }, 400);
   }
-  setRegistrationOpen(body.allowRegistration);
-  return c.json({ allowRegistration: getRegistrationOpen() });
+
+  setRegistrationMode(mode);
+  return c.json({ allowRegistration: mode === "open", registrationMode: mode });
 });
 
 // ========== 注册 ==========
 
 auth.post("/register", async (c) => {
   const body = await c.req.json();
-  const { username, password, email, displayName } = body as {
+  const { username, password, email, displayName, inviteCode } = body as {
     username: string;
     password: string;
     email?: string;
     displayName?: string;
+    inviteCode?: string;
   };
 
   const usernameErr = validateUsername(username);
@@ -259,8 +264,23 @@ auth.post("/register", async (c) => {
   const userCountRow = db.prepare("SELECT COUNT(*) as c FROM users").get() as { c: number };
   const isFirstUser = userCountRow.c === 0;
 
-  if (!isFirstUser && !getRegistrationOpen()) {
-    return c.json({ error: "注册通道已关闭，请联系管理员" }, 403);
+  let inviteId: string | null = null;
+  if (!isFirstUser) {
+    const registrationMode = getRegistrationMode();
+    if (registrationMode === "closed") {
+      return c.json({ error: "注册通道已关闭，请联系管理员", code: "REGISTRATION_CLOSED" }, 403);
+    }
+    if (registrationMode === "invite") {
+      const code = typeof inviteCode === "string" ? inviteCode.trim() : "";
+      if (!code) {
+        return c.json({ error: "该实例需要邀请码才能注册", code: "INVITE_REQUIRED" }, 400);
+      }
+      const invite = findUsableRegistrationInvite(code);
+      if (!invite) {
+        return c.json({ error: "邀请码无效、已过期或已用完", code: "INVITE_INVALID" }, 400);
+      }
+      inviteId = invite.id;
+    }
   }
 
   const id = uuid();
@@ -269,15 +289,22 @@ auth.post("/register", async (c) => {
   const trimmedUsername = username.trim();
   const trimmedEmail = email?.trim() || null;
 
-  // 直接 INSERT 依赖 DB 唯一约束（schema 已在 users.username / email 上声明 UNIQUE）。
-  // 避免"先 SELECT 再 INSERT"的 TOCTOU 竞态：并发注册同名账号时，只有一个能写入成功，
-  // 另一个会抛 SQLITE_CONSTRAINT_UNIQUE。
+  // 用户 INSERT 与邀请码占用必须同一事务：用户创建失败或邀请码在并发下被抢完时，
+  // 两边一起回滚，避免"账号建了但邀请码没扣"或"邀请码扣了但账号没建"。
   try {
-    db.prepare(
-      `INSERT INTO users (id, username, email, passwordHash, role, displayName)
-       VALUES (?, ?, ?, ?, ?, ?)`,
-    ).run(id, trimmedUsername, trimmedEmail, passwordHash, role, displayName?.trim() || null);
+    db.transaction(() => {
+      db.prepare(
+        `INSERT INTO users (id, username, email, passwordHash, role, displayName)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+      ).run(id, trimmedUsername, trimmedEmail, passwordHash, role, displayName?.trim() || null);
+      if (inviteId && !consumeRegistrationInvite(inviteId)) {
+        throw new RegistrationInviteError("邀请码无效、已过期或已用完", "INVITE_INVALID", 409);
+      }
+    })();
   } catch (e: any) {
+    if (e instanceof RegistrationInviteError) {
+      return c.json({ error: e.message, code: e.code }, e.status);
+    }
     if (String(e?.code || "").startsWith("SQLITE_CONSTRAINT")) {
       const msg = String(e?.message || "");
       if (msg.includes("users.email")) return c.json({ error: "该邮箱已被注册" }, 409);

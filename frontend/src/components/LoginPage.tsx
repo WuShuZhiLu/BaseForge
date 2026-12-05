@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { AlertCircle, CheckCircle2, Eye, EyeOff, Loader2, Lock, Mail, User } from "lucide-react";
+import { AlertCircle, CheckCircle2, Eye, EyeOff, KeyRound, Loader2, Lock, Mail, User } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
   clearServerUrl,
@@ -10,6 +10,7 @@ import {
   setServerUrl,
   testServerConnection,
 } from "@/lib/api";
+import type { RegistrationMode } from "@/lib/api";
 import { buildServerUrl, parseServerUrl, type ServerAddressParts } from "@/lib/serverUrl";
 import { publicAssetUrl } from "@/lib/publicAsset";
 import { safeLoginRequestTarget } from "@/lib/loginRequestDiagnostics";
@@ -79,7 +80,9 @@ export default function LoginPage({ onLogin, onAccountLogin, isClientMode = fals
   const [twoFactorCode, setTwoFactorCode] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [allowRegistration, setAllowRegistration] = useState(true);
+  const [registrationMode, setRegistrationMode] = useState<RegistrationMode>("open");
+  const [inviteCode, setInviteCode] = useState("");
+  const allowRegistration = registrationMode !== "closed";
   const [hasUsers, setHasUsers] = useState(false);
   const [canSavePassword, setCanSavePassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(isClientMode);
@@ -217,10 +220,10 @@ export default function LoginPage({ onLogin, onAccountLogin, isClientMode = fals
     const baseUrl = isClientMode ? (getServerUrl() || "") : "";
     fetchRegisterConfig(baseUrl || undefined).then((cfg) => {
       if (cancelled) return;
-      setAllowRegistration(cfg.allowRegistration);
-      setHasUsers(!!(cfg as any).hasUsers || Number((cfg as any).userCount || 0) > 0);
+      setRegistrationMode(cfg.registrationMode || (cfg.allowRegistration ? "open" : "closed"));
+      setHasUsers(!!cfg.hasUsers || Number(cfg.userCount || 0) > 0);
     }).catch(() => {
-      if (!cancelled) setAllowRegistration(true);
+      if (!cancelled) setRegistrationMode("open");
     });
     return () => { cancelled = true; };
   }, [isClientMode, serverStatus]);
@@ -286,7 +289,9 @@ export default function LoginPage({ onLogin, onAccountLogin, isClientMode = fals
     if (result.ok) {
       setServerUrl(url);
       localStorage.setItem("baseforge-server-url-last", url);
-      fetchRegisterConfig(url).then((cfg) => setAllowRegistration(cfg.allowRegistration)).catch(() => {});
+      fetchRegisterConfig(url).then((cfg) => {
+      setRegistrationMode(cfg.registrationMode || (cfg.allowRegistration ? "open" : "closed"));
+    }).catch(() => {});
     }
   };
 
@@ -382,11 +387,16 @@ export default function LoginPage({ onLogin, onAccountLogin, isClientMode = fals
           setError(t("auth.passwordMismatch"));
           return;
         }
+        if (registrationMode === "invite" && !inviteCode.trim()) {
+          setError(t("auth.inviteCodeRequired"));
+          return;
+        }
         const data = await registerAccount({
           username: username.trim(),
           password,
           email: email.trim() || undefined,
           displayName: displayName.trim() || undefined,
+          inviteCode: registrationMode === "invite" ? inviteCode.trim() : undefined,
         }, baseUrl || undefined);
         storeAuthTokens({ token: data.token, refreshToken: data.refreshToken ?? null });
         onLogin(data.token, data.user);
@@ -531,6 +541,7 @@ export default function LoginPage({ onLogin, onAccountLogin, isClientMode = fals
     setError("");
     setPassword("");
     setConfirmPassword("");
+    setInviteCode("");
     setLoginStep("password");
     setTwoFactorTicket("");
     setTwoFactorUsername("");
@@ -728,6 +739,24 @@ export default function LoginPage({ onLogin, onAccountLogin, isClientMode = fals
                       placeholder={t("auth.displayNamePlaceholder")}
                     />
                   </div>
+                  {registrationMode === "invite" && (
+                    <div className="space-y-1.5">
+                      <label className="text-sm font-medium text-zinc-700 dark:text-zinc-300">{t("auth.inviteCode")}</label>
+                      <div className="relative">
+                        <KeyRound className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400 dark:text-zinc-500" />
+                        <input
+                          type="text"
+                          value={inviteCode}
+                          onChange={(e) => setInviteCode(e.target.value)}
+                          className="block w-full pl-10 pr-3 py-2.5 border border-zinc-200 dark:border-zinc-700 rounded-xl bg-zinc-50/50 dark:bg-zinc-800/50 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 text-sm"
+                          placeholder={t("auth.inviteCodePlaceholder")}
+                          autoComplete="off"
+                          required
+                        />
+                      </div>
+                      <p className="text-xs text-zinc-400 dark:text-zinc-500">{t("auth.inviteCodeHint")}</p>
+                    </div>
+                  )}
                 </motion.div>
               )}
             </AnimatePresence>

@@ -13,6 +13,12 @@ Format:
 
 ## Unreleased
 
+### Added
+
+**Registration modes**
+
+- Registration now supports open / invite-code / closed modes. Invite codes can limit uses, set an expiry, and be revoked; only hashes are stored, with the plaintext returned once at creation
+
 ### Fixed
 
 **Release pipeline**

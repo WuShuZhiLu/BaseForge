@@ -23,6 +23,7 @@
 |---|---|
 | [deployment.md](./deployment.md) | Docker 部署总览 |
 | [release-pipeline.md](./release-pipeline.md) | 发布链路（GitHub 构建 → 同步 Gitea/Gitee） |
+| [invite-code-registration.md](./invite-code-registration.md) | 注册模式与邀请码管理 |
 | [deploy-arm64.md](./deploy-arm64.md) | ARM64 部署 |
 | [object-storage.md](./object-storage.md) | S3 / R2 / MinIO 对象存储 |
 | [attachments-storage.md](./attachments-storage.md) | 附件存储策略 |

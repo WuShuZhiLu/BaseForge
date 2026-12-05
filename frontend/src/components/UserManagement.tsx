@@ -5,7 +5,7 @@ import {
   UserCheck, UserX, X, Save, Lock,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { api } from "@/lib/api";
+import { api, type RegistrationInvite, type RegistrationMode } from "@/lib/api";
 import { AvatarImage } from "@/components/ui/avatar-image";
 import { userAvatarSrc } from "@/lib/avatarUrl";
 import { User } from "@/types";
@@ -62,8 +62,16 @@ export default function UserManagement({ currentUserId }: { currentUserId: strin
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState<RoleFilter>("all");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
-  const [allowRegistration, setAllowRegistration] = useState<boolean>(true);
-  const [togglingRegistration, setTogglingRegistration] = useState(false);
+  const [registrationMode, setRegistrationMode] = useState<RegistrationMode>("open");
+  const [savingRegistrationMode, setSavingRegistrationMode] = useState(false);
+  const [invites, setInvites] = useState<RegistrationInvite[]>([]);
+  const [invitesLoading, setInvitesLoading] = useState(false);
+  const [showInviteList, setShowInviteList] = useState(false);
+  const [showInviteCreate, setShowInviteCreate] = useState(false);
+  const [createdInvite, setCreatedInvite] = useState<(RegistrationInvite & { code: string }) | null>(null);
+  const [inviteForm, setInviteForm] = useState({ label: "", maxUses: "1", expiresAt: "" });
+  const [inviteCreating, setInviteCreating] = useState(false);
+  const [inviteError, setInviteError] = useState("");
 
   const [showCreate, setShowCreate] = useState(false);
   const [createForm, setCreateForm] = useState<CreateState>(emptyCreateState);
@@ -180,20 +188,65 @@ export default function UserManagement({ currentUserId }: { currentUserId: strin
   useEffect(() => {
     api
       .getRegisterConfig()
-      .then((cfg) => setAllowRegistration(cfg.allowRegistration))
+      .then((cfg) => setRegistrationMode(cfg.registrationMode || (cfg.allowRegistration ? "open" : "closed")))
       .catch(() => {});
   }, []);
 
-  const handleToggleRegistration = async () => {
-    setTogglingRegistration(true);
+  const loadInvites = useCallback(async () => {
+    setInvitesLoading(true);
     try {
-      const cfg = await api.updateRegisterConfig(!allowRegistration);
-      setAllowRegistration(cfg.allowRegistration);
-      toast.success(cfg.allowRegistration ? t("userManagement.registrationOpened") : t("userManagement.registrationClosed"));
+      const result = await api.listRegistrationInvites();
+      setInvites(result.invites);
     } catch (err: any) {
       toast.error(err.message || t("userManagement.updateFailed"));
     } finally {
-      setTogglingRegistration(false);
+      setInvitesLoading(false);
+    }
+  }, [t]);
+
+  const handleSetRegistrationMode = async (mode: RegistrationMode) => {
+    if (mode === registrationMode) return;
+    setSavingRegistrationMode(true);
+    try {
+      const cfg = await api.updateRegisterConfig({ registrationMode: mode });
+      const nextMode = cfg.registrationMode || (cfg.allowRegistration ? "open" : "closed");
+      setRegistrationMode(nextMode);
+      toast.success(t(`userManagement.registrationMode_${nextMode}`));
+    } catch (err: any) {
+      toast.error(err.message || t("userManagement.updateFailed"));
+    } finally {
+      setSavingRegistrationMode(false);
+    }
+  };
+
+  const handleCreateInvite = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setInviteCreating(true);
+    setInviteError("");
+    try {
+      const invite = await api.createRegistrationInvite({
+        label: inviteForm.label.trim(),
+        maxUses: Number(inviteForm.maxUses) || 1,
+        expiresAt: inviteForm.expiresAt ? new Date(inviteForm.expiresAt).toISOString() : null,
+      });
+      setCreatedInvite(invite);
+      setShowInviteCreate(false);
+      setInviteForm({ label: "", maxUses: "1", expiresAt: "" });
+      await loadInvites();
+    } catch (err: any) {
+      setInviteError(err.message || t("userManagement.inviteCreateFailed"));
+    } finally {
+      setInviteCreating(false);
+    }
+  };
+
+  const handleRevokeInvite = async (id: string) => {
+    try {
+      await api.revokeRegistrationInvite(id);
+      await loadInvites();
+      toast.success(t("userManagement.inviteRevoked"));
+    } catch (err: any) {
+      toast.error(err.message || t("userManagement.updateFailed"));
     }
   };
 
@@ -400,29 +453,59 @@ export default function UserManagement({ currentUserId }: { currentUserId: strin
         </button>
       </div>
 
-      {/* 注册开关 */}
-      <div className="flex items-center justify-between px-4 py-3 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-800/30">
-        <div>
-          <div className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
-            {t("userManagement.openRegistration")}
+      {/* 注册模式 */}
+      <div className="px-4 py-3 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-800/30 space-y-3">
+        <div className="flex items-center justify-between gap-3 flex-wrap">
+          <div>
+            <div className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
+              {t("userManagement.registrationMode")}
+            </div>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+              {t("userManagement.registrationModeDesc")}
+            </p>
           </div>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
-            {t("userManagement.openRegistrationDesc")}
-          </p>
+          <div className="flex items-center gap-1 p-1 rounded-lg bg-zinc-100 dark:bg-zinc-800">
+            {(["open", "invite", "closed"] as const).map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                onClick={() => handleSetRegistrationMode(mode)}
+                disabled={savingRegistrationMode}
+                className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors disabled:opacity-50 ${
+                  registrationMode === mode
+                    ? "bg-white dark:bg-zinc-700 text-indigo-600 dark:text-indigo-400 shadow-sm"
+                    : "text-zinc-500 dark:text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-300"
+                }`}
+              >
+                {t(`userManagement.registrationMode_${mode}`)}
+              </button>
+            ))}
+          </div>
         </div>
-        <button
-          onClick={handleToggleRegistration}
-          disabled={togglingRegistration}
-          className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
-            allowRegistration ? "bg-indigo-600" : "bg-zinc-300 dark:bg-zinc-700"
-          } disabled:opacity-50`}
-        >
-          <span
-            className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-              allowRegistration ? "translate-x-6" : "translate-x-1"
-            }`}
-          />
-        </button>
+        <div className="flex items-center gap-2 flex-wrap">
+          <button
+            type="button"
+            onClick={() => {
+              setShowInviteList(true);
+              void loadInvites();
+            }}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-zinc-300 dark:border-zinc-700 text-xs text-zinc-600 dark:text-zinc-400 hover:border-indigo-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
+          >
+            <KeyRound className="w-3.5 h-3.5" />
+            {t("userManagement.manageInvites")}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setInviteError("");
+              setShowInviteCreate(true);
+            }}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium transition-colors"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            {t("userManagement.createInvite")}
+          </button>
+        </div>
       </div>
 
       {/* 过滤 */}
@@ -927,6 +1010,164 @@ export default function UserManagement({ currentUserId }: { currentUserId: strin
                   {deleteDialog.mode === "transfer"
                     ? t("userManagement.deleteConfirmTransfer")
                     : t("userManagement.deleteConfirmCascade")}
+                </button>
+              </div>
+            </div>
+          </Modal>
+        )}
+      </AnimatePresence>
+
+      {/* 注册邀请码列表 */}
+      <AnimatePresence>
+        {showInviteList && (
+          <Modal
+            title={t("userManagement.invitesTitle")}
+            onClose={() => setShowInviteList(false)}
+          >
+            <div className="space-y-3">
+              <div className="flex items-start justify-between gap-2">
+                <p className="text-xs text-zinc-500 dark:text-zinc-400">{t("userManagement.invitesDesc")}</p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowInviteList(false);
+                    setInviteError("");
+                    setShowInviteCreate(true);
+                  }}
+                  className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium"
+                >
+                  <Plus className="w-3 h-3" />
+                  {t("userManagement.createInvite")}
+                </button>
+              </div>
+              {invitesLoading ? (
+                <div className="flex items-center justify-center py-6 text-zinc-400">
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                </div>
+              ) : invites.length === 0 ? (
+                <p className="py-6 text-center text-xs text-zinc-400">{t("userManagement.noInvites")}</p>
+              ) : (
+                <div className="max-h-80 overflow-y-auto space-y-2">
+                  {invites.map((invite) => (
+                    <div
+                      key={invite.id}
+                      className="rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-800/30 px-3 py-2 text-xs"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-zinc-700 dark:text-zinc-300">
+                          {invite.codePrefix}…
+                        </span>
+                        {invite.revokedAt ? (
+                          <span className="text-red-500">{t("userManagement.inviteRevoked")}</span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => handleRevokeInvite(invite.id)}
+                            className="text-red-500 hover:text-red-600"
+                          >
+                            {t("userManagement.revokeInvite")}
+                          </button>
+                        )}
+                      </div>
+                      <div className="mt-1 text-zinc-500 dark:text-zinc-400">
+                        {invite.label || t("userManagement.inviteNoLabel")} · {invite.useCount}/{invite.maxUses}
+                        {" · "}
+                        {invite.expiresAt
+                          ? t("userManagement.inviteExpires", { time: invite.expiresAt })
+                          : t("userManagement.inviteNoExpiry")}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </Modal>
+        )}
+      </AnimatePresence>
+
+      {/* 新建邀请码 */}
+      <AnimatePresence>
+        {showInviteCreate && (
+          <Modal
+            title={t("userManagement.createInvite")}
+            onClose={() => setShowInviteCreate(false)}
+          >
+            <form onSubmit={handleCreateInvite} className="space-y-3">
+              <FieldInput
+                label={t("userManagement.inviteLabel")}
+                value={inviteForm.label}
+                onChange={(value) => setInviteForm((form) => ({ ...form, label: value }))}
+                placeholder={t("userManagement.inviteLabelPlaceholder")}
+              />
+              <FieldInput
+                label={t("userManagement.inviteMaxUses")}
+                value={inviteForm.maxUses}
+                onChange={(value) => setInviteForm((form) => ({ ...form, maxUses: value }))}
+                type="number"
+              />
+              <FieldInput
+                label={t("userManagement.inviteExpiresAt")}
+                value={inviteForm.expiresAt}
+                onChange={(value) => setInviteForm((form) => ({ ...form, expiresAt: value }))}
+                type="datetime-local"
+              />
+              <p className="text-[11px] text-zinc-500 dark:text-zinc-400">{t("userManagement.inviteHelp")}</p>
+              {inviteError && <p className="text-xs text-red-500">{inviteError}</p>}
+              <div className="flex items-center justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setShowInviteCreate(false)}
+                  className="px-3 py-1.5 text-xs rounded-lg text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                >
+                  {t("common.cancel")}
+                </button>
+                <button
+                  type="submit"
+                  disabled={inviteCreating}
+                  className="px-3 py-1.5 text-xs rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white disabled:opacity-50 flex items-center gap-1.5"
+                >
+                  {inviteCreating && <Loader2 className="w-3 h-3 animate-spin" />}
+                  {t("userManagement.createInvite")}
+                </button>
+              </div>
+            </form>
+          </Modal>
+        )}
+      </AnimatePresence>
+
+      {/* 新建邀请码后只显示一次明文 */}
+      <AnimatePresence>
+        {createdInvite && (
+          <Modal
+            title={t("userManagement.inviteCreatedTitle")}
+            onClose={() => setCreatedInvite(null)}
+          >
+            <div className="space-y-3">
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">{t("userManagement.inviteCreatedHint")}</p>
+              <div className="rounded-lg bg-zinc-100 dark:bg-zinc-800 p-3 font-mono text-xs break-all select-all">
+                {createdInvite.code}
+              </div>
+              <div className="flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(createdInvite.code);
+                      toast.success(t("userManagement.inviteCopied"));
+                    } catch {
+                      toast.error(t("userManagement.copyFailed"));
+                    }
+                  }}
+                  className="px-3 py-1.5 text-xs rounded-lg border border-zinc-300 dark:border-zinc-700 text-zinc-600 dark:text-zinc-400"
+                >
+                  {t("userManagement.copy")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCreatedInvite(null)}
+                  className="px-3 py-1.5 text-xs rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white"
+                >
+                  {t("common.close")}
                 </button>
               </div>
             </div>
