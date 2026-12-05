@@ -15,7 +15,7 @@
 | Windows 安装包（未签名） | Windows 进程 | GitHub 托管 `windows-latest` |
 | macOS 安装包（含公证） | macOS + Xcode + 公证凭据 | GitHub 托管 `macos-*` |
 | Linux AppImage/deb | Linux | GitHub 托管 `ubuntu-latest`（`release.yml` 矩阵内一并构建） |
-| Docker 多架构镜像 | Linux + Docker + buildx | Gitea act_runner（`docker-image.yml`）；NAS 包（fpk、upk）暂无 CI |
+| Docker 多架构镜像 | Linux + Docker + QEMU（宿主 daemon 双架构构建） | Gitea act_runner（`docker-image.yml`）；NAS 包（fpk、upk）暂无 CI |
 
 > 0.2.0 只发桌面端（Windows / macOS / Linux）。移动端尚未完成设计，不产出 iOS / Android 包。
 
@@ -31,13 +31,15 @@ Linux 与 Docker 两边都能跑，目前 **Linux 桌面产物走 GitHub、Docke
       ▼
 GitHub（主仓，唯一真相；issue / PR / review 都在这里）
       │  仓库镜像（托管平台侧配置，不在本仓库 workflow 内）
-      ├──────────────► Gitea（镜像仓：构建 Docker、收发布资产、做发布门禁）
+      ├──────────────► Gitea（镜像仓：构建 Docker、收发布资产）
       └──────────────► Gitee（镜像仓：只做分发）
 ```
 
 - 方向**只有 GitHub → Gitea / Gitee**，任何反向合并都不存在；
 - Gitea 的 push mirror 是单向强制覆盖，**绝不可反过来把 Gitea 当主仓**（会覆盖 GitHub 上的提交与分支）；
 - tag 会随镜像同步，Gitea 侧收到 `push tags: v*` 后只跑 Docker 构建；Release 与资产由第 6 节的同步流程创建。
+- Gitea 不再运行 CI Gate；门禁只保留在 GitHub，`.gitea/workflows/` 只放 `docker-image.yml` 与 `sync-release.yml`。
+- Docker 构建走宿主 daemon 的 registry mirror（飞牛 `docker.fnnas.com`），不再使用 `docker.1ms.run`。
 
 ## 3. 构建与发布职责
 
@@ -135,7 +137,8 @@ node scripts/sync-release-assets.mjs --tag <TAG> --dry-run            # 指定 t
    正文沿用 GitHub Release 的正文——而 GitHub 的正文由 `build-release-notes.mjs` 从
    `CHANGELOG.md` / `CHANGELOG.en.md` 的对应版本段落合成（见 §3.2），
    所以 GitHub / Gitea / Gitee 三端发布说明天然一致；
-3. 逐个资产上传，按「文件名 + 大小」判定，**已存在跳过**；
+3. Gitea 侧按 tag 先建/复用草稿 Release，然后**逐个资产下载并立即上传**；按「文件名 + 大小」判定，
+   已存在跳过。失败重跑只补缺失资产，不会每次从头下载全部；
 4. 传完且指定 `--publish` 时，先核对资产齐全，再把 Gitea Release `draft=false`；
 5. Gitee 没有草稿语义，放在 `--targets gitea,gitee` 的最后，等 Gitea 门禁通过后再公开；
 6. Gitee 单附件 >100MB 直接报错并列出文件名，不做静默截断；
@@ -176,7 +179,7 @@ node scripts/sync-release-assets.mjs --tag <TAG> --dry-run            # 指定 t
 | `REGISTRY_USERS` | Variable | 用户名列表，逗号分隔，按序号与仓库一一对应 |
 | `REGISTRY_TOKENS` | Secret | 密码 / token 列表，逗号分隔，同上 |
 | `IMAGE_PUSH_REQUIRE_ALL` | Variable | 可选，默认 `true`：任一仓库失败即让 job 失败 |
-| `DOCKER_IMAGE_MIRROR` | Variable | 可选，覆盖基础镜像源；未配置时默认 `docker.1ms.run/`。手动触发时也可在 `docker_image_mirror` 输入框临时覆盖 |
+| `DOCKER_IMAGE_MIRROR` | Variable | 已废弃；Docker 镜像构建改走宿主 daemon 的 registry mirror（飞牛 `docker.fnnas.com`），不再需要基础镜像前缀 |
 
 免登录的仓库，用户名与 token 两项都写 `anon`（缺项或留空也按 `anon` 处理）：
 
@@ -186,21 +189,21 @@ REGISTRY_USERS     = wushuzhilu,anon
 REGISTRY_TOKENS    = dckr_pat_xxx,anon
 ```
 
-内网 HTTP registry 需先在宿主 daemon 侧做好两件事：`daemon.json` 加
+内网 HTTP registry 需先在宿主 daemon 侧配置：`daemon.json` 加
 `"insecure-registries": ["docker-registry:5000"]` 并重启 docker；同时确保 daemon 所在宿主能解析
 该主机名（compose 服务名在宿主上通常解析不到，改用局域网 IP 更稳）。
-注意 buildx 用的是 docker-container driver，除宿主 daemon 外，builder 侧也要允许 HTTP：
-`setup-buildx-action` 支持 `buildkitd-config-inline` 配置 `[registry."host"] insecure = true`；
-若不方便配置，优先改用 HTTPS registry。
+workflow 的 `docker push` 走宿主 daemon；`docker manifest create/push` 会自动带 `--insecure`，
+不需要再给 buildx builder 配额外配置。
 
 **多架构镜像**（`linux/amd64` + `linux/arm64`）：
 - Dockerfile 已用 `ARG TARGETARCH` 让 rollup 按架构装对应 musl 包，无需改 Dockerfile；
-- CI 用 `setup-qemu-action` + `setup-buildx-action` 在单个 x86 runner 上交叉构建 arm64（QEMU 模拟较慢，
-  首次十几分钟，job timeout 已放宽到 180 分钟）；
-- `vX.Y.Z` 与 `latest` 都是**同一个多架构 manifest**（含两个架构），`docker pull` 自动按本机架构拉取；
-- 手动触发勾选 `push_image=false` 时只构建并导出 OCI archive 验证，不推送；
-- `latest_only` 补救模式用 `buildx imagetools create` 在 registry 侧复制 manifest，保留两个架构，
-  不走 `docker pull + tag`（那只会拉到本机单架构）。
+- CI 用 `setup-qemu-action` + 宿主 daemon 分别 `docker build --platform linux/amd64/arm64`；
+  基础镜像走 daemon 的 registry mirror（飞牛 `docker.fnnas.com`），不经过 buildx docker-container；
+- QEMU 只用于 arm64 构建，两个架构分别构建，job timeout 已放宽到 300 分钟；
+- 每个架构先推 `repo:vX.Y.Z-amd64` / `repo:vX.Y.Z-arm64`，再用 `docker manifest create/push`
+  合并成 `vX.Y.Z` 与 `latest` manifest list；
+- 手动触发勾选 `push_image=false` 时两个架构都构建，但不推送；
+- `latest_only` 补救模式用版本的两个 arch tag 重新生成 latest manifest list，不重新构建。
 
 ## 6. 一次发版的完整操作顺序
 
