@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { isSystemAdmin } from "../middleware/acl";
 import { invalidateFilesQueryDebugCache } from "./files";
-import { systemSettingsRepository } from "../repositories";
+import { customFontsRepository, systemSettingsRepository } from "../repositories";
 import {
   resolvePublicWebOriginSettingUpdate,
   syncRuntimePublicWebOriginSetting,
@@ -17,6 +17,9 @@ import { readVersionHistorySettings, writeVersionHistorySettings } from "../serv
 import { runVersionRetentionNow, sweepVersionGcQueue } from "../services/version-snapshot";
 
 const settings = new Hono();
+
+// 与前端 BUILTIN_FONTS 保持一致；空串表示默认字体。
+const BUILTIN_EDITOR_FONT_IDS = new Set(["", "__system", "__serif", "__mono"]);
 
 export interface SiteSettings {
   site_title: string;
@@ -100,8 +103,12 @@ settings.put("/", async (c) => {
 
   const wantsDebugFlag = body.debug_files_query !== undefined;
   const wantsWebUiFlag = body.web_ui_enabled !== undefined;
+  const wantsEditorFont = body.editor_font_family !== undefined;
   if ((wantsDebugFlag || wantsWebUiFlag) && !isSystemAdmin(userId)) {
     return c.json({ error: "仅管理员可修改系统开关", code: "FORBIDDEN" }, 403);
+  }
+  if (wantsEditorFont && !isSystemAdmin(userId)) {
+    return c.json({ error: "仅管理员可修改全站编辑器字体", code: "FORBIDDEN" }, 403);
   }
 
   const entries: Array<{ key: string; value: string }> = [];
@@ -126,7 +133,11 @@ settings.put("/", async (c) => {
     entries.push(...resolved.entries);
   }
   if (body.editor_font_family !== undefined) {
-    entries.push({ key: "editor_font_family", value: body.editor_font_family });
+    const fontId = body.editor_font_family.trim();
+    if (!BUILTIN_EDITOR_FONT_IDS.has(fontId) && !customFontsRepository.getById(fontId)) {
+      return c.json({ error: "字体不存在或不可用", code: "INVALID_EDITOR_FONT" }, 400);
+    }
+    entries.push({ key: "editor_font_family", value: fontId });
   }
   if (body.debug_files_query !== undefined) {
     const raw = body.debug_files_query as unknown;

@@ -1172,7 +1172,8 @@ function AppearancePanel() {
 
 
 <SidebarDisplaySettings />
-        {/* 编辑器字体 - 可交互 */}
+        {/* 编辑器字体是全站共享配置，仅管理员可修改；非管理员继续使用管理员设置的字体。 */}
+        {isAdmin && (
         <div className="p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-800/30 space-y-4">
           <div className="flex items-center justify-between">
             <div>
@@ -1295,6 +1296,7 @@ function AppearancePanel() {
             </p>
           </div>
         </div>
+        )}
 
         {/* 语言切换 */}
         <div className="flex items-center justify-between p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-800/30">
