@@ -24,7 +24,7 @@ const NEW_NODE_ID = `notebook:${NEW_NOTEBOOK_ID}`;
  */
 test("v142 将存量库的 nowen 根文档前缀迁移为 baseforge 并重建触发器", async () => {
   const { getDb, closeDb } = await import("../src/db/schema.js");
-  const { runMigrations } = await import("../src/db/migrations.js");
+  const { runMigrations, CURRENT_SCHEMA_VERSION } = await import("../src/db/migrations.js");
   const { DatabaseSync } = await import("node:sqlite");
 
   // 1) 建到当前版本
@@ -93,11 +93,11 @@ test("v142 将存量库的 nowen 根文档前缀迁移为 baseforge 并重建触
   try {
     assert.doesNotThrow(() => runMigrations(existing), "存量库升级不应因前缀迁移中断");
 
-    // 迁移已推进到 142
+    // 迁移已推进到当前代码支持的最高版本（至少包含本次 v142 前缀迁移）。
     const version = existing
       .prepare("SELECT MAX(version) AS version FROM schema_migrations")
       .get() as { version: number };
-    assert.equal(version.version, 142);
+    assert.equal(version.version, CURRENT_SCHEMA_VERSION);
 
     // notebooks.id / name 前缀已迁移，无重复容器
     const notebook = existing

@@ -99,6 +99,7 @@ import { dropDiaryTablesMigration } from "./dropDiaryTablesMigration.js";
 import { dropAiChatTablesMigration } from "./dropAiChatTablesMigration.js";
 import { disableOnboardingSeedMigration } from "./disableOnboardingSeedMigration.js";
 import { rootDocumentPrefixMigration } from "./rootDocumentPrefixMigration.js";
+import { registrationInvitesMigration } from "./registrationInvitesMigration.js";
 
 export type { Migration } from "./migrations.impl.js";
 
@@ -483,6 +484,7 @@ export const MIGRATIONS: Migration[] = [
   dropAiChatTablesMigration,
   disableOnboardingSeedMigration,
   rootDocumentPrefixMigration,
+  registrationInvitesMigration,
 ].sort((a, b) => a.version - b.version);
 
 export const CURRENT_SCHEMA_VERSION: number = MIGRATIONS.reduce(

@@ -18,6 +18,7 @@ import jwt from "jsonwebtoken";
 import crypto from "crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { getConnInfo } from "@hono/node-server/conninfo";
 import type { Context } from "hono";
 
 // ========== JWT Secret 初始化 ==========
@@ -373,13 +374,52 @@ interface IpBucket {
 const ipBuckets = new Map<string, IpBucket>();
 
 /** 从 Hono Context 中提取客户端 IP */
+/**
+ * 只信任受信反向代理写入的转发头。
+ *
+ * 直接采信客户端传的 X-Forwarded-For 会让攻击者通过轮换该头绕过登录限流。
+ * 默认只信任本机回环（同机 Nginx/Caddy）；Docker 反代容器请在
+ * BASEFORGE_TRUSTED_PROXY_IPS 里填它的固定 IP。
+ */
+const TRUSTED_PROXY_IPS = new Set(
+  (process.env.BASEFORGE_TRUSTED_PROXY_IPS || "127.0.0.1,::1")
+    .split(",")
+    .map((value) => value.trim())
+    .filter(Boolean),
+);
+
+function normalizeIp(ip: string): string {
+  return ip.startsWith("::ffff:") ? ip.slice(7) : ip;
+}
+
+function socketIp(c: Context): string {
+  try {
+    return normalizeIp(getConnInfo(c).remote.address || "");
+  } catch {
+    return "";
+  }
+}
+
+function forwardedIp(c: Context): string {
+  const real = c.req.header("x-real-ip")?.trim();
+  if (real) return real;
+  const cf = c.req.header("cf-connecting-ip")?.trim();
+  if (cf) return cf;
+  const xff = c.req.header("x-forwarded-for");
+  if (!xff) return "";
+  // 取最后一个：由最近的受信代理追加，客户端自己塞在最前面的值不可信。
+  const chain = xff.split(",").map((value) => value.trim()).filter(Boolean);
+  return chain[chain.length - 1] || "";
+}
+
 export function extractClientIp(c: Context): string {
-  return (
-    c.req.header("cf-connecting-ip") ||
-    c.req.header("x-forwarded-for")?.split(",")[0].trim() ||
-    c.req.header("x-real-ip") ||
-    ""
-  );
+  const socket = socketIp(c);
+  if (socket && TRUSTED_PROXY_IPS.has(socket)) {
+    return forwardedIp(c) || socket;
+  }
+  if (socket) return socket;
+  // 非 Node server 适配器 / 测试环境没有 socket 信息，退回转发头。
+  return forwardedIp(c) || "unknown";
 }
 
 /**

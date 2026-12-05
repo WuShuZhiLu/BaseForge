@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { v4 as uuid } from "uuid";
 import fs from "fs";
 import path from "path";
+import { requireAdmin } from "../middleware/acl";
 import { customFontsRepository, systemSettingsRepository } from "../repositories";
 
 const fonts = new Hono();
@@ -31,7 +32,8 @@ fonts.get("/", (c) => {
 });
 
 // 上传字体（支持多文件批量上传）
-fonts.post("/upload", async (c) => {
+// 字体是全站共享资源，写入/删除都只允许系统管理员。
+fonts.post("/upload", requireAdmin, async (c) => {
   ensureFontsDir();
 
   const body = await c.req.parseBody({ all: true });
@@ -128,7 +130,7 @@ fonts.get("/file/:id", (c) => {
 });
 
 // 删除字体
-fonts.delete("/:id", (c) => {
+fonts.delete("/:id", requireAdmin, (c) => {
   const id = c.req.param("id");
   const row = customFontsRepository.getById(id);
 

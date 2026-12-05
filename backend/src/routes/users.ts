@@ -20,6 +20,12 @@ import { invalidateUserAuthCache, verifySudoFromRequest, extractClientIp } from 
 import { disconnectUser } from "../services/realtime";
 import { noteAclRepository, workspaceInvitesRepository, noteYupdatesRepository, workspaceMembersRepository, shareCommentsRepository, noteVersionsRepository } from "../repositories";
 import { logAudit } from "../services/audit";
+import {
+  createRegistrationInvite,
+  listRegistrationInvites,
+  revokeRegistrationInvite,
+  RegistrationInviteError,
+} from "../services/registrationInvites";
 
 const users = new Hono();
 
@@ -110,6 +116,53 @@ users.get("/search", (c) => {
   }
 
   return c.json(rows);
+});
+
+// ========== 注册邀请码（管理员） ==========
+
+users.get("/registration-invites", requireAdmin, (c) => {
+  return c.json({ invites: listRegistrationInvites() });
+});
+
+users.post("/registration-invites", requireAdmin, async (c) => {
+  const adminId = c.req.header("X-User-Id") || "";
+  const body = (await c.req.json().catch(() => ({}))) as {
+    label?: string;
+    maxUses?: number;
+    expiresAt?: string | null;
+  };
+  try {
+    const invite = createRegistrationInvite({
+      createdBy: adminId,
+      label: body.label,
+      maxUses: body.maxUses,
+      expiresAt: body.expiresAt,
+    });
+    logAudit(adminId, "system", "registration_invite_created", {
+      inviteId: invite.id,
+      maxUses: invite.maxUses,
+      expiresAt: invite.expiresAt,
+    }, { targetType: "registration_invite", targetId: invite.id });
+    return c.json(invite, 201);
+  } catch (error) {
+    if (error instanceof RegistrationInviteError) {
+      return c.json({ error: error.message, code: error.code }, error.status);
+    }
+    throw error;
+  }
+});
+
+users.delete("/registration-invites/:id", requireAdmin, (c) => {
+  const adminId = c.req.header("X-User-Id") || "";
+  const id = c.req.param("id");
+  if (!revokeRegistrationInvite(id)) {
+    return c.json({ error: "邀请码不存在或已撤销" }, 404);
+  }
+  logAudit(adminId, "system", "registration_invite_revoked", { inviteId: id }, {
+    targetType: "registration_invite",
+    targetId: id,
+  });
+  return c.json({ success: true });
 });
 
 // ========== 以下为管理员专属 ==========
