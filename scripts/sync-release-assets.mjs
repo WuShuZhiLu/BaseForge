@@ -21,20 +21,25 @@
  *   > git describe --tags --abbrev=0 > 根 package.json 的 version
  *
  * 环境变量：
- *   GITHUB_TOKEN          读取 GitHub Release（私有仓库必需）
+ *   GITHUB_TOKEN          读取 GitHub Release（私有仓库必需；公开仓可省略）
  *   GITHUB_REPO           owner/repo，默认从 package.json repository 推断
- *   GITEA_URL             https://git.betheone.cc.cd
+ *   GITEA_URL             Gitea 内网地址（如 http://gitea_latest:3000），避免走公网反代
+ *   GITEA_UPLOAD_URL      可选，资产上传专用地址；默认与 GITEA_URL 相同
  *   GITEA_TOKEN           需要 repo 写权限
- *   GITEA_REPO            wushuzhilu/BaseForge
+ *   GITEA_REPO            Gitea 镜像仓 owner/repo
+ *   HTTPS_PROXY           可选，Gitea runner 访问 GitHub 的代理。设置后 GitHub API
+ *                         与资产下载走 curl --proxy，因为 Node fetch 默认不读代理环境变量。
  *   GITEE_TOKEN           access_token
  *   GITEE_REPO            owner/repo
  */
+import { execSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import http from "node:http";
 import https from "node:https";
 import os from "node:os";
 import path from "node:path";
 import { pipeline } from "node:stream/promises";
+import { pathToFileURL } from "node:url";
 
 const GITEE_MAX_ASSET_BYTES = 100 * 1024 * 1024;
 
@@ -85,7 +90,6 @@ function resolveTag(explicit) {
   const fromEnv = process.env.RELEASE_TAG || process.env.GITHUB_REF_NAME;
   if (fromEnv) return strip(fromEnv);
   try {
-    const { execSync } = require("node:child_process");
     const described = execSync("git describe --tags --abbrev=0", { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
     if (described) return strip(described);
   } catch {
@@ -106,24 +110,129 @@ function humanSize(bytes) {
   return `${bytes} B`;
 }
 
+const GH_FETCH_ATTEMPTS = 4;
+
+function errorCode(error) {
+  let current = error;
+  while (current && typeof current === "object") {
+    if (typeof current.code === "string") return current.code;
+    current = current.cause;
+  }
+  return "";
+}
+
+/** 代理地址：优先 HTTPS_PROXY，兼容大小写与 ALL_PROXY。 */
+export function proxyUrl() {
+  return (
+    process.env.HTTPS_PROXY ||
+    process.env.https_proxy ||
+    process.env.HTTP_PROXY ||
+    process.env.http_proxy ||
+    process.env.ALL_PROXY ||
+    process.env.all_proxy ||
+    ""
+  );
+}
+
+function isRetryableNetworkError(error) {
+  const code = errorCode(error);
+  if (["EAI_AGAIN", "ENOTFOUND", "ECONNRESET", "ETIMEDOUT", "ECONNREFUSED", "EPIPE"].includes(code)) return true;
+  return /fetch failed|network|socket hang up/i.test(String(error?.message || error));
+}
+
 async function ghFetch(url, token, init = {}) {
-  const response = await fetch(url, {
-    ...init,
-    headers: {
-      Authorization: `Bearer ${token}`,
-      Accept: "application/vnd.github+json",
-      "X-GitHub-Api-Version": "2022-11-28",
-      ...(init.headers || {}),
-    },
-  });
-  if (!response.ok) throw new Error(`GitHub ${init.method || "GET"} ${url} -> ${response.status} ${await response.text().catch(() => "")}`);
-  return response;
+  let lastError;
+  for (let attempt = 1; attempt <= GH_FETCH_ATTEMPTS; attempt += 1) {
+    try {
+      const headers = {
+        Accept: "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+        ...(init.headers || {}),
+      };
+      // 公开仓可以不带 token；私有仓才需要 Authorization。
+      if (token) headers.Authorization = `Bearer ${token}`;
+      const response = await fetch(url, { ...init, headers });
+      if (response.ok) return response;
+
+      const detail = await response.text().catch(() => "");
+      const retryable = response.status === 429 || response.status >= 500;
+      if (retryable && attempt < GH_FETCH_ATTEMPTS) {
+        console.warn(`[sync] GitHub ${response.status}，第 ${attempt}/${GH_FETCH_ATTEMPTS} 次失败，准备重试`);
+        await new Promise((resolve) => setTimeout(resolve, attempt * 2000));
+        continue;
+      }
+      throw new Error(`GitHub ${init.method || "GET"} ${url} -> ${response.status} ${detail}`);
+    } catch (error) {
+      lastError = error;
+      if (attempt === GH_FETCH_ATTEMPTS || !isRetryableNetworkError(error)) throw error;
+      console.warn(`[sync] GitHub 网络错误（${errorCode(error) || error?.message || error}），第 ${attempt}/${GH_FETCH_ATTEMPTS} 次失败，准备重试`);
+      await new Promise((resolve) => setTimeout(resolve, attempt * 2000));
+    }
+  }
+  throw lastError;
+}
+
+function curlError(result, action, url) {
+  let detail = String(result.stderr || "").trim();
+  const proxy = proxyUrl();
+  if (proxy) detail = detail.split(proxy).join("[proxy]");
+  if (detail.length > 500) detail = detail.slice(0, 500);
+  return new Error(`${action}失败（curl exit ${result.status}）${detail ? `：${detail}` : ""}${url ? ` ${url}` : ""}`);
+}
+
+/** 走 curl + HTTP(S) 代理取 JSON；用于 Gitea runner 的 GitHub API 请求。 */
+export function curlJson(url, token) {
+  const proxy = proxyUrl();
+  const args = [
+    "-fsSL",
+    "--retry", "3",
+    "--retry-delay", "2",
+    "--connect-timeout", "15",
+    "--max-time", "120",
+  ];
+  if (proxy) args.push("--proxy", proxy);
+  if (token) args.push("-H", `Authorization: Bearer ${token}`);
+  args.push("-H", "Accept: application/vnd.github+json", "-H", "X-GitHub-Api-Version: 2022-11-28", url);
+  const result = spawnSync("curl", args, { encoding: "utf8", maxBuffer: 20 * 1024 * 1024 });
+  if (result.error) throw result.error;
+  if (result.status !== 0) throw curlError(result, "GitHub API 请求", url);
+  try {
+    return JSON.parse(result.stdout);
+  } catch (error) {
+    throw new Error(`GitHub API 返回不是合法 JSON：${error.message}`);
+  }
+}
+
+/** 走 curl + HTTP(S) 代理下载资产；curl 会在跨域重定向时自动去掉 Authorization。 */
+export function curlDownload(url, token, target) {
+  const proxy = proxyUrl();
+  const args = [
+    "-fsSL",
+    "--retry", "3",
+    "--retry-delay", "2",
+    "--connect-timeout", "15",
+    "--speed-limit", "1024",
+    "--speed-time", "120",
+    "--output", target,
+  ];
+  if (proxy) args.push("--proxy", proxy);
+  if (token) args.push("-H", `Authorization: Bearer ${token}`);
+  args.push("-H", "Accept: application/octet-stream", "-H", "User-Agent: baseforge-release-sync", url);
+  const result = spawnSync("curl", args, { encoding: "utf8" });
+  if (result.error) throw result.error;
+  if (result.status !== 0) throw curlError(result, "下载", url);
 }
 
 /** 取 GitHub Release + 资产列表；资产下载走 API（私有仓库不能用浏览器直链）。 */
 async function fetchGithubRelease(repo, tag, token) {
-  const res = await ghFetch(`https://api.github.com/repos/${repo}/releases/tags/${tag}`, token);
-  const release = await res.json();
+  const url = `https://api.github.com/repos/${repo}/releases/tags/${tag}`;
+  let release;
+  if (proxyUrl()) {
+    release = curlJson(url, token);
+  } else {
+    const res = await ghFetch(url, token);
+    release = await res.json();
+  }
   return {
     tag,
     name: release.name || tag,
@@ -187,13 +296,18 @@ async function downloadAsset(asset, token, dir) {
   for (let attempt = 1; attempt <= DOWNLOAD_ATTEMPTS; attempt += 1) {
     try {
       await fs.promises.rm(target, { force: true });
-      const res = await openDownloadStream(asset.url, {
-        Authorization: `Bearer ${token}`,
-        Accept: "application/octet-stream",
-        "X-GitHub-Api-Version": "2022-11-28",
-        "User-Agent": "baseforge-release-sync",
-      });
-      await pipeline(res, fs.createWriteStream(target));
+      if (proxyUrl()) {
+        curlDownload(asset.url, token, target);
+      } else {
+        const headers = {
+          Accept: "application/octet-stream",
+          "X-GitHub-Api-Version": "2022-11-28",
+          "User-Agent": "baseforge-release-sync",
+        };
+        if (token) headers.Authorization = `Bearer ${token}`;
+        const res = await openDownloadStream(asset.url, headers);
+        await pipeline(res, fs.createWriteStream(target));
+      }
       const stat = fs.statSync(target);
       if (stat.size !== asset.size) {
         throw new Error(`下载不完整: ${asset.name} (${stat.size}/${asset.size})`);
@@ -287,7 +401,80 @@ async function publishGiteaRelease({ baseUrl, token, repo, tag, dryRun }) {
   console.log(`[gitea] release ${tag} 已转为正式`);
 }
 
-async function uploadGiteaAsset({ baseUrl, token, repo, releaseId, file, existing, dryRun }) {
+/**
+ * 流式 multipart 上传：不把整个资产读进内存，也不受 fetch/undici 默认
+ * body/header 超时限制。大资产（100MB+）走 SSH 隧道时尤其需要。
+ */
+export function uploadMultipart({ url, headers, file, field, filename }) {
+  return new Promise((resolve, reject) => {
+    let stat;
+    try {
+      stat = fs.statSync(file);
+    } catch (error) {
+      reject(error);
+      return;
+    }
+
+    const parsed = new URL(url);
+    const mod = parsed.protocol === "http:" ? http : https;
+    const boundary = `----BaseForge${Date.now().toString(16)}${Math.random().toString(16).slice(2)}`;
+    const safeName = String(filename).replace(/[\r\n"]/g, "_");
+    const head = Buffer.from(
+      `--${boundary}\r\n` +
+        `Content-Disposition: form-data; name="${field}"; filename="${safeName}"\r\n` +
+        "Content-Type: application/octet-stream\r\n\r\n",
+    );
+    const tail = Buffer.from(`\r\n--${boundary}--\r\n`);
+
+    let settled = false;
+    let stream = null;
+    const req = mod.request(parsed, {
+      method: "POST",
+      headers: {
+        ...headers,
+        "Content-Type": `multipart/form-data; boundary=${boundary}`,
+        "Content-Length": head.length + stat.size + tail.length,
+      },
+    });
+
+    const fail = (error) => {
+      if (settled) return;
+      settled = true;
+      if (stream) stream.destroy();
+      req.destroy();
+      reject(error);
+    };
+
+    req.setTimeout(30 * 60 * 1000, () => fail(new Error("上传超时（30 分钟无响应）")));
+    req.on("error", fail);
+    req.on("response", (res) => {
+      const chunks = [];
+      res.on("data", (chunk) => chunks.push(chunk));
+      res.on("error", fail);
+      res.on("end", () => {
+        if (settled) return;
+        settled = true;
+        if (stream) stream.destroy();
+        req.destroy();
+        resolve({
+          status: res.statusCode || 0,
+          body: Buffer.concat(chunks).toString("utf8"),
+        });
+      });
+    });
+
+    req.write(head);
+    stream = fs.createReadStream(file);
+    stream.on("error", fail);
+    stream.on("end", () => {
+      if (settled) return;
+      req.end(tail);
+    });
+    stream.pipe(req, { end: false });
+  });
+}
+
+async function uploadGiteaAsset({ uploadBaseUrl, token, repo, releaseId, file, existing, dryRun }) {
   const name = path.basename(file);
   const size = fs.statSync(file).size;
   if (existing.some((a) => a.name === name && a.size === size)) {
@@ -298,20 +485,28 @@ async function uploadGiteaAsset({ baseUrl, token, repo, releaseId, file, existin
     console.log(`[gitea] (dry-run) 将上传 ${name} (${humanSize(size)})`);
     return;
   }
+
+  const url = `${uploadBaseUrl}/api/v1/repos/${repo}/releases/${releaseId}/assets?name=${encodeURIComponent(name)}`;
   let lastError;
   for (let attempt = 1; attempt <= 3; attempt += 1) {
     try {
-      const form = new FormData();
-      form.append("attachment", new Blob([fs.readFileSync(file)]), name);
-      const res = await fetch(`${baseUrl}/api/v1/repos/${repo}/releases/${releaseId}/assets?name=${encodeURIComponent(name)}`, {
-        method: "POST",
-        headers: { Authorization: `token ${token}` },
-        body: form,
+      const result = await uploadMultipart({
+        url,
+        headers: {
+          Authorization: `token ${token}`,
+          "User-Agent": "baseforge-release-sync",
+        },
+        file,
+        field: "attachment",
+        filename: name,
       });
-      if (!res.ok) {
-        const detail = await res.text().catch(() => "");
-        const error = new Error(`[gitea] 上传 ${name} 失败: ${res.status} ${detail}`);
-        if (res.status >= 400 && res.status < 500) error.nonRetryable = true;
+      if (result.status < 200 || result.status >= 300) {
+        let message = `[gitea] 上传 ${name} 失败: ${result.status} ${result.body.slice(0, 500)}`;
+        if (result.status === 413) {
+          message += "（请求体超过反向代理上限；请把 GITEA_URL / GITEA_UPLOAD_URL 指向 Gitea 内网地址，如 http://gitea_latest:3000）";
+        }
+        const error = new Error(message);
+        if (result.status >= 400 && result.status < 500) error.nonRetryable = true;
         throw error;
       }
       console.log(`[gitea] 已上传 ${name} (${humanSize(size)})`);
@@ -382,7 +577,8 @@ async function main() {
     process.exit(2);
   }
   args.tag = tag;
-  const githubToken = requireEnv("GITHUB_TOKEN");
+  // 公开仓的 Release 可匿名读取；私有仓仍需 GITHUB_TOKEN。
+  const githubToken = requireEnv("GITHUB_TOKEN", { optional: true });
   const githubRepo = process.env.GITHUB_REPO || repoFromPackageJson();
   if (!githubRepo) {
     console.error("[sync] 无法推断 GITHUB_REPO，请显式设置环境变量");
@@ -407,9 +603,11 @@ async function main() {
   let giteaCreds = null;
   if (args.targets.includes("gitea")) {
     const baseUrl = requireEnv("GITEA_URL").replace(/\/+$/, "");
+    const uploadBaseUrl = (process.env.GITEA_UPLOAD_URL || baseUrl).replace(/\/+$/, "");
     const token = requireEnv("GITEA_TOKEN");
     const repo = requireEnv("GITEA_REPO");
-    giteaCreds = { baseUrl, token, repo };
+    // API 元数据走 GITEA_URL；资产上传可单独走 GITEA_UPLOAD_URL（SSH 隧道 / 内网）。
+    giteaCreds = { baseUrl, uploadBaseUrl, token, repo };
     giteaState = await createGiteaRelease({ baseUrl, token, repo, tag: release.tag, name: release.name, body: release.body, dryRun: args.dryRun });
   }
 
@@ -477,7 +675,9 @@ async function main() {
   console.log("[sync] 全部目标同步完成");
 }
 
-main().catch((error) => {
-  console.error("[sync] 未捕获错误：", error);
-  process.exit(1);
-});
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().catch((error) => {
+    console.error("[sync] 未捕获错误：", error);
+    process.exit(1);
+  });
+}

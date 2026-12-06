@@ -41,23 +41,37 @@ test("GitHub 发布后 dispatch Gitea 同步并开启 publish", async () => {
   assert.match(workflow, /--input "publish=true"/);
 });
 
-test("Gitea 同步 workflow 位于 .gitea 目录，支持 publish 且不再移动 docker latest", async () => {
+test("Gitea 同步在私有 runner 上拉 GitHub，并用内网地址上传", async () => {
   const workflow = await readRepoFile(".gitea/workflows/sync-release.yml");
   assert.match(workflow, /publish:/);
   assert.match(workflow, /ARGS\+=\(--publish\)/);
-  // latest 由 docker-image.yml 在 tag 阶段直接推送，这里不应再 dispatch latest_only
-  assert.doesNotMatch(workflow, /--input "latest_only=true"/);
-  // Gitee 没有草稿语义：只有要求转正（或演练）时才同步，publish=false 不得公开
-  assert.match(workflow, /github\.event\.inputs\.publish == 'true'/);
+  // 必须上传到 Gitea 内网地址，不能走公网 Cloudflare/FRP，否则大资产 413。
+  assert.match(workflow, /GITEA_URL:\s*\$\{\{\s*vars\.GITEA_INTERNAL_URL\s*\}\}/);
+  assert.doesNotMatch(workflow, /GITEA_URL:\s*\$\{\{\s*github\.server_url\s*\}\}/);
+  // Gitea runner 在私有机器上，通过本地代理访问 GitHub。
+  assert.match(workflow, /HTTPS_PROXY:\s*\$\{\{\s*secrets\.SYNC_HTTPS_PROXY\s*\}\}/);
+  assert.match(workflow, /container:\s*node:22-bookworm/);
+  // 不要再覆盖容器 DNS：代理负责 GitHub，Docker DNS 负责内网 Gitea 容器名。
+  assert.doesNotMatch(workflow, /--dns\s+223\.5\.5\.5/);
+  assert.doesNotMatch(workflow, /--targets gitee/);
 });
 
-test("同步脚本创建草稿、校验齐全后才转正", async () => {
+test("同步脚本创建草稿、校验齐全后才转正，并支持代理下载", async () => {
   const script = await readRepoFile("scripts/sync-release-assets.mjs");
   assert.match(script, /draft:\s*true/);
   assert.match(script, /async function verifyGiteaAssets/);
   assert.match(script, /async function publishGiteaRelease/);
   assert.match(script, /body:\s*JSON\.stringify\(\{\s*draft:\s*false\s*\}\)/);
   assert.match(script, /args\.publish/);
+  // Node fetch 不读代理环境变量；脚本检测到 HTTPS_PROXY 后改用 curl。
+  assert.match(script, /function proxyUrl/);
+  assert.match(script, /function curlJson/);
+  assert.match(script, /function curlDownload/);
+  assert.match(script, /HTTPS_PROXY/);
+  // 大资产流式上传，避免整文件读入内存。
+  assert.match(script, /export function uploadMultipart/);
+  assert.match(script, /fs\.createReadStream\(file\)/);
+  assert.match(script, /GITEA_UPLOAD_URL/);
 });
 
 test("Release 正文只有单一来源（CHANGELOG），Gitea 不再单独维护", async () => {
@@ -75,23 +89,22 @@ test("Release 正文只有单一来源（CHANGELOG），Gitea 不再单独维护
   assert.doesNotMatch(workflow, /--assets/);
 });
 
-test("Docker 镜像 tag 阶段用宿主 daemon 双架构构建并合并 manifest", async () => {
-  const workflow = await readRepoFile(".gitea/workflows/docker-image.yml");
-  // 不走 buildx docker-container：它继承不到宿主 daemon 的 registry mirror。
-  assert.match(workflow, /docker\/setup-qemu-action@v3/);
-  assert.doesNotMatch(workflow, /docker\/setup-buildx-action@v3/);
-  assert.match(workflow, /ARCHS="amd64 arm64"/);
-  assert.match(workflow, /docker build --platform "linux\/\$\{arch\}"/);
-  assert.match(workflow, /push_with_retry "\$arch_ref"/);
-  // 两个 arch tag 推完后合并成版本 manifest，再合并 latest
-  assert.match(workflow, /manifest_create_and_push "\$ref" "\$\{repo\}:\$\{TAG\}-amd64" "\$\{repo\}:\$\{TAG\}-arm64"/);
-  assert.match(workflow, /docker manifest create \$insecure --amend "\$ref" "\$amd64_ref" "\$arm64_ref"/);
-  assert.match(workflow, /docker manifest push \$insecure "\$ref"/);
-  // latest_only 用版本的两个 arch tag 重建 latest manifest，不重新构建
-  assert.match(workflow, /latest_only:/);
-  assert.match(workflow, /manifest_create_and_push "\$latest_ref"/);
-  assert.doesNotMatch(workflow, /docker pull "\$ref"/);
-  assert.doesNotMatch(workflow, /docker buildx build/);
+test("Gitea 侧不再运行 Docker 构建", async () => {
+  await assert.rejects(readRepoFile(".gitea/workflows/docker-image.yml"), /ENOENT/);
+});
+
+test("Docker 镜像在 GitHub 上原生双架构构建并合并 manifest", async () => {
+  const workflow = await readRepoFile(".github/workflows/docker.yml");
+  assert.match(workflow, /ubuntu-24\.04-arm/);
+  assert.match(workflow, /ubuntu-24\.04/);
+  assert.match(workflow, /docker\/build-push-action@v6/);
+  assert.match(workflow, /push-by-digest=true/);
+  assert.match(workflow, /docker buildx imagetools create/);
+  // 默认 Docker Hub 基础镜像；mirror 仅作为可选变量，不写死飞牛
+  assert.match(workflow, /node:22-alpine/);
+  assert.match(workflow, /DOCKER_BASE_IMAGE/);
+  assert.doesNotMatch(workflow, /docker\.fnnas\.com/);
+  assert.doesNotMatch(workflow, /DOCKER_MIRROR_PASSWORD/);
 });
 
 test("publish 阶段生成 SHA256SUMS 并随 Release 发布", async () => {

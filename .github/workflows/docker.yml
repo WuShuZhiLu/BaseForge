@@ -1,0 +1,267 @@
+# Docker 多架构镜像构建（全部在 GitHub Actions 上执行）
+#
+# 约束：
+#   - amd64 / arm64 分别跑原生 GitHub runner（公开仓免费），不用 QEMU；
+#   - 默认推 GHCR：ghcr.io/<owner>/<repo>，tag 为 vX.Y.Z 与 latest（预发布只推版本 tag）；
+#   - 基础镜像默认 node:22-alpine（Docker Hub）；需要私有 mirror 时用
+#     vars.DOCKER_BASE_IMAGE，可选认证用 vars.DOCKER_BASE_IMAGE_USERNAME +
+#     secrets.DOCKER_BASE_IMAGE_PASSWORD；不写死任何厂商 mirror；
+#   - 额外镜像仓库完全可选：vars.DOCKER_EXTRA_IMAGES（逗号分隔完整镜像名）、
+#     vars.DOCKER_EXTRA_USERS、secrets.DOCKER_EXTRA_TOKENS 按序号对应，免登录写 anon；
+#     通过 manifest copy 推送，不重复构建。
+#
+# 触发：tag v*.*.* / 手动（可指定 tag 重建；push_image=false 只构建不推送）。
+
+name: Docker Image
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "要构建的 tag（如 v0.3.1）；留空 = 当前 ref"
+        required: false
+        default: ""
+      push_image:
+        description: "是否推送镜像（false = 只构建）"
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+  actions: read
+  packages: write
+
+concurrency:
+  group: docker-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    name: resolve tag
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      ref: ${{ steps.mode.outputs.ref }}
+      version: ${{ steps.mode.outputs.version }}
+      image: ${{ steps.mode.outputs.image }}
+      build_date: ${{ steps.mode.outputs.build_date }}
+      sha: ${{ steps.mode.outputs.sha }}
+      push: ${{ steps.mode.outputs.push }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - name: Resolve tag, version and push mode
+        id: mode
+        shell: bash
+        run: |
+          set -euo pipefail
+          ref="${{ inputs.tag || github.ref_name }}"
+          case "$ref" in
+            v*) ;;
+            *) echo "::error::需要 vX.Y.Z tag，当前：${ref}"; exit 1 ;;
+          esac
+          version="${ref#v}"
+          pkg_version="$(node -p "require('./package.json').version")"
+          if [ "$version" != "$pkg_version" ]; then
+            echo "::error::tag (${ref}) 与 package.json (${pkg_version}) 不一致，拒绝构建"
+            exit 1
+          fi
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.push_image }}" = "false" ]; then
+            push="false"
+          else
+            push="true"
+          fi
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+          echo "build_date=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "push=$push" >> "$GITHUB_OUTPUT"
+          echo "tag=${ref} version=${version} image=${image} push=${push}"
+
+  build:
+    name: build ${{ matrix.arch }}
+    needs: prepare
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.ref }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        if: needs.prepare.outputs.push == 'true'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Log in to base image registry (optional)
+        if: vars.DOCKER_BASE_IMAGE_USERNAME != ''
+        shell: bash
+        env:
+          BASE_IMAGE: ${{ vars.DOCKER_BASE_IMAGE }}
+          BASE_IMAGE_USERNAME: ${{ vars.DOCKER_BASE_IMAGE_USERNAME }}
+          BASE_IMAGE_PASSWORD: ${{ secrets.DOCKER_BASE_IMAGE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          : "${BASE_IMAGE:?DOCKER_BASE_IMAGE_USERNAME 已设置，但 DOCKER_BASE_IMAGE 为空}"
+          : "${BASE_IMAGE_PASSWORD:?请设置 secrets.DOCKER_BASE_IMAGE_PASSWORD}"
+          # 有 registry host 时用它；官方 Docker Hub 镜像（node:22-alpine）没有 host。
+          if [[ "$BASE_IMAGE" == */* ]]; then
+            first="${BASE_IMAGE%%/*}"
+            case "$first" in
+              *.*|*:*|localhost) host="$first" ;;
+              *) host="docker.io" ;;
+            esac
+          else
+            host="docker.io"
+          fi
+          echo "$BASE_IMAGE_PASSWORD" | docker login "$host" -u "$BASE_IMAGE_USERNAME" --password-stdin
+
+      - name: Build and push by digest
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          platforms: linux/${{ matrix.arch }}
+          outputs: ${{ needs.prepare.outputs.push == 'true' && format('type=image,name={0},push-by-digest=true,name-canonical=true,push=true', needs.prepare.outputs.image) || 'type=cacheonly' }}
+          build-args: |
+            BASE_IMAGE=${{ vars.DOCKER_BASE_IMAGE || 'node:22-alpine' }}
+            APP_VERSION=${{ needs.prepare.outputs.version }}
+            BUILD_DATE=${{ needs.prepare.outputs.build_date }}
+            VCS_REF=${{ needs.prepare.outputs.sha }}
+            NPM_REGISTRY=https://registry.npmjs.org/
+            SOURCE_URL=https://github.com/${{ github.repository }}
+          cache-from: type=gha,scope=docker-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=docker-${{ matrix.arch }}
+          provenance: false
+          sbom: false
+
+      - name: Export digest
+        if: needs.prepare.outputs.push == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/digests
+          digest="${{ steps.build.outputs.digest }}"
+          touch "/tmp/digests/${digest#sha256:}"
+
+      - name: Upload digest
+        if: needs.prepare.outputs.push == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: digest-${{ matrix.arch }}
+          path: /tmp/digests/*
+          if-no-files-found: error
+          retention-days: 1
+
+  merge:
+    name: merge manifest
+    needs: [prepare, build]
+    if: needs.prepare.outputs.push == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Download digests
+        uses: actions/download-artifact@v4
+        with:
+          pattern: digest-*
+          path: /tmp/digests
+          merge-multiple: true
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Create multi-arch manifest
+        shell: bash
+        env:
+          IMAGE: ${{ needs.prepare.outputs.image }}
+          REF: ${{ needs.prepare.outputs.ref }}
+        run: |
+          set -euo pipefail
+          cd /tmp/digests
+          shopt -s nullglob
+          digests=(*)
+          if [ "${#digests[@]}" -ne 2 ]; then
+            echo "::error::期望 amd64/arm64 两个 digest，实际 ${#digests[@]} 个"
+            exit 1
+          fi
+          args=()
+          for digest in "${digests[@]}"; do
+            args+=("${IMAGE}@sha256:${digest}")
+          done
+          tags="${IMAGE}:${REF}"
+          if [[ "$REF" != *-* ]]; then
+            tags="${tags},${IMAGE}:latest"
+          fi
+          tag_args=()
+          IFS=',' read -ra tag_list <<< "$tags"
+          for tag in "${tag_list[@]}"; do
+            tag_args+=(-t "$tag")
+          done
+          docker buildx imagetools create "${tag_args[@]}" "${args[@]}"
+          echo "已合并 manifest：${tags}"
+
+      - name: Push to extra registries (optional)
+        if: vars.DOCKER_EXTRA_IMAGES != ''
+        shell: bash
+        env:
+          EXTRA_IMAGES: ${{ vars.DOCKER_EXTRA_IMAGES }}
+          EXTRA_USERS: ${{ vars.DOCKER_EXTRA_USERS }}
+          EXTRA_TOKENS: ${{ secrets.DOCKER_EXTRA_TOKENS }}
+          IMAGE: ${{ needs.prepare.outputs.image }}
+          REF: ${{ needs.prepare.outputs.ref }}
+        run: |
+          set -euo pipefail
+          IFS=',' read -ra images <<< "$EXTRA_IMAGES"
+          IFS=',' read -ra users <<< "${EXTRA_USERS:-}"
+          IFS=',' read -ra tokens <<< "${EXTRA_TOKENS:-}"
+          for i in "${!images[@]}"; do
+            target="$(echo "${images[$i]}" | xargs)"
+            [ -n "$target" ] || continue
+            user="$(echo "${users[$i]:-anon}" | xargs)"
+            token="$(echo "${tokens[$i]:-}" | xargs)"
+            host="${target%%/*}"
+            case "$host" in
+              *.*|*:*|localhost) ;;
+              *) host="docker.io" ;;
+            esac
+            if [ "$user" != "anon" ] && [ -n "$token" ]; then
+              echo "$token" | docker login "$host" -u "$user" --password-stdin
+            fi
+            docker buildx imagetools create -t "${target}:${REF}" "${IMAGE}:${REF}"
+            if [[ "$REF" != *-* ]]; then
+              docker buildx imagetools create -t "${target}:latest" "${IMAGE}:${REF}"
+            fi
+            echo "已复制到 ${target}"
+          done
