@@ -50,9 +50,9 @@ jobs:
             exit 1
           fi
 
-      # CHANGELOG.md 必须是唯一版本事实来源：Gitea 的 docker-image.yml 会取
-      # 首个 `## vX.Y.Z` 段落与 tag 比对，Release 正文也由它抽取。这里提前挡住
-      # 「打了 tag 但 CHANGELOG 还是上一个版本」的情况。
+      # CHANGELOG.md 必须是唯一版本事实来源：Release 正文由它抽取，Docker
+      # workflow 也会校验 tag 与 package.json 版本一致。这里提前挡住「打了 tag
+      # 但 CHANGELOG 还是上一个版本」的情况。
       - name: Verify CHANGELOG has this version section
         run: |
           set -euo pipefail
@@ -497,9 +497,10 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-  # GitHub 发布完成后，触发 Gitea 的同步 / 转正 / Gitee 分发链路。
-  # （Docker 的 latest 由 Gitea 的 docker-image.yml 在 tag 阶段直接推送，不经过这里。）
-  # 这里只传一个「能触发 workflow」的窄 token，Gitea/Gitee 写凭据仍只留在 Gitea Secrets。
+  # GitHub 发布完成后，触发 Gitea 的同步 / 转正链路。
+  # （Docker 由 GitHub 的 docker.yml 在 tag 阶段独立构建，不经过这里。）
+  # 这里只传一个「能触发 workflow」的窄 token；Gitea 写凭据仍只留在 Gitea Secrets，
+  # Gitea runner 用本地代理拉 GitHub、用内网地址上传，不经过 GitHub 直连。
   dispatch-gitea:
     name: 触发 Gitea 发布同步
     needs: [publish]
