@@ -2,12 +2,14 @@
 # BaseForge 多架构 Dockerfile（Alpine 精简版）
 # =============================================================================
 ARG TARGETARCH=amd64
+# 基础镜像默认 Docker Hub；需要私有 mirror 时由 CI 传 --build-arg BASE_IMAGE。
+ARG BASE_IMAGE=node:22-alpine
 
 # ---------- Stage 1: 前端构建 ----------
 # Node 必须 >= 22.5：后端运行时依赖内置 node:sqlite（见 package.json engines）。
-FROM --platform=$BUILDPLATFORM node:22-alpine AS frontend-build
+FROM --platform=$BUILDPLATFORM ${BASE_IMAGE} AS frontend-build
 ARG TARGETARCH
-# 依赖源：默认官方 registry；Gitea CI 传 --build-arg NPM_REGISTRY 切国内镜像。
+# 依赖源：默认官方 registry；CI 可用 --build-arg NPM_REGISTRY 切换镜像。
 # REPLACE_REGISTRY_HOST=always 让 lockfile 里遗留的镜像 resolved 地址跟随当前 registry。
 ARG NPM_REGISTRY=https://registry.npmjs.org/
 ENV NPM_CONFIG_REGISTRY=$NPM_REGISTRY \
@@ -37,7 +39,7 @@ COPY scripts/verify-sync-notification-ui.cjs /app/scripts/verify-sync-notificati
 RUN npm run build:web
 
 # ---------- Stage 2: 后端构建（包含 updater 专用入口） ----------
-FROM node:22-alpine AS backend-build
+FROM ${BASE_IMAGE} AS backend-build
 ARG NPM_REGISTRY=https://registry.npmjs.org/
 ENV NPM_CONFIG_REGISTRY=$NPM_REGISTRY \
     NPM_CONFIG_REPLACE_REGISTRY_HOST=always
@@ -55,7 +57,7 @@ RUN npx tsc \
 RUN apk del .build-deps
 
 # ---------- Stage 3: 运行时镜像 ----------
-FROM node:22-alpine
+FROM ${BASE_IMAGE}
 ARG NPM_REGISTRY=https://registry.npmjs.org/
 ENV NPM_CONFIG_REGISTRY=$NPM_REGISTRY \
     NPM_CONFIG_REPLACE_REGISTRY_HOST=always
@@ -89,11 +91,12 @@ RUN chmod +x /usr/local/bin/docker-entrypoint.sh
 ARG BUILD_DATE=""
 ARG APP_VERSION=""
 ARG VCS_REF=""
+ARG SOURCE_URL="https://github.com/WuShuZhiLu/BaseForge"
 ENV BASEFORGE_BUILD_TIME=${BUILD_DATE}
 ENV BASEFORGE_APP_VERSION=${APP_VERSION}
 LABEL org.opencontainers.image.title="BaseForge" \
       org.opencontainers.image.description="Self-hosted note and knowledge management" \
-      org.opencontainers.image.source="https://git.betheone.cc.cd/wushuzhilu/BaseForge" \
+      org.opencontainers.image.source="${SOURCE_URL}" \
       org.opencontainers.image.version=${APP_VERSION} \
       org.opencontainers.image.created=${BUILD_DATE} \
       org.opencontainers.image.revision=${VCS_REF} \

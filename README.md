@@ -114,14 +114,15 @@ docker compose pull && docker compose up -d   # 升级镜像
 
 ### 镜像源与多架构
 
-- **运行镜像**：由 `.env` 的 `BASEFORGE_IMAGE_REPOSITORY` 指定，可指向 Docker Hub、自建 Harbor 或内网 registry；仓库里不写死镜像地址。
-- **构建基础镜像**：`Dockerfile` 直接使用 `node:22-alpine`，实际拉取源由构建机 Docker daemon 的 `registry-mirrors` 决定。项目 CI 使用飞牛 `https://docker.fnnas.com/` 作为 Docker Hub 镜像（其他环境请换成自己的 mirror 地址），**不再使用 `docker.1ms.run`**。
-- **多架构发布**：CI 用宿主 daemon 分别构建 `linux/amd64` 与 `linux/arm64`，再合并成同一个 manifest；`docker pull` 会按本机架构自动选择，`vX.Y.Z` 与 `latest` 指向同一组架构。
-- **本地构建**：先按上面的步骤准备好 `.env`，再用 `docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build` 构建当前架构镜像。需要换基础镜像源时，在构建机配置 daemon 的 `registry-mirrors`（例如 `https://docker.fnnas.com/`）并重启 Docker：
+- **运行镜像**：由 `.env` 的 `BASEFORGE_IMAGE_REPOSITORY` 指定，可指向 GHCR、Docker Hub、自建 Harbor 或内网 registry；仓库里不写死镜像地址。默认示例是 `ghcr.io/wushuzhilu/baseforge`。
+  GHCR 包默认私有；如果要匿名 `docker pull`，请在 GitHub → Packages 里把该包 visibility 改成 public，或改用 Docker Hub / 自建 registry。
+- **构建基础镜像**：`Dockerfile` 默认使用 `node:22-alpine`，从 Docker Hub 拉取。GitHub CI 不需要任何私有 mirror；需要换源时通过 `DOCKER_BASE_IMAGE` 覆盖，认证用可选的 `DOCKER_BASE_IMAGE_USERNAME` / `DOCKER_BASE_IMAGE_PASSWORD`。**不再写死任何厂商 mirror，也不再使用 `docker.1ms.run`**。
+- **多架构发布**：GitHub Actions 用原生 `ubuntu-24.04` 与 `ubuntu-24.04-arm` 分别构建 `linux/amd64` 与 `linux/arm64`，再合并成同一个 manifest；`docker pull` 会按本机架构自动选择，`vX.Y.Z` 与 `latest` 指向同一组架构。
+- **本地构建**：先按上面的步骤准备好 `.env`，再用 `docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build` 构建当前架构镜像。需要换基础镜像源时，在构建机配置 daemon 的 `registry-mirrors`（替换成你自己的 mirror 地址）并重启 Docker：
 
 ```json
 {
-  "registry-mirrors": ["https://docker.fnnas.com/"]
+  "registry-mirrors": ["https://mirror.example.com/"]
 }
 ```
 
@@ -137,7 +138,7 @@ docker compose pull && docker compose up -d   # 升级镜像
 └── .jwt_secret
 ```
 
-镜像地址、标签与端口由 `.env` 提供，供 `docker-compose.yml` 插值：`BASEFORGE_IMAGE_REPOSITORY`（**必填**，如 `wushuzhilu/baseforge`）、`BASEFORGE_IMAGE_TAG`（默认 `latest`）、`BASEFORGE_PORT`（默认 `3001`）。
+镜像地址、标签与端口由 `.env` 提供，供 `docker-compose.yml` 插值：`BASEFORGE_IMAGE_REPOSITORY`（**必填**，如 `ghcr.io/wushuzhilu/baseforge`）、`BASEFORGE_IMAGE_TAG`（默认 `latest`）、`BASEFORGE_PORT`（默认 `3001`）。
 
 应用读取的常用环境变量，完整模板见 [`.env.example`](./.env.example)：
 

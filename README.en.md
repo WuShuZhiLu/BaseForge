@@ -113,14 +113,15 @@ docker compose pull && docker compose up -d   # upgrade the image
 
 ### Image sources and multi-arch builds
 
-- **Runtime image**: set by `BASEFORGE_IMAGE_REPOSITORY` in `.env`; it can point to Docker Hub, a self-hosted Harbor, or an internal registry. No image address is hardcoded in the repository.
-- **Base image**: the `Dockerfile` references `node:22-alpine` directly, so the actual source is determined by the build host Docker daemon's `registry-mirrors`. Project CI uses the Feiniu `https://docker.fnnas.com/` Docker Hub mirror (use your own mirror address elsewhere) and **no longer uses `docker.1ms.run`**.
-- **Multi-arch releases**: CI builds `linux/amd64` and `linux/arm64` separately on the host daemon, then merges them into a single manifest. `docker pull` selects the matching architecture automatically, and `vX.Y.Z` and `latest` point to the same architecture set.
-- **Local builds**: prepare `.env` as described above, then build an image for the current architecture with `docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build`. To change the base image source, configure `registry-mirrors` in the build host Docker daemon (for example `https://docker.fnnas.com/`) and restart Docker:
+- **Runtime image**: set by `BASEFORGE_IMAGE_REPOSITORY` in `.env`; it can point to GHCR, Docker Hub, a self-hosted Harbor, or an internal registry. No image address is hardcoded in the repository. The example default is `ghcr.io/wushuzhilu/baseforge`.
+  GHCR packages are private by default; to allow anonymous `docker pull`, set the package visibility to public in GitHub → Packages, or use Docker Hub / your own registry.
+- **Base image**: the `Dockerfile` defaults to `node:22-alpine` from Docker Hub. GitHub CI needs no private mirror; override with `DOCKER_BASE_IMAGE` if needed, and use the optional `DOCKER_BASE_IMAGE_USERNAME` / `DOCKER_BASE_IMAGE_PASSWORD` for authenticated registries. **No vendor-specific mirror is hardcoded, and `docker.1ms.run` is no longer used**.
+- **Multi-arch releases**: GitHub Actions builds `linux/amd64` and `linux/arm64` natively on `ubuntu-24.04` and `ubuntu-24.04-arm`, then merges them into a single manifest. `docker pull` selects the matching architecture automatically, and `vX.Y.Z` and `latest` point to the same architecture set.
+- **Local builds**: prepare `.env` as described above, then build an image for the current architecture with `docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build`. To change the base image source, configure `registry-mirrors` in the build host Docker daemon (use your own mirror address) and restart Docker:
 
 ```json
 {
-  "registry-mirrors": ["https://docker.fnnas.com/"]
+  "registry-mirrors": ["https://mirror.example.com/"]
 }
 ```
 
