@@ -4,16 +4,17 @@
 # 数十条细分 workflow。功能细分 workflow 只跑测试的一个子集，与全量门禁重复，
 # 白白消耗 runner 队列。
 #
-# runner 说明：Gitea act_runner 的 job 容器默认镜像可能不含 node（会报
-# "Cannot find: node in PATH"）。这里显式指定 node:22-bookworm 作为 job 容器，
-# 让 act_runner 无需改配置也能跑；换成自建带 node 的 runner 后可直接删掉 container:。
+# runner 说明：所有 job 都在 GitHub Actions 上运行；显式指定 node:22-bookworm
+# 作为 job 容器，保证测试环境一致。
 
 name: CI Gate
 
 on:
   pull_request:
   push:
-    branches: [main, develop, 'release/**']
+    # main 只通过 PR 合入，PR 检查已覆盖；release/* 同样只走 PR。
+    # 只保留 develop 的直接 push 检查，避免合并后 main 再完整跑一遍。
+    branches: [develop]
   workflow_dispatch:
 
 concurrency:
