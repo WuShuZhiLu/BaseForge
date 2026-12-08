@@ -39,8 +39,11 @@ import {
   X,
   ArrowDownUp,
   MoreHorizontal,
+  SlidersHorizontal,
 } from "lucide-react";
 import ShareModal from "@/components/ShareModal";
+import SharesSidePanel from "@/components/sidebar/SharesSidePanel";
+import MobileFilterSheet from "@/components/mobile/MobileFilterSheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { confirm } from "@/components/ui/confirm";
@@ -216,6 +219,7 @@ export default function ShareManagementPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [searchDraft, setSearchDraft] = useState("");
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<Map<string, ShareCenterItem>>(new Map());
@@ -619,17 +623,33 @@ export default function ShareManagementPage() {
 
   return (
     <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-app-bg">
+      <MobileFilterSheet
+        open={mobileFiltersOpen}
+        title={t("shareManage.filters.title", { defaultValue: "分享筛选" })}
+        onClose={() => setMobileFiltersOpen(false)}
+      >
+        <SharesSidePanel />
+      </MobileFilterSheet>
       {/* 顶栏单行（原型 toolbar-single-row-v1）：标题+徽章(左)；搜索/排序/选择/更多/新建分享(右)。
           多选时右端原地切换为批量操作，不再另起蓝条。 */}
-      <header className="flex h-12 shrink-0 items-center gap-2 border-b border-app-border bg-app-surface/40 px-4">
+      <header className="flex h-12 shrink-0 items-center gap-1.5 border-b border-app-border bg-app-surface/40 px-2 sm:gap-2 sm:px-4">
         <Link2 size={17} className="shrink-0 text-accent-primary" />
         <h1 className="shrink-0 text-[15px] font-semibold text-tx-primary">{scopeTitle}</h1>
-        <span className="shrink-0 rounded-full border border-app-border px-2 py-0.5 text-[10px] tabular-nums text-tx-tertiary">
+        <span className="hidden shrink-0 rounded-full border border-app-border px-2 py-0.5 text-[10px] tabular-nums text-tx-tertiary sm:inline-flex">
           {t("shareManage.list.totalCount", { count: data?.total || 0 })}
         </span>
         <span className="flex-1" />
+        <button
+          type="button"
+          onClick={() => setMobileFiltersOpen(true)}
+          className="flex h-[30px] w-10 shrink-0 items-center justify-center rounded-md border border-app-border bg-app-bg text-tx-secondary md:hidden"
+          title={t("shareManage.filters.title", { defaultValue: "筛选" })}
+          aria-label={t("shareManage.filters.title", { defaultValue: "筛选" })}
+        >
+          <SlidersHorizontal size={14} />
+        </button>
             {/* ── 常驻态：搜索 / 排序 / 选择 / 更多 ── */}
-            <label className="relative block w-[190px] shrink-0">
+            <label className="relative block w-24 shrink-0 sm:w-[190px]">
               <Search size={13} className="pointer-events-none absolute left-2.5 top-2 text-tx-tertiary" />
               <Input
                 aria-label={t("shareManage.list.searchAria")}

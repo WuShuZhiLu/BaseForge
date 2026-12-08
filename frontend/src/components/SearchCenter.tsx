@@ -211,8 +211,11 @@ export default function SearchCenter() {
 
   const exitSearch = useCallback(() => {
     setSearchQuery("");
-    actions.setViewMode(state.selectedNotebookId ? "notebook" : "all");
-  }, [actions, setSearchQuery, state.selectedNotebookId]);
+    // 移动端没有「全部笔记」这个独立大区，退出搜索固定回知识库首页；
+    // 桌面端维持原语义（未选库时回到全部）。
+    actions.setViewMode(desktop ? (state.selectedNotebookId ? "notebook" : "all") : "notebook");
+    if (!desktop) actions.setMobileView("list");
+  }, [actions, desktop, setSearchQuery, state.selectedNotebookId]);
 
   const openTreeSearch = useCallback(() => {
     const nextQuery = query;
@@ -222,7 +225,9 @@ export default function SearchCenter() {
     if (desktop) {
       if (state.sidebarCollapsed) actions.toggleSidebar();
     } else {
-      actions.setMobileSidebar(true);
+      // 移动端知识树就在知识库首页里：不打开旧抽屉，直接回首页并聚焦树内搜索。
+      actions.setViewMode("notebook");
+      actions.setMobileView("list");
     }
     window.setTimeout(() => {
       window.dispatchEvent(new CustomEvent("baseforge:focus-knowledge-tree", {

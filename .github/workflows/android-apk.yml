@@ -1,0 +1,104 @@
+# Android 安装包（APK）构建
+#
+# 目的：push 后由 CI 产出可直接安装的 debug APK，不再依赖本地 JDK / Android SDK。
+#   - Web 资源由 frontend 的 vite build 生成（webDir = dist）
+#   - npx cap sync android 把 dist 与插件配置同步进 Android 工程
+#   - ./gradlew assembleDebug 产出 debug 签名 APK（可直接安装，不需要 keystore）
+#
+# 产物：Actions 运行页 → Artifacts → baseforge-android-debug
+# 路径：frontend/android/app/build/outputs/apk/debug/app-debug.apk
+#
+# 说明：release APK 需要 keystore.properties + 签名密钥，当前仓库未配置，
+# 因此这里只构建 debug 包；正式签名包仍走本地/发布流水线。
+
+name: Android APK
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  apk:
+    name: build debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Resolve npm source (official registry)
+        run: node scripts/npm-source.mjs env external >> "$GITHUB_ENV"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Setup JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+          cache-dependency-path: |
+            frontend/android/**/*.gradle*
+            frontend/android/gradle/wrapper/gradle-wrapper.properties
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: |
+          set -euo pipefail
+          # 只钉 compileSdk 需要的 platform；build-tools 交给 AGP 按默认版本自动安装，
+          # 避免某个小版本号下线后 CI 直接红。
+          sdkmanager --install "platform-tools" "platforms;android-36"
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci --no-audit --no-fund
+
+      - name: Build web assets
+        working-directory: frontend
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
+        run: npm run build
+
+      - name: Sync Capacitor Android
+        working-directory: frontend
+        run: npx cap sync android
+
+      - name: Build debug APK
+        working-directory: frontend/android
+        # gradlew 在 git 里是 100644（无执行位），显式 chmod，避免 runner 上 Permission denied。
+        run: |
+          set -euo pipefail
+          chmod +x ./gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Show APK
+        run: ls -lh frontend/android/app/build/outputs/apk/debug/*.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: baseforge-android-debug
+          path: frontend/android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14

@@ -2,8 +2,10 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-// 主区已拆到 MainViewHost（DESIGN-AUDIT 2.1 S4）：导图模块的消费点在 ViewPage 分支。
-const appSource = readFileSync(path.resolve(__dirname, "../MainViewHost.tsx"), "utf8");
+// 主区已拆到 MainViewHost（DESIGN-AUDIT 2.1 S4）：独立页面装配在 PageViewContent，
+// 导图模块的消费点在该文件的 mindmaps 分支。
+const appSource = readFileSync(path.resolve(__dirname, "../PageViewContent.tsx"), "utf8");
+const rootAppSource = readFileSync(path.resolve(__dirname, "../../App.tsx"), "utf8");
 const routeSyncSource = readFileSync(path.resolve(__dirname, "../AppRouteSync.tsx"), "utf8");
 const appRouteSource = readFileSync(path.resolve(__dirname, "../../lib/appRoute.ts"), "utf8");
 
@@ -39,6 +41,6 @@ describe("App mind map route wiring", () => {
     expect(routeSyncSource).toContain('write(kbRootTarget(), "replace")');
     // pendingOpenMindMapId 由 MindMapEditor 独占消费（读后即删）；App 不得再读（子 effect
     // 先于父 effect，App 端读到的一律是空值）。契约锁定单一所有者。
-    expect(appSource).not.toContain('sessionStorage.getItem("pendingOpenMindMapId")');
+    expect(rootAppSource).not.toContain('sessionStorage.getItem("pendingOpenMindMapId")');
   });
 });

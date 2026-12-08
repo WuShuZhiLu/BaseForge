@@ -46,9 +46,12 @@ describe("page shell layout", () => {
     expect(app).not.toContain("flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden");
     expect(app).not.toContain("<MobileTopBar />");
     expect(app).toContain("<MainViewHost />");
-    // 移动端顶栏在 MainViewHost 里只挂一次（此前重复 11 次）
+    // 移动端整屏外壳已迁到 MobileRoot（底部 Tab + 内页栈），MainViewHost 只负责
+    // 桌面主区与移动端分流；两者各自保留唯一一份外壳入口。
     const host = read("../../components/MainViewHost.tsx");
-    expect(host.match(/<MobileTopBar \/>/g) ?? []).toHaveLength(1);
     expect(host).toContain("PAGE_VIEW_SHELL_CLASS");
+    expect(host).toContain("<MobileRoot />");
+    const mobileRoot = read("../../components/mobile/MobileRoot.tsx");
+    expect(mobileRoot.match(/<MobileTabBar \/>/g) ?? []).toHaveLength(1);
   });
 });

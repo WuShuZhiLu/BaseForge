@@ -61,8 +61,11 @@ import {
   MoreHorizontal,
   ArrowDownUp,
   RefreshCw,
+  SlidersHorizontal,
 } from "lucide-react";
 import { api, resolveAttachmentUrl } from "@/lib/api";
+import FilesSidePanel from "@/components/sidebar/FilesSidePanel";
+import MobileFilterSheet from "@/components/mobile/MobileFilterSheet";
 import { useToolPageActive, type ToolPageHeaderMode } from "@/lib/toolPage";
 import { navigateToolPage } from "@/components/toolTabs";
 
@@ -300,6 +303,7 @@ export default function FileManager() {
   const [searchQuery, setSearchQuery] = useState(""); // debounced
   // 工具行右端排序下拉（对齐分享页「排序：xxx ▾」，选项复用 FILE_SORT_OPTIONS）
   const [sortMenuOpen, setSortMenuOpen] = useState(false);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   // 「⋯ 更多」菜单：收纳低频操作（清理/刷新/视图/分组），单行工具栏的一部分
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const moreMenuRef = useRef<HTMLDivElement>(null);
@@ -1347,6 +1351,13 @@ export default function FileManager() {
       onDragOver={onDragOver}
       onDrop={onDrop}
     >
+      <MobileFilterSheet
+        open={mobileFiltersOpen}
+        title={t("filesUi.sideTitle", { defaultValue: "文件筛选" })}
+        onClose={() => setMobileFiltersOpen(false)}
+      >
+        <FilesSidePanel />
+      </MobileFilterSheet>
       {/* 保存到远程：把本地附件另存到远程源（内核能力，无启停开关） */}
       {remoteSaveDlg && (
         <div
@@ -1402,11 +1413,11 @@ export default function FileManager() {
       <>
       {/* 顶栏单行（原型 toolbar-single-row-v1）：标题+徽章(左)；搜索/排序/选择/更多/上传(右)。
           多选时右端原地切换为批量操作，不再另起一层。 */}
-      <div className="flex h-12 shrink-0 items-center gap-2 border-b border-app-border bg-app-surface/40 px-4">
+      <div className="flex h-12 shrink-0 items-center gap-1.5 border-b border-app-border bg-app-surface/40 px-2 sm:gap-2 sm:px-4">
         <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 bg-accent-primary/10 text-accent-primary">
           <FolderOpen size={18} />
         </div>
-        <h2 className="text-[15px] font-semibold text-tx-primary whitespace-nowrap">{t("fileManagerUi.title")}</h2>
+        <h2 className="hidden text-[15px] font-semibold text-tx-primary whitespace-nowrap sm:block">{t("fileManagerUi.title")}</h2>
         {storageBadge && (
           <div
             className={cn(
@@ -1434,9 +1445,19 @@ export default function FileManager() {
         )}
         <div className="flex-1" />
 
+        <button
+          type="button"
+          onClick={() => setMobileFiltersOpen(true)}
+          className="flex h-[30px] w-10 shrink-0 items-center justify-center rounded-md border border-app-border bg-app-bg text-tx-secondary md:hidden"
+          title={t("filesUi.sideTitle", { defaultValue: "筛选" })}
+          aria-label={t("filesUi.sideTitle", { defaultValue: "筛选" })}
+        >
+          <SlidersHorizontal size={14} />
+        </button>
+
         <>
             {/* ── 常驻态：搜索 / 排序 / 选择 / 更多 / 上传 ── */}
-            <label className="relative block w-[190px] shrink-0">
+            <label className="relative block w-24 shrink-0 sm:w-[190px]">
               <Search size={13} className="pointer-events-none absolute left-2.5 top-2 text-tx-tertiary" />
               <Input
                 placeholder={t("common.search")}

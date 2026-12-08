@@ -551,14 +551,13 @@ function AppLayout() {
   }, [actions]);
   useReminderNotifier(handleOpenTaskNotification);
 
-  // P3: 侧边栏边缘滑动手势
-  const handleSwipeOpen = useCallback(() => {
-    actions.setMobileSidebar(true);
-  }, [actions]);
+  // 移动端已改为底部 5 Tab + 内页栈，旧抽屉不再作为导航入口。
   const ignoreSwipeClose = useCallback(() => {}, []);
 
   useSwipeGesture({
-    onSwipeRight: handleSwipeOpen,
+    // 移动端已改为底部 5 Tab + 内页栈，旧的「左缘右滑拉起抽屉」会带出另一套
+    // 移动树 UI（钻取式），与新 IA 冲突，这里让手势不再打开抽屉。
+    onSwipeRight: ignoreSwipeClose,
     onSwipeLeft: ignoreSwipeClose,
     mobileSidebarOpen: state.mobileSidebarOpen,
   });

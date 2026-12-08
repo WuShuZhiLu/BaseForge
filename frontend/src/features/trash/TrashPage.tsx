@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import {
   CheckSquare,
   ChevronDown,
+  ChevronLeft,
   Lock,
   RotateCcw,
   Search,
@@ -10,9 +11,14 @@ import {
   X,
   ArrowDownUp,
   MoreHorizontal,
+  SlidersHorizontal,
 } from "lucide-react";
 import { useApp, useAppActions } from "@/store/AppContext";
+import TrashSidePanel from "@/components/sidebar/TrashSidePanel";
+import MobileFilterSheet from "@/components/mobile/MobileFilterSheet";
 import { getCurrentWorkspace } from "@/lib/api";
+import { moduleAppPath } from "@/lib/appRoute";
+import { pushAppPathState } from "@/lib/appPathNavigation";
 import { emitKnowledgeTreeRefresh } from "@/lib/workspaceRefreshBridge";
 import { parseServerTime } from "@/lib/dateTime";
 import type { ToolPageHeaderMode } from "@/lib/toolPage";
@@ -80,6 +86,7 @@ function TrashCenter({ workspaceId, refreshToken }: { workspaceId: string; refre
   const [restoreToItem, setRestoreToItem] = useState<TrashItem | null>(null);
   // 工具行排序下拉（对齐分享页「排序：xxx ▾」）
   const [sortMenuOpen, setSortMenuOpen] = useState(false);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const sortMenuRef = useRef<HTMLDivElement>(null);
 
   // 排序菜单的外部点击关闭
@@ -151,18 +158,47 @@ function TrashCenter({ workspaceId, refreshToken }: { workspaceId: string; refre
   };
 
   return <main className="flex min-h-0 min-w-0 flex-1 flex-col bg-app-bg text-tx-primary" aria-label={t("sidebar.trash")}>
+    <MobileFilterSheet
+      open={mobileFiltersOpen}
+      title={t("trashPageUi.filters", { defaultValue: "回收站筛选" })}
+      onClose={() => setMobileFiltersOpen(false)}
+    >
+      <TrashSidePanel />
+    </MobileFilterSheet>
     {/* 顶栏单行（原型 toolbar-single-row-v1）：标题+计数(左)；搜索/排序/选择/更多(右)。
         多选时右端原地切换为批量操作。 */}
-    <header className="flex h-12 shrink-0 items-center gap-2 border-b border-app-border px-4">
-      <Trash2 size={18} className="shrink-0 text-tx-secondary" />
+    <header className="flex h-12 shrink-0 items-center gap-1.5 border-b border-app-border px-2 sm:gap-2 sm:px-4">
+      <button
+        type="button"
+        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-tx-secondary hover:bg-app-hover md:hidden"
+        aria-label={t("common.back", { defaultValue: "返回" })}
+        onClick={() => {
+          actions.setActiveNote(null);
+          actions.setViewMode("notebook");
+          actions.setMobileView("list");
+          pushAppPathState(moduleAppPath("notebook", getCurrentWorkspace()) ?? "/kb");
+        }}
+      >
+        <ChevronLeft size={19} />
+      </button>
+      <Trash2 size={18} className="hidden shrink-0 text-tx-secondary sm:block" />
       <h1 className="shrink-0 text-[15px] font-semibold">{t("sidebar.trash")}</h1>
-      <span className="flex items-center gap-1.5 rounded-full border border-app-border px-2 py-0.5 text-[10px] text-tx-tertiary">
+      <span className="hidden items-center gap-1.5 rounded-full border border-app-border px-2 py-0.5 text-[10px] text-tx-tertiary sm:flex">
         <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
         {t("trashPageUi.itemCount", { count: trash.items.length })}
       </span>
       <span className="flex-1" />
+      <button
+        type="button"
+        onClick={() => setMobileFiltersOpen(true)}
+        className="flex h-[30px] w-10 shrink-0 items-center justify-center rounded-md border border-app-border bg-app-bg text-tx-secondary md:hidden"
+        title={t("trashPageUi.filters", { defaultValue: "筛选" })}
+        aria-label={t("trashPageUi.filters", { defaultValue: "筛选" })}
+      >
+        <SlidersHorizontal size={14} />
+      </button>
       {/* ── 常驻态：搜索 / 排序 / 选择 / 清空 ── */}
-      <label className="relative block w-[190px] shrink-0">
+      <label className="relative block w-24 shrink-0 sm:w-[190px]">
             <Search size={13} className="pointer-events-none absolute left-2.5 top-2 text-tx-tertiary" />
             <Input
               value={query}
