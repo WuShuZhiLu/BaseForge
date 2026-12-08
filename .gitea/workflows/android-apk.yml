@@ -1,0 +1,98 @@
+# Gitea 版 Android APK 构建（与 .github/workflows/android-apk.yml 等价）
+#
+# 为什么单独一份：Gitea Actions 只读 .gitea/workflows；push 到 gitea 远程时
+# GitHub 的 workflow 不会执行。
+#
+# 与 GitHub 版的差异：
+#   - 显式使用 node:22-bookworm 容器，保证 Node 版本与 Gitea runner 宿主机无关；
+#   - 容器内没有 JDK / Android SDK，由 setup-java / setup-android 安装；
+#   - upload-artifact 用 v3：Gitea 的 artifact 服务目前对 v4 的新 API 支持不完整。
+#
+# 产物：Gitea → Actions 运行页 → Artifacts → baseforge-android-debug
+# 路径：frontend/android/app/build/outputs/apk/debug/app-debug.apk
+
+name: Android APK
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-apk-gitea-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    name: build debug APK
+    runs-on: ubuntu-latest
+    container: node:22-bookworm
+    timeout-minutes: 60
+
+    # 私有 runner 访问外网可能需要代理；未配置时为空，不影响直连。
+    env:
+      HTTPS_PROXY: ${{ secrets.SYNC_HTTPS_PROXY }}
+      HTTP_PROXY: ${{ secrets.SYNC_HTTPS_PROXY }}
+      NO_PROXY: ${{ vars.SYNC_NO_PROXY }}
+      DEBIAN_FRONTEND: noninteractive
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install system packages
+        run: |
+          set -euo pipefail
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates curl unzip git
+
+      - name: Setup JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: |
+          set -euo pipefail
+          # compileSdk 36；build-tools 交给 AGP 自动安装，避免小版本下线导致红。
+          sdkmanager --install "platform-tools" "platforms;android-36"
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci --no-audit --no-fund
+
+      - name: Build web assets
+        working-directory: frontend
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
+        run: npm run build
+
+      - name: Sync Capacitor Android
+        working-directory: frontend
+        run: npx cap sync android
+
+      - name: Build debug APK
+        working-directory: frontend/android
+        # gradlew 在 git 里是 100644（无执行位），显式 chmod。
+        run: |
+          set -euo pipefail
+          chmod +x ./gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Show APK
+        run: ls -lh frontend/android/app/build/outputs/apk/debug/*.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v3
+        with:
+          name: baseforge-android-debug
+          path: frontend/android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
