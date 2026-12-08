@@ -33,11 +33,13 @@ jobs:
     container: node:22-bookworm
     timeout-minutes: 60
 
-    # 私有 runner 访问外网可能需要代理；未配置时为空，不影响直连。
+    # 注意：这里**不要**把 SYNC_HTTPS_PROXY 挂到整个 job 上。
+    # 那个代理是为 GitHub 访问准备的（checkout / 同步 Release 资产），
+    # 会把 setup-java 下载 JDK 的 api.adoptium.net 也一起塞进隧道，
+    # 代理直接拒绝 CONNECT（tunneling socket could not be established）。
+    # 其余下载（Adoptium / dl.google.com / npm / services.gradle.org）走直连；
+    # runner 拉取 actions 由 runner 自身的网络配置负责，不依赖这里的 env。
     env:
-      HTTPS_PROXY: ${{ secrets.SYNC_HTTPS_PROXY }}
-      HTTP_PROXY: ${{ secrets.SYNC_HTTPS_PROXY }}
-      NO_PROXY: ${{ vars.SYNC_NO_PROXY }}
       DEBIAN_FRONTEND: noninteractive
 
     steps:
