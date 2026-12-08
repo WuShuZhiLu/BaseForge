@@ -4,9 +4,12 @@
 # GitHub 的 workflow 不会执行。
 #
 # 与 GitHub 版的差异：
-#   - 显式使用 node:22-bookworm 容器，保证 Node 版本与 Gitea runner 宿主机无关；
-#   - 容器内没有 JDK / Android SDK，由 setup-java / setup-android 安装；
-#   - upload-artifact 用 v3：Gitea 的 artifact 服务目前对 v4 的新 API 支持不完整。
+#   - 显式使用 node:22-bookworm 容器，保证 Node 版本与 runner 宿主机无关；
+#   - 不用 setup-java / setup-android：runner 会把 GitHub 代理注入容器，
+#     这两个 action 的 Node 下载会误走代理并被拒绝 CONNECT；
+#   - JDK / Android SDK / Gradle 全部用 curl 手工下载：每条命令先直连，
+#     失败再按需走 SYNC_HTTPS_PROXY，避免被全局代理污染；
+#   - upload-artifact 用 v3：Gitea 的 artifact 服务对 v4 新 API 支持不完整。
 #
 # 产物：Gitea → Actions 运行页 → Artifacts → baseforge-android-debug
 # 路径：frontend/android/app/build/outputs/apk/debug/app-debug.apk
@@ -33,12 +36,6 @@ jobs:
     container: node:22-bookworm
     timeout-minutes: 60
 
-    # 注意：这里**不要**把 SYNC_HTTPS_PROXY 挂到整个 job 上。
-    # 那个代理是为 GitHub 访问准备的（checkout / 同步 Release 资产），
-    # 会把 setup-java 下载 JDK 的 api.adoptium.net 也一起塞进隧道，
-    # 代理直接拒绝 CONNECT（tunneling socket could not be established）。
-    # 其余下载（Adoptium / dl.google.com / npm / services.gradle.org）走直连；
-    # runner 拉取 actions 由 runner 自身的网络配置负责，不依赖这里的 env。
     env:
       DEBIAN_FRONTEND: noninteractive
 
@@ -46,29 +43,110 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Show inherited proxy env
+        # 只打印变量名，不打印值，避免把代理地址/凭据写进日志。
+        run: env | grep -iE '(^|_)https?_proxy=' | sed 's/=.*/=<set>/' || true
+
       - name: Install system packages
+        env:
+          HTTP_PROXY: ""
+          HTTPS_PROXY: ""
+          ALL_PROXY: ""
+          http_proxy: ""
+          https_proxy: ""
+          all_proxy: ""
         run: |
           set -euo pipefail
           apt-get update
-          apt-get install -y --no-install-recommends ca-certificates curl unzip git
+          apt-get install -y --no-install-recommends ca-certificates curl unzip
 
-      - name: Setup JDK 21
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "21"
-
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install Android SDK packages
+      - name: Install JDK 21
+        env:
+          JDK_URL: https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.5%2B11/OpenJDK21U-jdk_x64_linux_hotspot_21.0.5_11.tar.gz
+          SYNC_PROXY: ${{ secrets.SYNC_HTTPS_PROXY }}
         run: |
           set -euo pipefail
-          # compileSdk 36；build-tools 交给 AGP 自动安装，避免小版本下线导致红。
-          sdkmanager --install "platform-tools" "platforms;android-36"
+          fetch() {
+            local url="$1" out="$2"
+            if curl -fsSL --noproxy '*' --retry 2 --max-time 300 "$url" -o "$out"; then
+              return 0
+            fi
+            if [ -n "${SYNC_PROXY:-}" ]; then
+              echo "direct download failed, retry via SYNC_HTTPS_PROXY"
+              curl -fsSL --proxy "$SYNC_PROXY" --retry 2 --max-time 300 "$url" -o "$out"
+              return 0
+            fi
+            return 1
+          }
+          fetch "$JDK_URL" /tmp/jdk21.tar.gz
+          mkdir -p /opt/jdk21
+          tar -xzf /tmp/jdk21.tar.gz -C /opt/jdk21 --strip-components=1
+          echo "JAVA_HOME=/opt/jdk21" >> "$GITHUB_ENV"
+          echo "/opt/jdk21/bin" >> "$GITHUB_PATH"
+
+      - name: Install Android SDK
+        env:
+          CMDLINE_URL: https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+          SYNC_PROXY: ${{ secrets.SYNC_HTTPS_PROXY }}
+        run: |
+          set -euo pipefail
+          fetch() {
+            local url="$1" out="$2"
+            if curl -fsSL --noproxy '*' --retry 2 --max-time 300 "$url" -o "$out"; then
+              return 0
+            fi
+            if [ -n "${SYNC_PROXY:-}" ]; then
+              echo "direct download failed, retry via SYNC_HTTPS_PROXY"
+              curl -fsSL --proxy "$SYNC_PROXY" --retry 2 --max-time 300 "$url" -o "$out"
+              return 0
+            fi
+            return 1
+          }
+          fetch "$CMDLINE_URL" /tmp/cmdline-tools.zip
+          SDK=/opt/android-sdk
+          mkdir -p "$SDK/cmdline-tools"
+          unzip -q /tmp/cmdline-tools.zip -d "$SDK/cmdline-tools"
+          mv "$SDK/cmdline-tools/cmdline-tools" "$SDK/cmdline-tools/latest"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          echo "$SDK/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          echo "$SDK/platform-tools" >> "$GITHUB_PATH"
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "$SDK/cmdline-tools/latest/bin/sdkmanager" --install "platform-tools" "platforms;android-36"
+
+      - name: Install Gradle 8.11.1
+        env:
+          GRADLE_URL: https://services.gradle.org/distributions/gradle-8.11.1-bin.zip
+          SYNC_PROXY: ${{ secrets.SYNC_HTTPS_PROXY }}
+        run: |
+          set -euo pipefail
+          fetch() {
+            local url="$1" out="$2"
+            if curl -fsSL --noproxy '*' --retry 2 --max-time 300 "$url" -o "$out"; then
+              return 0
+            fi
+            if [ -n "${SYNC_PROXY:-}" ]; then
+              echo "direct download failed, retry via SYNC_HTTPS_PROXY"
+              curl -fsSL --proxy "$SYNC_PROXY" --retry 2 --max-time 300 "$url" -o "$out"
+              return 0
+            fi
+            return 1
+          }
+          fetch "$GRADLE_URL" /tmp/gradle.zip
+          unzip -q /tmp/gradle.zip -d /opt
+          echo "/opt/gradle-8.11.1/bin" >> "$GITHUB_PATH"
 
       - name: Install frontend dependencies
         working-directory: frontend
+        env:
+          HTTP_PROXY: ""
+          HTTPS_PROXY: ""
+          ALL_PROXY: ""
+          http_proxy: ""
+          https_proxy: ""
+          all_proxy: ""
+          npm_config_proxy: ""
+          npm_config_https_proxy: ""
         run: npm ci --no-audit --no-fund
 
       - name: Build web assets
@@ -83,11 +161,16 @@ jobs:
 
       - name: Build debug APK
         working-directory: frontend/android
-        # gradlew 在 git 里是 100644（无执行位），显式 chmod。
+        env:
+          HTTP_PROXY: ""
+          HTTPS_PROXY: ""
+          ALL_PROXY: ""
+          http_proxy: ""
+          https_proxy: ""
+          all_proxy: ""
         run: |
           set -euo pipefail
-          chmod +x ./gradlew
-          ./gradlew assembleDebug --no-daemon --stacktrace
+          gradle -Dorg.gradle.jvmargs=-Xmx3072m assembleDebug --no-daemon --stacktrace
 
       - name: Show APK
         run: ls -lh frontend/android/app/build/outputs/apk/debug/*.apk
